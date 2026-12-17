@@ -645,7 +645,7 @@ impl<'a> Frame<'a> {
             }
         }
     }
-    fn random_constructor(
+    fn specialized_constructor(
         &self,
         engine: &mut crate::Engine,
         target: &droidvm_apk::dex::MemberReference,
@@ -653,6 +653,17 @@ impl<'a> Frame<'a> {
         receiver: u64,
         registers: &[usize],
     ) -> Result<bool, Error> {
+        if owner == super::bootstrap::binder::OWNER
+            && matches!(target.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
+        {
+            let descriptor = match registers.get(1).map(|r| self.get(*r)).transpose()? {
+                None | Some(Register::Word(0)) => 0,
+                Some(Register::Reference(id)) => id,
+                _ => return Err(self.invalid("Binder descriptor must be a String")),
+            };
+            engine.construct_local_binder(Some(receiver), descriptor)?;
+            return Ok(true);
+        }
         if super::bootstrap::date_format::declared(engine, owner, &target.name, &target.descriptor)?
             && target.name == "<init>"
         {
@@ -739,7 +750,7 @@ impl<'a> Frame<'a> {
             )?;
             return Ok(true);
         }
-        if self.random_constructor(engine, target, owner, receiver, registers)? {
+        if self.specialized_constructor(engine, target, owner, receiver, registers)? {
             return Ok(true);
         }
         if owner == reentrant_lock::LOCK

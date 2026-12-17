@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Local Android 16 Binder construction only. The two $$Vm names represent source lambdas inside this VM, not observed binary names. No remote calls, service dispatch or blocking policy execution.",
+  "coverage": "Local Android 16 Binder construction, attachment and local interface queries (Binder.java:716–793, IBinder.java:212–238). The two $$Vm names represent source lambdas inside this VM, not observed binary names. No remote calls, service dispatch or blocking policy execution.",
   "classes": [
     {
       "name": "android/os/IBinder",

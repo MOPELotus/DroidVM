@@ -402,3 +402,21 @@ fn foreground_service_rejects_null_and_implicit_intents_in_guest_code() -> Resul
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_local_binder_keeps_its_owner_and_guest_service_cache_identity() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let result = e.call_instance_java(CLASS, "validateBinder", "()I", app, &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    let NativeReturn::Reference(binder) =
+        e.call_instance_java(CLASS, "asBinder", "()Landroid/os/IBinder;", app, &[])?
+    else {
+        panic!("expected a local Binder")
+    };
+    let name = e.new_string("example.local")?;
+    e.init_binder_service_cache(&[(name, binder)])?;
+    let key = e.new_string("example.local")?;
+    assert_eq!(e.service_manager_get_service(key)?, binder);
+    Ok(())
+}

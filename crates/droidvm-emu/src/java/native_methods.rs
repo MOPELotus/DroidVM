@@ -336,6 +336,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::arrays::copy_of::definitions(class))
         .chain(super::bootstrap::readers::definitions(class))
         .chain(super::bootstrap::provider::definitions(class))
+        .chain(super::bootstrap::binder::definitions(class))
         .chain(super::bootstrap::bundle::definitions(class))
         .chain(super::asset_tables::xml::definitions(class))
         .chain(super::bytecode::cow::definitions(class))

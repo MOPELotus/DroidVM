@@ -232,6 +232,7 @@ impl<'a> Frame<'a> {
         engine: &mut Engine,
         instruction: u16,
     ) -> Result<Option<Frame<'a>>, Error> {
+        use crate::java::bootstrap::{binder, bundle};
         let (target, registers) = self.invocation_target(instruction, false)?;
         let receiver = match self.get(registers[0])? {
             Register::Reference(reference) => reference,
@@ -266,16 +267,18 @@ impl<'a> Frame<'a> {
                 return Ok(None);
             }
         }
-        if let Some(value) = crate::java::bootstrap::bundle::invoke(
-            engine,
-            &self.class,
-            &target,
-            receiver,
-            &args[1..],
-            instruction as u8,
-        )? {
-            self.pending_result = Some(value);
-            return Ok(None);
+        for invoke in [binder::invoke, bundle::invoke] {
+            if let Some(value) = invoke(
+                engine,
+                &self.class,
+                &target,
+                receiver,
+                &args[1..],
+                instruction as u8,
+            )? {
+                self.pending_result = Some(value);
+                return Ok(None);
+            }
         }
         if !interface {
             if let Some(value) = crate::java::bootstrap::streams::input::invoke(

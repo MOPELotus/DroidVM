@@ -1,5 +1,6 @@
 //! Android 16 Binder.java:276–277,716–747,1321–1322. The two stateless
 //! source lambdas have VM-private names and no callable methods here.
+mod methods;
 use super::class_value::store;
 use crate::java::{
     constructors::{assign, class_value::construct},
@@ -7,8 +8,9 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
+pub(in crate::java) use methods::{definitions, invoke};
 
-const OWNER: &str = "android/os/Binder";
+pub(in crate::java) const OWNER: &str = "android/os/Binder";
 const LOCAL: &str = "java/lang/ThreadLocal";
 const SUPPLIED: &str = "java/lang/ThreadLocal$SuppliedThreadLocal";
 const PROVIDER: &str = "Lcom/android/internal/os/BinderInternal$WorkSourceProvider;";
@@ -68,13 +70,17 @@ pub(super) fn init_holder(e: &mut Engine, id: u64, descriptor: u64) -> Result<u6
 // Binder.java:753–756. Both local stubs attach themselves as the owner.
 pub(super) fn attach_local(e: &mut Engine, id: u64, descriptor: &str) -> Result<(), Error> {
     let name = e.intern_utf16_string(&descriptor.encode_utf16().collect::<Vec<_>>())?;
+    attach(e, id, id, name)
+}
+
+fn attach(e: &mut Engine, id: u64, owner: u64, name: u64) -> Result<(), Error> {
     assign(
         e,
         id,
         OWNER,
         "mOwner",
         "Landroid/os/IInterface;",
-        Value::Reference(id),
+        Value::Reference(owner),
     )?;
     assign(
         e,
@@ -90,12 +96,23 @@ impl Engine {
     /// Construct an unexported local Binder with a nullable descriptor.
     /// Its holder is a checked VM identifier, never a host pointer.
     pub fn new_local_binder(&mut self, descriptor: u64) -> Result<u64, Error> {
+        self.construct_local_binder(None, descriptor)
+    }
+
+    pub(in crate::java) fn construct_local_binder(
+        &mut self,
+        receiver: Option<u64>,
+        descriptor: u64,
+    ) -> Result<u64, Error> {
         if descriptor != 0 && !crate::strings::is_string(self, descriptor) {
             return Err(Error::InvalidJavaObject("invalid Binder descriptor".into()));
         }
-        construct(self, &[OWNER], |e, id, _| {
-            init_holder(e, id, descriptor).map(|_| ())
-        })
+        crate::java::constructors::class_value::construct_on(
+            self,
+            &[OWNER],
+            receiver,
+            |e, id, _| init_holder(e, id, descriptor).map(|_| ()),
+        )
     }
 }
 

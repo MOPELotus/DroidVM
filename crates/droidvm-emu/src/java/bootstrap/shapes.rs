@@ -1843,6 +1843,7 @@ mod tests {
             .chain(crate::java::bootstrap::readers::definitions(name))
             .chain(crate::java::bootstrap::character::definitions(name))
             .chain(crate::java::bootstrap::provider::definitions(name))
+            .chain(crate::java::bootstrap::binder::definitions(name))
             .chain(crate::java::bootstrap::bundle::definitions(name))
             .chain(crate::java::asset_tables::xml::definitions(name))
             .chain(crate::java::native_methods::metadata_method(name))

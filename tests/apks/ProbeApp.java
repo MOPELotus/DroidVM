@@ -7,7 +7,11 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.util.TypedValue;
+import android.os.Binder;
 import android.os.Bundle;
+import android.os.IBinder;
+import android.os.IInterface;
+import android.os.RemoteException;
 import java.io.BufferedReader;
 import java.io.Closeable;
 import java.io.File;
@@ -18,7 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks {
+public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
     private int comparisons;
     private String attached;
     private static String published;
@@ -137,6 +141,33 @@ public final class ProbeApp extends Application implements Application.ActivityL
             throw new IllegalStateException("theme color");
         }
         return value.data;
+    }
+
+    private Binder localBinder;
+
+    @Override
+    public IBinder asBinder() {
+        if (localBinder == null) {
+            localBinder = new Binder();
+            localBinder.attachInterface(this, "org.droidvm.lifecycle.Local");
+        }
+        return localBinder;
+    }
+
+    public int validateBinder() throws RemoteException {
+        String name = "org.droidvm.lifecycle.Local";
+        Binder token = new Binder(name);
+        if (!token.pingBinder() || !token.isBinderAlive()) return 1;
+        if (token.getInterfaceDescriptor() != name || token.queryLocalInterface(name) != null) return 2;
+        IBinder service = asBinder();
+        if (!service.pingBinder() || !service.isBinderAlive()) return 3;
+        if (service.getInterfaceDescriptor() != name || service.queryLocalInterface(name) != this) return 4;
+        if (service.queryLocalInterface("other") != null || service.queryLocalInterface(null) != null) return 5;
+        token.attachInterface(this, name);
+        if (token.queryLocalInterface(name) != this) return 6;
+        token.attachInterface(null, null);
+        if (token.queryLocalInterface(name) != null || token.getInterfaceDescriptor() != null) return 7;
+        return 0;
     }
 
     public int validateServices() {

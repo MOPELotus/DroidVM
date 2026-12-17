@@ -122,3 +122,8 @@ a color, which the host compares with the SDK 36 framework table.
 
 The foreground service probe catches guest exceptions for null, empty and
 action-only intents. All three cases fail before a system service request.
+
+The Binder probe compares a token with an attached local interface. It
+checks descriptor and owner identity through both Binder and IBinder, then
+clears the token's attachment. The host places the application's local
+Binder in the guest service cache and looks it up with an equal string.

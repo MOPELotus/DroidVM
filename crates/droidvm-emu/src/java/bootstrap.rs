@@ -16,7 +16,7 @@ mod activity_thread;
 mod asset_manager;
 mod atomic_long;
 mod attribution;
-mod binder;
+pub(super) mod binder;
 pub(in crate::java) mod binder_holder;
 pub(super) mod blocking_queue;
 pub(super) mod boolean;

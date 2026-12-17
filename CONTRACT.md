@@ -447,6 +447,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Engine::init_binder_service_cache` 显式向客体 ServiceManager 提供进程级 Binder 缓存。service_manager_get_service 返回匹配的本地引用。未命中时需要 Binder 上下文，不能由 Context 的服务实例缓存替代。
 
+客体本地 Binder 支持 attachInterface、queryLocalInterface、getInterfaceDescriptor、pingBinder 和 isBinderAlive。无远程事务或驱动连接。
+
 客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。
 
 `Engine::attach_provider_info` 分派公开 attachInfo，包括 DEX 覆写和父类调用。框架首次附加时查询客体 appops、读取进程 UID、设置声明权限与 authority 并调用 onCreate。已绑定非空上下文时不重复回调。要求显式配置非调试系统构建，调试日志代理尚未实现。

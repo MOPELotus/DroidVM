@@ -58,13 +58,36 @@ The three random sources stay independent: Java `Random` (48-bit LCG), libc
 ```sh
 cargo test --workspace
 cargo fmt --all -- --check
-cargo clippy --workspace --lib --tests -- -D warnings
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 `droidvm-emu` depends on `unicorn-engine-sys`, which builds QEMU through CMake.
 On Windows GNU targets a small `build.rs` passes
 `-Wl,--allow-multiple-definition`, because the bundled static library carries its
 own winpthreads that collide with the ones `std` links.
+
+## Run an APK through Application.onCreate
+
+For the local probe, build the fixtures first. The command below computes
+the digest of the APK just built from this checkout.
+
+```sh
+tests/apks/build.sh
+apk=target/apks/factory.apk
+cargo run --locked -p droidvm-emu --example launch_apk -- \
+  "$apk" "$(sha256sum "$apk" | cut -d' ' -f1)" org.droidvm.lifecycle \
+  device/device.json crates/droidvm-emu/examples/launch_guest.json
+```
+
+For an external APK, supply its expected SHA-256 and manifest package.
+The [guest configuration](crates/droidvm-emu/examples/launch_guest.json)
+describes a single internal installation with an empty system library
+directory. It sets guest clocks, locale, paths and Java startup values.
+`{package}` expands in the installation paths, empty directories and
+Java application class path. The example reports the failing step and
+exits with an error if the runtime encounters an unsupported operation.
+Success means the application callback returned. Activity launch and
+display output are outside this check.
 
 ## Verification
 

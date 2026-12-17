@@ -1,0 +1,189 @@
+//! Launch one pinned APK through the default process lifecycle.
+//! `apk_path`, `data_dir`, `empty_directories` and Java `class_path` in
+//! `launch_guest.json` accept `{package}` for the verified manifest package.
+use anyhow::{ensure, Context, Result};
+use droidvm_emu::{Engine, JavaStartupInputs, QueueBuild};
+use serde::Deserialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::{
+    env, fs,
+    io::{self, Read},
+    path::Path,
+    time::Duration,
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Guest {
+    apk_path: String,
+    data_dir: String,
+    empty_directories: Vec<String>,
+    application_uid: u32,
+    debug_store_enabled: bool,
+    panel_density: Option<i32>,
+    emulator_density: Option<i32>,
+    hardware_timeout: Option<i32>,
+    service_cache_slots: i32,
+    force_legacy: bool,
+    force_concurrent: Option<bool>,
+    robolectric_present: Option<bool>,
+    realtime_ms: u64,
+    monotonic_ms: u64,
+    timezone_seconds: i32,
+    format_locale: String,
+    #[serde(with = "Startup")]
+    java: JavaStartupInputs,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "JavaStartupInputs", deny_unknown_fields)]
+struct Startup {
+    boot_class_path: Vec<String>,
+    class_path: Vec<String>,
+    art_root: Option<String>,
+    vm_version: String,
+    user_name: Option<String>,
+    os_arch: String,
+    os_name: String,
+    os_version: String,
+    icu_library_version: String,
+    icu_unicode_version: String,
+    icu_cldr_version: String,
+    user_dir: String,
+    zlib_version: String,
+    openssl_version: String,
+    library_path: Option<String>,
+    runtime_properties: Option<Vec<String>>,
+}
+
+fn digest(mut src: impl Read) -> Result<String> {
+    let mut hash = Sha256::new();
+    io::copy(&mut src, &mut hash)?;
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+fn load(apk: &Path, expected: &str, package: &str, device: &Path) -> Result<Engine> {
+    let hash = digest(fs::File::open(apk).context("open APK")?).context("hash APK")?;
+    ensure!(
+        hash.eq_ignore_ascii_case(expected),
+        "APK SHA-256 mismatch: expected {expected}, found {hash}"
+    );
+    let mut archive = droidvm_apk::open_unique(fs::File::open(apk)?).context("open_unique")?;
+    let (actual, _) =
+        droidvm_apk::application_loader(&mut archive).context("application_loader")?;
+    ensure!(
+        actual == package,
+        "manifest package mismatch: expected {package}, found {actual}"
+    );
+    let dex = archive.by_name("classes.dex").context("open classes.dex")?;
+    ensure!(
+        dex.size() <= 128 * 1024 * 1024,
+        "classes.dex exceeds runtime size limit"
+    );
+    let dex_hash = digest(dex.take(128 * 1024 * 1024 + 1)).context("hash classes.dex")?;
+    let device_hash = digest(fs::File::open(device).context("open device JSON")?)?;
+    let dir = tempfile::tempdir()?;
+    let contract = dir.path().join("contract.json");
+    // No pinned method declarations. Resolve guest classes lazily from the
+    // verified archive, including application classes in secondary DEX files.
+    fs::write(
+        &contract,
+        serde_json::to_vec(&json!({
+            "schema":1,"coverage":"lifecycle","apk_sha256":hash,
+            "dex":"classes.dex","dex_sha256":dex_hash,"classes":[]
+        }))?,
+    )?;
+    fs::write(
+        dir.path().join("profile.json"),
+        serde_json::to_vec(&json!({
+            "schema":1,"package":package,"apk_sha256":hash,"device_sha256":device_hash
+        }))?,
+    )?;
+    Engine::from_profile(&contract, apk, device).context("Engine::from_profile")
+}
+
+fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
+    let expand = |s: &str| s.replace("{package}", package);
+    let apk = expand(&g.apk_path);
+    let data = expand(&g.data_dir);
+    for path in &mut g.java.class_path {
+        *path = expand(path);
+    }
+    e.configure_application_uid(g.application_uid)
+        .context("configure_application_uid")?;
+    e.configure_debug_store_enabled(g.debug_store_enabled)
+        .context("configure_debug_store_enabled")?;
+    e.configure_display_properties(g.panel_density, g.emulator_density)
+        .context("configure_display_properties")?;
+    e.configure_hardware_timeout(g.hardware_timeout)
+        .context("configure_hardware_timeout")?;
+    e.configure_service_cache_slots(g.service_cache_slots)
+        .context("configure_service_cache_slots")?;
+    e.configure_queue_mode(
+        QueueBuild::Combined {
+            force_legacy: Some(g.force_legacy),
+            force_concurrent: g.force_concurrent,
+            robolectric_present: g.robolectric_present,
+        },
+        Some(Some(package)),
+    )
+    .context("configure_queue_mode")?;
+    e.configure_clock(
+        Duration::from_millis(g.realtime_ms),
+        Duration::from_millis(g.monotonic_ms),
+    )
+    .context("configure_clock")?;
+    e.configure_guest_fixed_timezone(g.timezone_seconds)
+        .context("configure_guest_fixed_timezone")?;
+    e.configure_java_format_locale(&g.format_locale)
+        .context("configure_java_format_locale")?;
+    e.bind_java_startup(&g.java).context("bind_java_startup")?;
+    for path in g.empty_directories {
+        e.mount_read_only(expand(&path).as_bytes(), [])
+            .context("mount_read_only")?;
+    }
+    e.mount_apk_snapshot(&apk).context("mount_apk_snapshot")?;
+    e.prepare_main_looper().context("prepare_main_looper")?;
+    let at = e
+        .new_detached_activity_thread()
+        .context("new_detached_activity_thread")?;
+    e.attach_activity_thread(at)
+        .context("attach_activity_thread")?;
+    let (loader, dex) = e
+        .open_installed_path_class_loader_without_oat(&apk, None, &data)
+        .context("open_installed_path_class_loader_without_oat")?;
+    e.bind_apk_class_loader(loader, dex)
+        .context("bind_apk_class_loader")?;
+    let pkg = e
+        .bind_primary_application(at, loader)
+        .context("bind_primary_application")?;
+    let context = e
+        .new_detached_context(at, pkg, 0)
+        .context("new_detached_context")?;
+    let app = e
+        .instantiate_package_application(pkg)
+        .context("instantiate_package_application")?;
+    e.attach_application_context(app, context)
+        .context("attach_application_context")?;
+    e.publish_primary_application(at, pkg, context, app)
+        .context("publish_primary_application")?;
+    e.call_application_on_create(app)
+        .context("call_application_on_create")?;
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let args: Vec<_> = env::args_os().skip(1).collect();
+    let [apk, sha, package, device, config] = args.as_slice() else {
+        anyhow::bail!("usage: launch_apk APK SHA256 PACKAGE DEVICE_JSON GUEST_JSON");
+    };
+    let package = package.to_str().context("invalid package name")?;
+    let sha = sha.to_str().context("invalid digest")?;
+    let g = serde_json::from_slice(&fs::read(config).context("read guest JSON")?)
+        .context("parse guest JSON")?;
+    let e = load(Path::new(apk), sha, package, Path::new(device))?;
+    run(e, g, package)?;
+    println!("{package} {sha} Application.onCreate returned");
+    Ok(())
+}

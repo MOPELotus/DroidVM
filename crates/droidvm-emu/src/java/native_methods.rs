@@ -142,6 +142,25 @@ fn package_method(class: &str) -> impl Iterator<Item = Method> {
 }
 pub(super) const REGISTER_RECEIVER: &str =
     "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;";
+// Android 16 IActivityManager.aidl:214–216. These are abstract methods
+// on the AIDL interface, implemented by an explicitly bound guest service.
+pub(super) const ACTIVITY_MANAGER: &str = "android/app/IActivityManager";
+pub(super) const START_SERVICE: &str = concat!(
+    "(Landroid/app/IApplicationThread;Landroid/content/Intent;Ljava/lang/String;",
+    "ZLjava/lang/String;Ljava/lang/String;I)Landroid/content/ComponentName;"
+);
+pub(super) fn activity_service_methods(owner: &str) -> impl Iterator<Item = Method> + '_ {
+    [("startService", START_SERVICE)]
+        .into_iter()
+        .filter(move |_| owner == ACTIVITY_MANAGER)
+        .map(|(name, descriptor)| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags: 0x401,
+            code: None,
+        })
+}
+
 pub(super) const START_FOREGROUND: &str =
     "(Landroid/content/Intent;)Landroid/content/ComponentName;";
 const CONTEXT_METHODS: &[(&str, &str)] = &[
@@ -265,6 +284,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
             }),
         )
         .chain(super::bytecode::activity_callbacks::definitions(class))
+        .chain(activity_service_methods(class))
         .chain(super::bootstrap::text_utils::interface_methods(class))
         .chain(super::bootstrap::widget_listeners::definitions(class))
         .chain((class == "java/lang/Class").then(|| Method {

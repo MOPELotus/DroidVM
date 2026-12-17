@@ -585,7 +585,7 @@ fn impl_query(
         ));
     }
     if target.name == "startForegroundService" {
-        return foreground::start(e, package, args);
+        return foreground::start(e, id, package, args);
     }
     if target.name == "getPackageName" {
         return read_ref(e, package, PKG, "mPackageName", "Ljava/lang/String;")
@@ -610,6 +610,7 @@ fn impl_query(
     Ok(Returned::Reference(info))
 }
 
+mod activity;
 mod cache_dir;
 mod database_path;
 mod foreground;

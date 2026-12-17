@@ -109,7 +109,12 @@ fn check_local(e: &mut Engine, id: u64) -> Result<(), Error> {
     Ok(())
 }
 
-pub(super) fn start(e: &mut Engine, package: u64, args: &[Register]) -> Result<Returned, Error> {
+pub(super) fn start(
+    e: &mut Engine,
+    ctx: u64,
+    package: u64,
+    args: &[Register],
+) -> Result<Returned, Error> {
     // configure_application_uid permits only application IDs, so the
     // Process.SYSTEM_UID warning never runs in this profile.
     e.application_uid
@@ -169,10 +174,8 @@ pub(super) fn start(e: &mut Engine, package: u64, args: &[Register]) -> Result<R
     )?;
     // ActivityManager.java:5779–5796 resolves the binder before evaluating
     // arguments to startService. Do not fabricate a ComponentName.
-    let _service = e.activity_manager_service()?;
-    Err(Error::JavaLinkingUnavailable(
-        "IActivityManager.startService (foreground)".into(),
-    ))
+    let service = e.activity_manager_service()?;
+    super::activity::start(e, ctx, service, id)
 }
 
 #[cfg(test)]

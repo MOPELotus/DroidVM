@@ -11,8 +11,10 @@ mkdir -p "$out"
 tmp=$(mktemp -d "$out/build.XXXXXXXX")
 trap 'rm -r "$tmp"' EXIT
 
-javac --release 11 -g:none -classpath "$android" -d "$tmp" "$src/ProbeApp.java" "$src/ProbeFactory.java" "$src/ProbeProvider.java" "$src/LibraryProvider.java" "$src/ProbeService.java"
-"$tools/d8" --release --min-api 28 --lib "$android" --output "$tmp" \
+javac --release 11 -g:none -classpath "$android" -d "$tmp/platform" "$src"/hidden/android/app/*.java
+javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/ProbeActivityManager.java" "$src/ProbeApp.java" "$src/ProbeFactory.java" "$src/ProbeProvider.java" "$src/LibraryProvider.java" "$src/ProbeService.java"
+"$tools/d8" --release --min-api 28 --lib "$android" --classpath "$tmp/platform" --output "$tmp" \
+    "$tmp/org/droidvm/lifecycle/ProbeActivityManager.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeFrame.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeDatabase.class" \
     "$tmp/org/droidvm/lifecycle/ProbeFactory.class" "$tmp/org/droidvm/lifecycle/ProbeProvider.class" "$tmp/org/droidvm/library/LibraryProvider.class" \

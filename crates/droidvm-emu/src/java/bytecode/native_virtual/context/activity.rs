@@ -1,0 +1,122 @@
+//! Android 16 ContextImpl.java:460–462,542–549,2034–2062,3383–3385,
+//! ActivityThread.java:3201–3204, AttributionSource.java:537–545.
+//! Dispatch only to an actual DEX owner returned by IActivityManager.Stub.
+use super::{
+    content_resolver, fields, read_ref, Engine, Error, MemberReference, Operand, Register,
+    Returned, IMPL,
+};
+use crate::java::{
+    linking::Dispatch,
+    native_methods::{ACTIVITY_MANAGER, START_SERVICE},
+};
+use crate::strings;
+
+const STRING: &str = "Ljava/lang/String;";
+const STATE: &str = "android/content/AttributionSourceState";
+
+fn caller(e: &mut Engine, ctx: u64) -> Result<u64, Error> {
+    let thread = read_ref(e, ctx, IMPL, "mMainThread", "Landroid/app/ActivityThread;")?;
+    read_ref(
+        e,
+        thread,
+        "android/app/ActivityThread",
+        "mAppThread",
+        "Landroid/app/ActivityThread$ApplicationThread;",
+    )
+}
+
+fn attribution(e: &mut Engine, ctx: u64) -> Result<u64, Error> {
+    let source = read_ref(
+        e,
+        ctx,
+        IMPL,
+        "mAttributionSource",
+        "Landroid/content/AttributionSource;",
+    )?;
+    read_ref(
+        e,
+        source,
+        "android/content/AttributionSource",
+        "mAttributionSourceState",
+        "Landroid/content/AttributionSourceState;",
+    )
+}
+
+pub(super) fn user_id(e: &mut Engine, ctx: u64) -> Result<u32, Error> {
+    let user = read_ref(e, ctx, IMPL, "mUser", "Landroid/os/UserHandle;")?;
+    let field = MemberReference {
+        owner: "Landroid/os/UserHandle;".into(),
+        name: "mHandle".into(),
+        descriptor: "I".into(),
+    };
+    match fields::read_instance(e, "android/os/UserHandle", &field, 0, user)? {
+        Operand::Word(id) => Ok(id),
+        _ => Err(Error::InvalidJavaField(field.name)),
+    }
+}
+
+fn call(e: &mut Engine, name: &str, desc: &str, args: &[Register]) -> Result<u64, Error> {
+    let target = MemberReference {
+        owner: format!("L{ACTIVITY_MANAGER};"),
+        name: name.into(),
+        descriptor: desc.into(),
+    };
+    let frame = super::super::managed(e, IMPL, &target, args, Dispatch::Interface)?;
+    match super::super::super::execute_entry(frame, Some(e))? {
+        Returned::Reference(value) => Ok(value),
+        _ => Err(Error::InvalidJavaMethod(format!(
+            "IActivityManager.{name} return type"
+        ))),
+    }
+}
+
+pub(super) fn start(
+    e: &mut Engine,
+    ctx: u64,
+    service: u64,
+    intent: u64,
+) -> Result<Returned, Error> {
+    use Register::{Reference, Word};
+    let client = caller(e, ctx)?;
+    // Intent.java:9226–9235,9250–9258. check_local already excluded data
+    // URIs, so both the component shortcut and resolveType return mType.
+    content_resolver(e, ctx)?;
+    let mime = read_ref(e, intent, "android/content/Intent", "mType", STRING)?;
+    let state = attribution(e, ctx)?;
+    let package = read_ref(e, state, STATE, "packageName", STRING)?;
+    let tag = read_ref(e, state, STATE, "attributionTag", STRING)?;
+    let user = user_id(e, ctx)?;
+    let args = [
+        Reference(service),
+        Reference(client),
+        Reference(intent),
+        Reference(mime),
+        Word(1),
+        Reference(package),
+        Reference(tag),
+        Word(user),
+    ];
+    let result = call(e, "startService", START_SERVICE, &args)?;
+    if result != 0 {
+        let target = read_ref(
+            e,
+            result,
+            "android/content/ComponentName",
+            "mPackage",
+            STRING,
+        )?;
+        let name = strings::contents(e, target)?;
+        // "!" and "!!" encode SecurityException, "?" a start-policy denial.
+        if matches!(&*name, [33 | 63] | [33, 33]) {
+            return Err(Error::JavaLinkingUnavailable(
+                "ContextImpl.startServiceCommon denial exception".into(),
+            ));
+        }
+        if name == strings::contents(e, package)? {
+            return Err(Error::JavaLinkingUnavailable(
+                "Service.setStartForegroundServiceStackTrace".into(),
+            ));
+        }
+    }
+    Ok(Returned::Reference(result))
+}

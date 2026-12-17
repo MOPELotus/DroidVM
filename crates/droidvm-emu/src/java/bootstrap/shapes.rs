@@ -1929,6 +1929,7 @@ mod tests {
             .chain(crate::java::atomic::definitions(name))
             .chain(crate::java::bytecode::factory::definitions(name))
             .chain(crate::java::bytecode::activity_callbacks::definitions(name))
+            .chain(crate::java::native_methods::activity_service_methods(name))
             .chain(crate::java::preferences::definitions(name))
             .chain(crate::java::bytecode::jni_static::preference_manager::definitions(name))
             .chain(crate::java::bootstrap::choreographer::definitions(name))

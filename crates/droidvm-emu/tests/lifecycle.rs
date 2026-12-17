@@ -498,3 +498,63 @@ fn dex_posts_immediate_and_delayed_callbacks_without_running_a_frame() -> Result
     assert_eq!(e.next_perfetto_flow_id()?, 3);
     Ok(())
 }
+
+const MANAGER: &str = "org/droidvm/lifecycle/ProbeActivityManager";
+
+fn with_local_activity_manager() -> Result<(Engine, u64)> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.configure_ipc_cache_flags(droidvm_emu::IpcCacheFlags {
+        application_shared_memory_enabled: Some(true),
+        pic_uses_shared_memory: Some(true),
+        pic_isolate_cache_by_uid: Some(true),
+        pic_isolated_cache_statistics: Some(true),
+    })?;
+    let NativeReturn::Reference(binder) =
+        e.call_static_java(MANAGER, "create", "()Landroid/os/IBinder;", &[])?
+    else {
+        panic!()
+    };
+    let activity = e.new_string("activity")?;
+    e.init_binder_service_cache(&[(activity, binder)])?;
+    Ok((e, app))
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn foreground_launch_calls_the_bound_dex_activity_manager() -> Result<()> {
+    let (mut e, app) = with_local_activity_manager()?;
+    let result = e.call_static_java(
+        MANAGER,
+        "request",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn foreground_service_results_needing_additional_framework_actions_stop_explicitly() -> Result<()> {
+    use droidvm_emu::NativeArgument::Reference;
+    for name in ["!", "!!", "?", PACKAGE] {
+        let (mut e, app) = with_local_activity_manager()?;
+        let package = e.new_string(name)?;
+        let result = e.call_static_java(
+            MANAGER,
+            "returnPackage",
+            "(Landroid/content/Context;Ljava/lang/String;)V",
+            &[Reference(app), Reference(package)],
+        );
+        let expected = if name == PACKAGE {
+            "Service.setStartForegroundServiceStackTrace"
+        } else {
+            "denial exception"
+        };
+        assert!(
+            matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains(expected)),
+            "{result:?}"
+        );
+    }
+    Ok(())
+}

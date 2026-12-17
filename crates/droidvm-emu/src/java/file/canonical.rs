@@ -59,7 +59,16 @@ pub(in crate::java) fn path(e: &mut Engine, id: u64) -> Result<u64, Error> {
             )?,
         });
     }
-    let root = directory(e, full.as_bytes())?;
+    // The process root has no components to resolve. This does not
+    // authorize lookups beneath it or traversal out of a declared mount.
+    if full == "/" {
+        return e.new_string("/");
+    }
+    let root = directory(e, full.as_bytes()).map_err(|_| {
+        Error::JavaLinkingUnavailable(format!(
+            "canonicalization outside a modeled guest directory: {full}"
+        ))
+    })?;
     let mut result = full[..root.len()].to_owned();
     for part in full[root.len()..].split('/') {
         match part {

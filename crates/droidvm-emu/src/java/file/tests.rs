@@ -288,3 +288,27 @@ fn canonicalization_requires_a_known_root_and_stays_within_it() {
         ));
     }
 }
+
+#[test]
+fn canonical_root_needs_no_mount_and_does_not_expose_descendants() {
+    let mut e = configured("/guest");
+    {
+        let raw = "/";
+        let id = allocate(&mut e);
+        let text = e.new_string(raw).unwrap();
+        initialize(&mut e, id, text).unwrap();
+        let path = super::canonical::path(&mut e, id).unwrap();
+        assert_eq!(crate::strings::contents(&e, path).unwrap().as_ref(), &[47]);
+    }
+    // In libcore a repeated slash alone normalizes to the empty path,
+    // which resolves against the unmounted guest working directory.
+    for raw in ["///", "/not-mounted"] {
+        let id = allocate(&mut e);
+        let text = e.new_string(raw).unwrap();
+        initialize(&mut e, id, text).unwrap();
+        assert!(matches!(
+            super::canonical::path(&mut e, id),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+    }
+}

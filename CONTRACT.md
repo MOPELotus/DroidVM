@@ -569,6 +569,8 @@ ServiceManagerNative 使用客体上下文构造代理，原生后端缺失时�
 
 `Context.getCacheDir()` 按客体应用数据目录查找 cache 并复用 File 实例。客体需挂载该目录，缺失时未实现自动创建。
 
+`File.getCanonicalPath()` 可解析根路径 `/`，子路径仍按客体目录边界检查。
+
 启动示例的 `primary_storage_path` 为当前包和 UID 指定客体主卷，可写目录仍需单独配置。
 
 `Collections.emptyList()` 通过已初始化的共享空列表字段返回客体对象。

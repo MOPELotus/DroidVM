@@ -268,3 +268,23 @@ fn total_space_uses_fragment_size_long_blocks_and_explicit_prefixes() {
         }
     }
 }
+
+#[test]
+fn canonicalization_requires_a_known_root_and_stays_within_it() {
+    let mut e = configured("/guest");
+    e.mount_writable(b"/guest/cache").unwrap();
+    for input in [
+        "/guest/cache2",
+        "/guest/cache/../cache",
+        "/proc/self/fd/1",
+        "/tmp",
+    ] {
+        let id = allocate(&mut e);
+        let raw = e.new_string(input).unwrap();
+        initialize(&mut e, id, raw).unwrap();
+        assert!(matches!(
+            super::canonical::path(&mut e, id),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+    }
+}

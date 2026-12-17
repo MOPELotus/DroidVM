@@ -332,6 +332,8 @@ fn file_method(
             return Ok(Some(Returned::Reference(parent)));
         }
         "getAbsolutePath" => crate::java::file::absolute(e, receiver)?,
+        "getCanonicalPath" => crate::java::file::canonical::path(e, receiver)?,
+        "getCanonicalFile" => crate::java::file::canonical::file(e, receiver)?,
         method => {
             let result = crate::java::file::access::check(e, receiver, method)?;
             return Ok(Some(Returned::Word(u32::from(result))));

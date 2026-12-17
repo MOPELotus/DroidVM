@@ -491,3 +491,39 @@ fn system_get_property_uses_guest_values_and_returns_the_original_default_only_i
         }
     }
 }
+
+#[test]
+fn canonical_file_uses_only_guest_mounts_and_returns_a_distinct_file() {
+    let (mut e, ids) = fixture();
+    e.mount_writable(b"/guest/cache").unwrap();
+    e.mount_read_only(b"/guest/readonly", []).unwrap();
+    let canonical = method(
+        &mut e,
+        ids.class,
+        "getCanonicalPath",
+        "()Ljava/lang/String;",
+    );
+    let canonical_file = method(&mut e, ids.class, "getCanonicalFile", "()Ljava/io/File;");
+    for (input, expected) in [
+        ("cache/", "/guest/cache"),
+        ("cache/./missing/../缓存", "/guest/cache/缓存"),
+        ("/guest/readonly/a/../name", "/guest/readonly/name"),
+    ] {
+        let raw = e.new_string(input).unwrap();
+        let file = call(&mut e, 28, &[ids.class, ids.init, raw]);
+        let value = call(&mut e, 34, &[file, canonical]);
+        assert_eq!(string(&mut e, value), expected);
+        let copy = call(&mut e, 34, &[file, canonical_file]);
+        assert_eq!(call(&mut e, 24, &[file, copy]), 0);
+        let path = call(&mut e, 34, &[copy, ids.path]);
+        assert_eq!(string(&mut e, path), expected);
+    }
+    let raw = e.new_string("cache/\0").unwrap();
+    let file = call(&mut e, 28, &[ids.class, ids.init, raw]);
+    assert_eq!(call(&mut e, 34, &[file, canonical]), 0);
+    let object = jni::pending(&e).unwrap();
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/io/IOException"
+    );
+}

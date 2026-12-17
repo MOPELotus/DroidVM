@@ -7,6 +7,7 @@ use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
 
 pub(super) mod access;
+pub(super) mod canonical;
 #[cfg(test)]
 #[path = "file/tests.rs"]
 mod instance_tests;
@@ -24,13 +25,15 @@ pub(super) const STRING_CHILD_CTOR: &str = "(Ljava/lang/String;Ljava/lang/String
 pub(super) fn child_constructor(desc: &str) -> bool {
     matches!(desc, CHILD_CTOR | STRING_CHILD_CTOR)
 }
-const METHODS: [(&str, &str, u32); 13] = [
+const METHODS: [(&str, &str, u32); 15] = [
     ("<init>", "(Ljava/lang/String;)V", 0x10001),
     ("<init>", CHILD_CTOR, 0x10001),
     ("<init>", STRING_CHILD_CTOR, 0x10001),
     ("getPath", "()Ljava/lang/String;", 1),
     ("getParent", "()Ljava/lang/String;", 1),
     ("getAbsolutePath", "()Ljava/lang/String;", 1),
+    ("getCanonicalPath", "()Ljava/lang/String;", 1),
+    ("getCanonicalFile", "()Ljava/io/File;", 1),
     ("exists", "()Z", 1),
     ("canRead", "()Z", 1),
     ("canWrite", "()Z", 1),

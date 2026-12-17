@@ -1517,6 +1517,8 @@ mod tests {
                 ("getPath", "()Ljava/lang/String;", 1),
                 ("getParent", "()Ljava/lang/String;", 1),
                 ("getAbsolutePath", "()Ljava/lang/String;", 1),
+                ("getCanonicalPath", "()Ljava/lang/String;", 1),
+                ("getCanonicalFile", "()Ljava/io/File;", 1),
                 ("exists", "()Z", 1),
                 ("canRead", "()Z", 1),
                 ("canWrite", "()Z", 1),

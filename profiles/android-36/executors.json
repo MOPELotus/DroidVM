@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Executors and its default thread factory. Construction allocates counters and captures the caller's thread group.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/Executors",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/Executors.java",
+      "source_sha256": "50500e3e27ce0db1d08a2d6e6590683fdbe7b4bbce5806800c9852ed3f342ed5",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ThreadFactory",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ThreadFactory.java",
+      "source_sha256": "b0e046b67a667e21b5f4320c988460ff6338e66571ca2aa3cf1caead2da50a68",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/Executors$DefaultThreadFactory",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/Executors.java",
+      "source_sha256": "50500e3e27ce0db1d08a2d6e6590683fdbe7b4bbce5806800c9852ed3f342ed5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/ThreadFactory"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "poolNumber",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 26
+        },
+        {
+          "name": "group",
+          "descriptor": "Ljava/lang/ThreadGroup;",
+          "flags": 18
+        },
+        {
+          "name": "threadNumber",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 18
+        },
+        {
+          "name": "namePrefix",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        }
+      ],
+      "initializer": "default_thread_factory"
+    }
+  ]
+}

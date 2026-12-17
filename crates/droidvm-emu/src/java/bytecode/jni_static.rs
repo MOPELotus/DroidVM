@@ -229,6 +229,13 @@ fn collection_or_path(
     if let Some(result) = super::cow::as_list::invoke(e, class, method, arguments)? {
         return Ok(Some(result));
     }
+    if crate::java::bootstrap::executors::declared(e, class, &method.name, &method.descriptor)? {
+        if !arguments.is_empty() {
+            return Err(invalid("defaultThreadFactory takes no arguments"));
+        }
+        return crate::java::bootstrap::executors::default_factory(e)
+            .map(|id| Some(Returned::Reference(id)));
+    }
     if let Some(result) = preference_manager::invoke(e, class, method, arguments)? {
         return Ok(Some(result));
     }

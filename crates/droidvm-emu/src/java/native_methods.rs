@@ -237,6 +237,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
         .chain(super::bytecode::jni_static::preference_manager::definitions(class))
         .chain(package_method(class))
         .chain(super::thread_current::definitions(class))
+        .chain(super::bootstrap::executors::definition(class))
         .collect()
 }
 

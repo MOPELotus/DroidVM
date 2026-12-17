@@ -11,6 +11,7 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
             &key.descriptor,
         )? || super::system_methods::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::dex_path::declared(e, &key.class, &key.name, &key.descriptor)?
+            || super::bootstrap::executors::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bytecode::jni_static::string_value::declared(
                 e,
                 &key.class,

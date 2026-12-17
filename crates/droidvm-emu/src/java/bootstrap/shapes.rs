@@ -3,6 +3,7 @@ use super::super::{
     classes::{RuntimeClass, State},
     values::Value,
 };
+use super::class_value::initialize_enum_constants;
 use crate::{Engine, Error};
 use droidvm_apk::dex::{Class, Field, InitialValue};
 use serde::Deserialize;
@@ -33,6 +34,7 @@ pub(in crate::java) enum Initializer {
     UnixFileSystem,
     AtomicBoolean,
     AtomicInteger,
+    DefaultThreadFactory,
     Reference,
     ClassValue,
     Charset,
@@ -306,6 +308,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
     include_str!("../../../../../profiles/android-36/atomic-long.json"),
+    include_str!("../../../../../profiles/android-36/executors.json"),
     include_str!("../../../../../profiles/android-36/attribution.json"),
     include_str!("../../../../../profiles/android-36/binder.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
@@ -496,7 +499,6 @@ pub(super) fn initialize(engine: &mut Engine, name: &str) -> Result<bool, Error>
 }
 
 fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result<(), Error> {
-    use super::class_value::initialize_enum_constants;
     match initializer {
         Initializer::AndroidResource(resource) => resource_dispatch(engine, name, resource),
         Initializer::LocaleCategory => super::date_format::initialize_category(engine),
@@ -545,6 +547,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Binder => super::binder::initialize(engine),
         Initializer::Attribution => super::attribution::initialize(engine, name),
         Initializer::AtomicLong => super::atomic_long::initialize(engine),
+        Initializer::DefaultThreadFactory => super::executors::initialize(engine),
         Initializer::LongCache => super::wide_number::initialize_cache(engine, name),
         Initializer::WideNumber => super::wide_number::initialize(engine, name),
         Initializer::Random => super::random::initialize(engine),
@@ -1778,6 +1781,7 @@ mod tests {
             .chain(crate::java::preferences::definitions(name))
             .chain(crate::java::bytecode::jni_static::preference_manager::definitions(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
+            .chain(crate::java::bootstrap::executors::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))
             .chain(crate::java::bootstrap::message::definitions(name))
             .chain(crate::java::bootstrap::hash_map::definitions(name))
@@ -2116,7 +2120,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 435);
+        assert_eq!(count, 438);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

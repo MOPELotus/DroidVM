@@ -1,4 +1,4 @@
-//! Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–59,91–127.
+//! Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–127.
 //! The class initializer sets the truncate sentinel. The first non-reentrant
 //! read consults the guest's global setting and publishes the process cache.
 use super::{class_value::store, log, process_name};
@@ -18,13 +18,17 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
     store(e, OWNER, "sTruncateSize", "J", Operand::Wide(u64::MAX))
 }
 
-fn flag(e: &mut Engine, name: &str) -> Result<bool, Error> {
+fn read(e: &mut Engine, name: &str, ty: &str, kind: u8) -> Result<Operand, Error> {
     let member = MemberReference {
         owner: format!("L{OWNER};"),
         name: name.into(),
-        descriptor: "Z".into(),
+        descriptor: ty.into(),
     };
-    match fields::read(e, OWNER, &member, 3)? {
+    fields::read(e, OWNER, &member, kind)
+}
+
+fn flag(e: &mut Engine, name: &str) -> Result<bool, Error> {
+    match read(e, name, "Z", 3)? {
         Operand::Word(word) => Ok(word != 0),
         _ => Err(Error::InvalidJavaField(name.into())),
     }
@@ -114,6 +118,33 @@ impl Engine {
         init_if_needed(self)?;
         flag(self, LEGACY)
     }
+
+    /// Read the compatibility sync mode, rejecting explicit WAL use as in
+    /// `SQLiteCompatibilityWalFlags.java:65–76`.
+    pub fn sqlite_compatibility_wal_sync_mode(&mut self) -> Result<u64, Error> {
+        use crate::java::constructors::throwable;
+        if !self.sqlite_legacy_compatibility_wal_enabled()? {
+            let object = throwable::construct_native(
+                self,
+                throwable::ILLEGAL_STATE,
+                throwable::Message::Text("isLegacyCompatibilityWalEnabled() == false"),
+            )?;
+            return Err(Error::UncaughtJavaException { object });
+        }
+        match read(self, "sWALSyncMode", "Ljava/lang/String;", 2)? {
+            Operand::Reference(id) => Ok(id),
+            _ => Err(Error::InvalidJavaField("sWALSyncMode".into())),
+        }
+    }
+
+    /// Return the signed truncation override, including the unset sentinel.
+    pub fn sqlite_compatibility_wal_truncate_size(&mut self) -> Result<i64, Error> {
+        init_if_needed(self)?;
+        match read(self, "sTruncateSize", "J", 1)? {
+            Operand::Wide(value) => Ok(value as i64),
+            _ => Err(Error::InvalidJavaField("sTruncateSize".into())),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -166,6 +197,28 @@ mod tests {
         assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
         assert!(flag(&mut e, INIT).unwrap());
     }
+    #[test]
+    fn explicit_wal_must_not_consume_the_compatibility_mode() {
+        let mut e = published();
+        e.configure_sqlite_compatibility_wal_flags(None).unwrap();
+        assert_eq!(e.sqlite_compatibility_wal_truncate_size().unwrap(), -1);
+        let Err(Error::UncaughtJavaException { object }) = e.sqlite_compatibility_wal_sync_mode()
+        else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/IllegalStateException"
+        );
+        let msg = crate::java::constructors::throwable::message(&mut e, object).unwrap();
+        assert!(strings::contents(&e, msg)
+            .unwrap()
+            .iter()
+            .copied()
+            .eq("isLegacyCompatibilityWalEnabled() == false".encode_utf16()));
+        assert_eq!(crate::jni::pending(&e), None);
+    }
+
     #[test]
     fn early_query_logs_once_and_keeps_the_default_after_publication() {
         let (mut e, at, _, pkg, ctx, app) = process_name::bound_context();

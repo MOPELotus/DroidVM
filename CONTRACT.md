@@ -433,6 +433,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Handler()` 使用调用线程已准备的 Looper 与消息队列。尚未准备时抛出包含实际线程名、优先级和线程组的 RuntimeException。 Looper.getThread 返回该 Looper 记录的线程镜像，包括跨线程读取。
 
+FrameCallback 接口只声明 doFrame(long)。解析接口不会初始化 Choreographer。
+
 Choreographer 使用客体提供的刷新率、帧间隔除数和时钟建立主线程时间线。开启 VSync 时需要真实接收器，关闭时只建立应用实例。
 
 `initialize_default_instrumentation` 在创建主应用之前初始化默认 Instrumentation，basicInit 绑定 ActivityThread。需要非调试构建和已建立的主包上下文。自定义测试启动器未实现。

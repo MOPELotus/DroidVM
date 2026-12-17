@@ -20,6 +20,7 @@ const TY: &str = "Landroid/view/Choreographer;";
 const LOCAL: &str = "java/lang/ThreadLocal";
 const KEY: &str = "Ljava/lang/ThreadLocal;";
 const TITLES: &str = "[Ljava/lang/String;";
+const CALLBACK: &str = "android/view/Choreographer$FrameCallback";
 const GET: &str = "()Landroid/view/Choreographer;";
 const METHODS: [(&str, &str); 4] = [
     ("getInstance", GET),
@@ -179,6 +180,12 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             access_flags: 9,
             code: None,
         })
+        .chain((owner == CALLBACK).then(|| Method {
+            name: "doFrame".into(),
+            descriptor: "(J)V".into(),
+            access_flags: 0x401,
+            code: None,
+        }))
 }
 
 fn invalid() -> Error {

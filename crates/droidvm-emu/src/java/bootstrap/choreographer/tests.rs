@@ -279,3 +279,19 @@ fn constructor_timelines_use_guest_nanos_without_publishing_a_vsync() {
     let stuffed = child(&e, child(&e, id, "mBufferStuffingState"), "isStuffed");
     assert_eq!(slot(&e, stuffed, "value"), Value::Int(0));
 }
+
+#[test]
+fn frame_callback_declares_one_abstract_method_without_initializing_choreographer() {
+    let mut e = Engine::new().unwrap();
+    classes::initialize_engine(&mut e, CALLBACK, 1).unwrap();
+    let class = &e.java_methods.classes[CALLBACK];
+    assert_eq!(class.definition.access_flags, 0x601);
+    let [method] = &class.definition.methods[..] else {
+        panic!()
+    };
+    assert_eq!(method.name, "doFrame");
+    assert_eq!(method.descriptor, "(J)V");
+    assert_eq!(method.access_flags, 0x401);
+    assert!(method.code.is_none());
+    assert_eq!(e.java_methods.classes[OWNER].state, State::Uninitialized);
+}

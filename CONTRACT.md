@@ -49,7 +49,7 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 未配置时读取必须报错，不得回落宿主值。
 
-`memrchr` 从给定范围的末尾向前逐页查找，跨页时优先返回地址较大的匹配位置。
+`memrchr` 从给定范围的末尾向前逐页查找，跨页时优先返回地址较大的匹配位置。 strrchr 将结尾零字节计入反向搜索，strspn 和 strcspn 按无符号字节集合计算前缀长度。
 
 客体文件描述符的 fdsan 所有权标签属于描述符槽。交换时必须匹配原标签，关闭或被 dup2 替换后不沿用旧标签。dup 共享文件偏移量，拥有独立的标签。
 

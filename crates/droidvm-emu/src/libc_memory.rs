@@ -23,6 +23,9 @@ pub(crate) fn supports(name: &str) -> bool {
             | "toupper"
             | "memchr"
             | "memrchr"
+            | "strrchr"
+            | "strspn"
+            | "strcspn"
             | "strnlen"
             | "isalnum"
             | "isalpha"
@@ -215,9 +218,8 @@ fn bounded_length(engine: &Engine, source: u64, maxlen: u64) -> Result<u64, Erro
 /// Bionic scans at most `count` bytes and compares each one against the low 8
 /// bits of `c`. `memchr` reports the first match and `memrchr` the last; a
 /// miss is the null pointer, never an error.
-fn search(engine: &Engine, haystack: u64, from_the_end: bool) -> Result<u64, Error> {
+fn search(engine: &Engine, haystack: u64, count: u64, from_the_end: bool) -> Result<u64, Error> {
     let needle = engine.reg(1)? as u8;
-    let count = engine.reg(2)?;
     bounded(count)?;
     // Android 16 arm-optimized-routines/string/aarch64/memrchr.S:44–110.
     // Search pages in descending order as well as bytes within a page.
@@ -244,6 +246,36 @@ fn search(engine: &Engine, haystack: u64, from_the_end: bool) -> Result<u64, Err
         visited += size;
     }
     Ok(0)
+}
+
+// Android 16 bionic upstream-openbsd/lib/libc/string/{strspn.c:36–51,
+// strcspn.c:39–58}. The second string defines a set of unsigned bytes.
+fn scan_string(
+    engine: &Engine,
+    source: u64,
+    mut stop: impl FnMut(u8) -> bool,
+) -> Result<u64, Error> {
+    let mut offset = 0;
+    while offset < MAX_BYTES {
+        let at = address(source, offset)?;
+        let count = window(at, MAX_BYTES - offset);
+        for byte in read(engine, at, count as usize)? {
+            if byte == 0 || stop(byte) {
+                return Ok(offset);
+            }
+            offset += 1;
+        }
+    }
+    Err(unavailable("libc string span exceeds byte budget"))
+}
+
+fn span(engine: &Engine, text: u64, set: u64, accept: bool) -> Result<u64, Error> {
+    let mut member = [false; 256];
+    scan_string(engine, set, |byte| {
+        member[usize::from(byte)] = true;
+        false
+    })?;
+    scan_string(engine, text, |byte| member[usize::from(byte)] != accept)
 }
 
 /// The C-locale classification of one byte, as bionic's `_C_ctype` table holds
@@ -346,7 +378,10 @@ pub(crate) fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
                 name != "memcmp",
             )?)
         }
-        "memchr" | "memrchr" => search(engine, first, name == "memrchr")?,
+        "memchr" | "memrchr" => search(engine, first, engine.reg(2)?, name == "memrchr")?,
+        // Android 16 arm-optimized-routines/string/aarch64/strrchr.S:57–147.
+        "strrchr" => search(engine, first, length(engine, first)? + 1, true)?,
+        "strspn" | "strcspn" => span(engine, first, engine.reg(1)?, name == "strspn")?,
         "strnlen" => bounded_length(engine, first, engine.reg(1)?)?,
         // Bionic's is* family answers with the C-locale table's value for the
         // low byte of an int argument. A value outside 0..=0xff, including
@@ -436,6 +471,31 @@ mod tests {
             invoke(&mut e, "memchr", &[start, 120, crate::PAGE + 2]).unwrap(),
             start
         );
+    }
+
+    #[test]
+    fn nul_terminated_search_and_spans_use_unsigned_bytes_across_pages() {
+        let mut e = Engine::new().unwrap();
+        let text = e.alloc_data(crate::PAGE * 2, crate::PAGE).unwrap() + crate::PAGE - 1;
+        e.write(text, b"x\xffxy\0x").unwrap();
+        let set = bytes(&mut e, b"\xffxx\0");
+        let empty = bytes(&mut e, b"\0");
+        let stop = bytes(&mut e, b"y\0");
+        for (needle, expected) in [(0x178, text + 2), (0, text + 4), (255, text + 1), (88, 0)] {
+            assert_eq!(
+                invoke(&mut e, "strrchr", &[text, needle]).unwrap(),
+                expected
+            );
+        }
+        for (name, chars, expected) in [
+            ("strspn", set, 3),
+            ("strcspn", stop, 3),
+            ("strspn", empty, 0),
+            ("strcspn", empty, 4),
+            ("strcspn", set, 0),
+        ] {
+            assert_eq!(invoke(&mut e, name, &[text, chars]).unwrap(), expected);
+        }
     }
 
     #[test]

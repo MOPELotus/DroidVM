@@ -149,3 +149,63 @@ fn raw_dup_seek_and_pread_share_the_open_file_but_not_the_pread_position() {
     );
     assert_unhooked(&mut e);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn futex_timeout_replays_svc_or_libc_import_and_preserves_their_distinct_errno_abis() {
+    use crate::RegisterARM64;
+    for raw in [false, true] {
+        let mut e = Engine::new().unwrap();
+        let word = e.alloc_data(4, 4).unwrap();
+        e.write_u32(word, 7).unwrap();
+        let ts = e.alloc_data(16, 8).unwrap();
+        e.write_u64(ts, 0).unwrap();
+        e.write_u64(ts + 8, 1_000_000).unwrap();
+        clocks::set_errno(&mut e, 71).unwrap();
+        e.uc.reg_write(RegisterARM64::X20, word).unwrap();
+        e.uc.reg_write(RegisterARM64::X21, ts).unwrap();
+        let module = if raw {
+            program(
+                &mut e,
+                &[
+                    0xaa14_03e0, // mov x0,x20
+                    0xd280_1001, // mov x1,#128 (FUTEX_WAIT_PRIVATE)
+                    0xd280_00e2, // mov x2,#7
+                    0xaa15_03e3, // mov x3,x21
+                    0xd280_0c48, // mov x8,#98
+                    SVC,
+                    0xaa00_03f3, // mov x19,x0
+                ],
+            )
+        } else {
+            let wrapper = e.import_stub("syscall").unwrap();
+            e.uc.reg_write(RegisterARM64::X22, wrapper).unwrap();
+            program(
+                &mut e,
+                &[
+                    0xa9bf_7bfd, // stp x29,x30,[sp,#-16]!
+                    0xd280_0c40, // mov x0,#98
+                    0xaa14_03e1, // mov x1,x20
+                    0xd280_1002, // mov x2,#128
+                    0xd280_00e3, // mov x3,#7
+                    0xaa15_03e4, // mov x4,x21
+                    0xd63f_02c0, // blr x22
+                    0xaa00_03f3, // mov x19,x0
+                    0xa8c1_7bfd, // ldp x29,x30,[sp],#16
+                ],
+            )
+        };
+        let start = crate::cond_deadline::now().unwrap();
+        e.run_onload(&module).unwrap();
+        assert!(crate::cond_deadline::now().unwrap() - start >= 1_000_000);
+        assert_eq!(e.reg(19).unwrap() as i64, if raw { -110 } else { -1 });
+        let errno: u32 = if raw { 71 } else { 110 };
+        assert_eq!(
+            e.read(clocks::errno_cell(&e).unwrap(), 4).unwrap(),
+            errno.to_le_bytes()
+        );
+        assert!(!e.scheduler.has_timers());
+        assert!(!e.scheduler.is_blocked(e.current_tid));
+        assert_unhooked(&mut e);
+    }
+}

@@ -1103,7 +1103,9 @@ impl Engine {
                 });
             }
             match execution.take() {
-                Some(Stop::Interrupt(number)) => pc = syscall::interrupt(self, number)?,
+                Some(Stop::Interrupt(number)) => {
+                    pc = syscall::interrupt(self, number, &execution.gate)?;
+                }
                 Some(Stop::Slot(address, slot)) => {
                     if std::env::var_os("DROIDVM_TRACE").is_some() {
                         eprintln!("jni slot {slot:#x}");

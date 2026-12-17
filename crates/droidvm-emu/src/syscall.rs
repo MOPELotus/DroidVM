@@ -34,7 +34,11 @@ impl Abi {
 
 // Unicorn qemu/target/arm/cpu.h EXCP_SWI. The saved PC already points
 // beyond SVC. Do not accidentally handle a BRK or an undefined instruction.
-pub(crate) fn interrupt(e: &mut Engine, exception: u32) -> Result<u64, Error> {
+pub(crate) fn interrupt(
+    e: &mut Engine,
+    exception: u32,
+    gate: &crate::scheduler::ResumeGate,
+) -> Result<u64, Error> {
     let pc = e.uc.reg_read(RegisterARM64::PC)?;
     let fail = || Error::Execution {
         source: unicorn_engine::uc_error::EXCEPTION,
@@ -52,8 +56,13 @@ pub(crate) fn interrupt(e: &mut Engine, exception: u32) -> Result<u64, Error> {
         return Err(fail());
     }
     let id = u64::from(e.reg(8)? as u32);
-    dispatch(e, id, 0, Abi::Raw, site)?;
-    Ok(pc)
+    match dispatch(e, id, 0, Abi::Raw, site) {
+        // Replay the SVC instruction to consume the saved wait result.
+        Err(Error::ThreadBlocked(address)) => {
+            gate.park(e, crate::scheduler::Wait::Mutex(address), site)
+        }
+        result => result.map(|()| pc),
+    }
 }
 
 pub fn supports(name: &str) -> bool {
@@ -109,7 +118,8 @@ fn dispatch(engine: &mut Engine, number: u64, base: u32, abi: Abi, site: u64) ->
     }
     let value = match number {
         61 => return getdents::call(engine, base, abi),
-        148 => return futex::call(engine, base, abi),
+        // Android common 6.12 include/uapi/asm-generic/unistd.h:270,404.
+        98 => return futex::call(engine, base, abi),
         23..=25 | 29 | 46 | 48 | 56 | 57 | 62..=68 | 82 | 83 => {
             return crate::files::syscall(engine, number, base, abi)
         }
@@ -204,7 +214,7 @@ mod tests {
         let site = e.words_stub(&[0xd400_0001]).unwrap();
         e.uc.reg_write(RegisterARM64::PC, site + 4).unwrap();
         e.uc.reg_write(RegisterARM64::X8, number).unwrap();
-        let raw = interrupt(e, 2).and_then(|_| e.reg(0));
+        let raw = interrupt(e, 2, &crate::scheduler::ResumeGate::default()).and_then(|_| e.reg(0));
         [named, wrapper, raw]
     }
 
@@ -257,10 +267,10 @@ mod tests {
         engine.set_ret(178).unwrap();
         call(&mut engine, "syscall").unwrap();
         assert_eq!(engine.reg(0).unwrap(), u64::from(engine.current_tid));
-        engine.set_ret(98).unwrap();
+        engine.set_ret(148).unwrap(); // getresuid
         assert!(matches!(
             call(&mut engine, "syscall"),
-            Err(Error::UnsupportedSyscall { number: 98, .. })
+            Err(Error::UnsupportedSyscall { number: 148, .. })
         ));
     }
 

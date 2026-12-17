@@ -408,6 +408,55 @@ mod tests {
         child
     }
     #[test]
+    fn raw_futex_wake_resumes_the_waiting_svc_after_a_peer_changes_the_word() {
+        let mut e = Engine::new().unwrap();
+        let shared = e.alloc_data(8, 4).unwrap();
+        e.write_u64(shared, 7).unwrap();
+        e.uc.reg_write(RegisterARM64::X20, shared).unwrap();
+        let peer = e
+            .words_stub(&[
+                0x5280_0103, // mov w3,#8
+                0xb900_0283, // str w3,[x20]
+                0xaa14_03e0, // mov x0,x20
+                0xd280_1021, // mov x1,#129 (FUTEX_WAKE_PRIVATE)
+                0xd280_0022, // mov x2,#1
+                0xd280_0c48, // mov x8,#98
+                0xd400_0001, // svc #0
+                0xb900_0680, // str w0,[x20,#4]
+                0x1400_0000, // b .
+            ])
+            .unwrap();
+        let child = child_context(&mut e, peer);
+        e.scheduler.enqueue(1, 2, child).unwrap();
+        let base = e
+            .words_stub(&[
+                0xaa14_03e0, // mov x0,x20
+                0xd280_1001, // mov x1,#128 (FUTEX_WAIT_PRIVATE)
+                0xd280_00e2, // mov x2,#7
+                0xd280_0003, // mov x3,#0
+                0xd280_0c48, // mov x8,#98
+                0xd400_0001, // svc #0
+                0xaa00_03f3, // mov x19,x0
+                0xd280_00c0,
+                0xf2a0_0020,
+                0xd65f_03c0,
+            ])
+            .unwrap();
+        e.export("JNI_OnLoad", base);
+        let module = Module {
+            name: "futex.so".into(),
+            base,
+            size: 40,
+        };
+        e.run_onload_with_budget(&module, QUANTUM * 5).unwrap();
+        assert_eq!(e.current_tid, 1);
+        assert_eq!(e.reg(19).unwrap(), 0);
+        assert_eq!(e.read_u64(shared).unwrap(), 0x0000_0001_0000_0008);
+        assert!(e.scheduler.blocked.is_empty());
+        assert!(e.scheduler.retry.is_none());
+    }
+
+    #[test]
     fn detach_wakes_one_waiter_per_monitor_in_final_release_order() {
         use crate::{jni, RegisterARM64};
         let mut e = Engine::new().unwrap();

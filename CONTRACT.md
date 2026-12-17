@@ -689,7 +689,7 @@ ResourcesImpl 初始化主题原生分配注册表。小额 malloc 分配只累�
 | `java/util/TimeZone` 命名时区 | 目前只支持固定偏移；有历史偏移或夏令时的时区需补 tzdb |
 | `SimpleDateFormat.format` / `parse` | 未实现（构造已接通） |
 | `DateFormat` 样式工厂 | 未声明也未实现 |
-| 非空路径的 `struct stat` 输出 | 未实现 |
+| 非空路径的 `struct stat` 输出 | 已支持已建模路径的类型、权限和大小，缺失的元数据仍待补齐 |
 | 进程工作目录、设备路径、持久化 | 未实现 |
-| 弱引用、GC、volatile 同步 | 未实现 |
+| 弱引用、GC、volatile 同步 | 已有弱引用登记、弱键表和部分 volatile 字段操作，未实现垃圾回收和完整的 Java 内存模型 |
 | 通用虚方法与接口派发 | 部分未实现 |

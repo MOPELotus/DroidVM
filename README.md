@@ -18,23 +18,24 @@ no fabricated results). Violations are defects, not design choices.
 
 ## Current state
 
-The native side — ELF loading, the memory model, the scheduler, threads and TLS,
-libc, syscalls, `/proc` and `/sys` surfaces, the file system — is implemented and
-covered by tests.
+The native runtime loads ARM64 ELF libraries, manages guest memory and
+threads, and handles a subset of bionic, syscalls, and virtual files.
+Unsupported imports and system calls stop execution.
 
-The Java side is partial. Implemented: the DEX interpreter, class initialization,
-instance and static fields, arrays, `String`, the JNI entry points, reflection
-over application classes, and roughly 360 framework classes including
-`ContextImpl`, `ActivityThread`, `LoadedApk`, `PackageManager`, `Base64`,
-`Locale`, `SimpleDateFormat` construction, `java.util.Random`, the collections
-family and `java.time`-adjacent helpers.
+The Java runtime interprets DEX, initializes classes and fields, dispatches
+JNI calls and reflects over application classes. Android 16 profiles describe
+the framework classes, including their inheritance and field layouts.
+Individual methods and constructors need executable implementations too.
 
-The lifecycle fixture reaches the application's own `attachBaseContext`,
-reflects on `ActivityThread.currentProcessName()`, and publishes that name in
-`onCreate()`. It uses the default process and instrumentation. Broader
-third-party APK validation and component lifecycles remain open. See
-[the fixture instructions](tests/apks/README.md) and CONTRACT.md §3.6.
+The lifecycle fixtures exercise application factories, attachBaseContext,
+local provider callbacks and Application.onCreate. They also check resources,
+preferences, database paths, local Binder interfaces and TextPaint state.
+Several external APKs have returned from Application.onCreate with local
+providers enabled. Other startup paths still need system services or
+additional Java methods. A returned callback does not imply an Activity
+was launched or a frame rendered.
 
+See [the fixture instructions](tests/apks/README.md) and CONTRACT.md §3.6.
 Other known gaps are listed in CONTRACT.md §8.
 
 ## Design

@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+ResolverStyle 提供三个枚举实例，DecimalStyle 建立标准符号和独立缓存。
+
 SystemClock 的 uptimeMillis 和 uptimeNanos 在已配置时读取同一个客体单调时钟。
 
 启动示例显式关闭数据库追踪，缺失该字段时保持未配置。

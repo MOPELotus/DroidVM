@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ResolverStyle.java:77–114 and DecimalStyle.java:84–112,191–196. Standard decimal symbols and initial empty locale cache only.",
+  "classes": [
+    {
+      "name": "java/time/format/ResolverStyle",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/time/format/ResolverStyle.java",
+      "source_sha256": "b593654c4697172391c8df3001413465826edea60751a20a36dbc8c98796ce4b",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "STRICT",
+          "descriptor": "Ljava/time/format/ResolverStyle;",
+          "flags": 16409
+        },
+        {
+          "name": "SMART",
+          "descriptor": "Ljava/time/format/ResolverStyle;",
+          "flags": 16409
+        },
+        {
+          "name": "LENIENT",
+          "descriptor": "Ljava/time/format/ResolverStyle;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Ljava/time/format/ResolverStyle;",
+          "flags": 4122
+        }
+      ],
+      "initializer": "time_styles"
+    },
+    {
+      "name": "java/time/format/DecimalStyle",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/time/format/DecimalStyle.java",
+      "source_sha256": "416abf6decc07dae63ee3d7305bdad09471a8a7d01ff0035c97b24c0e5eb7476",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "STANDARD",
+          "descriptor": "Ljava/time/format/DecimalStyle;",
+          "flags": 25
+        },
+        {
+          "name": "CACHE",
+          "descriptor": "Ljava/util/concurrent/ConcurrentMap;",
+          "flags": 26
+        },
+        {
+          "name": "zeroDigit",
+          "descriptor": "C",
+          "flags": 18
+        },
+        {
+          "name": "positiveSign",
+          "descriptor": "C",
+          "flags": 18
+        },
+        {
+          "name": "negativeSign",
+          "descriptor": "C",
+          "flags": 18
+        },
+        {
+          "name": "decimalSeparator",
+          "descriptor": "C",
+          "flags": 18
+        }
+      ],
+      "initializer": "time_styles"
+    }
+  ]
+}

@@ -357,6 +357,7 @@ pub struct Engine {
     properties: properties::Store,
     java_property_plan: Option<std::sync::Arc<JavaPropertyPlan>>,
     main_log: java::MainLog,
+    system_log: java::MainLog,
     exported: HashMap<String, u64>,
     /// Guest paths the caller declared absent; a lookup answers ENOENT.
     absent_paths: Vec<Vec<u8>>,
@@ -452,6 +453,7 @@ impl Engine {
             properties: properties::Store::default(),
             java_property_plan: None,
             main_log: java::MainLog::default(),
+            system_log: java::MainLog::default(),
             exported: HashMap::new(),
             absent_paths: Vec::new(),
             hash_set_elements: std::collections::HashMap::new(),

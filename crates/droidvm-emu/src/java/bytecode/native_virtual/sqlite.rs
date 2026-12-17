@@ -106,14 +106,13 @@ fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
         let builder = reference(e, id, "mOpenParamsBuilder", BUILDER)?;
         let params = build(e, builder)?;
         open::database(e, file, params)?;
-        // SQLiteOpenHelper.java:394–410. No callback or version check
-        // precedes a real connection, or permission reset for a disk file.
-        let next = if file.is_some() {
-            "SQLiteOpenHelper.setFilePermissionsForDb"
-        } else {
-            "SQLiteOpenHelper.onConfigure"
-        };
-        Err(Error::JavaLinkingUnavailable(next.into()))
+        // SQLiteOpenHelper.java:394–410. A failed open must not chmod the file.
+        if let Some(file) = file {
+            crate::java::bootstrap::sqlite_open_helper::set_file_permissions_for_db(e, file)?;
+        }
+        Err(Error::JavaLinkingUnavailable(
+            "SQLiteOpenHelper.onConfigure".into(),
+        ))
     });
     initializing(e, id, false)?;
     result

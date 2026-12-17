@@ -1,6 +1,7 @@
 //! Android 16 SQLiteOpenHelper.java:59–77,92–118,163–195,277–280.
 //! Construction is lazy. Opening is requested separately.
 pub(in crate::java) mod open;
+mod permissions;
 use super::{class_value::store, new_default};
 use crate::java::{
     assignability,
@@ -13,6 +14,7 @@ use crate::java::{
     Key,
 };
 use crate::{Engine, Error};
+pub(in crate::java) use permissions::set_file_permissions_for_db;
 
 pub(in crate::java) const OWNER: &str = "android/database/sqlite/SQLiteOpenHelper";
 const BUILDER: &str = "android/database/sqlite/SQLiteDatabase$OpenParams$Builder";

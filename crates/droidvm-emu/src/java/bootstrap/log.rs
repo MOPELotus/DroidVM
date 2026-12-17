@@ -167,6 +167,17 @@ pub(in crate::java) fn invoke(
     Ok(e.main_log.write(priority, tag.as_deref(), &msg)? as u32)
 }
 
+// Android 16 Slog.java:141–142 routes w(tag,msg) to LOG_ID_SYSTEM.
+// The priority threshold is process-wide, but the records are separate.
+pub(in crate::java) fn system_warning(
+    e: &mut Engine,
+    tag: &[u8],
+    message: &[u8],
+) -> Result<(), Error> {
+    crate::java::classes::initialize_engine(e, OWNER, e.current_tid)?;
+    e.system_log.write(5, Some(tag), message).map(|_| ())
+}
+
 impl Engine {
     /// Supply the guest's default tag and optional process priority threshold.
     /// No host program name or host logging state is consulted.
@@ -178,6 +189,7 @@ impl Engine {
         }
         self.main_log.default_tag = Some(tag.as_bytes().to_vec());
         self.main_log.minimum = minimum;
+        self.system_log.minimum = minimum;
         Ok(())
     }
 }

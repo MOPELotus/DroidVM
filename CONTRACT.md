@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+SQLiteOpenHelper 将已打开的文件数据库权限设为 0660。修改失败按 FileUtils 规则写入客体 system 日志，保留目录与日志文件权限。
+
 stat、newfstatat 和 /proc/self/fd 元数据读取客体文件对象当前权限。
 
 客体可写文件权限跟随文件对象，改名和删除不会改变旧描述符引用的权限。

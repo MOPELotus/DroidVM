@@ -16,6 +16,7 @@ mod open_probe_tests;
 #[cfg(test)]
 mod position_tests;
 pub(crate) mod procfs;
+mod sync;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
@@ -67,6 +68,8 @@ pub(crate) fn supports(name: &str) -> bool {
             | "lseek64"
             | "ftruncate"
             | "ftruncate64"
+            | "fsync"
+            | "fdatasync"
             | "pread"
             | "pread64"
             | "pwrite"
@@ -1253,6 +1256,7 @@ pub(crate) fn syscall(engine: &mut Engine, number: u64, base: u32, abi: Abi) -> 
             engine.reg(base + 2)?,
             abi,
         ),
+        82 | 83 => sync::call(engine, fd, abi),
         46 => match ftruncate(engine, fd, engine.reg(base + 1)? as i64) {
             Ok(()) => engine.set_ret(0),
             Err(errno) => abi.failure(engine, errno),
@@ -1386,6 +1390,8 @@ pub(crate) fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
             25
         }
         "ftruncate" | "ftruncate64" => 46,
+        "fsync" => 82,
+        "fdatasync" => 83,
         "lseek" | "lseek64" => 62,
         "pread" | "pread64" => 67,
         // Android 16 bionic libc/SYSCALLS.TXT:109, LP64 aliases.

@@ -1597,9 +1597,18 @@ mod tests {
         let mut engine = Engine::new().unwrap();
         let object = array_list(&mut engine);
         let mut unsupported = target("java/util/ArrayList");
-        // ArrayList.<init>(I)V is declared and modelled now, so the Collection
-        // overload is the remaining undeclared form to probe.
+        // The Collection overload exists but cannot be called without its argument.
         unsupported.descriptor = "(Ljava/util/Collection;)V".into();
+        assert!(matches!(
+            invoke(&mut engine, &unsupported, object),
+            Err(Error::InvalidJavaObject(_))
+        ));
+        assert_eq!(
+            engine.java_instances.values[&object].construction,
+            Construction::Allocated
+        );
+        // No ArrayList constructor takes a String.
+        unsupported.descriptor = "(Ljava/lang/String;)V".into();
         assert!(!invoke(&mut engine, &unsupported, object).unwrap());
         assert_eq!(
             engine.java_instances.values[&object].construction,

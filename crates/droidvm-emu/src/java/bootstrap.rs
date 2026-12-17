@@ -71,6 +71,7 @@ pub(super) mod process_name;
 pub(super) mod properties;
 pub(super) mod random;
 mod rate_limiting_cache;
+pub(super) mod read_write_lock;
 pub(super) mod reentrant_lock;
 pub(super) mod reference;
 pub(super) mod reference_updater;

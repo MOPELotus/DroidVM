@@ -73,6 +73,7 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
     }
     let (class, name, signature) = (&key.class, &key.name, &key.descriptor);
     Ok(super::object_equals::declared(e, class, name, signature)?
+        || super::bootstrap::read_write_lock::declared(e, class, name, signature)?
         || super::bootstrap::enum_access::declared(e, class, name, signature)?
         || super::bootstrap::class_query_declared(e, class, name, signature)?
         || super::dex_file::declared(e, class, name, signature)?

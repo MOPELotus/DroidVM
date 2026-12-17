@@ -327,6 +327,7 @@ fn apply_body(
         "java/io/Reader" | "java/io/InputStreamReader" | "java/io/BufferedReader" =>
             super::bootstrap::readers::initialize(engine, object, &declaration.class, argument.as_ref())?,
         "java/lang/ref/Reference" => reference_fields(engine,object,argument.as_ref())?,
+        super::bootstrap::read_write_lock::OWNER => super::bootstrap::read_write_lock::initialize(engine,object)?,
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
         "android/graphics/Paint" | "android/text/TextPaint" => super::bootstrap::paint::instance::initialize(engine,object,&declaration.class,argument.as_ref())?,
         "android/os/Handler" => engine.initialize_handler(object, argument.as_ref())?,

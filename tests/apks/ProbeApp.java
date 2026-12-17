@@ -23,8 +23,32 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    public static int lockState() {
+        ReentrantReadWriteLock concrete = new ReentrantReadWriteLock();
+        ReadWriteLock both = concrete;
+        Lock writer = both.writeLock();
+        Lock reader = both.readLock();
+        if (writer != concrete.writeLock() || reader != concrete.readLock()) return 1;
+        writer.lock();
+        reader.lock();
+        writer.unlock();
+        if (writer.tryLock()) return 2;
+        reader.unlock();
+        try {
+            reader.unlock();
+            return 3;
+        } catch (IllegalMonitorStateException expected) {
+            if (!writer.tryLock()) return 4;
+            writer.unlock();
+            return 5;
+        }
+    }
+
     private static final class ProbeDatabase extends SQLiteOpenHelper {
         ProbeDatabase(Context context, int version) {
             super(context, "probe.db", null, version);

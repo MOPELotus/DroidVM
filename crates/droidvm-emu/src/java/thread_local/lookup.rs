@@ -9,7 +9,12 @@ const SUPPLIER: &str = "android/content/res/ResourcesImpl$$VmLookupSupplier";
 const SUPPLIED: &str = "java/lang/ThreadLocal$SuppliedThreadLocal";
 const TYPE: &str = "Ljava/util/function/Supplier;";
 
-pub(super) fn classify(e: &Engine, key: u64) -> Result<bool, Error> {
+pub(super) enum Initial {
+    Plain,
+    Stack,
+    ReadHold,
+}
+pub(super) fn classify(e: &Engine, key: u64) -> Result<Initial, Error> {
     let class = |id| {
         e.java_instances
             .values
@@ -18,11 +23,12 @@ pub(super) fn classify(e: &Engine, key: u64) -> Result<bool, Error> {
             .map(|v| v.class.as_str())
     };
     match class(key) {
-        Some(LOCAL) => Ok(false),
+        Some(LOCAL) => Ok(Initial::Plain),
+        Some(crate::java::bootstrap::read_write_lock::KEY) => Ok(Initial::ReadHold),
         Some(SUPPLIED)
             if class(reference(e, key, SUPPLIED, "supplier", TYPE)?) == Some(SUPPLIER) =>
         {
-            Ok(true)
+            Ok(Initial::Stack)
         }
         _ => Err(invalid()),
     }
@@ -61,7 +67,7 @@ impl Engine {
         id: i32,
         body: impl FnOnce(&mut Engine) -> Result<T, Error>,
     ) -> Result<T, Error> {
-        if !classify(self, key)? {
+        if !matches!(classify(self, key)?, Initial::Stack) {
             return Err(invalid());
         }
         let stack = self.thread_local_get(key)?;

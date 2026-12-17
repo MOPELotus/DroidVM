@@ -168,6 +168,8 @@ pub enum Construction {
 
 `CharSequence.length()` 支持 DEX 接口调用的普通和范围寄存器形式。String 按 UTF-16 单元计数，其他接收者走虚分派。 charAt 按有符号索引读取 UTF-16 单元。String 越界时 DEX 和 JNI 均产生包含长度与索引的 StringIndexOutOfBoundsException。 String.substring 和 subSequence 的完整区间复用原引用，其他合法区间按 UTF-16 单元复制。
 
+无参 `ReentrantReadWriteLock` 的非公平读写视图共享同步器，支持 lock、无参 tryLock 和 unlock。保存线程持有次数，支持重入和写锁降级。需要阻塞入队时显式停止。
+
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。
 
 `AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。 get 读取 volatile 引用。compareAndSet 校验字段句柄并按引用身份比较，比较与写回之间不让出执行权。

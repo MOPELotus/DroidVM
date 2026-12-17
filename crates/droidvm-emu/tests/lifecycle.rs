@@ -142,6 +142,15 @@ fn text_paint_has_independent_inherited_size_and_density() -> Result<()> {
     Ok(())
 }
 
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn lock_views_share_state_through_interfaces_and_concrete_methods() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "lockState", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(5)), "{result:?}");
+    Ok(())
+}
+
 fn attached(filename: &str) -> Result<(Engine, u64)> {
     let (e, app, _) = published(filename)?;
     Ok((e, app))

@@ -137,3 +137,6 @@ version zero. It constructs two helpers under each concurrent-open flag
 setting without opening the database. A separate call checks the path of
 probe.db. The host verifies mode 0771 on a newly created databases
 directory, preservation of mode 0700 on a seeded one and no database file.
+
+The lock probe obtains the same read and write views through the class and
+its interface. It checks downgrade, failed upgrade, and unmatched unlock.

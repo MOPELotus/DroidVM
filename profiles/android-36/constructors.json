@@ -126,6 +126,17 @@
       ]
     },
     {
+      "class": "java/util/concurrent/locks/ReentrantReadWriteLock",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "effects": [
+        "ReentrantReadWriteLock.java:230-244,338-341. Construct the nonfair synchronizer, per-thread hold key and two sharing lock views."
+      ]
+    },
+    {
       "class": "java/lang/ThreadLocal",
       "descriptor": "()V",
       "access_flags": 1,

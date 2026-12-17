@@ -250,6 +250,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     const INDEX: &str = "java/lang/IndexOutOfBoundsException";
     Some(match leaf {
         THROWABLE => &[OBJECT, THROWABLE],
+        ERROR => &[OBJECT, THROWABLE, ERROR],
         RUNTIME => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],

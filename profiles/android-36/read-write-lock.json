@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ReadWriteLock.java:124-131 and ReentrantReadWriteLock.java:216-341,680-697,713-725,927-939. Nonfair synchronization only.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/locks/ReadWriteLock",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReadWriteLock.java",
+      "source_sha256": "0e82784f66cfbb9c798344870251362319f339f497dfd23aea87e5e08810628a",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/locks/ReadWriteLock",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -6992448646407690164
+        },
+        {
+          "name": "readerLock",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;",
+          "flags": 18
+        },
+        {
+          "name": "writerLock",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;",
+          "flags": 18
+        },
+        {
+          "name": "sync",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$Sync;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock$Sync",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/util/concurrent/locks/AbstractQueuedSynchronizer",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6317671515068378041
+        },
+        {
+          "name": "SHARED_SHIFT",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 16
+        },
+        {
+          "name": "SHARED_UNIT",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 65536
+        },
+        {
+          "name": "MAX_COUNT",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 65535
+        },
+        {
+          "name": "EXCLUSIVE_MASK",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 65535
+        },
+        {
+          "name": "readHolds",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$Sync$ThreadLocalHoldCounter;",
+          "flags": 130
+        },
+        {
+          "name": "cachedHoldCounter",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$Sync$HoldCounter;",
+          "flags": 130
+        },
+        {
+          "name": "firstReader",
+          "descriptor": "Ljava/lang/Thread;",
+          "flags": 130
+        },
+        {
+          "name": "firstReaderHoldCount",
+          "descriptor": "I",
+          "flags": 130
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock$NonfairSync",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/util/concurrent/locks/ReentrantReadWriteLock$Sync",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -8159625535654395037
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock$Sync$HoldCounter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "count",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "tid",
+          "descriptor": "J",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock$Sync$ThreadLocalHoldCounter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/lang/ThreadLocal",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/locks/Lock",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -5992448646407690164
+        },
+        {
+          "name": "sync",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$Sync;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantReadWriteLock.java",
+      "source_sha256": "0dd8abebf0cd8813aaf773b28e779e51385978eb66c9726a758751a95c1d6e84",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/locks/Lock",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -4992448646407690164
+        },
+        {
+          "name": "sync",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantReadWriteLock$Sync;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

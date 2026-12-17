@@ -104,28 +104,11 @@ impl<'a> Frame<'a> {
     ) -> Result<Option<Frame<'a>>, Error> {
         const MAP: &str = "java/util/Map";
         const SEQUENCE: &str = "java/lang/CharSequence";
-        use crate::java::bootstrap::reentrant_lock;
         use crate::java::{bootstrap::hash_map, constructors::throwable, linking, types};
-        if target.owner == "Ljava/util/concurrent/locks/Lock;"
-            && e.java_instances
-                .values
-                .get(&receiver)
-                .is_some_and(|v| v.class == reentrant_lock::LOCK)
-            && matches!(target.name.as_str(), "lock" | "unlock" | "tryLock")
-            && reentrant_lock::declared(
-                e,
-                reentrant_lock::LOCK,
-                &target.name,
-                &target.descriptor,
-                false,
-            )?
+        if let Some(result) =
+            crate::java::bootstrap::read_write_lock::interface(e, target, receiver, &args[1..])?
         {
-            self.pending_result = Some(reentrant_lock::invoke(
-                e,
-                receiver,
-                &target.name,
-                &args[1..],
-            )?);
+            self.pending_result = Some(result);
             return Ok(None);
         }
         let interface = match target.owner.as_str() {

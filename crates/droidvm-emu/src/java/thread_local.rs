@@ -223,9 +223,15 @@ impl Engine {
         let code = hash(self, key)?;
         let peer = thread_current::current(self)?;
         let initial = |e: &mut Engine| match action {
-            Action::Get if lookup => lookup::create(e),
+            Action::Get => match lookup {
+                lookup::Initial::Plain => Ok(0),
+                lookup::Initial::Stack => lookup::create(e),
+                lookup::Initial::ReadHold => {
+                    super::bootstrap::read_write_lock::new_counter(e, peer)
+                }
+            },
             Action::Set(v) => Ok(v),
-            _ => Ok(0),
+            Action::Remove => Ok(0),
         };
         if let Some(mut map) = Map::open(self, peer)? {
             let (slot, entry) = map.find(self, key)?;

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLiteGlobal.java lines 39–55,87–175. Lock and static fields, journal and sync modes, journal size limit, WAL pool size, checkpoint, truncation and idle timeout using the installed SDK 36 framework table.",
+  "coverage": "Android 16 SQLiteGlobal.java lines 39–55,73–81,87–175. Lock and static fields, default page size from guest filesystem statistics, journal and sync modes, journal size limit, WAL pool size, checkpoint, truncation and idle timeout using the installed SDK 36 framework table.",
   "classes": [
     {
       "name": "android/database/sqlite/SQLiteGlobal",

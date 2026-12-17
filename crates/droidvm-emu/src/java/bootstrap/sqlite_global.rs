@@ -1,4 +1,5 @@
 //! Android 16 SQLiteGlobal.java:39–55,87–175.
+mod page_size;
 use super::{class_value::store, new_default};
 use crate::java::{
     classes,

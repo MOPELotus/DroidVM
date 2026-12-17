@@ -569,6 +569,8 @@ ServiceManagerNative 使用客体上下文构造代理，原生后端缺失时�
 
 `Context.getCacheDir()` 按客体应用数据目录查找 cache 并复用 File 实例。客体需挂载该目录，缺失时未实现自动创建。
 
+启动示例的 `primary_storage_path` 为当前包和 UID 指定客体主卷，可写目录仍需单独配置。
+
 `Collections.emptyList()` 通过已初始化的共享空列表字段返回客体对象。
 
 `Context.getDatabasePath` 按当前 Context 的存储标志取得数据库目录并缓存 File，支持绝对路径和相对名称。在可写挂载范围内按需创建目录，保留已有权限。非法名称、缺失输入和只读挂载分别处理。 `Engine::writable_directory_permissions` 返回可写挂载内已有目录的权限位，普通文件和缺失目录返回 None。

@@ -61,6 +61,7 @@ struct Guest {
     #[serde(default)]
     filesystem_statistics: std::collections::BTreeMap<String, droidvm_emu::FilesystemStatistics>,
     application_uid: u32,
+    primary_storage_path: Option<String>,
     proc_version: Option<String>,
     ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
     debug_store_enabled: bool,
@@ -168,6 +169,13 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     }
     e.configure_application_uid(g.application_uid)
         .context("configure_application_uid")?;
+    if let Some(path) = &g.primary_storage_path {
+        let user = e
+            .application_user_id()
+            .context("primary volume requires an application user")?;
+        e.configure_primary_storage(package, user, path)
+            .context("configure_primary_storage")?;
+    }
     if let Some(unlocked) = g.user_unlocking_or_unlocked {
         e.configure_guest_user_unlocking_or_unlocked(unlocked)?;
     }
@@ -614,5 +622,18 @@ fn local_service_start_requires_explicit_process_and_policy_inputs() -> Result<(
         .is_some());
     config[key]["start_foreground_op"] = "unbound".into();
     assert!(serde_json::from_value::<Guest>(config).is_err());
+    Ok(())
+}
+
+#[test]
+fn primary_storage_requires_an_explicit_package_scoped_response() -> Result<()> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    let guest: Guest = serde_json::from_value(config.clone())?;
+    assert!(guest.primary_storage_path.is_none());
+    config["primary_storage_path"] = json!("/storage/emulated/0");
+    let guest: Guest = serde_json::from_value(config)?;
+    let mut e = Engine::new()?;
+    let error = configure_guest(&mut e, &guest, "org.example.unbound").unwrap_err();
+    assert_eq!(error.to_string(), "configure_primary_storage");
     Ok(())
 }

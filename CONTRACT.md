@@ -770,6 +770,8 @@ DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻�
 
 `Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求设置防重定向检查标志后查询 ActivityManager，尚未提交启动请求。
 
+本地服务启动先用清单和客体解锁状态解析同包显式组件，再校验用户和进程。只有目标可用时才检查启动策略。
+
 启动示例仅在明确给出 uncached_broadcast_registry 和两组 sticky 数据时安装本地登记服务。
 
 显式安装本地活动管理服务后，按进程和包身份校验本地广播登记。缺少服务、命中 sticky 或超出过滤器支持范围时不返回虚构答复。

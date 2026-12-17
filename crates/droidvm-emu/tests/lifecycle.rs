@@ -744,7 +744,7 @@ fn local_service_resolves_the_binder_and_keeps_filter_snapshots() -> Result<()> 
         &[Reference(app)],
     );
     assert!(
-        matches!(&result,Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("does not implement startService")),
+        matches!(&result,Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("local startService requires unresolved service handling")),
         "{result:?}"
     );
     e.call_static_java(
@@ -778,6 +778,49 @@ fn installing_a_local_registry_cannot_displace_a_dex_activity_service() -> Resul
         .is_err());
     assert!(e.local_broadcast_registry().is_none());
     assert_eq!(e.activity_manager_service()?, original);
+    Ok(())
+}
+
+fn service_fixture() -> Result<(Engine, u64)> {
+    let (mut e, app) = attached("service.apk")?;
+    e.configure_ipc_cache_flags(droidvm_emu::IpcCacheFlags {
+        application_shared_memory_enabled: Some(true),
+        pic_uses_shared_memory: Some(true),
+        pic_isolate_cache_by_uid: Some(true),
+        pic_isolated_cache_statistics: Some(true),
+    })?;
+    e.install_local_broadcast_service(true, explicit_stickies())?;
+    Ok((e, app))
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn local_service_checks_user_and_component_before_start_policy() -> Result<()> {
+    use droidvm_emu::{Error, NativeArgument::Reference};
+    for unlocked in [None, Some(false), Some(true)] {
+        let (mut e, app) = service_fixture()?;
+        if let Some(value) = unlocked {
+            e.configure_guest_user_unlocking_or_unlocked(value)?;
+        }
+        let result = e.call_static_java(
+            MANAGER,
+            "request",
+            "(Landroid/content/Context;)I",
+            &[Reference(app)],
+        );
+        let matches_expected = match unlocked {
+            None => {
+                matches!(&result,Err(Error::DeviceProfile(msg)) if msg.contains("missing guest user unlock state"))
+            }
+            Some(false) => {
+                matches!(&result,Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("unresolved service handling"))
+            }
+            Some(true) => {
+                matches!(&result,Err(Error::DeviceProfile(msg)) if msg.contains("missing guest service launch policy for org.droidvm.lifecycle.ProbeService"))
+            }
+        };
+        assert!(matches_expected, "{result:?}");
+    }
     Ok(())
 }
 

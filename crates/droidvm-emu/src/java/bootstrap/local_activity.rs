@@ -1,6 +1,7 @@
 //! A VM-private local Binder for an explicitly requested, uncached broadcast
 //! registry. It never connects to a driver or loads code from another APK.
 mod registration;
+mod start;
 use super::{binder, process_name};
 use crate::broadcast::registry::{Process, Registry, StickyActions};
 use crate::java::{
@@ -8,7 +9,7 @@ use crate::java::{
     constructors::class_value::construct,
     instances::Construction,
     linking::{virtual_method, Dispatch},
-    native_methods::REGISTER_WITH_FEATURE,
+    native_methods::{REGISTER_WITH_FEATURE, START_SERVICE},
     values::Value,
 };
 use crate::{strings, Engine, Error};
@@ -57,6 +58,10 @@ fn local_binder(e: &Engine, id: u64, descriptor: &str) -> Result<(), Error> {
 // BroadcastController.java:299–332,1930–1937. Recheck the bound application
 // token, package, UID and published application on every local request.
 fn process(e: &mut Engine) -> Result<Process, Error> {
+    bound_process(e).map(|(caller, _)| caller)
+}
+
+fn bound_process(e: &mut Engine) -> Result<(Process, u64), Error> {
     const AT: &str = "android/app/ActivityThread";
     const DATA: &str = "android/app/ActivityThread$AppBindData";
     const PKG: &str = "android/app/LoadedApk";
@@ -134,12 +139,15 @@ fn process(e: &mut Engine) -> Result<Process, Error> {
     {
         return Err(invalid());
     }
-    Ok(Process {
-        uid,
-        pid: e.process_id,
-        thread,
-        package,
-    })
+    Ok((
+        Process {
+            uid,
+            pid: e.process_id,
+            thread,
+            package,
+        },
+        info,
+    ))
 }
 
 impl Engine {
@@ -216,7 +224,11 @@ pub(in crate::java) fn invoke(
         return Ok(None);
     }
     local_binder(e, id, DESCRIPTOR)?;
-    if target.name != "registerReceiverWithFeature" || target.descriptor != REGISTER_WITH_FEATURE {
+    let launch = target.name == "startService" && target.descriptor == START_SERVICE;
+    if !launch
+        && (target.name != "registerReceiverWithFeature"
+            || target.descriptor != REGISTER_WITH_FEATURE)
+    {
         return Err(Error::JavaLinkingUnavailable(format!(
             "local activity service does not implement {}",
             target.name
@@ -239,5 +251,9 @@ pub(in crate::java) fn invoke(
     {
         return Err(invalid());
     }
-    registration::register(e, args).map(Some)
+    if launch {
+        start::request(e, args).map(Some)
+    } else {
+        registration::register(e, args).map(Some)
+    }
 }

@@ -46,6 +46,20 @@ impl Engine {
             ));
         }
         let (pkg, package) = identity(self, app)?;
+        if let Some(entry) = self.matching_service(class_name)? {
+            return self.service_info(app, pkg, &package, &entry, flags);
+        }
+        let message = format!("ComponentInfo{{{package}/{class_name}}}");
+        Err(Error::UncaughtJavaException {
+            object: throwable::construct_native(
+                self,
+                throwable::NAME_NOT_FOUND,
+                throwable::Message::Text(&message),
+            )?,
+        })
+    }
+
+    fn matching_service(&self, class_name: &str) -> Result<Option<ServiceEntry>, Error> {
         let archive = self
             .java_methods
             .archive
@@ -63,17 +77,25 @@ impl Engine {
                 && entry.enabled
                 && self.component_available(entry.direct_boot_aware)?
             {
-                return self.service_info(app, pkg, &package, &entry, flags);
+                return Ok(Some(entry));
             }
         }
-        let message = format!("ComponentInfo{{{package}/{class_name}}}");
-        Err(Error::UncaughtJavaException {
-            object: throwable::construct_native(
-                self,
-                throwable::NAME_NOT_FOUND,
-                throwable::Message::Text(&message),
-            )?,
-        })
+        Ok(None)
+    }
+
+    // Unlike PackageManager.getServiceInfo, the internal resolver can
+    // return no match without constructing a guest NameNotFoundException.
+    pub(in crate::java) fn resolve_local_service(
+        &mut self,
+        app: u64,
+        class_name: &str,
+    ) -> Result<Option<(u64, ServiceEntry)>, Error> {
+        let (pkg, package) = identity(self, app)?;
+        let Some(entry) = self.matching_service(class_name)? else {
+            return Ok(None);
+        };
+        let id = self.service_info(app, pkg, &package, &entry, 0)?;
+        Ok(Some((id, entry)))
     }
 
     fn service_info(

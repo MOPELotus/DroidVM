@@ -45,3 +45,5 @@ sed 's| android:name=".ProbeApp"||;s| android:debuggable="false"||' "$src/Androi
 build_apk default "$tmp/AndroidManifest.xml" "$tmp/resources.zip"
 sed 's|android:targetSdkVersion="36"|android:targetSdkVersion="34"|' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
 build_apk legacy "$tmp/AndroidManifest.xml" "$tmp/resources.zip"
+sed 's| android:name=".ProbeApp"||;s| android:debuggable="false" />|><service android:name=".ProbeService" android:exported="false" /></application>|' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
+build_apk service "$tmp/AndroidManifest.xml" "$tmp/resources.zip"

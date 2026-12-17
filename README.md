@@ -99,6 +99,9 @@ display output are outside this check.
 
 ## Verification
 
+The [ARM64 SQLite probe](tests/sqlite/README.md) checks native SQL transactions
+and the guest clock with the pinned Android 16 SQLite source.
+
 The preferred check is differential: generate expected values with a real JDK on
 the build host and hardcode them into Rust tests. No `jni` crate, no production
 code changes. This has already validated `Random`, `StringBuilder.reverse`,

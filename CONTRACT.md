@@ -629,6 +629,8 @@ UncaughtJavaException { object: u64 }
 每一条语义都要能指到 AOSP 的具体文件和行号，写在注释里。
 没有出处就说明没查清，不要实现。
 
+`tests/sqlite/build.sh` 校验 Android 16 的 SQLite 源码并编译 ARM64 内存数据库测试库。单独执行 `cargo test --locked -p droidvm-emu --test sqlite -- --ignored` 验证提交、回滚、聚合与客体时钟。此测试独立于 Java 数据库连接。
+
 ### 6.3 验收标准
 
 **对一组真实第三方 APK，`Application.onCreate` 完整执行并返回。**

@@ -35,6 +35,8 @@ jobs:
           export DROIDVM_TEST_CLANG="$tools/clang"
           export DROIDVM_TEST_LD="$tools/ld.lld"
           cargo test --locked -p droidvm-emu --test elf_linking -- --ignored
+          tests/sqlite/build.sh
+          cargo test --locked -p droidvm-emu --test sqlite -- --ignored
 
       - name: Build and run the application lifecycle APK
         run: |

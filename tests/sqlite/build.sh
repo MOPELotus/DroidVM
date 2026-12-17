@@ -27,14 +27,20 @@ source_file sqlite3.h b68bd370cce54abbeb822d3f05423064688ca091c438c5a4ec4fc8f31c
 # Selected Android flags from dist/Android.bp:53–74. Single-thread fixture
 # with a self-contained VFS and no dlopen, WAL, or process timezone access.
 "$clang" --target=aarch64-linux-android35 -O1 -fPIC -fvisibility=hidden \
-    -ffunction-sections -fdata-sections -nostartfiles -shared \
-    -Wl,--gc-sections,-soname,sqlprobe.so,-z,max-page-size=4096 \
+    -ffunction-sections -fdata-sections -c \
     -DSQLITE_OS_OTHER=1 -DSQLITE_THREADSAFE=0 -DSQLITE_TEMP_STORE=3 \
     -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_LOCALTIME -DSQLITE_OMIT_WAL \
     -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_OMIT_DEPRECATED -DSQLITE_SECURE_DELETE \
     -DSQLITE_DEFAULT_AUTOVACUUM=1 -DSQLITE_POWERSAFE_OVERWRITE=1 \
     -DSQLITE_DEFAULT_JOURNAL_SIZE_LIMIT=1048576 -DSQLITE_DEFAULT_LEGACY_ALTER_TABLE \
     -DSQLITE_ALLOW_ROWID_IN_VIEW -DSQLITE_OMIT_COMPILEOPTION_DIAGS \
-    -DSQLITE_OMIT_BUILTIN_TEST -I"$out" tests/sqlite/probe.c tests/sqlite/guest.c "$out/sqlite3.c" \
-    -o "$work/sqlprobe.so"
-mv "$work/sqlprobe.so" "$out/sqlprobe.so"
+    -DSQLITE_OMIT_BUILTIN_TEST "$out/sqlite3.c" -o "$work/sqlite3.o"
+link_guest() {
+    local name=$1 source=$2
+    "$clang" --target=aarch64-linux-android35 -O1 -fPIC -fvisibility=hidden -nostartfiles -shared \
+        -Wl,--gc-sections,-soname,"$name",-z,max-page-size=4096 -I"$out" \
+        "$source" tests/sqlite/guest.c "$work/sqlite3.o" -o "$work/$name"
+    mv "$work/$name" "$out/$name"
+}
+link_guest sqlprobe.so tests/sqlite/probe.c
+link_guest libdroidvm_sqlite.so tests/sqlite/connection.c

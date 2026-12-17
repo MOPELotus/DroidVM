@@ -9,7 +9,7 @@ cargo test --locked -p droidvm-emu --test sqlite -- --ignored
 ```
 
 The script downloads the Android 16 r1 SQLite 3.44.3 amalgamation into
-`target/sqlite`, checks both SHA-256 digests and compiles a guest library.
+`target/sqlite`, checks both SHA-256 digests and builds two ARM64 libraries.
 It reuses verified sources on subsequent runs. For offline builds, put
 `sqlite3.c` and `sqlite3.h` from the pinned revision there first.
 
@@ -23,3 +23,6 @@ The fixture allows a single open main file. It uses an in-memory journal
 and explicitly disables synchronous writes. A sync request fails. WAL,
 durability across processes, local time, extension loading and threading
 are outside this test. The native probe runs independently of the Java API.
+
+The build emits `sqlprobe.so` for the transaction test and
+`libdroidvm_sqlite.so` for guest connections. Both use the same VFS.

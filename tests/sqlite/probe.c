@@ -1,46 +1,9 @@
-// Exercise SQLite inside the guest. Only the built-in memory pager is allowed.
+// Execute transactions on the guest memory pager and the volatile guest mount.
 // SQLite 3.44.3 sqlite3.h, sqlite3_vfs and sqlite3_os_init contracts.
-#include <fcntl.h>
-#include <time.h>
-#include <unistd.h>
+#include <stddef.h>
 #include "sqlite3.h"
 
 #define PUBLIC __attribute__((visibility("default")))
-
-static int random_bytes(sqlite3_vfs *vfs, int n, char *out) {
-    int fd = open("/dev/urandom", O_RDONLY);
-    if (fd < 0) return 0;
-    ssize_t count = read(fd, out, n);
-    close(fd);
-    return count < 0 ? 0 : (int)count;
-}
-
-static int current_time(sqlite3_vfs *vfs, sqlite3_int64 *millis) {
-    struct timespec ts;
-    if (clock_gettime(CLOCK_REALTIME, &ts)) return SQLITE_IOERR;
-    // The SQLite VFS reports milliseconds since the Julian epoch.
-    *millis = 210866760000000LL + 1000 * ts.tv_sec + ts.tv_nsec / 1000000;
-    return SQLITE_OK;
-}
-
-int guest_file_size(void);
-int guest_open(sqlite3_vfs *, const char *, sqlite3_file *, int, int *);
-int guest_path(sqlite3_vfs *, const char *, int, char *);
-int guest_access(sqlite3_vfs *, const char *, int, int *);
-int guest_delete(sqlite3_vfs *, const char *, int);
-
-static sqlite3_vfs memory = {
-    .iVersion = 2, .szOsFile = sizeof(sqlite3_file), .mxPathname = 4096,
-    .zName = "guest", .xOpen = guest_open, .xFullPathname = guest_path,
-    .xAccess = guest_access, .xDelete = guest_delete, .xRandomness = random_bytes,
-    .xCurrentTimeInt64 = current_time,
-};
-
-int sqlite3_os_init(void) {
-    memory.szOsFile = guest_file_size();
-    return sqlite3_vfs_register(&memory, 1);
-}
-int sqlite3_os_end(void) { return sqlite3_vfs_unregister(&memory); }
 
 PUBLIC sqlite3_int64 probe_sum;
 PUBLIC sqlite3_int64 probe_time;

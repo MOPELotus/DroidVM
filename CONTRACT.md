@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+tests/sqlite/build.sh 验证 Android 16 SQLite 源码摘要，分别构建 ARM64 事务探针和连接库。两者复用客体 VFS，无宿主 SQLite 依赖。
+
 SQL 异常的 getMessage 返回原引用，未传消息时返回 null。
 
 SQLException、SQLiteException 与 SQLiteCantOpenDatabaseException 保留继承关系，支持无参及字符串构造。

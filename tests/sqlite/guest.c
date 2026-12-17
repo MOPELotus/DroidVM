@@ -1,10 +1,11 @@
-// Single-connection VFS for the guest SQLite integration test. The writable
+// Single-connection VFS shared by the probe and guest library. The writable
 // mount is volatile. Only main files are allowed, with an in-memory journal
 // and explicit synchronous=OFF. No host file or locking APIs are involved.
 // SQLite 3.44.3 sqlite3.h: sqlite3_io_methods, xRead and sqlite3_vfs.
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include "sqlite3.h"
 
@@ -75,7 +76,7 @@ static const sqlite3_io_methods methods = {
     reserved, control, sector, capabilities
 };
 
-int guest_open(sqlite3_vfs *vfs, const char *path, sqlite3_file *file, int flags, int *out) {
+static int guest_open(sqlite3_vfs *vfs, const char *path, sqlite3_file *file, int flags, int *out) {
     GuestFile *f = (GuestFile *)file;
     file->pMethods = NULL;
     if (!path || path[0] != '/' || !(flags & SQLITE_OPEN_MAIN_DB)
@@ -92,15 +93,14 @@ int guest_open(sqlite3_vfs *vfs, const char *path, sqlite3_file *file, int flags
     return SQLITE_OK;
 }
 
-int guest_file_size(void) { return sizeof(GuestFile); }
 
-int guest_path(sqlite3_vfs *vfs, const char *path, int n, char *out) {
+static int guest_path(sqlite3_vfs *vfs, const char *path, int n, char *out) {
     if (path[0] != '/' || strlen(path) >= (size_t)n) return SQLITE_CANTOPEN;
     memcpy(out, path, strlen(path) + 1);
     return SQLITE_OK;
 }
 
-int guest_access(sqlite3_vfs *vfs, const char *path, int kind, int *out) {
+static int guest_access(sqlite3_vfs *vfs, const char *path, int kind, int *out) {
     int mode = kind == SQLITE_ACCESS_EXISTS ? F_OK :
                kind == SQLITE_ACCESS_READ ? R_OK : R_OK | W_OK;
     *out = access(path, mode) == 0;
@@ -108,6 +108,36 @@ int guest_access(sqlite3_vfs *vfs, const char *path, int kind, int *out) {
     return SQLITE_IOERR_ACCESS;
 }
 
-int guest_delete(sqlite3_vfs *vfs, const char *path, int sync) {
+static int guest_delete(sqlite3_vfs *vfs, const char *path, int sync) {
     return SQLITE_IOERR_DELETE;
 }
+
+static int random_bytes(sqlite3_vfs *vfs, int n, char *out) {
+    int fd = open("/dev/urandom", O_RDONLY);
+    if (fd < 0) return 0;
+    ssize_t count = read(fd, out, n);
+    close(fd);
+    return count < 0 ? 0 : (int)count;
+}
+
+static int current_time(sqlite3_vfs *vfs, sqlite3_int64 *millis) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_REALTIME, &ts)) return SQLITE_IOERR;
+    // The SQLite VFS reports milliseconds since the Julian epoch.
+    *millis = 210866760000000LL + 1000 * ts.tv_sec + ts.tv_nsec / 1000000;
+    return SQLITE_OK;
+}
+
+
+static sqlite3_vfs memory = {
+    .iVersion = 2, .szOsFile = sizeof(GuestFile), .mxPathname = 4096,
+    .zName = "guest", .xOpen = guest_open, .xFullPathname = guest_path,
+    .xAccess = guest_access, .xDelete = guest_delete, .xRandomness = random_bytes,
+    .xCurrentTimeInt64 = current_time,
+};
+
+
+int sqlite3_os_init(void) {
+    return sqlite3_vfs_register(&memory, 1);
+}
+int sqlite3_os_end(void) { return sqlite3_vfs_unregister(&memory); }

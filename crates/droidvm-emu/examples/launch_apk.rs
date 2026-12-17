@@ -53,6 +53,7 @@ struct Guest {
     service_cache_slots: i32,
     build_debuggable: Option<bool>,
     app_trace_enabled: Option<bool>,
+    perfetto_sdk_tracing_v2: Option<bool>,
     database_trace_enabled: Option<bool>,
     missing_appops_cache_index: Option<i32>,
     #[serde(default)]
@@ -171,6 +172,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
         .context("configure_service_cache_slots")?;
     if let Some(enabled) = g.app_trace_enabled {
         e.configure_app_trace_enabled(enabled)?;
+    }
+    if let Some(enabled) = g.perfetto_sdk_tracing_v2 {
+        e.configure_perfetto_sdk_tracing_v2(enabled)?;
     }
     if let Some(enabled) = g.database_trace_enabled {
         e.configure_database_trace_enabled(enabled)?;

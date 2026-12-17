@@ -26,6 +26,7 @@
   "service_cache_slots": 3,
   "build_debuggable": false,
   "app_trace_enabled": false,
+  "perfetto_sdk_tracing_v2": false,
   "database_trace_enabled": false,
   "missing_appops_cache_index": 1,
   "provider_callbacks": true,

@@ -270,6 +270,9 @@ fn collection_or_path(
     if class == super::cow::COLLECTIONS
         && super::cow::declared(e, class, &method.name, &method.descriptor)?
     {
+        if method.name == "emptyList" {
+            return super::cow::singleton::empty_list(e, arguments).map(Some);
+        }
         if method.name == "singletonList" {
             return super::cow::singleton::factory(e, arguments).map(Some);
         }

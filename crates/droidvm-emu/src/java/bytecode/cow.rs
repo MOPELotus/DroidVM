@@ -28,6 +28,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
         singleton::ABSTRACT => &[("isEmpty", "()Z")],
         singleton::LIST => &[("size", "()I"), ("iterator", "()Ljava/util/Iterator;")],
         COLLECTIONS => &[
+            ("emptyList", "()Ljava/util/List;"),
             ("singletonList", singleton::DESC),
             (
                 "enumeration",

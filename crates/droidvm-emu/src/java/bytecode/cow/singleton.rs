@@ -14,6 +14,33 @@ pub(super) const ITER: &str = "java/util/Collections$1";
 pub(super) const DESC: &str = "(Ljava/lang/Object;)Ljava/util/List;";
 const OBJECT: &str = "Ljava/lang/Object;";
 
+// Android 16 Collections.java:4829,4852–4853. The field read triggers
+// class initialization and preserves the VM's shared empty list identity.
+pub(in crate::java::bytecode) fn empty_list(
+    e: &mut Engine,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    if !args.is_empty() {
+        return Err(Error::InvalidJavaMethod(
+            "emptyList takes no arguments".into(),
+        ));
+    }
+    let target = field(super::COLLECTIONS, "EMPTY_LIST", "Ljava/util/List;");
+    match fields::read(e, super::COLLECTIONS, &target, 2)? {
+        Operand::Reference(id)
+            if e.java_instances
+                .values
+                .get(&id)
+                .is_some_and(|v| v.class == EMPTY && v.construction == Construction::Complete) =>
+        {
+            Ok(Returned::Reference(id))
+        }
+        _ => Err(Error::InvalidJavaField(
+            "invalid Collections.EMPTY_LIST".into(),
+        )),
+    }
+}
+
 pub(in crate::java::bytecode) fn factory(
     e: &mut Engine,
     args: &[Register],
@@ -167,6 +194,65 @@ mod tests {
             true,
         )?
         .unwrap())
+    }
+
+    #[test]
+    fn empty_list_preserves_the_static_field_identity_across_dex_and_jni() {
+        use crate::java::bytecode::{
+            execute_static,
+            tests::{bootstrap_method_source, ordinary},
+        };
+        let mut e = Engine::new().unwrap();
+        let source = bootstrap_method_source(
+            "Ljava/util/Collections;",
+            "emptyList",
+            "Ljava/util/List;",
+            "L",
+        );
+        let method = cow::definitions(COLLECTIONS)
+            .find(|m| m.name == "emptyList")
+            .unwrap();
+        assert!(matches!(
+            jni_static::bootstrap(&mut e, COLLECTIONS, &method, &[Register::Word(0)]),
+            Err(Error::InvalidJavaMethod(_))
+        ));
+        for op in [0x71, 0x77] {
+            let caller = ordinary("()Ljava/util/List;", 1, 0, &[op, 0, 0, 0xc, 0x11]);
+            let value = execute_static(
+                "java/lang/Object",
+                &caller,
+                Some(&source),
+                &[],
+                Some(&mut e),
+            )
+            .unwrap();
+            let Value::Reference(id) = e.java_methods.classes[COLLECTIONS].fields
+                [&("EMPTY_LIST".into(), "Ljava/util/List;".into())]
+            else {
+                panic!()
+            };
+            assert_ne!(id, 0);
+            assert_eq!(value, Returned::Reference(id));
+            assert_eq!(
+                jni_static::bootstrap(&mut e, COLLECTIONS, &method, &[]).unwrap(),
+                Some(value)
+            );
+            assert_eq!(call(&mut e, id, "isEmpty").unwrap(), Returned::Word(1));
+        }
+    }
+
+    #[test]
+    fn empty_list_does_not_substitute_a_new_list_if_initialization_fails() {
+        let mut e = Engine::new().unwrap();
+        e.java_methods.classes.remove(EMPTY).unwrap();
+        assert!(
+            matches!(empty_list(&mut e,&[]), Err(Error::JavaClassInitializationUnavailable(name)) if name==EMPTY)
+        );
+        assert_eq!(
+            e.java_methods.classes[COLLECTIONS].fields
+                [&("EMPTY_LIST".into(), "Ljava/util/List;".into())],
+            Value::Reference(0)
+        );
     }
 
     #[test]

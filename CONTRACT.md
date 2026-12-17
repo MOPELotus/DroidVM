@@ -61,6 +61,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 追加写的共享偏移按实际文件末尾更新，零长度写不移动游标，达到大小限制前保留可写前缀。
 
+pwrite、pwrite64 和系统调用 68 使用独立偏移。追加模式按客体 Linux 语义写入末尾，同样不改变共享游标。
+
 ftruncate 与 ftruncate64 通过描述符调整可写普通文件长度，扩展部分补零，不移动共享游标。负长度、无效描述符和不可写对象按内核顺序报错。
 
 文件读取使用客体 IOException 和 FileNotFoundException 的受检异常继承链。ErrnoException 保留系统调用名与 errno 的字段声明，不提供无参或仅字符串的构造器。

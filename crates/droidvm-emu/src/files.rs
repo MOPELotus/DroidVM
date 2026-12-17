@@ -67,6 +67,8 @@ pub(crate) fn supports(name: &str) -> bool {
             | "ftruncate64"
             | "pread"
             | "pread64"
+            | "pwrite"
+            | "pwrite64"
             | "stat"
             | "lstat"
             | "readlink"
@@ -535,15 +537,38 @@ pub(crate) fn write(engine: &mut Engine, fd: i32, buffer: u64, count: u64) -> Re
     write_abi(engine, fd, buffer, count, Abi::Libc)
 }
 fn write_abi(engine: &mut Engine, fd: i32, buffer: u64, count: u64, abi: Abi) -> Result<(), Error> {
-    let Some(descriptor) = engine.descriptors.get(fd).filter(|entry| entry.writable()) else {
+    write_at(engine, fd, buffer, count, None, abi)
+}
+
+// android16-6.12 fs/read_write.c:797–820, asm-generic/unistd.h:182–183.
+// ksys_pwrite64 checks the signed offset before fdget, then FMODE_PWRITE
+// before vfs_write checks the access mode and user range.
+fn write_at(
+    engine: &mut Engine,
+    fd: i32,
+    buffer: u64,
+    count: u64,
+    requested: Option<u64>,
+    abi: Abi,
+) -> Result<(), Error> {
+    if requested.is_some_and(|pos| pos > i64::MAX as u64) {
+        return abi.failure(engine, 22);
+    }
+    let Some(descriptor) = engine.descriptors.get(fd) else {
         return abi.failure(engine, 9);
     };
+    if requested.is_some() && matches!(descriptor.target, Target::Standard(_)) {
+        return abi.failure(engine, 29);
+    }
+    if !descriptor.writable() {
+        return abi.failure(engine, 9);
+    }
     if !user_range(buffer, count) {
         return abi.failure(engine, 14);
     }
     // android16-6.12 fs/read_write.c:449–474,664–686,1745–1793.
     // Verify the requested range before resolving O_APPEND to the current EOF.
-    let position = engine.descriptors.writable_position(fd);
+    let position = requested.or_else(|| engine.descriptors.writable_position(fd));
     if position.is_some_and(|pos| count > i64::MAX as u64 - pos) {
         return abi.failure(engine, 22);
     }
@@ -563,7 +588,15 @@ fn write_abi(engine: &mut Engine, fd: i32, buffer: u64, count: u64, abi: Abi) ->
             if start >= limit {
                 return abi.failure(engine, 27);
             }
-            write_writable(engine, fd, buffer, count.min(limit - start), start, abi)
+            write_writable(
+                engine,
+                fd,
+                buffer,
+                count.min(limit - start),
+                start,
+                requested.is_none(),
+                abi,
+            )
         }
         _ if count > MAX_TRANSFER => Err(Error::Allocation(
             "guest write host byte budget exceeded".into(),
@@ -586,6 +619,7 @@ fn write_writable(
     buffer: u64,
     count: u64,
     start: u64,
+    advance: bool,
     abi: Abi,
 ) -> Result<(), Error> {
     let mut offset = 0;
@@ -607,7 +641,7 @@ fn write_writable(
             return write_fault(engine, offset, errno, abi);
         }
         offset += size;
-        if !engine.descriptors.set_writable_position(fd, start + offset) {
+        if advance && !engine.descriptors.set_writable_position(fd, start + offset) {
             return Err(Error::Allocation("invalid file cursor advance".into()));
         }
     }
@@ -1267,11 +1301,16 @@ pub(crate) fn syscall(engine: &mut Engine, number: u64, base: u32, abi: Abi) -> 
             engine.reg(base + 2)?,
             abi,
         ),
-        64 => write_abi(
+        64 | 68 => write_at(
             engine,
             fd,
             engine.reg(base + 1)?,
             engine.reg(base + 2)?,
+            if number == 68 {
+                Some(engine.reg(base + 3)?)
+            } else {
+                None
+            },
             abi,
         ),
         _ => Err(Error::UnsupportedImport("file syscall".into())),
@@ -1346,6 +1385,8 @@ pub(crate) fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
         "ftruncate" | "ftruncate64" => 46,
         "lseek" | "lseek64" => 62,
         "pread" | "pread64" => 67,
+        // Android 16 bionic libc/SYSCALLS.TXT:109, LP64 aliases.
+        "pwrite" | "pwrite64" => 68,
         "close" => 57,
         "read" => 63,
         "write" => 64,

@@ -72,6 +72,34 @@ public final class ProbeActivityManager implements IActivityManager {
         return 0;
     }
 
+    public static int schemes(Context context, String equivalent) {
+        IntentFilter filter = new IntentFilter();
+        if (filter.hasDataScheme("package") || filter.countDataSchemes() != 0) return 1;
+        try {
+            filter.getDataScheme(0);
+            return 2;
+        } catch (NullPointerException expected) {}
+        try {
+            filter.addDataScheme(null);
+            return 3;
+        } catch (NullPointerException expected) {}
+        try {
+            filter.getDataScheme(0);
+            return 4;
+        } catch (IndexOutOfBoundsException expected) {}
+        filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        filter.addDataScheme(equivalent);
+        filter.addDataScheme("package");
+        filter.addDataScheme("Package");
+        if (!filter.hasDataScheme("package") || filter.hasDataScheme(null)) return 5;
+        if (filter.countDataSchemes() != 2 || filter.getDataScheme(0) != "package"
+                || filter.getDataScheme(1) != "Package") return 6;
+        if (filter.hasDataScheme("PACKAGE") || filter.countActions() != 1) return 7;
+        expectedFilter = filter;
+        context.registerReceiver(new ProbeReceiver(), filter);
+        return registrations == 1 ? 0 : 8;
+    }
+
     public static IBinder create() {
         ProbeActivityManager owner = new ProbeActivityManager();
         owner.token.attachInterface(owner, "android.app.IActivityManager");

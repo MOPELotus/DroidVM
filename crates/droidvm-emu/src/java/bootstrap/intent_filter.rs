@@ -5,6 +5,7 @@ use crate::{Engine, Error};
 #[cfg(test)]
 mod action_tests;
 mod actions;
+mod schemes;
 pub(in crate::java) use actions::{declared, definitions, invoke};
 
 pub(in crate::java) const OWNER: &str = "android/content/IntentFilter";

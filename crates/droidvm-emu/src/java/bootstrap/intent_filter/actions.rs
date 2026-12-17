@@ -19,6 +19,10 @@ pub(in crate::java) fn definitions(class: &str) -> impl Iterator<Item = Method> 
         ("countActions", "()I"),
         ("hasAction", "(Ljava/lang/String;)Z"),
         ("matchAction", "(Ljava/lang/String;)Z"),
+        ("addDataScheme", "(Ljava/lang/String;)V"),
+        ("countDataSchemes", "()I"),
+        ("getDataScheme", "(I)Ljava/lang/String;"),
+        ("hasDataScheme", "(Ljava/lang/String;)Z"),
     ]
     .into_iter()
     .filter(move |_| class == OWNER)
@@ -106,6 +110,12 @@ pub(in crate::java) fn invoke(
     name: &str,
     args: &[Register],
 ) -> Result<Returned, Error> {
+    if matches!(
+        name,
+        "addDataScheme" | "countDataSchemes" | "getDataScheme" | "hasDataScheme"
+    ) {
+        return super::schemes::invoke(e, id, name, args);
+    }
     let (set, storage, size) = actions(e, id)?;
     let action = match (name, args) {
         ("countActions", []) => return Ok(Returned::Word(size as u32)),

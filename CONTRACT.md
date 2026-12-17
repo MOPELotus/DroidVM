@@ -742,6 +742,8 @@ DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻�
 
 `Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求设置防重定向检查标志后查询 ActivityManager，尚未提交启动请求。
 
+IntentFilter.addDataScheme 将不同的 scheme 驻留并按加入顺序去重。
+
 ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时清除旧引用。
 
 同包前台服务启动记录调用位置。同名服务更新原记录，哈希冲突的不同服务各自保留。

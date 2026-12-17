@@ -597,3 +597,19 @@ fn receiver_dispatchers_keep_their_identity_across_map_growth() -> Result<()> {
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn intent_filter_interns_only_distinct_data_schemes_before_registration() -> Result<()> {
+    use droidvm_emu::NativeArgument::Reference;
+    let (mut e, app) = with_local_activity_manager("default.apk")?;
+    let scheme = e.new_string("package")?;
+    let result = e.call_static_java(
+        MANAGER,
+        "schemes",
+        "(Landroid/content/Context;Ljava/lang/String;)I",
+        &[Reference(app), Reference(scheme)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

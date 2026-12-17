@@ -205,3 +205,4 @@ fn helper_uses_existing_version_for_upgrade_no_change_and_default_downgrade() {
         .eq("Can't downgrade database from version 13 to 12".encode_utf16()));
     assert_eq!(cached(&e, id), 0);
 }
+mod persist;

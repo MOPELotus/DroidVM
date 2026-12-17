@@ -220,6 +220,7 @@ impl<'a> Fields<'a> {
             multiprocess: self.boolean("multiprocess", false)?,
             process,
             init_order,
+            meta_data_order: Vec::new(),
             meta_data: BTreeMap::new(),
         })
     }
@@ -308,6 +309,10 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
                 let entry = providers
                     .last_mut()
                     .ok_or_else(|| invalid("missing provider"))?;
+                budget = budget
+                    .checked_sub(name.len())
+                    .ok_or_else(|| invalid("provider metadata key order exceeds limit"))?;
+                entry.meta_data_order.push(name.clone());
                 if entry.meta_data.insert(name, value).is_some() {
                     return Err(invalid("duplicate provider meta-data key"));
                 }
@@ -596,6 +601,7 @@ mod tests {
                 multiprocess: true,
                 process: Some(":worker".into()),
                 init_order: -4,
+                meta_data_order: vec!["example.Key".into()],
                 meta_data: BTreeMap::from([(
                     "example.Key".into(),
                     ProviderValue::Text("example.Value".into())
@@ -643,6 +649,20 @@ mod tests {
             xml[i] = 15;
         });
         assert!(parse(&bytes).is_err());
+    }
+
+    #[test]
+    fn metadata_keeps_declaration_order_independent_of_lexical_order() {
+        let bytes = manifest(|xml| {
+            start(xml, 18, &[NAME, AUTH]);
+            for name in [23, 22] {
+                start(xml, 19, &[[15, 0, NONE, STR, name], VALUE]);
+                end(xml, 19);
+            }
+            end(xml, 18);
+        });
+        let entries = parse(&bytes).unwrap();
+        assert_eq!(entries[0].meta_data_order, ["example.Value", "example.Key"]);
     }
 
     #[test]

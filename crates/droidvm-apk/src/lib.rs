@@ -84,6 +84,8 @@ pub struct ProviderEntry {
     pub multiprocess: bool,
     pub process: Option<String>,
     pub init_order: i32,
+    /// Declaration order breaks ties between equal Java String hashes in `ArrayMap`.
+    pub meta_data_order: Vec<String>,
     pub meta_data: std::collections::BTreeMap<String, ProviderValue>,
 }
 

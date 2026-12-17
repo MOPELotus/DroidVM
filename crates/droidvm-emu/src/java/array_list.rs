@@ -283,26 +283,31 @@ pub(super) fn remove_first(e: &mut Engine, id: u64, item: u64) -> Result<bool, E
         if !equal {
             continue;
         }
-        let size = list.size - 1;
-        let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
-        fields.insert(
-            key(BASE, "modCount", "I"),
-            Value::Int(list.mod_count.wrapping_add(1)),
-        );
-        for dst in index..size {
-            let next = arrays::get_reference(e, list.data, dst + 1)?;
-            arrays::put_reference(e, list.data, dst, next)?;
-        }
-        e.java_instances
-            .values
-            .get_mut(&id)
-            .unwrap()
-            .fields
-            .insert(key(LIST, "size", "I"), Value::Int(size));
-        arrays::put_reference(e, list.data, size, 0)?;
+        fast_remove(e, id, &list, index)?;
         return Ok(true);
     }
     Ok(false)
+}
+
+// ArrayList.java:726–732. Both overloads remove from the same backing array.
+fn fast_remove(e: &mut Engine, id: u64, list: &Storage, index: i32) -> Result<(), Error> {
+    let size = list.size - 1;
+    let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+    fields.insert(
+        key(BASE, "modCount", "I"),
+        Value::Int(list.mod_count.wrapping_add(1)),
+    );
+    for dst in index..size {
+        let next = arrays::get_reference(e, list.data, dst + 1)?;
+        arrays::put_reference(e, list.data, dst, next)?;
+    }
+    e.java_instances
+        .values
+        .get_mut(&id)
+        .unwrap()
+        .fields
+        .insert(key(LIST, "size", "I"), Value::Int(size));
+    arrays::put_reference(e, list.data, size, 0)
 }
 
 pub(super) fn contents(e: &Engine, id: u64) -> Result<Vec<u64>, Error> {
@@ -600,7 +605,7 @@ fn supports(class: &str, target: &droidvm_apk::dex::MemberReference) -> bool {
                 ("toArray", "()[Ljava/lang/Object;")
                     | ("addAll", "(Ljava/util/Collection;)Z")
                     | ("contains" | "add", "(Ljava/lang/Object;)Z")
-                    | ("get", "(I)Ljava/lang/Object;")
+                    | ("get" | "remove", "(I)Ljava/lang/Object;")
                     | ("size", "()I")
                     | ("isEmpty", "()Z")
                     | ("clear", "()V")
@@ -651,17 +656,19 @@ pub(in crate::java) fn invoke(
     }
     let s = storage(e, id)?;
     match (target.name.as_str(), args) {
-        // Android 16 ArrayList.java:259–270. Reserved capacity is not length.
-        ("get", [Register::Word(index)]) => {
+        // ArrayList.java:433–436,557–565. Both use Objects.checkIndex against live size.
+        ("get" | "remove", [Register::Word(index)]) => {
             let index = *index as i32;
             if !(0..s.size).contains(&index) {
                 return Err(Error::UncaughtJavaException {
                     object: super::constructors::throwable::list_bounds(e, index, s.size)?,
                 });
             }
-            Ok(Some(Returned::Reference(arrays::get_reference(
-                e, s.data, index,
-            )?)))
+            let item = arrays::get_reference(e, s.data, index)?;
+            if target.name == "remove" {
+                fast_remove(e, id, &s, index)?;
+            }
+            Ok(Some(Returned::Reference(item)))
         }
         ("size", []) => Ok(Some(Returned::Word(s.size as u32))),
         ("isEmpty", []) => Ok(Some(Returned::Word(u32::from(s.size == 0)))),
@@ -711,6 +718,65 @@ pub(in crate::java) fn invoke(
         }
         ("iterator", []) => new_iterator(e, id, &s).map(|it| Some(Returned::Reference(it))),
         _ => Err(invalid("invalid ArrayList operation arguments")),
+    }
+}
+
+#[test]
+fn indexed_removal_moves_only_the_suffix_and_invalidates_after_success() {
+    use super::bytecode::{Register, Returned};
+    for owner in [LIST, "java/util/List"] {
+        let mut e = Engine::new().unwrap();
+        let id = new(&mut e).unwrap();
+        let a = e.new_string("first").unwrap();
+        let b = e.new_string("last").unwrap();
+        for item in [a, 0, b] {
+            append(&mut e, id, item).unwrap();
+        }
+        let before = storage(&e, id).unwrap();
+        let iterator = new_iterator(&mut e, id, &before).unwrap();
+        let target = droidvm_apk::dex::MemberReference {
+            owner: format!("L{owner};"),
+            name: "remove".into(),
+            descriptor: "(I)Ljava/lang/Object;".into(),
+        };
+        let remove = |e: &mut Engine, index| {
+            invoke(
+                e,
+                LIST,
+                &target,
+                id,
+                &[Register::Word(index)],
+                owner != LIST,
+            )
+        };
+        for index in [3, u32::MAX] {
+            let Err(Error::UncaughtJavaException { object }) = remove(&mut e, index) else {
+                panic!()
+            };
+            assert_eq!(
+                e.java_instances.values[&object].class,
+                "java/lang/IndexOutOfBoundsException"
+            );
+        }
+        assert_eq!(storage(&e, id).unwrap().mod_count, before.mod_count);
+        assert_eq!(remove(&mut e, 1).unwrap(), Some(Returned::Reference(0)));
+        assert_eq!(contents(&e, id).unwrap(), [a, b]);
+        assert_eq!(arrays::get_reference(&e, before.data, 2).unwrap(), 0);
+        let Err(Error::UncaughtJavaException { object }) = iterator_step(&mut e, iterator, "next")
+        else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/util/ConcurrentModificationException"
+        );
+        for item in [a, b] {
+            assert_eq!(remove(&mut e, 0).unwrap(), Some(Returned::Reference(item)));
+        }
+        let after = storage(&e, id).unwrap();
+        assert_eq!(after.data, before.data);
+        assert_eq!(after.size, 0);
+        assert_eq!(after.mod_count, before.mod_count + 3);
     }
 }
 

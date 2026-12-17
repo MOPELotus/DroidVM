@@ -66,12 +66,15 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             }),
         )
         .chain(
-            matches!(owner, "java/util/List" | "java/util/ArrayList").then(|| Method {
-                name: "get".into(),
-                descriptor: "(I)Ljava/lang/Object;".into(),
-                access_flags: if owner == "java/util/List" { 0x401 } else { 1 },
-                code: None,
-            }),
+            ["get", "remove"]
+                .into_iter()
+                .filter(move |_| matches!(owner, "java/util/List" | "java/util/ArrayList"))
+                .map(move |name| Method {
+                    name: name.into(),
+                    descriptor: "(I)Ljava/lang/Object;".into(),
+                    access_flags: if owner == "java/util/List" { 0x401 } else { 1 },
+                    code: None,
+                }),
         )
         .chain((owner == SC).then(|| Method {
             name: "add".into(),

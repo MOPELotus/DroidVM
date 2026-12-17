@@ -72,6 +72,7 @@ pub(in crate::java) enum Initializer {
     SystemCleaner,
     ServiceManager,
     BinderHolder,
+    PaintHolder,
     Binder,
     Attribution,
     AtomicLong,
@@ -343,6 +344,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/binder.json"),
     include_str!("../../../../../profiles/android-36/service-manager.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
+    include_str!("../../../../../profiles/android-36/paint-holder.json"),
     include_str!("../../../../../profiles/android-36/cleaner.json"),
     include_str!("../../../../../profiles/android-36/system-cleaner.json"),
     include_str!("../../../../../profiles/android-36/native-registry.json"),
@@ -580,6 +582,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::SystemCleaner => super::system_cleaner::initialize(engine),
         Initializer::ServiceManager => super::service_manager::initialize(engine),
         Initializer::BinderHolder => super::binder_holder::initialize(engine),
+        Initializer::PaintHolder => super::native_paint::initialize(engine),
         Initializer::Binder => super::binder::initialize(engine),
         Initializer::Attribution => super::attribution::initialize(engine, name),
         Initializer::AtomicLong => super::atomic_long::initialize(engine),
@@ -1854,6 +1857,7 @@ mod tests {
             .chain(crate::java::arrays::copy_of::definitions(name))
             .chain(crate::java::bootstrap::unmodifiable_map::definition(name))
             .chain(crate::java::bootstrap::readers::definitions(name))
+            .chain(crate::java::bootstrap::paint::instance::definitions(name))
             .chain(crate::java::bootstrap::color::definition(name))
             .chain(crate::java::bootstrap::character::definitions(name))
             .chain(crate::java::bootstrap::provider::definitions(name))
@@ -2218,7 +2222,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 497);
+        assert_eq!(count, 498);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

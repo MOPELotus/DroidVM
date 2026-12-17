@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Paint.java:80–84,700–711,1927–1949,1957–1968. Local native allocation registry and pre-render text attributes only.",
+  "classes": [
+    {
+      "name": "android/graphics/Paint$NoImagePreloadHolder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sRegistry",
+          "descriptor": "Llibcore/util/NativeAllocationRegistry;",
+          "flags": 25
+        }
+      ],
+      "initializer": "paint_holder"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/libs/hwui/jni/Paint.cpp",
+      "sha256": "f5c23d5572d033960a1334c7e2d927bf2fca75b3e23600e07546316b044d2e1f"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/libs/hwui/hwui/PaintImpl.cpp",
+      "sha256": "fad9cc279658ef3fe4f5799db15590b2b19741839075585336990209e4503b78"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/external/skia/+/android-16.0.0_r1/src/core/SkPaintDefaults.h",
+      "sha256": "6c6e8a48bc617e11d8a895d75783236d17acffde87cc4fe9c24e89912c0d9b09"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/external/skia/+/android-16.0.0_r1/src/core/SkFont.cpp",
+      "sha256": "13ce82ff31b7d4c1fc46252fd0e793b032286480f2ec5a41c4ff9fe7e483d79a"
+    }
+  ]
+}

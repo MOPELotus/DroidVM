@@ -143,13 +143,22 @@ fn bootstrap_method(engine: &Engine, key: &Key) -> Result<bool, Error> {
 
 // True means the lookup completed, including a Java exception and a null ID.
 pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
-    use super::bootstrap::reference;
-    if !key.is_static && reference::declared(engine, &key.class, &key.name, &key.descriptor)? {
+    use super::bootstrap::{paint::instance, reference};
+    let owner = if key.is_static {
+        None
+    } else if reference::declared(engine, &key.class, &key.name, &key.descriptor)? {
+        Some(reference::OWNER)
+    } else if instance::declared(engine, &key.class, &key.name, &key.descriptor)? {
+        Some(instance::OWNER)
+    } else {
+        None
+    };
+    if let Some(owner) = owner {
         super::classes::initialize_engine(engine, &key.class, engine.current_tid)?;
         return publish(
             engine,
             &Key {
-                class: reference::OWNER.into(),
+                class: owner.into(),
                 ..key.clone()
             },
         );

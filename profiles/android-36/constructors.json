@@ -60,6 +60,50 @@
       ]
     },
     {
+      "class": "android/graphics/Paint",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "effects": [
+        "Paint.java:683-710. Register the native allocation, apply flags, scaling, locale, black and elegant text defaults."
+      ]
+    },
+    {
+      "class": "android/graphics/Paint",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "effects": [
+        "Paint.java:683-710. Register the native allocation, apply flags, scaling, locale, black and elegant text defaults."
+      ]
+    },
+    {
+      "class": "android/text/TextPaint",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/graphics/Paint",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/TextPaint.java",
+      "source_sha256": "507d60bcd09887c9be1063bc109109419f16cc0d55e30920d2acee5e7a97c000",
+      "effects": [
+        "TextPaint.java:29-53. Delegate to Paint and initialize density and underline color."
+      ]
+    },
+    {
+      "class": "android/text/TextPaint",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "android/graphics/Paint",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/TextPaint.java",
+      "source_sha256": "507d60bcd09887c9be1063bc109109419f16cc0d55e30920d2acee5e7a97c000",
+      "effects": [
+        "TextPaint.java:29-53. Delegate to Paint and initialize density and underline color."
+      ]
+    },
+    {
       "class": "android/os/Handler",
       "descriptor": "()V",
       "access_flags": 1,

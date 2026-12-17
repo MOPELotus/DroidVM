@@ -1,5 +1,6 @@
 //! Android 16 Paint.java:109–135,571–669. Construction of static state
 //! does not initialize the native allocation registry holder.
+pub(in crate::java) mod instance;
 use super::class_value::{new_default, store};
 use crate::java::{
     arrays, classes,

@@ -58,6 +58,7 @@ pub(crate) mod log;
 mod long_sparse_array;
 pub(super) mod looper;
 pub(super) mod message;
+pub(in crate::java) mod native_paint;
 mod native_registry;
 pub(super) mod paint;
 mod parcelling;

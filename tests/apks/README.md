@@ -127,3 +127,7 @@ The Binder probe compares a token with an attached local interface. It
 checks descriptor and owner identity through both Binder and IBinder, then
 clears the token's attachment. The host places the application's local
 Binder in the guest service cache and looks it up with an equal string.
+
+The TextPaint probe sets a text size, checks that a negative update is
+ignored and reads a second instance through its Paint base type. It checks
+object state only and does not measure glyphs or render text.

@@ -166,7 +166,10 @@ fn super_arguments(
             (application::WRAPPER_CTOR, Some(Value::Reference(0)))
         } else if declaration.class == loader::BOOT {
             (loader::PARENT_CTOR, Some(Value::Reference(0)))
-        } else if declaration.class == "java/util/LinkedHashMap" && declaration.descriptor == "(I)V"
+        } else if matches!(
+            declaration.class.as_str(),
+            "java/util/LinkedHashMap" | "android/text/TextPaint"
+        ) && declaration.descriptor == "(I)V"
         {
             ("(I)V", argument.cloned())
         } else if declaration.class == "java/util/LinkedHashSet" {
@@ -323,6 +326,7 @@ fn apply_body(
             super::bootstrap::readers::initialize(engine, object, &declaration.class, argument.as_ref())?,
         "java/lang/ref/Reference" => reference_fields(engine,object,argument.as_ref())?,
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
+        "android/graphics/Paint" | "android/text/TextPaint" => super::bootstrap::paint::instance::initialize(engine,object,&declaration.class,argument.as_ref())?,
         "android/os/Handler" => engine.initialize_handler(object, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
         "android/util/TypedValue" => assign(

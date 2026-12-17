@@ -33,90 +33,31 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         }
         return Ok(mirror.is_none() || mirror == e.classes.get(&key.class).copied());
     }
-    let pinned =
-        crate::java::bootstrap::class_query_declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::bootstrap::reference::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::bootstrap::enum_access::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::constructors::throwable::declares_string_method(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::file_descriptor::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::bootstrap::looper::thread_declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::bootstrap::time_unit::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::bootstrap::reentrant_lock::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-                false,
-            )?
-            || crate::java::bootstrap::uuid::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-                false,
-            )?
-            || crate::java::atomic::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::bootstrap::intent_filter::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::bootstrap::random::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::bootstrap::message::recycle_declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::bootstrap::hash_map::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || crate::java::map_lookup::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::dex_file::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::dex_path::lookup::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::file::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::builder::declared(e, &key.class, &key.name, &key.descriptor)?
-            || crate::java::bootstrap::date_format::declared(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?
-            || native_methods::check_context_declaration(
-                e,
-                &key.class,
-                &key.name,
-                &key.descriptor,
-            )?;
+    let (class, name, descriptor) = (&key.class, &key.name, &key.descriptor);
+    let pinned = crate::java::bootstrap::class_query_declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::reference::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::enum_access::declared(e, class, name, descriptor)?
+        || crate::java::constructors::throwable::declares_string_method(
+            e, class, name, descriptor,
+        )?
+        || crate::java::file_descriptor::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::looper::thread_declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::paint::instance::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::time_unit::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::reentrant_lock::declared(e, class, name, descriptor, false)?
+        || crate::java::bootstrap::uuid::declared(e, class, name, descriptor, false)?
+        || crate::java::atomic::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::intent_filter::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::random::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::message::recycle_declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::hash_map::declared(e, class, name, descriptor)?
+        || crate::java::map_lookup::declared(e, class, name, descriptor)?
+        || crate::java::dex_file::declared(e, class, name, descriptor)?
+        || crate::java::dex_path::lookup::declared(e, class, name, descriptor)?
+        || crate::java::file::declared(e, class, name, descriptor)?
+        || crate::java::builder::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::date_format::declared(e, class, name, descriptor)?
+        || native_methods::check_context_declaration(e, class, name, descriptor)?;
     if pinned && mirror.is_some() && e.classes.get(&key.class).copied() != mirror {
         return Err(invalid("bootstrap nonvirtual class mismatch"));
     }
@@ -609,6 +550,11 @@ fn non_string(
     {
         return crate::java::bootstrap::intent_filter::invoke(e, receiver, &target.name, args)
             .map(Some);
+    }
+    if let Some(result) =
+        crate::java::bootstrap::paint::instance::invoke(e, target, receiver, args)?
+    {
+        return Ok(Some(result));
     }
     if target.owner == "Ljava/util/concurrent/TimeUnit;"
         && time_unit::declared(e, time_unit::UNIT, &target.name, &target.descriptor)?

@@ -133,6 +133,15 @@ fn assert_sequence(e: &mut Engine, expected: i32) -> Result<()> {
     Ok(())
 }
 
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn text_paint_has_independent_inherited_size_and_density() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "paintState", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(10_121)), "{result:?}");
+    Ok(())
+}
+
 fn attached(filename: &str) -> Result<(Engine, u64)> {
     let (e, app, _) = published(filename)?;
     Ok((e, app))

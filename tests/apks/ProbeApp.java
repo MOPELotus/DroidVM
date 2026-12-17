@@ -23,6 +23,15 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    public static int paintState() {
+        android.text.TextPaint first = new android.text.TextPaint();
+        android.graphics.Paint second = new android.text.TextPaint(0);
+        first.setTextSize(10.0f);
+        first.setTextSize(-1.0f);
+        return (int) first.getTextSize() * 1000 + (int) second.getTextSize() * 10
+                + (int) first.density + first.underlineColor;
+    }
+
     private int comparisons;
     private String attached;
     private static String published;

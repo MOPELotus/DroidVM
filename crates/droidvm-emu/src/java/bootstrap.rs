@@ -106,6 +106,7 @@ pub(super) mod sqlite_database;
 pub(crate) mod sqlite_debug;
 pub(super) mod sqlite_global;
 pub(super) mod sqlite_open_helper;
+mod sqlite_wal;
 mod standard_streams;
 pub(super) mod streams;
 mod string;

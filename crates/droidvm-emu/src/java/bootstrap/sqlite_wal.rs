@@ -1,0 +1,181 @@
+//! Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–59,91–127.
+//! The class initializer sets the truncate sentinel. The first non-reentrant
+//! read consults the guest's global setting and publishes the process cache.
+use super::{class_value::store, log, process_name};
+use crate::java::{
+    classes,
+    fields::{self, Operand},
+};
+use crate::{strings, Engine, Error};
+use droidvm_apk::dex::MemberReference;
+
+const OWNER: &str = "android/database/sqlite/SQLiteCompatibilityWalFlags";
+const INIT: &str = "sInitialized";
+const CALLING: &str = "sCallingGlobalSettings";
+const LEGACY: &str = "sLegacyCompatibilityWalEnabled";
+
+pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
+    store(e, OWNER, "sTruncateSize", "J", Operand::Wide(u64::MAX))
+}
+
+fn flag(e: &mut Engine, name: &str) -> Result<bool, Error> {
+    let member = MemberReference {
+        owner: format!("L{OWNER};"),
+        name: name.into(),
+        descriptor: "Z".into(),
+    };
+    match fields::read(e, OWNER, &member, 3)? {
+        Operand::Word(word) => Ok(word != 0),
+        _ => Err(Error::InvalidJavaField(name.into())),
+    }
+}
+
+fn set(e: &mut Engine, name: &str, value: bool) -> Result<(), Error> {
+    store(e, OWNER, name, "Z", Operand::Word(u32::from(value)))
+}
+
+fn write_log(e: &mut Engine, level: &str, message: &str) -> Result<(), Error> {
+    classes::initialize_engine(e, "android/util/Log", e.current_tid)?;
+    let tag = e.intern_utf16_string(
+        &"SQLiteCompatibilityWalFlags"
+            .encode_utf16()
+            .collect::<Vec<_>>(),
+    )?;
+    let text = e.new_string(message)?;
+    log::invoke(e, level, tag, text, None).map(|_| ())
+}
+
+// Settings.java:18658–18676,19320–19321. Only this global key is bound.
+// An unavailable backend is not the null value of an absent setting.
+fn read_global(e: &mut Engine, app: u64) -> Result<u64, Error> {
+    if e.application_content_resolver(app)? == 0 {
+        return Err(Error::InvalidJavaObject(
+            "missing application ContentResolver".into(),
+        ));
+    }
+    e.java_methods.sqlite_wal_setting.ok_or_else(|| {
+        Error::JavaLinkingUnavailable(
+            "unbound Settings.Global.sqlite_compatibility_wal_flags".into(),
+        )
+    })
+}
+
+fn init_if_needed(e: &mut Engine) -> Result<(), Error> {
+    if flag(e, INIT)? || flag(e, CALLING)? {
+        return Ok(());
+    }
+    let app = process_name::current_application(e)?;
+    let flags = if app == 0 {
+        write_log(
+            e,
+            "w",
+            concat!(
+                "Cannot read global setting sqlite_compatibility_wal_flags",
+                " - Application state not available"
+            ),
+        )?;
+        0
+    } else {
+        set(e, CALLING, true)?;
+        let result = read_global(e, app);
+        set(e, CALLING, false)?;
+        result?
+    };
+    classes::initialize_engine(e, "android/text/TextUtils", e.current_tid)?;
+    if flags != 0 && !strings::contents(e, flags)?.is_empty() {
+        return Err(Error::JavaLinkingUnavailable(
+            "nonempty SQLite compatibility WAL flags".into(),
+        ));
+    }
+    set(e, INIT, true)
+}
+
+impl Engine {
+    /// Bind the guest's global SQLite WAL flags once. Passing `None` explicitly
+    /// declares the setting absent. Omitting this call leaves the input unbound.
+    pub fn configure_sqlite_compatibility_wal_flags(
+        &mut self,
+        value: Option<&str>,
+    ) -> Result<(), Error> {
+        if self.java_methods.sqlite_wal_setting.is_some()
+            || (self.java_methods.classes[OWNER].state == classes::State::Initialized
+                && (flag(self, INIT)? || flag(self, CALLING)?))
+        {
+            return Err(Error::DeviceProfile(
+                "SQLite WAL setting already bound or in use".into(),
+            ));
+        }
+        self.java_methods.sqlite_wal_setting =
+            Some(value.map(|v| self.new_string(v)).transpose()?.unwrap_or(0));
+        Ok(())
+    }
+    /// Read the process-wide compatibility flag used by `SQLiteDatabase`.
+    pub fn sqlite_legacy_compatibility_wal_enabled(&mut self) -> Result<bool, Error> {
+        init_if_needed(self)?;
+        flag(self, LEGACY)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::java::values::Value;
+    fn published() -> Engine {
+        let (mut e, at, _, pkg, ctx, app) = process_name::bound_context();
+        e.attach_application_context(app, ctx).unwrap();
+        e.publish_primary_application(at, pkg, ctx, app).unwrap();
+        e
+    }
+    #[test]
+    fn missing_input_does_not_initialize_and_an_explicit_absence_is_cached() {
+        let mut e = published();
+        assert!(
+            matches!(e.sqlite_legacy_compatibility_wal_enabled(),Err(Error::JavaLinkingUnavailable(message)) if message.contains("unbound Settings.Global"))
+        );
+        assert!(!flag(&mut e, CALLING).unwrap());
+        assert!(!flag(&mut e, INIT).unwrap());
+        e.configure_sqlite_compatibility_wal_flags(None).unwrap();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        assert!(flag(&mut e, INIT).unwrap());
+        assert!(e
+            .configure_sqlite_compatibility_wal_flags(Some(""))
+            .is_err());
+        e.java_methods.sqlite_wal_setting = None;
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        let fields = &e.java_methods.classes[OWNER].fields;
+        assert_eq!(
+            fields[&("sTruncateSize".into(), "J".into())],
+            Value::Long(-1)
+        );
+        assert_eq!(
+            fields[&("sWALSyncMode".into(), "Ljava/lang/String;".into())],
+            Value::Reference(0)
+        );
+    }
+    #[test]
+    fn recursive_query_skips_the_settings_read_then_empty_text_initializes() {
+        let mut e = published();
+        classes::initialize_engine(&mut e, OWNER, 1).unwrap();
+        set(&mut e, CALLING, true).unwrap();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        assert!(!flag(&mut e, INIT).unwrap());
+        assert!(flag(&mut e, CALLING).unwrap());
+        set(&mut e, CALLING, false).unwrap();
+        e.configure_sqlite_compatibility_wal_flags(Some(""))
+            .unwrap();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        assert!(flag(&mut e, INIT).unwrap());
+    }
+    #[test]
+    fn early_query_logs_once_and_keeps_the_default_after_publication() {
+        let (mut e, at, _, pkg, ctx, app) = process_name::bound_context();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        assert_eq!(e.main_log.records().back().unwrap(),b"\x05SQLiteCompatibilityWalFlags\0Cannot read global setting sqlite_compatibility_wal_flags - Application state not available\0");
+        let records = e.main_log.records().len();
+        e.attach_application_context(app, ctx).unwrap();
+        e.publish_primary_application(at, pkg, ctx, app).unwrap();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        assert_eq!(e.main_log.records().len(), records);
+        assert!(e.configure_sqlite_compatibility_wal_flags(None).is_err());
+    }
+}

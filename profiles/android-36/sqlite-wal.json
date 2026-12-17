@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–59,91–127 and Settings.java:18658–18676,19320–19321. Explicit Settings.Global snapshot for sqlite_compatibility_wal_flags. No provider IPC.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteCompatibilityWalFlags",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteCompatibilityWalFlags.java",
+      "source_sha256": "177823a3ea209e9fe94e65c129a414018f18f7987f9b29779ac3f7692846306e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "SQLiteCompatibilityWalFlags"
+        },
+        {
+          "name": "sInitialized",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "sLegacyCompatibilityWalEnabled",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "sWALSyncMode",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 74
+        },
+        {
+          "name": "sTruncateSize",
+          "descriptor": "J",
+          "flags": 74
+        },
+        {
+          "name": "sCallingGlobalSettings",
+          "descriptor": "Z",
+          "flags": 74
+        }
+      ],
+      "initializer": "sqlite_wal"
+    }
+  ]
+}

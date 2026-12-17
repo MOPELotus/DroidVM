@@ -243,6 +243,22 @@ fn read_ref(
     }
 }
 
+impl Engine {
+    pub(in crate::java) fn application_content_resolver(&mut self, app: u64) -> Result<u64, Error> {
+        let target = MemberReference {
+            owner: BASE.into(),
+            name: "getContentResolver".into(),
+            descriptor: "()Landroid/content/ContentResolver;".into(),
+        };
+        let Returned::Reference(id) = jni_query(self, &target, app, &[])? else {
+            return Err(Error::InvalidJavaMethod(
+                "expected ContentResolver result".into(),
+            ));
+        };
+        Ok(id)
+    }
+}
+
 fn content_resolver(e: &mut Engine, context: u64) -> Result<Returned, Error> {
     const CLASS: &str = "android/app/ContextImpl$ApplicationContentResolver";
     let id = read_ref(

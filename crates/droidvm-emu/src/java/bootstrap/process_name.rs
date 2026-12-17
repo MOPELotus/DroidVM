@@ -74,6 +74,21 @@ fn thread(e: &mut Engine) -> Result<u64, Error> {
     }
 }
 
+// ActivityThread.java:2912–2914,3232–3234.
+pub(super) fn current_application(e: &mut Engine) -> Result<u64, Error> {
+    let at = thread(e)?;
+    if at == 0 {
+        return Ok(0);
+    }
+    reference(
+        e,
+        at,
+        THREAD,
+        "mInitialApplication",
+        "Landroid/app/Application;",
+    )
+}
+
 pub(in crate::java) fn current(e: &mut Engine) -> Result<u64, Error> {
     let owner = thread(e)?;
     if owner == 0 {

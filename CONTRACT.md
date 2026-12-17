@@ -208,6 +208,8 @@ DEX 虚调用数组 `clone()` 保留运行时数组类型和长度。基本类�
 
 ArrayList.remove(int) 返回指定位置的元素，移动后续引用、清空旧尾槽并更新修改计数。支持 List 入口。
 
+Collections 的 EmptyList 支持 size 和 isEmpty，调用时检查实例与方法声明。
+
 对直接继承 Object 或仅经过 APK 类的键，逐层检查 hashCode 与 equals。全部沿用 Object 实现时才按身份散列，覆盖任一方法时保留虚调用边界。
 
 `LinkedHashSet` 的无参、容量和集合构造使用按插入顺序链接的 LinkedHashMap。集合构造先按来源长度确定容量，再按迭代顺序去重。支持 add、remove、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶和访问顺序暂不支持。普通 HashSet 也支持删除，字符串按 UTF-16 内容比较，其他键使用对象标识。

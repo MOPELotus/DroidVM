@@ -24,6 +24,7 @@ const ARRAY: &str = "[Ljava/lang/Object;";
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
     let methods: &[(&str, &str)] = match owner {
+        singleton::EMPTY => &[("size", "()I"), ("isEmpty", "()Z")],
         singleton::ABSTRACT => &[("isEmpty", "()Z")],
         singleton::LIST => &[("size", "()I"), ("iterator", "()Ljava/util/Iterator;")],
         COLLECTIONS => &[

@@ -1,4 +1,4 @@
-//! Android 16 Collections.java:5107–5132,5231–5253 and AbstractCollection.isEmpty.
+//! Android 16 Collections.java:4872–4873,5107–5132,5231–5253 and AbstractCollection.isEmpty.
 use super::{
     construct, declared, field, fields, throwable, Construction, Dispatch, Engine, Error,
     MemberReference, Operand, Returned,
@@ -8,6 +8,7 @@ use crate::java::{
 };
 
 pub(super) const ABSTRACT: &str = "java/util/AbstractCollection";
+pub(super) const EMPTY: &str = "java/util/Collections$EmptyList";
 pub(super) const LIST: &str = "java/util/Collections$SingletonList";
 pub(super) const ITER: &str = "java/util/Collections$1";
 pub(super) const DESC: &str = "(Ljava/lang/Object;)Ljava/util/List;";
@@ -92,6 +93,7 @@ pub(super) fn invoke(
         .filter(|v| v.construction == Construction::Complete)
         .map(|v| v.class.as_str());
     let expected = match (class, target.name.as_str(), target.descriptor.as_str()) {
+        (Some(EMPTY), "size", "()I") | (Some(EMPTY), "isEmpty", "()Z") => EMPTY,
         (Some(LIST), "size", "()I") | (Some(LIST), "iterator", "()Ljava/util/Iterator;") => LIST,
         (Some(LIST), "isEmpty", "()Z") => ABSTRACT,
         (Some(ITER), "hasNext", "()Z") | (Some(ITER), "next", "()Ljava/lang/Object;") => ITER,
@@ -109,9 +111,9 @@ pub(super) fn invoke(
         ));
     }
     let result = match target.name.as_str() {
-        "size" => Returned::Word(1),
-        // AbstractCollection.isEmpty() compares size() against zero.
-        "isEmpty" => Returned::Word(0),
+        "size" => Returned::Word(u32::from(expected != EMPTY)),
+        // AbstractCollection.isEmpty() tests size() for the singleton. EmptyList overrides it.
+        "isEmpty" => Returned::Word(u32::from(expected == EMPTY)),
         "iterator" => iterator(e, id)?,
         _ => step(e, id, target.name == "next")?,
     };
@@ -165,6 +167,46 @@ mod tests {
             true,
         )?
         .unwrap())
+    }
+
+    #[test]
+    fn shared_empty_list_overrides_size_and_is_empty_through_both_interfaces() {
+        let mut e = Engine::new().unwrap();
+        classes::initialize_engine(&mut e, COLLECTIONS, 1).unwrap();
+        let Value::Reference(id) = e.java_methods.classes[COLLECTIONS].fields
+            [&("EMPTY_LIST".into(), "Ljava/util/List;".into())]
+        else {
+            panic!()
+        };
+        for owner in ["java/util/List", "java/util/Collection"] {
+            for (name, desc, value) in [("size", "()I", 0), ("isEmpty", "()Z", 1)] {
+                let target = field(owner, name, desc);
+                assert_eq!(
+                    native_virtual::modeled_collection_call(
+                        &mut e,
+                        "java/lang/Object",
+                        &target,
+                        id,
+                        &[Register::Reference(id)],
+                        true
+                    )
+                    .unwrap(),
+                    Some(Returned::Word(value))
+                );
+            }
+        }
+        e.java_instances.values.get_mut(&id).unwrap().construction = Construction::Failed;
+        assert_eq!(
+            invoke(
+                &mut e,
+                "java/lang/Object",
+                &field("java/util/List", "isEmpty", "()Z"),
+                id,
+                true
+            )
+            .unwrap(),
+            None
+        );
     }
 
     #[test]

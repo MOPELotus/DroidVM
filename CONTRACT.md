@@ -163,7 +163,7 @@ pub enum Construction {
 
 `ArrayList(Collection)` 调用来源集合的 `toArray()`。除精确 ArrayList 的新数组外，非空结果复制到独立的 Object 数组，空集合使用框架空存储。
 
-`ArrayList.addAll(Collection)` 先取得来源数组，再按新长度扩容。向自身追加时只复制原有元素。即使来源为空，调用也会递增一次 modCount 并返回 false。 size 和 isEmpty 读取逻辑长度，支持经 ArrayList、List 和 Collection 调用。
+`ArrayList.addAll(Collection)` 先取得来源数组，再按新长度扩容。向自身追加时只复制原有元素。即使来源为空，调用也会递增一次 modCount 并返回 false。 size 和 isEmpty 读取逻辑长度，支持经 ArrayList、List 和 Collection 调用。 ArrayList 和 List 的 get 按逻辑长度检查索引，越界抛出客体 IndexOutOfBoundsException。
 
 `Arrays.copyOf` 的两个引用数组重载保留原数组类型或使用指定的数组类。复制时只检查目标长度内的元素，扩展部分填 null。空引用、负长度和类型冲突按求值顺序抛出客体异常。
 

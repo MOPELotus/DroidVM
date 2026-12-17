@@ -600,6 +600,7 @@ fn supports(class: &str, target: &droidvm_apk::dex::MemberReference) -> bool {
                 ("toArray", "()[Ljava/lang/Object;")
                     | ("addAll", "(Ljava/util/Collection;)Z")
                     | ("contains" | "add", "(Ljava/lang/Object;)Z")
+                    | ("get", "(I)Ljava/lang/Object;")
                     | ("size", "()I")
                     | ("isEmpty", "()Z")
                     | ("clear", "()V")
@@ -651,6 +652,17 @@ pub(in crate::java) fn invoke(
     let s = storage(e, id)?;
     match (target.name.as_str(), args) {
         // Android 16 ArrayList.java:259–270. Reserved capacity is not length.
+        ("get", [Register::Word(index)]) => {
+            let index = *index as i32;
+            if !(0..s.size).contains(&index) {
+                return Err(Error::UncaughtJavaException {
+                    object: super::constructors::throwable::list_bounds(e, index, s.size)?,
+                });
+            }
+            Ok(Some(Returned::Reference(arrays::get_reference(
+                e, s.data, index,
+            )?)))
+        }
         ("size", []) => Ok(Some(Returned::Word(s.size as u32))),
         ("isEmpty", []) => Ok(Some(Returned::Word(u32::from(s.size == 0)))),
         ("toArray", []) => copy_storage(e, s.data, s.size).map(|v| Some(Returned::Reference(v))),
@@ -699,6 +711,41 @@ pub(in crate::java) fn invoke(
         }
         ("iterator", []) => new_iterator(e, id, &s).map(|it| Some(Returned::Reference(it))),
         _ => Err(invalid("invalid ArrayList operation arguments")),
+    }
+}
+
+#[test]
+fn get_checks_live_size_and_preserves_reference_identity() {
+    use super::bytecode::{Register, Returned};
+    let mut e = Engine::new().unwrap();
+    let list = new(&mut e).unwrap();
+    let item = e.new_string("one").unwrap();
+    append(&mut e, list, item).unwrap();
+    append(&mut e, list, 0).unwrap();
+    for owner in [LIST, "java/util/List"] {
+        let target = droidvm_apk::dex::MemberReference {
+            owner: format!("L{owner};"),
+            name: "get".into(),
+            descriptor: "(I)Ljava/lang/Object;".into(),
+        };
+        let mut get = |index| {
+            invoke(
+                &mut e,
+                LIST,
+                &target,
+                list,
+                &[Register::Word(index)],
+                owner != LIST,
+            )
+        };
+        assert_eq!(get(0).unwrap(), Some(Returned::Reference(item)));
+        assert_eq!(get(1).unwrap(), Some(Returned::Reference(0)));
+        for index in [2, u32::MAX] {
+            assert!(matches!(
+                get(index),
+                Err(Error::UncaughtJavaException { .. })
+            ));
+        }
     }
 }
 

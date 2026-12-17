@@ -151,13 +151,18 @@ pub(in crate::java) fn invocation_target(e: &mut Engine, cause: u64) -> Result<u
     Ok(object)
 }
 
-// JSONArray.get catches the ArrayList bounds exception and keeps its cause.
-pub(in crate::java) fn json_bounds(e: &mut Engine, index: i32, size: i32) -> Result<u64, Error> {
-    let cause = construct(
+// ArrayList.java:433–435 delegates bounds checks to Objects.checkIndex.
+pub(in crate::java) fn list_bounds(e: &mut Engine, index: i32, size: i32) -> Result<u64, Error> {
+    construct(
         e,
         "java/lang/IndexOutOfBoundsException",
         Message::Text(&format!("Index {index} out of bounds for length {size}")),
-    )?;
+    )
+}
+
+// JSONArray.get catches the ArrayList bounds exception and keeps its cause.
+pub(in crate::java) fn json_bounds(e: &mut Engine, index: i32, size: i32) -> Result<u64, Error> {
+    let cause = list_bounds(e, index, size)?;
     let object = construct(
         e,
         "org/json/JSONException",

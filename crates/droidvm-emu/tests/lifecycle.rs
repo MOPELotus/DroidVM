@@ -86,6 +86,7 @@ fn guest_publishes_reflected_process_name_only_in_on_create() -> Result<()> {
     let context = e.new_detached_context(at, pkg, 0)?;
     let app = e.instantiate_package_application(pkg)?;
     e.attach_application_context(app, context)?;
+    e.publish_primary_application(at, pkg, context, app)?;
     let read =
         |e: &mut Engine| e.call_static_java(CLASS, "publishedName", "()Ljava/lang/String;", &[]);
     assert!(matches!(read(&mut e)?, NativeReturn::Reference(0)));

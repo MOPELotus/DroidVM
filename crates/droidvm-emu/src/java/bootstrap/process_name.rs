@@ -1,5 +1,6 @@
 //! Application.java:335 and ActivityThread.java:961–970,2940–2944.
 //! Reading the global slot does not publish a detached thread.
+mod publication;
 use crate::java::fields::{self, Operand};
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};

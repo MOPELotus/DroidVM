@@ -312,6 +312,7 @@ Engine::instantiate_manifest_factory() -> Result<u64, Error>
 Engine::instantiate_manifest_application(factory: u64, loader: u64) -> Result<u64, Error>
 Engine::instantiate_package_application(pkg: u64) -> Result<u64, Error>
 Engine::attach_application_context(app: u64, context: u64) -> Result<(), Error>
+Engine::publish_primary_application(thread: u64, pkg: u64, context: u64, app: u64) -> Result<(), Error>
 Engine::call_application_on_create(app: u64) -> Result<(), Error>
 
 Engine::open_installed_path_class_loader_without_oat(apk, lib_dir, data_dir) -> Result<(u64, u64), Error>
@@ -330,7 +331,10 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 此入口只处理默认进程，不连接系统的 ActivityManager。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
 
-完成上下文挂接后，宿主可调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
+完成上下文挂接后，宿主调用 `publish_primary_application` 校验主线程、包、上下文和应用之间的引用。
+首个应用按顺序写入外层上下文、应用列表、包实例、包名缓存和主线程的初始应用字段。重复发布会报错。
+
+发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
 **启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 
@@ -340,8 +344,9 @@ Engine::prepare_main_looper() -> Result<u64, Error>
    2.1 解析 manifest 的 application 类名与 AppComponentFactory
    2.2 instantiateClassLoader / instantiateApplication（走真实工厂）
    2.3 Application.attachBaseContext(context)
-   2.4 Instrumentation.callApplicationOnCreate -> Application.onCreate()
-   2.5 静态字段由 onCreate 里的 sput-object 真实发布
+   2.4 发布主应用与包缓存
+   2.5 Instrumentation.callApplicationOnCreate -> Application.onCreate()
+   2.6 静态字段由 onCreate 里的 sput-object 真实发布
 3. 后续 Activity / Service / Receiver 生命周期
 ```
 

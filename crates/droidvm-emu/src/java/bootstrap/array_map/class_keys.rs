@@ -1,5 +1,5 @@
 //! ArrayMap.indexOf and put for the initially empty Parcelling.Cache.
-//! Class keys and the first string entry in a fresh bundle map.
+//! Class keys and the first string entry in a fresh bundle or application map.
 use super::{allocate_storage, reference, MAP, OBJECTS};
 use crate::java::{arrays, constructors::assign, instances::Construction, values::Value};
 use crate::{Engine, Error};
@@ -87,14 +87,18 @@ pub(in crate::java::bootstrap) fn first_string_entry(
     value: u64,
 ) -> Result<(), Error> {
     let mut t = Table::read(e, id)?;
-    if t.size != 0 || t.capacity != 0 {
+    if t.size != 0 {
         return Err(invalid());
     }
     let hash = crate::strings::hash_code(e, key)?;
-    (t.hashes, t.entries) = allocate_storage(e, 4)?;
+    if t.capacity == 0 {
+        (t.hashes, t.entries) = allocate_storage(e, 4)?;
+    }
     t.write(e, 0, hash, key, value)?;
-    assign(e, id, MAP, "mHashes", "[I", Value::Reference(t.hashes))?;
-    assign(e, id, MAP, "mArray", OBJECTS, Value::Reference(t.entries))?;
+    if t.capacity == 0 {
+        assign(e, id, MAP, "mHashes", "[I", Value::Reference(t.hashes))?;
+        assign(e, id, MAP, "mArray", OBJECTS, Value::Reference(t.entries))?;
+    }
     assign(e, id, MAP, "mSize", "I", Value::Int(1))
 }
 

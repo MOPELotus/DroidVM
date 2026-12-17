@@ -10,6 +10,7 @@ use droidvm_apk::dex::Method;
 
 pub(in crate::java) const OWNER: &str = "android/os/Trace";
 const APP: u32 = 1 << 12;
+const DATABASE: u32 = 1 << 20;
 const METHODS: [(&str, &str); 7] = [
     ("isEnabled", "()Z"),
     ("isTagEnabled", "(J)Z"),
@@ -27,7 +28,25 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
     store(e, OWNER, "sZygoteDebugFlags", "I", Operand::Word(0))
 }
 
+pub(super) fn database_enabled(e: &mut Engine) -> Result<bool, Error> {
+    crate::java::classes::initialize_engine(e, OWNER, e.current_tid)?;
+    e.database_trace_enabled
+        .ok_or_else(|| Error::DeviceProfile("missing database trace state".into()))
+}
+
 impl Engine {
+    /// Bind the guest result of `nativeIsTagEnabled(TRACE_TAG_DATABASE)`.
+    /// This does not change application tracing or install an event recorder.
+    pub fn configure_database_trace_enabled(&mut self, enabled: bool) -> Result<(), Error> {
+        if self.database_trace_enabled.is_some() {
+            return Err(Error::DeviceProfile(
+                "database trace state already bound".into(),
+            ));
+        }
+        self.database_trace_enabled = Some(enabled);
+        Ok(())
+    }
+
     /// Bind the guest result of `nativeIsTagEnabled(TRACE_TAG_APP)`.
     /// Enabling the tag does not provide a native event recorder.
     pub fn configure_app_trace_enabled(&mut self, enabled: bool) -> Result<(), Error> {
@@ -94,6 +113,9 @@ pub(in crate::java) fn invoke(
     }
     let arg = match (name, args) {
         ("isEnabled" | "endSection", []) | ("isTagEnabled", [Word(APP), Word(0)]) => None,
+        ("isTagEnabled", [Word(DATABASE), Word(0)]) => {
+            return Ok(Returned::Word(u32::from(database_enabled(e)?)));
+        }
         ("isTagEnabled", [Word(_), Word(_)]) => {
             return Err(Error::JavaLinkingUnavailable("unbound Trace tag".into()))
         }

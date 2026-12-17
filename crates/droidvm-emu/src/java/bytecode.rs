@@ -3542,6 +3542,7 @@ mod tests {
                     "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
                     "VZ" => "Z",
                     "ZC" => "C",
+                    "ZJ" => "J",
                     "ZL" if matches!(name, "add" | "contains") => "Ljava/lang/Object;",
                     "ZLL" if name == "compareAndSet" => "Ljava/lang/Object;",
                     "ZL" if owner == "Landroid/text/TextUtils;" => "Ljava/lang/CharSequence;",
@@ -3605,7 +3606,7 @@ mod tests {
                     b'L' if owner == "Landroid/text/TextUtils;" && shorty == "ZL" => 1_u16,
                     b'L' if name == "compareAndSet" => 1,
                     b'L' => 0_u16,
-                    b'I' | b'Z' | b'C' => 1,
+                    b'I' | b'Z' | b'C' | b'J' => 1,
                     _ => panic!("unexpected fixture parameter"),
                 };
                 bytes.extend_from_slice(&index.to_le_bytes());
@@ -3645,6 +3646,41 @@ mod tests {
             }
         }
         assert!(e.java_methods.ids.is_empty());
+    }
+
+    #[test]
+    fn dex_database_tracing_requires_its_own_guest_input() {
+        let source = bootstrap_method_source("Landroid/os/Trace;", "isTagEnabled", "Z", "ZJ");
+        for (opcode, packed, enabled) in [(0x2071, 0x10, true), (0x0277, 0, false)] {
+            let mut e = crate::Engine::new().unwrap();
+            let mut m = ordinary("(J)Z", 2, 2, &[opcode, 0, packed, 0x000a, 0x000f]);
+            m.code.as_mut().unwrap().outgoing = 2;
+            let query = |e: &mut crate::Engine, tag| {
+                execute_static(
+                    "java/lang/Object",
+                    &m,
+                    Some(&source),
+                    &[Register::Word(tag), Register::Word(0)],
+                    Some(e),
+                )
+            };
+            e.configure_app_trace_enabled(!enabled).unwrap();
+            assert!(matches!(
+                query(&mut e, 1 << 20),
+                Err(crate::Error::DeviceProfile(_))
+            ));
+            e.configure_database_trace_enabled(enabled).unwrap();
+            assert!(e.configure_database_trace_enabled(!enabled).is_err());
+            for (tag, expected) in [(1 << 20, enabled), (1 << 12, !enabled)] {
+                assert!(
+                    matches!(query(&mut e, tag).unwrap(), Returned::Word(v) if v == u32::from(expected))
+                );
+            }
+            assert!(matches!(
+                query(&mut e, (1 << 20) | (1 << 12)),
+                Err(crate::Error::JavaLinkingUnavailable(_))
+            ));
+        }
     }
 
     #[test]

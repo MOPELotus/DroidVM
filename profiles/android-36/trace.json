@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Trace.java:46–123,181–183,450–535. Only the app tag has an explicit guest query. Native trace recording is unavailable.",
+  "coverage": "Android 16 Trace.java:46–123,181–183,450–535. The app and database tags have independent guest inputs. Native trace recording is unavailable.",
   "classes": [
     {
       "name": "android/os/Trace",

@@ -259,10 +259,14 @@ impl Engine {
             let m = record(e, manager)?;
             checked_size(e, m)?;
             let assets = m.assets.clone();
-            e.lookup_assets(&assets, resource, density, m.locale, Some(target))?
-                .ok_or_else(|| {
-                    Error::InvalidJavaObject(format!("String resource ID #0x{resource:x}"))
-                })
+            if resource != 0 {
+                if let Some(text) =
+                    e.lookup_assets(&assets, resource, density, m.locale, Some(target))?
+                {
+                    return Ok(text);
+                }
+            }
+            missing_string(e, resource)
         })
     }
 
@@ -290,5 +294,54 @@ impl Engine {
             e.java_methods.asset_tables.managers.remove(&id);
             Ok(())
         })
+    }
+}
+
+// Resources.java:260–266,464–470. Produce a catchable framework exception.
+fn missing_string(e: &mut Engine, id: u32) -> Result<u64, Error> {
+    use crate::java::constructors::throwable;
+    let text = format!("String resource ID #0x{id:x}");
+    let object = throwable::construct_native(
+        e,
+        throwable::RESOURCE_NOT_FOUND,
+        throwable::Message::Text(&text),
+    )?;
+    Err(Error::UncaughtJavaException { object })
+}
+
+#[test]
+fn missing_resource_uses_a_guest_exception_and_unsigned_hex_id() {
+    use crate::java::{constructors::throwable, native_methods};
+    let mut e = Engine::new().unwrap();
+    let owner = "android/content/res/Resources";
+    assert!(native_methods::check_context_declaration(
+        &e,
+        owner,
+        "getString",
+        "(I)Ljava/lang/String;"
+    )
+    .unwrap());
+    assert!(!native_methods::check_context_declaration(
+        &e,
+        owner,
+        "getString",
+        "()Ljava/lang/String;"
+    )
+    .unwrap());
+    for id in [0u32, 0x7f0b_002a, 0xffff_ffff] {
+        let Err(Error::UncaughtJavaException { object }) = missing_string(&mut e, id) else {
+            panic!("expected guest resource exception")
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            throwable::RESOURCE_NOT_FOUND
+        );
+        let text = throwable::message(&mut e, object).unwrap();
+        assert_eq!(
+            crate::strings::contents(&e, text).unwrap().as_ref(),
+            format!("String resource ID #0x{id:x}")
+                .encode_utf16()
+                .collect::<Vec<_>>()
+        );
     }
 }

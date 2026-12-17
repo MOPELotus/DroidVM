@@ -102,6 +102,17 @@
       "initializer": "empty"
     },
     {
+      "name": "android/content/res/Resources$NotFoundException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Resources.java",
+      "source_sha256": "1dfe203c8f3a13b9a08ed6d40abe280e7c66a562c9f3629b898c6c3a41f15b53",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
       "name": "android/content/res/Resources",
       "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Resources.java",
       "source_sha256": "1dfe203c8f3a13b9a08ed6d40abe280e7c66a562c9f3629b898c6c3a41f15b53",

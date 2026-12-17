@@ -173,8 +173,8 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
             && target.descriptor == crate::java::native_methods::PACKAGE_INFO_SIG;
     }
     if target.owner == "Landroid/content/res/Resources;" {
-        return target.name == "getDisplayMetrics"
-            && target.descriptor == "()Landroid/util/DisplayMetrics;";
+        return crate::java::native_methods::RESOURCE_METHODS
+            .contains(&(target.name.as_str(), target.descriptor.as_str()));
     }
     matches!(
         (target.name.as_str(), target.descriptor.as_str()),
@@ -270,8 +270,8 @@ pub(super) fn query(
             frame.pending_result = Some(packages::info(e, args)?);
             return Ok(None);
         }
-        if owner == "android/content/res/Resources" && target.name == "getDisplayMetrics" {
-            frame.pending_result = Some(Returned::Reference(e.resource_metrics(id)?));
+        if owner == "android/content/res/Resources" {
+            frame.pending_result = Some(resources(e, id, target, args)?);
             return Ok(None);
         }
         if owner != IMPL && owner != WRAPPER {
@@ -328,6 +328,23 @@ fn cached_service(e: &mut Engine, id: u64, args: &[Register]) -> Result<u64, Err
     let gates = read_ref(e, id, IMPL, "mServiceInitializationStateArray", "[I")?;
     services::resolve(e, id, index, cache, gates)
 }
+// Resources.java:464–470,562–564. Plain resource text is already a String.
+fn resources(
+    e: &mut Engine,
+    id: u64,
+    target: &MemberReference,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    let value = match (target.name.as_str(), target.descriptor.as_str(), args) {
+        ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;", []) => e.resource_metrics(id)?,
+        ("getString", "(I)Ljava/lang/String;", [Register::Word(resource)]) => {
+            e.static_resource_text(id, *resource)?
+        }
+        _ => return Err(Error::InvalidJavaMethod("invalid Resources query".into())),
+    };
+    Ok(Returned::Reference(value))
+}
+
 // The JNI call path has no DEX frame, so it answers a Context query directly.
 // It resolves the receiver to its `ContextImpl` the same way `query` does and
 // then runs the framework query without entering managed code.
@@ -339,7 +356,7 @@ pub(in crate::java::bytecode) fn jni_query(
 ) -> Result<Returned, Error> {
     use crate::java::linking::{virtual_method, Dispatch};
     if target.owner == "Landroid/content/res/Resources;" {
-        return e.resource_metrics(id).map(Returned::Reference);
+        return resources(e, id, target, args);
     }
     if target.name == "getPackageInfo" {
         let (owner, _) = virtual_method(e, WRAPPER, target, id, Dispatch::Virtual)?;

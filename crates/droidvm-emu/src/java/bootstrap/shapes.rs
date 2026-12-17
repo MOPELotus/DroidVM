@@ -1830,13 +1830,17 @@ mod tests {
             assert_eq!(class.definition.methods.len(), 1);
             assert_eq!(class.definition.methods[0].name, "getPackageInfo");
         } else if name == "android/content/res/Resources" {
-            let [method] = class.definition.methods.as_slice() else {
-                panic!("expected only Resources.getDisplayMetrics")
-            };
-            assert_eq!(method.name, "getDisplayMetrics");
-            assert_eq!(method.descriptor, "()Landroid/util/DisplayMetrics;");
-            assert_eq!(method.access_flags, 1);
-            assert!(method.code.is_none());
+            let methods = &class.definition.methods;
+            assert_eq!(methods.len(), 2);
+            for (method, (name, signature)) in methods.iter().zip([
+                ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;"),
+                ("getString", "(I)Ljava/lang/String;"),
+            ]) {
+                assert_eq!(method.name, name);
+                assert_eq!(method.descriptor, signature);
+                assert_eq!(method.access_flags, 1);
+                assert!(method.code.is_none());
+            }
         } else if name == "java/util/UUID" {
             assert_eq!(class.definition.methods.len(), 6);
             assert_eq!(class.definition.fields.len(), 3);
@@ -2079,7 +2083,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 424);
+        assert_eq!(count, 425);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

@@ -211,12 +211,17 @@ fn core_definitions(class: &str) -> Vec<Method> {
             access_flags: 4,
             code: None,
         }))
-        .chain((class == "android/content/res/Resources").then(|| Method {
-            name: "getDisplayMetrics".into(),
-            descriptor: "()Landroid/util/DisplayMetrics;".into(),
-            access_flags: 1,
-            code: None,
-        }))
+        .chain(
+            RESOURCE_METHODS
+                .into_iter()
+                .filter(move |_| class == "android/content/res/Resources")
+                .map(|(name, descriptor)| Method {
+                    name: name.into(),
+                    descriptor: descriptor.into(),
+                    access_flags: 1,
+                    code: None,
+                }),
+        )
         .chain(super::bytecode::factory::definitions(class))
         .chain(super::object_equals::definition(class))
         .chain(context_methods(class))
@@ -315,9 +320,14 @@ pub(super) fn check_string_declaration(
     Ok(true)
 }
 
+pub(in crate::java) const RESOURCE_METHODS: [(&str, &str); 2] = [
+    ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;"),
+    ("getString", "(I)Ljava/lang/String;"),
+];
+
 // Explicit JNI allowlist for Context queries, followed by validation of the
 // pinned declaration. Android 16 hiddenapi-flags.csv marks the three Context
-// getResources declarations and Resources.getDisplayMetrics as sdk.
+// getResources declarations and public Resources queries as sdk.
 pub(super) fn check_context_declaration(
     e: &Engine,
     class: &str,
@@ -326,12 +336,12 @@ pub(super) fn check_context_declaration(
 ) -> Result<bool, Error> {
     let flags = match (class, name, descriptor) {
         ("android/content/pm/PackageManager", "getPackageInfo", PACKAGE_INFO_SIG) => 0x401,
-        ("android/app/ApplicationPackageManager", "getPackageInfo", PACKAGE_INFO_SIG)
-        | (
-            "android/content/res/Resources",
-            "getDisplayMetrics",
-            "()Landroid/util/DisplayMetrics;",
-        ) => 1,
+        ("android/app/ApplicationPackageManager", "getPackageInfo", PACKAGE_INFO_SIG) => 1,
+        ("android/content/res/Resources", name, descriptor)
+            if RESOURCE_METHODS.contains(&(name, descriptor)) =>
+        {
+            1
+        }
         (
             "android/content/Context"
             | "android/content/ContextWrapper"

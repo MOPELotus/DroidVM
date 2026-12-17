@@ -38,6 +38,8 @@ const ARGUMENT: &str = "java/lang/IllegalArgumentException";
 const THREAD_STATE: &str = "java/lang/IllegalThreadStateException";
 const INTERRUPTED: &str = "java/lang/InterruptedException";
 const MONITOR_STATE: &str = "java/lang/IllegalMonitorStateException";
+pub(in crate::java) const RESOURCE_NOT_FOUND: &str =
+    "android/content/res/Resources$NotFoundException";
 const CLASS_CAST: &str = "java/lang/ClassCastException";
 const ARRAY_STORE: &str = "java/lang/ArrayStoreException";
 
@@ -320,6 +322,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         ],
         INTERRUPTED => &[OBJECT, THROWABLE, EXCEPTION, INTERRUPTED],
         MONITOR_STATE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, MONITOR_STATE],
+        RESOURCE_NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, RESOURCE_NOT_FOUND],
         CLASS_CAST => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, CLASS_CAST],
         ARRAY_STORE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ARRAY_STORE],
         ARRAY_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, ARRAY_BOUNDS],

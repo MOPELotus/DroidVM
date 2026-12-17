@@ -21,7 +21,7 @@ closes the connection, reopens the file read-only, checks the saved sum
 and inspects the SQLite header through the guest filesystem.
 
 The VFS permits one open main database per library. The journal probe
-uses DELETE mode, NORMAL and FULL synchronization, and a copy of the
+uses DELETE and TRUNCATE modes, NORMAL and FULL synchronization, and a copy of the
 database made after uncommitted pages were flushed. Reopening that copy
 with the hot journal restores the committed data. The mount is volatile.
 Synchronization provides no power-loss durability. WAL, local time,

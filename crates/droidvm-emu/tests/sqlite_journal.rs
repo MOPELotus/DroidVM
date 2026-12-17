@@ -70,3 +70,17 @@ fn sqlite_recovers_flushed_pages_only_when_the_hot_journal_is_present() -> anyho
     assert_ne!(restored.writable_file_bytes(DB).unwrap(), db);
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn truncate_keeps_an_empty_reusable_journal_until_delete_mode_is_selected() -> anyhow::Result<()> {
+    let e = run(4, None, None, 42)?;
+    let db = e.writable_file_bytes(DB).unwrap();
+    let log = e.writable_file_bytes(LOG).unwrap();
+    assert_eq!(log, b"");
+    let reopened = run(2, Some(&db), Some(&log), 42)?;
+    assert_eq!(reopened.writable_file_bytes(LOG).unwrap(), b"");
+    let switched = run(5, None, None, 42)?;
+    assert_eq!(switched.writable_file_bytes(LOG), None);
+    Ok(())
+}

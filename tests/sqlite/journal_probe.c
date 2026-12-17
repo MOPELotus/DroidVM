@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <stddef.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include "sqlite3.h"
 #define PUBLIC __attribute__((visibility("default")))
@@ -34,7 +35,7 @@ static int value(sqlite3 *db) {
 static int check_modes(sqlite3 *db) {
     const char *bad[] = {
         "PRAGMA journal_mode=WAL", "PRAGMA journal_mode=PERSIST",
-        "PRAGMA journal_mode=TRUNCATE", "PRAGMA journal_mode=OFF",
+        "PRAGMA journal_mode=OFF",
         "PRAGMA synchronous=EXTRA", "PRAGMA synchronous=3",
         "PRAGMA locking_mode=EXCLUSIVE"
     };
@@ -54,6 +55,15 @@ static int check_modes(sqlite3 *db) {
     return SQLITE_OK;
 }
 
+static int finalized(int truncated) {
+    struct stat st;
+    if (!truncated) return access(LOGFILE, F_OK) == -1 && errno == ENOENT;
+    int exists = -1;
+    sqlite3_vfs *vfs = sqlite3_vfs_find("guest");
+    return !stat(LOGFILE, &st) && st.st_size == 0 &&
+           vfs->xAccess(vfs, LOGFILE, SQLITE_ACCESS_EXISTS, &exists) == SQLITE_OK && !exists;
+}
+
 static int probe(sqlite3 *db) {
     journal_stage = 1;
     if (journal_scenario == 2) return value(db);
@@ -63,10 +73,12 @@ static int probe(sqlite3 *db) {
     rc = execute(db, journal_scenario == 3 ?
                  "PRAGMA synchronous=NORMAL" : "PRAGMA synchronous=FULL");
     if (rc != SQLITE_OK) return rc;
-    rc = execute(db, "PRAGMA journal_mode=DELETE; CREATE TABLE t(v);"
-                     "BEGIN; INSERT INTO t VALUES(42); COMMIT;");
+    int truncated = journal_scenario == 4 || journal_scenario == 5;
+    rc = execute(db, truncated ? "PRAGMA journal_mode=TRUNCATE" : "PRAGMA journal_mode=DELETE");
     if (rc != SQLITE_OK) return rc;
-    if (!access(LOGFILE, F_OK) || errno != ENOENT) return SQLITE_MISMATCH;
+    rc = execute(db, "CREATE TABLE t(v); BEGIN; INSERT INTO t VALUES(42); COMMIT;");
+    if (rc != SQLITE_OK) return rc;
+    if (!finalized(truncated)) return SQLITE_MISMATCH;
     journal_stage = 3;
     rc = execute(db, "BEGIN; UPDATE t SET v=99");
     if (rc != SQLITE_OK) return rc;
@@ -77,7 +89,13 @@ static int probe(sqlite3 *db) {
     if (journal_scenario == 1) return value(db);
     rc = execute(db, "ROLLBACK");
     if (rc != SQLITE_OK) return rc;
-    if (!access(LOGFILE, F_OK) || errno != ENOENT) return SQLITE_MISMATCH;
+    if (!finalized(truncated)) return SQLITE_MISMATCH;
+    if (journal_scenario == 5) {
+        // sqlite3.c:63875–63919 deletes the old journal when leaving TRUNCATE.
+        rc = execute(db, "PRAGMA journal_mode=DELETE");
+        if (rc != SQLITE_OK) return rc;
+        if (!finalized(0)) return SQLITE_MISMATCH;
+    }
     return value(db);
 }
 

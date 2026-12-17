@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 #include "sqlite3.h"
@@ -82,7 +83,10 @@ static int control(sqlite3_file *file, int op, void *arg) {
     const char *name = args[1], *mode = args[2];
     if (!mode) return SQLITE_NOTFOUND;
     if (!sqlite3_stricmp(name, "journal_mode")) {
-        if (!sqlite3_stricmp(mode, "delete") || !sqlite3_stricmp(mode, "memory"))
+        // sqlite3.c:58576–58592. TRUNCATE uses xTruncate and syncs
+        // the zero length in FULL mode. DELETE unlinks the journal.
+        if (!sqlite3_stricmp(mode, "delete") || !sqlite3_stricmp(mode, "memory") ||
+            !sqlite3_stricmp(mode, "truncate"))
             return SQLITE_NOTFOUND;
     } else if (!sqlite3_stricmp(name, "synchronous")) {
         if (!sqlite3_stricmp(mode, "off") || !sqlite3_stricmp(mode, "normal") ||
@@ -160,8 +164,13 @@ static int guest_path(sqlite3_vfs *vfs, const char *path, int n, char *out) {
 }
 
 static int guest_access(sqlite3_vfs *vfs, const char *path, int kind, int *out) {
-    int mode = kind == SQLITE_ACCESS_EXISTS ? F_OK :
-               kind == SQLITE_ACCESS_READ ? R_OK : R_OK | W_OK;
+    // sqlite3.c:44354–44376. Empty regular files are not hot journals.
+    if (kind == SQLITE_ACCESS_EXISTS) {
+        struct stat st;
+        *out = stat(path, &st) == 0 && (!S_ISREG(st.st_mode) || st.st_size > 0);
+        return SQLITE_OK;
+    }
+    int mode = kind == SQLITE_ACCESS_READ ? R_OK : R_OK | W_OK;
     *out = access(path, mode) == 0;
     if (*out || errno == ENOENT || errno == EACCES) return SQLITE_OK;
     return SQLITE_IOERR_ACCESS;

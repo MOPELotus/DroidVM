@@ -1,7 +1,9 @@
 //! Android 16 ParsedProviderUtils.java:68–160,173–211,
 //! ParsedMainComponentUtils.java:64–99 and ParsingPackageUtils.java:3184–3209.
+mod startup;
 use super::{invalid, string, u16_at, u32_at, walk, ApkError, Attributes};
 use crate::{ProviderEntry, ProviderValue};
+pub(crate) use startup::select as startup;
 use std::collections::{BTreeMap, BTreeSet};
 
 const ANDROID: &str = "http://schemas.android.com/apk/res/android";
@@ -108,7 +110,7 @@ impl<'a> Fields<'a> {
     fn provider(&self, budget: &mut usize) -> Result<ProviderEntry, ApkError> {
         self.boolean("exported", false)?;
         self.boolean("directBootAware", false)?;
-        for key in ["multiprocess", "singleUser", "systemUserOnly"] {
+        for key in ["singleUser", "systemUserOnly"] {
             if self.boolean(key, false)? {
                 return Err(invalid(&format!("unsupported provider android:{key}")));
             }
@@ -153,6 +155,7 @@ impl<'a> Fields<'a> {
             name,
             authorities: self.text("authorities", budget)?,
             enabled: self.boolean("enabled", true)?,
+            multiprocess: self.boolean("multiprocess", false)?,
             process,
             init_order,
             meta_data: BTreeMap::new(),
@@ -161,6 +164,10 @@ impl<'a> Fields<'a> {
 }
 
 pub(crate) fn parse(data: &[u8]) -> Result<Vec<ProviderEntry>, ApkError> {
+    declarations(data, None)
+}
+
+fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>, ApkError> {
     let mut providers = Vec::new();
     let mut authorities = BTreeSet::new();
     let mut seen = false;
@@ -179,8 +186,22 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<ProviderEntry>, ApkError> {
             metadata = depth == 3 && provider && element == "meta-data";
         }
         match depth {
+            0 => {
+                if let Some(package) = package {
+                    startup::check_identity(&attrs, package)?;
+                } else {
+                    attrs.each(|_, _, _| Ok(()))?;
+                }
+            }
             1 if app => {
                 let fields = Fields::read(&attrs)?;
+                if let Some(package) = package {
+                    if fields.values.contains_key("process")
+                        && fields.text("process", &mut budget)? != package
+                    {
+                        return Err(invalid("non-default application process"));
+                    }
+                }
                 if seen
                     || !fields.boolean("enabled", true)?
                     || fields.boolean("cantSaveState", false)?
@@ -188,6 +209,9 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<ProviderEntry>, ApkError> {
                     return Err(invalid("duplicate, disabled or heavy-weight application"));
                 }
                 seen = true;
+            }
+            2 if app && element == "sdk-library" && package.is_some() => {
+                return Err(invalid("unsupported SDK library startup"))
             }
             2 if provider => {
                 let entry = Fields::read(&attrs)?.provider(&mut budget)?;
@@ -260,6 +284,9 @@ mod tests {
         xml.extend([0x0010_0103, 24, 1, NONE, NONE, tag]);
     }
     fn manifest(body: impl FnOnce(&mut Vec<u32>)) -> Vec<u8> {
+        with_headers(&[[NONE, 29, NONE, STR, 30]], &[], body)
+    }
+    fn with_headers(root: &[Attr], app: &[Attr], body: impl FnOnce(&mut Vec<u32>)) -> Vec<u8> {
         let mut offsets = Vec::new();
         let mut data = Vec::new();
         let words = [
@@ -277,6 +304,21 @@ mod tests {
             "Other",
             "activity",
             "intent-filter",
+            "package",
+            "example.app",
+            "sharedUserId",
+            "Aa",
+            ".BB",
+            "example.app.P",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h",
+            "i",
+            "j",
+            "A",
+            "Z",
         ];
         for s in IDS.iter().map(|&(s, _)| s).chain(words) {
             offsets.push(data.len() as u32);
@@ -289,8 +331,8 @@ mod tests {
         out.extend(pool(0x100, &offsets, &data, false));
         let mut xml = vec![0x0008_0180, 8 + 4 * IDS.len() as u32];
         xml.extend(IDS.iter().map(|&(_, id)| id));
-        start(&mut xml, 16, &[]);
-        start(&mut xml, 17, &[]);
+        start(&mut xml, 16, root);
+        start(&mut xml, 17, app);
         body(&mut xml);
         end(&mut xml, 17);
         end(&mut xml, 16);
@@ -299,6 +341,109 @@ mod tests {
         out[4..8].copy_from_slice(&n.to_le_bytes());
         out
     }
+    fn archive(manifest: &[u8]) -> zip::ZipArchive<std::io::Cursor<Vec<u8>>> {
+        use std::io::{Cursor, Write};
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        writer
+            .start_file(
+                "AndroidManifest.xml",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+        writer.write_all(manifest).unwrap();
+        crate::open_unique(writer.finish().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn startup_uses_component_map_order_for_ties_and_signed_priorities() {
+        let xml = manifest(|xml| {
+            // JDK package + class hash codes for example.app.Aa and .BB
+            // both equal 1540731854. Other is -1492979460, P is -1831603748.
+            for (name, authority, priority) in [
+                (32, 21, 0),
+                (33, 25, 0),
+                (26, 35, 0),
+                (20, 36, 0),
+                (22, 37, i32::MIN),
+                (23, 38, i32::MAX),
+            ] {
+                start(
+                    xml,
+                    18,
+                    &[
+                        [15, 0, NONE, STR, name],
+                        [15, 5, NONE, STR, authority],
+                        [15, 6, NONE, INT, priority as u32],
+                    ],
+                );
+                end(xml, 18);
+            }
+        });
+        let mut zip = archive(&xml);
+        let entries = crate::default_process_providers(&mut zip, "example.app").unwrap();
+        assert_eq!(
+            entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(),
+            [
+                "example.Value",
+                "example.app.BB",
+                "example.app.Aa",
+                "example.app.Other",
+                "example.app.P",
+                "example.Key"
+            ]
+        );
+        assert!(crate::default_process_providers(&mut zip, "example.other").is_err());
+    }
+
+    #[test]
+    fn multiprocess_does_not_bypass_startup_process_or_enabled_filter() {
+        let xml = manifest(|xml| {
+            for (name, authority, attr) in [
+                (20, 21, [15, 1, NONE, BOOL, 0]),
+                (34, 25, [15, 3, NONE, STR, 30]), // duplicate disabled .P
+                (26, 35, [15, 3, NONE, STR, 24]), // :worker
+                (42, 36, [15, 3, NONE, STR, 22]), // example.Key
+                (43, 37, [15, 3, NONE, STR, 30]), // explicit main
+            ] {
+                start(
+                    xml,
+                    18,
+                    &[
+                        [15, 0, NONE, STR, name],
+                        [15, 5, NONE, STR, authority],
+                        [15, 4, NONE, BOOL, NONE],
+                        attr,
+                    ],
+                );
+                end(xml, 18);
+            }
+        });
+        let mut zip = archive(&xml);
+        let raw = crate::application_providers(&mut zip).unwrap();
+        assert_eq!(raw.len(), 5);
+        assert!(raw.iter().all(|p| p.multiprocess));
+        assert_eq!(raw[0].name, ".P");
+        let selected = crate::default_process_providers(&mut zip, "example.app").unwrap();
+        assert_eq!(selected.len(), 1);
+        assert_eq!(selected[0].name, "example.app.Z");
+        assert!(selected[0].multiprocess);
+    }
+
+    #[test]
+    fn startup_requires_unambiguous_package_and_default_process() {
+        let pkg = [NONE, 29, NONE, STR, 30];
+        for (root, app) in [
+            (vec![], vec![]),
+            (vec![pkg, pkg], vec![]),
+            (vec![pkg, [15, 31, NONE, STR, 30]], vec![]),
+            (vec![pkg], vec![[15, 3, NONE, STR, 24]]),
+            (vec![pkg], vec![[15, 1, NONE, BOOL, 0]]),
+        ] {
+            let xml = with_headers(&root, &app, |_| {});
+            assert!(crate::default_process_providers(&mut archive(&xml), "example.app").is_err());
+        }
+    }
+
     #[test]
     fn providers_preserve_manifest_order_and_own_metadata_only() {
         let bytes = manifest(|xml| {
@@ -309,6 +454,7 @@ mod tests {
                     NAME,
                     AUTH,
                     [15, 1, NONE, BOOL, 0],
+                    [15, 4, NONE, BOOL, NONE],
                     [15, 6, NONE, INT, (-4i32) as u32],
                     [15, 3, NONE, STR, 24],
                 ],
@@ -331,6 +477,7 @@ mod tests {
                 name: ".P".into(),
                 authorities: "a;b".into(),
                 enabled: false,
+                multiprocess: true,
                 process: Some(":worker".into()),
                 init_order: -4,
                 meta_data: BTreeMap::from([(
@@ -356,7 +503,8 @@ mod tests {
             vec![NAME, [15, 5, 21, STR, 20]],
             vec![NAME, AUTH, [15, 6, NONE, BOOL, 1]],
             vec![NAME, AUTH, [15, 1, NONE, INT, 1]],
-            vec![NAME, AUTH, [15, 4, NONE, BOOL, NONE]],
+            vec![NAME, AUTH, [15, 4, NONE, INT, NONE]],
+            vec![NAME, AUTH, [15, 9, NONE, BOOL, NONE]],
             vec![NAME, AUTH, [15, 11, NONE, STR, 25]],
             vec![NAME, AUTH, [15, 13, NONE, STR, 25]],
             vec![NAME, AUTH, [15, 3, NONE, STR, 25]],

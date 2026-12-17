@@ -60,26 +60,39 @@ pub enum ProviderValue {
     Resource(u32),
 }
 
-/// A provider declared directly inside the application. Class and process names
-/// preserve manifest spelling. Authorities are separated by semicolons.
+/// A provider declared directly inside the application. Authorities are
+/// separated by semicolons. Process names preserve manifest spelling.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderEntry {
     pub name: String,
     pub authorities: String,
     pub enabled: bool,
+    pub multiprocess: bool,
     pub process: Option<String>,
     pub init_order: i32,
     pub meta_data: std::collections::BTreeMap<String, ProviderValue>,
 }
 
 /// Read providers for a normal, unlocked-user startup in declaration order.
-/// The caller selects enabled providers for its process, then orders by
-/// descending initialization priority. Resource IDs remain unresolved.
+/// Class names preserve manifest spelling. Resource IDs remain unresolved.
+/// Use [`default_process_providers`] for the startup sequence.
 pub fn application_providers<R: Read + std::io::Seek>(
     archive: &mut ZipArchive<R>,
 ) -> Result<Vec<ProviderEntry>, ApkError> {
     let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
     axml::providers::parse(&bytes)
+}
+
+/// Select providers in Android 16 startup order for the named package's
+/// default process. Class names are expanded to dotted binary names.
+/// Assumes a fresh, single-APK install in an unlocked user with no component
+/// overrides or shared UID. This does not query or modify a device.
+pub fn default_process_providers<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+    package: &str,
+) -> Result<Vec<ProviderEntry>, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::providers::startup(&bytes, package)
 }
 
 /// Numeric SDK declarations for a primary APK with explicit min and target

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–59,91–127 and Settings.java:18658–18676,19320–19321. Explicit Settings.Global snapshot for sqlite_compatibility_wal_flags. No provider IPC.",
+  "coverage": "Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–143. KeyValueListParser.java:41–67,77–85,131–154 (SHA-256 dca5dba54ad700eada923f22511816f2704613ce0cca8549b8f0edf9d673a882), TextUtils.java:550–571 and Boolean.java:152–154. Settings.java:18658–18676,19320–19321. Explicit Settings.Global snapshot for sqlite_compatibility_wal_flags. No provider IPC.",
   "classes": [
     {
       "name": "android/database/sqlite/SQLiteCompatibilityWalFlags",

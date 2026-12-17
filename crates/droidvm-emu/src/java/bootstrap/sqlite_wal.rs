@@ -1,6 +1,7 @@
-//! Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–127.
+//! Android 16 SQLiteCompatibilityWalFlags.java:38–50,56–143.
 //! The class initializer sets the truncate sentinel. The first non-reentrant
 //! read consults the guest's global setting and publishes the process cache.
+mod flags;
 use super::{class_value::store, log, process_name};
 use crate::java::{
     classes,
@@ -38,7 +39,12 @@ fn set(e: &mut Engine, name: &str, value: bool) -> Result<(), Error> {
     store(e, OWNER, name, "Z", Operand::Word(u32::from(value)))
 }
 
-fn write_log(e: &mut Engine, level: &str, message: &str) -> Result<(), Error> {
+fn write_log(
+    e: &mut Engine,
+    level: &str,
+    message: &str,
+    exception: Option<u64>,
+) -> Result<(), Error> {
     classes::initialize_engine(e, "android/util/Log", e.current_tid)?;
     let tag = e.intern_utf16_string(
         &"SQLiteCompatibilityWalFlags"
@@ -46,7 +52,7 @@ fn write_log(e: &mut Engine, level: &str, message: &str) -> Result<(), Error> {
             .collect::<Vec<_>>(),
     )?;
     let text = e.new_string(message)?;
-    log::invoke(e, level, tag, text, None).map(|_| ())
+    log::invoke(e, level, tag, text, exception).map(|_| ())
 }
 
 // Settings.java:18658–18676,19320–19321. Only this global key is bound.
@@ -77,6 +83,7 @@ fn init_if_needed(e: &mut Engine) -> Result<(), Error> {
                 "Cannot read global setting sqlite_compatibility_wal_flags",
                 " - Application state not available"
             ),
+            None,
         )?;
         0
     } else {
@@ -87,9 +94,9 @@ fn init_if_needed(e: &mut Engine) -> Result<(), Error> {
     };
     classes::initialize_engine(e, "android/text/TextUtils", e.current_tid)?;
     if flags != 0 && !strings::contents(e, flags)?.is_empty() {
-        return Err(Error::JavaLinkingUnavailable(
-            "nonempty SQLite compatibility WAL flags".into(),
-        ));
+        let input = String::from_utf16(&strings::contents(e, flags)?)
+            .map_err(|_| Error::InvalidJavaObject("invalid UTF-16 WAL flags".into()))?;
+        flags::apply(e, &input)?;
     }
     set(e, INIT, true)
 }
@@ -151,6 +158,52 @@ impl Engine {
 mod tests {
     use super::*;
     use crate::java::values::Value;
+    fn supply_default(e: &mut Engine) -> u64 {
+        let global = "android/database/sqlite/SQLiteGlobal";
+        classes::initialize_engine(e, global, 1).unwrap();
+        let default = e.new_string("FULL").unwrap();
+        store(
+            e,
+            global,
+            "sDefaultSyncMode",
+            "Ljava/lang/String;",
+            Operand::Reference(default),
+        )
+        .unwrap();
+        default
+    }
+    #[test]
+    fn explicit_sync_still_requires_global_default_before_publishing() {
+        let mut e = published();
+        e.configure_sqlite_compatibility_wal_flags(Some(
+            "legacy_compatibility_wal_enabled=TRue,wal_syncmode=OFF,truncate_size=１２",
+        ))
+        .unwrap();
+        assert!(e.sqlite_legacy_compatibility_wal_enabled().is_err());
+        assert!(flag(&mut e, LEGACY).unwrap());
+        assert!(!flag(&mut e, INIT).unwrap());
+        supply_default(&mut e);
+        assert!(e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        let mode = e.sqlite_compatibility_wal_sync_mode().unwrap();
+        assert!(strings::contents(&e, mode)
+            .unwrap()
+            .iter()
+            .copied()
+            .eq("OFF".encode_utf16()));
+        assert_eq!(e.sqlite_compatibility_wal_truncate_size().unwrap(), 12);
+        assert_eq!(e.main_log.records().back().unwrap(),b"\x04SQLiteCompatibilityWalFlags\0Read compatibility WAL flags: legacy_compatibility_wal_enabled=true, wal_syncmode=OFF\0");
+    }
+    #[test]
+    fn omitted_sync_retains_global_string_handle() {
+        let mut e = published();
+        let default = supply_default(&mut e);
+        e.configure_sqlite_compatibility_wal_flags(Some(
+            "legacy_compatibility_wal_enabled=true,truncate_size=-12",
+        ))
+        .unwrap();
+        assert_eq!(e.sqlite_compatibility_wal_sync_mode().unwrap(), default);
+        assert_eq!(e.sqlite_compatibility_wal_truncate_size().unwrap(), -12);
+    }
     fn published() -> Engine {
         let (mut e, at, _, pkg, ctx, app) = process_name::bound_context();
         e.attach_application_context(app, ctx).unwrap();
@@ -182,6 +235,23 @@ mod tests {
             fields[&("sWALSyncMode".into(), "Ljava/lang/String;".into())],
             Value::Reference(0)
         );
+    }
+    #[test]
+    fn malformed_flags_log_the_android_argument_exception_and_cache_defaults() {
+        let mut e = published();
+        e.configure_sqlite_compatibility_wal_flags(Some(
+            "legacy_compatibility_wal_enabled=true,bad",
+        ))
+        .unwrap();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        let records = e.main_log.records();
+        let message = String::from_utf8_lossy(records.back().unwrap());
+        assert!(message
+            .contains("Setting has invalid format: legacy_compatibility_wal_enabled=true,bad"));
+        assert!(message.contains("java.lang.IllegalArgumentException: 'bad' in 'legacy_compatibility_wal_enabled=true,bad' is not a valid key-value pair"));
+        let count = records.len();
+        assert!(!e.sqlite_legacy_compatibility_wal_enabled().unwrap());
+        assert_eq!(e.main_log.records().len(), count);
     }
     #[test]
     fn recursive_query_skips_the_settings_read_then_empty_text_initializes() {

@@ -189,12 +189,26 @@ fn only_a_matching_handler_revives_a_forgotten_dispatcher() {
     )
     .unwrap();
     let other = e.new_thread_handler(false).unwrap();
-    assert!(matches!(
-        e.primary_receiver_dispatcher(ctx, receiver, other),
-        Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("differing handler")
-    ));
-    assert_eq!(field(&e, rd, "mForgotten"), Value::Boolean(true));
+    let Err(Error::UncaughtJavaException { object }) =
+        e.primary_receiver_dispatcher(ctx, receiver, other)
+    else {
+        panic!("expected differing handler exception")
+    };
     let original = reference(&e, at, "mH");
+    let hash = e.managed_identity_hash(receiver).unwrap();
+    let old = e.managed_identity_hash(original).unwrap();
+    let new = e.managed_identity_hash(other).unwrap();
+    let expected=format!("Receiver test.Child@{hash:x} registered with differing handler (was Handler (android.app.ActivityThread$H) {{{old:x}}} now Handler (android.os.Handler) {{{new:x}}})");
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/IllegalStateException"
+    );
+    let message = crate::java::constructors::throwable::message(&mut e, object).unwrap();
+    assert_eq!(
+        crate::strings::contents(&e, message).unwrap().as_ref(),
+        expected.encode_utf16().collect::<Vec<_>>()
+    );
+    assert_eq!(field(&e, rd, "mForgotten"), Value::Boolean(true));
     assert_eq!(
         e.primary_receiver_dispatcher(ctx, receiver, original)
             .unwrap(),

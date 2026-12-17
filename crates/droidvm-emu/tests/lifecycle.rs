@@ -643,3 +643,18 @@ fn public_object_method_resolves_the_override_on_a_private_dex_class() -> Result
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dispatcher_validation_uses_the_guest_receiver_text_and_keeps_the_original_handler() -> Result<()>
+{
+    let (mut e, app) = with_local_activity_manager("default.apk")?;
+    let result = e.call_static_java(
+        MANAGER,
+        "rejectChangedHandler",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

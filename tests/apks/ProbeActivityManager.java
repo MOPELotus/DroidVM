@@ -102,6 +102,23 @@ public final class ProbeActivityManager implements IActivityManager {
         return "probe receiver".equals(receiver.toString()) ? 0 : 2;
     }
 
+    public static int rejectChangedHandler(Context context) {
+        ProbeReceiver receiver = new ProbeReceiver();
+        expectedFilter = new IntentFilter();
+        context.registerReceiver(receiver, expectedFilter);
+        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        try {
+            context.registerReceiver(receiver, expectedFilter, null, handler);
+            return 1;
+        } catch (IllegalStateException mismatch) {
+            String text = ((Throwable) mismatch).getMessage();
+            if (!text.startsWith("Receiver probe receiver registered with differing handler (was "
+                    + "Handler (android.app.ActivityThread$H) {")) return 2;
+        }
+        context.registerReceiver(receiver, expectedFilter);
+        return registrations == 2 ? 0 : 3;
+    }
+
     public static int schemes(Context context, String equivalent) {
         IntentFilter filter = new IntentFilter();
         if (filter.hasDataScheme("package") || filter.countDataSchemes() != 0) return 1;

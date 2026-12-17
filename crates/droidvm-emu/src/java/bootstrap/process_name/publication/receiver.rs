@@ -1,6 +1,7 @@
 //! Android 16 ContextImpl.java:1903–1924 and LoadedApk.java:1608–1635.
 //! ActivityThread.java:2985–2987,3202–3210 supply the handler, thread and instrumentation.
 //! Only the local, registered case on a published primary application.
+mod display;
 use super::{
     array_map, monitor, read, thread, Construction, Engine, Error, APP, BASE, CONTEXT, DATA,
     DATA_T, MAP, PACKAGE, PKG, THREAD, THREAD_T,
@@ -159,11 +160,9 @@ impl Registration {
         {
             return Err(invalid());
         }
-        if read(e, rd, RD, "mActivityThread", HANDLER)? != self.handler {
-            // LoadedApk.java:1889–1894 builds its message via virtual toString.
-            return Err(Error::JavaLinkingUnavailable(
-                "ReceiverDispatcher.validate differing handler".into(),
-            ));
+        let previous = read(e, rd, RD, "mActivityThread", HANDLER)?;
+        if previous != self.handler {
+            return display::mismatch(e, self.receiver, previous, self.handler);
         }
         let binder = read(e, rd, RD, "mIIntentReceiver", STUB_T)?;
         if !e

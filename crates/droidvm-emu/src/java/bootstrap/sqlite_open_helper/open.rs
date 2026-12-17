@@ -4,7 +4,10 @@
 use super::{
     assign, build, construct, invalid, throwable, Engine, Error, Value, BUILDER, MEMBERS, OPEN,
 };
-use crate::java::{classes, file};
+use crate::java::{
+    bootstrap::{sqlite_connection_pool, streams::close_guard, weak_map},
+    classes, file, monitor,
+};
 mod instance;
 
 const NULL_FILE: &str = "Attempt to invoke virtual method 'java.lang.String java.io.File.getPath()' on a null object reference";
@@ -17,18 +20,53 @@ pub(in crate::java) fn database(
 ) -> Result<u64, Error> {
     let (path, params) = prepare(e, file, params)?;
     let db = instance::new(e, path, params)?;
-    // SQLiteDatabase.java:1168–1197. A database is neither guarded nor
-    // registered in sActiveDatabases until the connection pool opens.
-    let Value::Reference(lock) = e.java_instances.values[&db].fields
-        [&(DATABASE.into(), "mLock".into(), "Ljava/lang/Object;".into())]
+    open_inner(e, db)?;
+    Ok(db)
+}
+
+fn member(e: &Engine, db: u64, field: &str, ty: &str) -> Result<u64, Error> {
+    match e
+        .java_instances
+        .values
+        .get(&db)
+        .and_then(|obj| obj.fields.get(&(DATABASE.into(), field.into(), ty.into())))
+    {
+        Some(Value::Reference(id)) => Ok(*id),
+        _ => Err(invalid()),
+    }
+}
+
+// SQLiteDatabase.java:1168–1197. The guard and registry are published only
+// after primary connection creation. A linking failure is not an SQLException.
+fn open_inner(e: &mut Engine, db: u64) -> Result<(), Error> {
+    const POOL: &str = "Landroid/database/sqlite/SQLiteConnectionPool;";
+    let lock = member(e, db, "mLock", "Ljava/lang/Object;")?;
+    monitor::synchronized(e, lock, |e| {
+        let config = member(
+            e,
+            db,
+            "mConfigurationLocked",
+            "Landroid/database/sqlite/SQLiteDatabaseConfiguration;",
+        )?;
+        let pool = sqlite_connection_pool::open(e, config)?;
+        assign(
+            e,
+            db,
+            DATABASE,
+            "mConnectionPoolLocked",
+            POOL,
+            Value::Reference(pool),
+        )?;
+        let guard = member(e, db, "mCloseGuardLocked", "Ldalvik/system/CloseGuard;")?;
+        let closer = e.intern_utf16_string(&"close".encode_utf16().collect::<Vec<_>>())?;
+        close_guard::open(e, guard, closer)
+    })?;
+    let Value::Reference(map) = e.java_methods.classes[DATABASE].fields
+        [&("sActiveDatabases".into(), "Ljava/util/WeakHashMap;".into())]
     else {
         return Err(invalid());
     };
-    crate::java::monitor::synchronized(e, lock, |_e| {
-        Err(Error::JavaLinkingUnavailable(
-            "SQLiteConnectionPool.open(SQLiteDatabaseConfiguration)".into(),
-        ))
-    })
+    monitor::synchronized(e, map, |e| weak_map::insert_fresh(e, map, db, 0))
 }
 
 fn prepare(e: &mut Engine, file: Option<u64>, params: u64) -> Result<(u64, u64), Error> {

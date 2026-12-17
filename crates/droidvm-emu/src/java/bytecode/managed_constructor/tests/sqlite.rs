@@ -272,9 +272,10 @@ fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
             let error = writable(&mut e, id, range).unwrap_err();
             if key == 0 {
                 assert!(
-                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("SQLiteConnectionPool.open")),
+                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.starts_with("SQLiteConnection.")),
                     "{error:?}"
                 );
+                check_failed_database(&e);
             } else {
                 let Error::UncaughtJavaException { object } = error else {
                     panic!("{error:?}")
@@ -406,4 +407,55 @@ fn invalid_name_throws_after_directory_creation_but_before_build_or_database_ini
             Value::Boolean(false)
         );
     }
+}
+
+fn check_failed_database(e: &Engine) {
+    use crate::java::monitor;
+    const DB: &str = "android/database/sqlite/SQLiteDatabase";
+    let Value::Reference(map) = e.java_methods.classes[DB].fields
+        [&("sActiveDatabases".into(), "Ljava/util/WeakHashMap;".into())]
+    else {
+        panic!()
+    };
+    assert_eq!(
+        field(e, map, "java/util/WeakHashMap", "size", "I"),
+        Value::Int(0)
+    );
+    let mut found = false;
+    for (&db, object) in &e.java_instances.values {
+        if object.class != DB {
+            continue;
+        }
+        found = true;
+        let Value::Reference(lock) = field(e, db, DB, "mLock", "Ljava/lang/Object;") else {
+            panic!()
+        };
+        assert!(monitor::unlocked(e, lock).unwrap());
+        assert_eq!(
+            field(
+                e,
+                db,
+                DB,
+                "mConnectionPoolLocked",
+                "Landroid/database/sqlite/SQLiteConnectionPool;"
+            ),
+            Value::Reference(0)
+        );
+        let Value::Reference(guard) =
+            field(e, db, DB, "mCloseGuardLocked", "Ldalvik/system/CloseGuard;")
+        else {
+            panic!()
+        };
+        assert_eq!(
+            field(
+                e,
+                guard,
+                "dalvik/system/CloseGuard",
+                "closerNameOrAllocationInfo",
+                "Ljava/lang/Object;"
+            ),
+            Value::Reference(0)
+        );
+    }
+    assert!(found);
 }

@@ -105,7 +105,15 @@ fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
         };
         let builder = reference(e, id, "mOpenParamsBuilder", BUILDER)?;
         let params = build(e, builder)?;
-        open::database(e, file, params)
+        open::database(e, file, params)?;
+        // SQLiteOpenHelper.java:394–410. No callback or version check
+        // precedes a real connection, or permission reset for a disk file.
+        let next = if file.is_some() {
+            "SQLiteOpenHelper.setFilePermissionsForDb"
+        } else {
+            "SQLiteOpenHelper.onConfigure"
+        };
+        Err(Error::JavaLinkingUnavailable(next.into()))
     });
     initializing(e, id, false)?;
     result

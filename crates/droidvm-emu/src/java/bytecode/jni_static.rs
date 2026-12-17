@@ -330,6 +330,10 @@ fn box_primitive(
     if !crate::java::boxed::declared(e, class, &method.name, &method.descriptor, true)? {
         return Ok(None);
     }
+    if method.name == "parseInt" {
+        return integer_parse::invoke(e, &method.descriptor, arguments)
+            .map(|v| Some(Returned::Word(v as u32)));
+    }
     if class == crate::java::boxed::LONG {
         let [super::Register::Word(lo), super::Register::Word(hi)] = arguments else {
             return Err(invalid("expected a long for Long.valueOf"));
@@ -453,6 +457,7 @@ fn is_empty(e: &mut Engine, args: &[super::Register]) -> Result<Returned, Error>
     Ok(Returned::Word(u32::from(length == 0)))
 }
 
+mod integer_parse;
 #[cfg(test)]
 mod integer_tests;
 pub(in crate::java) mod preference_manager;

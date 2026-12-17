@@ -35,6 +35,7 @@ pub(in crate::java) const ILLEGAL_STATE: &str = "java/lang/IllegalStateException
 const UNSATISFIED: &str = "java/lang/UnsatisfiedLinkError";
 const NO_ELEMENT: &str = "java/util/NoSuchElementException";
 const ARGUMENT: &str = "java/lang/IllegalArgumentException";
+pub(in crate::java) const NUMBER_FORMAT: &str = "java/lang/NumberFormatException";
 const THREAD_STATE: &str = "java/lang/IllegalThreadStateException";
 const INTERRUPTED: &str = "java/lang/InterruptedException";
 const MONITOR_STATE: &str = "java/lang/IllegalMonitorStateException";
@@ -304,6 +305,14 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         ],
         ILLEGAL_STATE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ILLEGAL_STATE],
         ARGUMENT => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ARGUMENT],
+        NUMBER_FORMAT => &[
+            OBJECT,
+            THROWABLE,
+            EXCEPTION,
+            RUNTIME,
+            ARGUMENT,
+            NUMBER_FORMAT,
+        ],
         NO_ELEMENT => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, NO_ELEMENT],
         "java/util/ConcurrentModificationException" => &[
             OBJECT,

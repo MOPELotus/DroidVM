@@ -182,3 +182,91 @@ fn boolean_singletons_and_new_objects_share_only_their_primitive_value() {
     }
     assert!(jni::pending(&e).is_none());
 }
+
+#[test]
+fn parse_int_accepts_signed_boundaries_and_bmp_digits_without_boxing() {
+    let (mut e, class, _, _) = fixture();
+    let decimal = lookup(&mut e, 113, class, "parseInt", "(Ljava/lang/String;)I").unwrap();
+    let explicit = lookup(&mut e, 113, class, "parseInt", "(Ljava/lang/String;I)I").unwrap();
+    for (text, radix, expected) in [
+        ("-2147483648", 10, i32::MIN),
+        ("+2147483647", 10, i32::MAX),
+        ("०٢３", 10, 23),
+        ("-0", 10, 0),
+        ("-80000000", 16, i32::MIN),
+        ("+7fＦＦＦＦｆf", 16, i32::MAX),
+        ("-101", 2, -5),
+        ("Zｚ", 36, 1295),
+    ] {
+        let input = e.new_string(text).unwrap();
+        e.uc.reg_write(RegisterARM64::X4, radix).unwrap();
+        let method = if radix == 10 { decimal } else { explicit };
+        let result = dispatch(&mut e, 129, class, method, input).unwrap();
+        assert_eq!(jni::pending(&e), None, "{text}");
+        assert_eq!(result, u64::from(expected as u32), "{text}");
+    }
+    assert_eq!(e.java_methods.classes[CACHE].state, State::Uninitialized);
+}
+
+#[test]
+fn parse_int_raises_android_number_format_with_exact_input_units() {
+    use crate::java::constructors::throwable;
+    let (mut e, class, _, _) = fixture();
+    let explicit = lookup(&mut e, 113, class, "parseInt", "(Ljava/lang/String;I)I").unwrap();
+    let mut check = |text: Option<&[u16]>, radix: i32, expected: &[u16]| {
+        let input = text.map_or(0, |s| e.new_utf16_string(s).unwrap());
+        e.uc.reg_write(RegisterARM64::X4, u64::from(radix as u32))
+            .unwrap();
+        assert_eq!(dispatch(&mut e, 129, class, explicit, input).unwrap(), 0);
+        let object = jni::pending(&e).unwrap();
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            throwable::NUMBER_FORMAT
+        );
+        jni::call(&mut e, 17).unwrap();
+        let message = throwable::message(&mut e, object).unwrap();
+        assert_eq!(&*crate::strings::contents(&e, message).unwrap(), expected);
+    };
+    let units = |s: &str| s.encode_utf16().collect::<Vec<_>>();
+    check(None, 1, &units("s == null"));
+    check(
+        Some(&[]),
+        -1,
+        &units("radix -1 less than Character.MIN_RADIX"),
+    );
+    check(
+        Some(&[]),
+        37,
+        &units("radix 37 greater than Character.MAX_RADIX"),
+    );
+    for text in [
+        "",
+        "-",
+        "+",
+        " 1",
+        "1 ",
+        "1_2",
+        "2147483648",
+        "-2147483649",
+        "²",
+        "Ⅲ",
+        "𝟙",
+        "−2",
+    ] {
+        check(
+            Some(&units(text)),
+            10,
+            &units(&format!("For input string: \"{text}\"")),
+        );
+    }
+    for text in ["0xff", "g", "80000000", "-80000001"] {
+        check(
+            Some(&units(text)),
+            16,
+            &units(&format!("For input string: \"{text}\" under radix 16")),
+        );
+    }
+    let mut expected = units("For input string: \"");
+    expected.extend([0xd800, 0, 0x22]);
+    check(Some(&[0xd800, 0]), 10, &expected);
+}

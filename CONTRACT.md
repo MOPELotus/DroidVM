@@ -162,6 +162,8 @@ pub enum Construction {
 - `Failed` 不可重试，且已写入的字段必须保留。
 - 虚分派前必须检查 receiver 状态，状态不符则报错，不得静默放行。
 
+`Integer.parseInt(String)` 和指定进制的重载按 UTF-16 单元识别数字、正负号与字母，支持 2 到 36 进制。非法输入、溢出或无效进制抛出客体 NumberFormatException。
+
 `ArrayList(Collection)` 调用来源集合的 `toArray()`。除精确 ArrayList 的新数组外，非空结果复制到独立的 Object 数组，空集合使用框架空存储。
 
 `ArrayList.addAll(Collection)` 先取得来源数组，再按新长度扩容。向自身追加时只复制原有元素。即使来源为空，调用也会递增一次 modCount 并返回 false。 size 和 isEmpty 读取逻辑长度，支持经 ArrayList、List 和 Collection 调用。 ArrayList 和 List 的 get 按逻辑长度检查索引，越界抛出客体 IndexOutOfBoundsException。

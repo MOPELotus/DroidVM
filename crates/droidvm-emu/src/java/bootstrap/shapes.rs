@@ -1889,7 +1889,7 @@ mod tests {
         } else if name == "java/lang/Long" {
             check_long_methods(class);
         } else if name == "java/lang/Integer" {
-            assert_eq!(class.definition.methods.len(), 10);
+            assert_eq!(class.definition.methods.len(), 12);
             assert!(class
                 .definition
                 .methods
@@ -2085,7 +2085,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 429);
+        assert_eq!(count, 430);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

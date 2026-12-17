@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 libcore Number and Integer declarations and constant fields. The Integer initializer resolves the primitive int class and creates the digit tables and string caches. IntegerCache is a separate class with lazy initialization.",
+  "coverage": "Android 16 libcore Number, Integer and NumberFormatException declarations and constant fields. The Integer initializer resolves the primitive int class and creates the digit tables and string caches. IntegerCache is a separate class with lazy initialization.",
   "classes": [
     {
       "name": "java/lang/Number",
@@ -138,6 +138,25 @@
         }
       ],
       "initializer": "integer_cache"
+    },
+    {
+      "name": "java/lang/NumberFormatException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NumberFormatException.java",
+      "source_sha256": "3a57e624a08e3a230c6a035184590d7eedd5e6d959365e52752bbb8c6fd63580",
+      "source_declaration": "public class NumberFormatException extends IllegalArgumentException",
+      "parent": "java/lang/IllegalArgumentException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": -2848938806368998894
+        }
+      ],
+      "initializer": "empty"
     }
   ]
 }

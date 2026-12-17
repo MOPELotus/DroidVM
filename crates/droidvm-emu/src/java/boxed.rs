@@ -4,15 +4,19 @@ use super::{bootstrap::shapes::Initializer, fields, instances::Construction};
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 
+pub(super) mod integer_parse;
+
 pub(super) const BOOLEAN: &str = "java/lang/Boolean";
 pub(super) const LONG: &str = "java/lang/Long";
 pub(super) const LONG_CACHE: &str = "java/lang/Long$LongCache";
 pub(super) const LONG_ARRAY: &str = "[Ljava/lang/Long;";
 pub(super) const INTEGER: &str = "java/lang/Integer";
 
-// Android 16 Integer.java, lines 1221, 1253–1301, 1322–1340.
-const METHODS: [(&str, &str); 9] = [
+// Android 16 Integer.java, lines 732–794, 896–898, 1221, 1253–1301, 1322–1340.
+const METHODS: [(&str, &str); 11] = [
     ("valueOf", "(I)Ljava/lang/Integer;"),
+    ("parseInt", "(Ljava/lang/String;)I"),
+    ("parseInt", "(Ljava/lang/String;I)I"),
     ("<init>", "(I)V"),
     ("byteValue", "()B"),
     ("shortValue", "()S"),
@@ -37,7 +41,7 @@ fn methods(owner: &str) -> &'static [(&'static str, &'static str)] {
 fn flags(name: &str) -> u32 {
     match name {
         "<init>" => 0x10001,
-        "valueOf" => 9,
+        "valueOf" | "parseInt" => 9,
         _ => 1,
     }
 }

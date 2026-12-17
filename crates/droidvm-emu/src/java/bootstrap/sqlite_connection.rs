@@ -2,7 +2,7 @@
 mod cache;
 use super::{
     shapes::set_array,
-    sqlite_operation::{begin_open, new_log},
+    sqlite_operation::{begin_open, end_open, new_log},
 };
 use crate::{Engine, Error};
 
@@ -168,28 +168,75 @@ pub(in crate::java) fn open(
         close_guard::open(e, guard, closer)
     })?;
     let path = text(e, config, "path")?;
-    let _cookie = begin_open(e, log)?;
+    let cookie = begin_open(e, log)?;
     let args = parameters(e, config, path)?;
-    let ptr = native_open(e, &args)?;
-    assign(
-        e,
-        connection,
-        OWNER,
-        "mConnectionPtr",
-        "J",
-        Value::Long(ptr as i64),
-    )?;
+    let result = native_open(e, &args);
+    finish_native_open(e, connection, log, cookie, result)?;
     Err(Error::JavaLinkingUnavailable(
         "SQLiteConnection.open after nativeOpen".into(),
     ))
 }
+
+// SQLiteConnection.java:215–225,235–279,291–307. A VM error suspends
+// execution at nativeOpen. Only a Java return or throw reaches finally.
+fn finish_native_open(
+    e: &mut Engine,
+    connection: u64,
+    log: u64,
+    cookie: i32,
+    result: Result<u64, Error>,
+) -> Result<(), Error> {
+    match result {
+        Ok(ptr) => {
+            assign(
+                e,
+                connection,
+                OWNER,
+                "mConnectionPtr",
+                "J",
+                Value::Long(ptr as i64),
+            )?;
+            end_open(e, log, cookie)
+        }
+        Err(Error::UncaughtJavaException { object }) => {
+            if object == 0 || !crate::java::is_throwable(e, object)? {
+                return Err(Error::InvalidJavaObject(
+                    "invalid nativeOpen exception".into(),
+                ));
+            }
+            end_open(e, log, cookie)?;
+            if crate::java::assignability::reference(
+                e,
+                object,
+                "Landroid/database/sqlite/SQLiteException;",
+            )? {
+                let instance = &e.java_instances.values[&connection];
+                let Value::Reference(guard) =
+                    instance.fields[&(OWNER.into(), "mCloseGuard".into(), GUARD.into())]
+                else {
+                    return Err(Error::InvalidJavaField("mCloseGuard".into()));
+                };
+                // A thrown nativeOpen has not assigned mConnectionPtr. There
+                // is no native connection to close or statement cache to evict.
+                if guard != 0 {
+                    close_guard::close(e, guard)?;
+                }
+            }
+            Err(Error::UncaughtJavaException { object })
+        }
+        Err(error) => Err(error),
+    }
+}
+
+#[cfg(test)]
+mod finish_tests;
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::java::{arrays, assignability, instances};
 
-    fn engine(priority: u8) -> Engine {
+    pub(super) fn engine(priority: u8) -> Engine {
         let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
         crate::jni::start_main(&mut e).unwrap();
         e.configure_java_properties(crate::java_properties::fixture_plan(&[

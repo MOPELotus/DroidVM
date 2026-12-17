@@ -80,6 +80,30 @@ impl Engine {
     }
 }
 
+// Android 16 SQLiteDebug.java:69–78,114–121. The log switch is cached,
+// but both thresholds are read afresh for each statement.
+pub(super) fn should_log_slow(e: &mut Engine, millis: i64) -> Result<bool, Error> {
+    classes::initialize_engine(e, HOLDER, e.current_tid)?;
+    let fields = &e.java_methods.classes[HOLDER].fields;
+    match fields.get(&("DEBUG_LOG_SLOW_QUERIES".into(), "Z".into())) {
+        Some(Value::Boolean(false)) => return Ok(false),
+        Some(Value::Boolean(true)) => {}
+        _ => return Err(Error::InvalidJavaField("DEBUG_LOG_SLOW_QUERIES".into())),
+    }
+    let threshold = |name: &str| -> Result<i32, Error> {
+        let Some(&Value::Reference(key)) = fields.get(&(name.into(), STRING.into())) else {
+            return Err(Error::InvalidJavaField(name.into()));
+        };
+        let property = String::from_utf16(&crate::strings::contents(e, key)?)
+            .map_err(|_| Error::InvalidJavaString(name.into()))?;
+        Ok(e.properties
+            .text(&property)
+            .and_then(crate::java::bytecode::system_properties::integer)
+            .unwrap_or(i32::MAX))
+    };
+    Ok(millis >= i64::from(threshold("SLOW_QUERY_THRESHOLD_PROP")?.min(threshold(UID_KEY)?)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

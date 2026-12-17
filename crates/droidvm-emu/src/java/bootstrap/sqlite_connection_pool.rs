@@ -173,6 +173,24 @@ impl Engine {
     }
 }
 
+// SQLiteConnectionPool.java:575–578. No guest scheduling or Java callback
+// occurs inside either individual AtomicLong update.
+pub(super) fn on_statement_executed(e: &mut Engine, pool: u64, elapsed: i64) -> Result<(), Error> {
+    for (name, delta) in [
+        ("mTotalStatementsTime", elapsed),
+        ("mTotalStatementsCount", 1),
+    ] {
+        let id = get(e, pool, name, ATOMIC)?;
+        let old = e.atomic_long_value(id)?;
+        if !e.atomic_long_compare_and_set(id, old, old.wrapping_add(delta))? {
+            return Err(Error::InvalidJavaObject(
+                "concurrent pool counter update".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

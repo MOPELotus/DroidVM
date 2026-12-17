@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+nativeOpen 返回或抛出 Java 异常后，按客体时钟结束操作，更新池统计并处理 SQLite 异常清理。虚拟机遇到缺失实现时保留暂停位置。
+
 launch_apk 允许在可选框架资源参数后指定 --sqlite-library PATH SHA256，库大小上限 16 MiB，未传时不自动搜索系统库。
 
 Engine::install_sqlite_library 校验摘要、库名和入口地址。客体连接处理打开标志、lookaside、DQS 和忙超时。尚未注册 Android 排序和函数时关闭句柄并明确停止。

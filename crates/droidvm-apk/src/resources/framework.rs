@@ -1,6 +1,6 @@
 //! Public SDK resource tables may use multiple disjoint type ranges for
 //! the android package, sharing one global string pool.
-use super::{index::Index, invalid, style_flags_inner, take, word, ApkError, Chunk, Directory};
+use super::{index::Index, invalid, style_flags, take, word, ApkError, Chunk, Directory};
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
@@ -92,7 +92,7 @@ pub fn framework(data: &[u8]) -> Result<FrameworkTable, ApkError> {
     cursor = &data[12..];
     let global = take(&mut cursor)?;
     let strings = global.pool(&mut budget)?;
-    let styled = style_flags_inner(&global, &strings, true)?;
+    let styled = style_flags(&global, &strings)?;
     let mut directory = Directory {
         package: "android".into(),
         id: 1,

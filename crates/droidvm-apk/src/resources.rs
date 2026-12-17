@@ -82,14 +82,6 @@ impl Directory {
 // Span ranges are inclusive UTF-16 code unit indices. Bound work even when
 // many indices share the same long run of spans.
 fn style_flags(c: &Chunk<'_>, strings: &[String]) -> Result<Vec<bool>, ApkError> {
-    style_flags_inner(c, strings, false)
-}
-
-fn style_flags_inner(
-    c: &Chunk<'_>,
-    strings: &[String],
-    sdk_empty_span: bool,
-) -> Result<Vec<bool>, ApkError> {
     let count = word(c.data, 12)? as usize;
     let start = word(c.data, 24)? as usize;
     if count > strings.len() || start > c.data.len() || start % 4 != 0 {
@@ -119,11 +111,11 @@ fn style_flags_inner(
             }
             let first = word(data, at + 4)?;
             let last = word(data, at + 8)?;
-            // The Android 16 public SDK has one empty span with inclusive end -1.
-            // Keep the entry styled and inaccessible to plain_string.
-            let empty = sdk_empty_span && first == 0 && last == u32::MAX;
-            if name as usize >= strings.len() || (!empty && (first > last || last as usize >= len))
-            {
+            // Android 16 tools/aapt2/ResourceUtils.cpp:967–989 and
+            // libs/androidfw/StringPool.cpp:468–480. EndSpan writes the
+            // UTF-16 length minus one, even for an empty span at offset 0.
+            let end = last.wrapping_add(1);
+            if name as usize >= strings.len() || first > end || end as usize > len {
                 return Err(invalid("样式名称或范围越界"));
             }
             at += 12;
@@ -268,6 +260,33 @@ fn parse_table(mut data: &[u8]) -> Result<Option<Directory>, ApkError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_style_spans_must_still_fit_the_utf16_text() {
+        let parse_span = |name, first, last| {
+            // UTF-8 string pool containing "a😀" (three UTF-16 units) and "b".
+            let mut bytes: Vec<u8> = [0x001c_0001_u32, 76, 2, 1, 0x100, 40, 52, 0, 8, 0]
+                .into_iter()
+                .flat_map(u32::to_le_bytes)
+                .collect();
+            bytes.extend_from_slice("\x03\x05a😀\0\x01\x01b\0".as_bytes());
+            bytes.extend(
+                [name, first, last, u32::MAX, u32::MAX, u32::MAX]
+                    .into_iter()
+                    .flat_map(u32::to_le_bytes),
+            );
+            let chunk = take(&mut bytes.as_slice())?;
+            let strings = chunk.pool(&mut 1024)?;
+            style_flags(&chunk, &strings)
+        };
+        for (first, last) in [(0, u32::MAX), (1, 0), (3, 2), (0, 2)] {
+            assert_eq!(parse_span(1, first, last).unwrap(), [true]);
+        }
+        for (first, last) in [(1, u32::MAX), (3, 1), (4, 3), (0, 3)] {
+            assert!(parse_span(1, first, last).is_err());
+        }
+        assert!(parse_span(2, 1, 0).is_err());
+    }
 
     #[test]
     fn no_package_is_metadata_only_and_requires_exactly_one_empty_pool() {

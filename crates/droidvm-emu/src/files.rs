@@ -759,11 +759,19 @@ pub(crate) fn access_path(
     if !valid_access_mode(mode) {
         return Ok(Err(22));
     }
-    let allowed = match path_kind(engine, path)? {
-        Ok(PathKind::Device) => 6,
-        Ok(PathKind::Regular) => 4,
-        Ok(PathKind::Directory) => 5,
-        Err(errno) => return Ok(Err(errno)),
+    let writable = engine.writable.iter().find(|store| store.contains(path));
+    let allowed = match (path_kind(engine, path)?, writable) {
+        (Ok(PathKind::Directory), Some(store)) => {
+            (store
+                .directory_permissions(path)
+                .ok_or_else(|| Error::UnsupportedImport("missing directory permissions".into()))?
+                >> 6)
+                & 7
+        }
+        (Ok(PathKind::Regular), Some(_)) | (Ok(PathKind::Device), _) => 6,
+        (Ok(PathKind::Regular), _) => 4,
+        (Ok(PathKind::Directory), _) => 5,
+        (Err(errno), _) => return Ok(Err(errno)),
     };
     Ok(if mode & !allowed == 0 {
         Ok(())
@@ -796,6 +804,25 @@ pub(crate) fn path_kind(engine: &Engine, path: &[u8]) -> Result<Result<PathKind,
         .iter()
         .any(|absent| absent.as_slice() == path)
     {
+        return Ok(Err(2));
+    }
+    if let Some(store) = engine.writable.iter().find(|store| store.contains(path)) {
+        if store.is_directory(path) {
+            return Ok(Ok(PathKind::Directory));
+        }
+        if !store.is_direct_child(path) {
+            return Err(Error::UnsupportedImport(
+                "invalid path below writable mount".into(),
+            ));
+        }
+        if store.has_file(path) {
+            return Ok(Ok(PathKind::Regular));
+        }
+        for end in (store.root().len() + 1..path.len()).filter(|&i| path[i] == b'/') {
+            if store.has_file(&path[..end]) {
+                return Ok(Err(20));
+            }
+        }
         return Ok(Err(2));
     }
     let kind = match path {
@@ -1647,6 +1674,22 @@ mod tests {
             invoke(&mut engine, "mkdirat", &[AT_FDCWD as u64, pointer, 0]),
             Err(Error::UnsupportedImport(_))
         ));
+    }
+
+    #[test]
+    fn writable_entries_answer_access_and_type_checks_from_the_same_store() {
+        let mut e = Engine::new().unwrap();
+        e.mount_writable(b"/app").unwrap();
+        assert_eq!(access_path(&e, b"/app", 7).unwrap(), Ok(()));
+        assert_eq!(access_path(&e, b"/app/db", 0).unwrap(), Err(2));
+        assert_eq!(mkdir_path(&e, b"/app/db", 0o500).unwrap(), Ok(()));
+        assert_eq!(access_path(&e, b"/app/db", 5).unwrap(), Ok(()));
+        assert_eq!(access_path(&e, b"/app/db", 2).unwrap(), Err(13));
+        e.seed_writable_file("/app/test", b"data").unwrap();
+        assert_eq!(access_path(&e, b"/app/test", 6).unwrap(), Ok(()));
+        assert_eq!(access_path(&e, b"/app/test", 1).unwrap(), Err(13));
+        assert_eq!(path_kind(&e, b"/app/test/child").unwrap(), Err(20));
+        assert!(path_kind(&e, b"/app/../outside").is_err());
     }
 
     #[test]

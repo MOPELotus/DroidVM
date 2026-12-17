@@ -261,7 +261,7 @@ fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
             let error = writable(&mut e, id, range).unwrap_err();
             if key == 0 {
                 assert!(
-                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("Builder.build")),
+                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("createInMemory")),
                     "{error:?}"
                 );
             } else {
@@ -292,4 +292,61 @@ fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
             assert_eq!(field(&e, id, OWNER, "mNewVersion", "I"), Value::Int(5));
         }
     }
+}
+
+#[test]
+fn build_snapshots_all_eight_members_and_keeps_reference_identity() {
+    use crate::java::{bootstrap::sqlite_open_helper::build, constructors::assign};
+    let mut e = engine(Some(true));
+    let id = allocate(&mut e);
+    run(&mut e, id, 0, 1, None).unwrap();
+    let Value::Reference(builder) =
+        field(&e, id, OWNER, "mOpenParamsBuilder", &format!("L{BUILDER};"))
+    else {
+        panic!()
+    };
+    let mode = e.new_string("WAL").unwrap();
+    assign(
+        &mut e,
+        builder,
+        BUILDER,
+        "mJournalMode",
+        "Ljava/lang/String;",
+        Value::Reference(mode),
+    )
+    .unwrap();
+    assign(
+        &mut e,
+        builder,
+        BUILDER,
+        "mIdleConnectionTimeout",
+        "J",
+        Value::Long(9000),
+    )
+    .unwrap();
+    let params = build(&mut e, builder).unwrap();
+    let open = "android/database/sqlite/SQLiteDatabase$OpenParams";
+    let fields = &e.java_instances.values[&params].fields;
+    let members: Vec<_> = fields
+        .iter()
+        .filter(|((owner, _, _), _)| owner == open)
+        .collect();
+    assert_eq!(members.len(), 8);
+    for ((_, name, ty), value) in members {
+        assert_eq!(*value, field(&e, builder, BUILDER, name, ty));
+    }
+    assign(
+        &mut e,
+        builder,
+        BUILDER,
+        "mIdleConnectionTimeout",
+        "J",
+        Value::Long(0),
+    )
+    .unwrap();
+    assert_eq!(
+        field(&e, params, open, "mIdleConnectionTimeout", "J"),
+        Value::Long(9000)
+    );
+    assert_ne!(build(&mut e, builder).unwrap(), params);
 }

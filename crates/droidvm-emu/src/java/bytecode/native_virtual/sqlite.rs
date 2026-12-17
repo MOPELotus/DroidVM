@@ -1,7 +1,7 @@
 //! Android 16 SQLiteOpenHelper.java:334–338,364–394,452–457.
 use super::{context, Dispatch, Frame, Register};
 use crate::java::{
-    bootstrap::sqlite_open_helper::OWNER,
+    bootstrap::sqlite_open_helper::{build, OWNER},
     bytecode::Returned,
     constructors::{assign, throwable},
     linking::virtual_method,
@@ -97,16 +97,24 @@ fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
     let result = monitor::synchronized(e, lock, |e| {
         initializing(e, id, true)?;
         let name = reference(e, id, "mName", STRING)?;
-        if name != 0 {
+        let file = if name == 0 {
+            None
+        } else {
             let receiver = reference(e, id, "mContext", CONTEXT)?;
-            database_path(e, receiver, name)?;
-        }
-        if reference(e, id, "mOpenParamsBuilder", BUILDER)? == 0 {
-            return Err(invalid());
-        }
-        Err(Error::JavaLinkingUnavailable(
-            "SQLiteDatabase.OpenParams.Builder.build()".into(),
-        ))
+            Some(database_path(e, receiver, name)?)
+        };
+        let builder = reference(e, id, "mOpenParamsBuilder", BUILDER)?;
+        build(e, builder)?;
+        // SQLiteDatabase.java:1022–1036,1230–1233. The static call requires
+        // SQLiteDatabase initialization before its body can run.
+        let method = if file.is_some() {
+            "openDatabase(File, OpenParams)"
+        } else {
+            "createInMemory(OpenParams)"
+        };
+        Err(Error::JavaLinkingUnavailable(format!(
+            "SQLiteDatabase.{method}"
+        )))
     });
     initializing(e, id, false)?;
     result

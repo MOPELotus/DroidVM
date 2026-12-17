@@ -182,3 +182,38 @@ pub(in crate::java) fn definition(class: &str) -> Option<droidvm_apk::dex::Metho
         code: None,
     })
 }
+
+// SQLiteDatabase.java:2974–2995,3293–3296. The immutable copy contains
+// the builder's eight fields, including the original reference identities.
+pub(in crate::java) fn build(e: &mut Engine, builder: u64) -> Result<u64, Error> {
+    const OPEN: &str = "android/database/sqlite/SQLiteDatabase$OpenParams";
+    use crate::java::instances::Construction;
+    if !e
+        .java_instances
+        .values
+        .get(&builder)
+        .is_some_and(|v| v.class == BUILDER && v.construction == Construction::Complete)
+    {
+        return Err(invalid());
+    }
+    construct(e, &[OPEN], |e, id, owner| {
+        for (field, ty) in [
+            ("mOpenFlags", "I"),
+            ("mCursorFactory", FACTORY),
+            ("mErrorHandler", "Landroid/database/DatabaseErrorHandler;"),
+            ("mLookasideSlotSize", "I"),
+            ("mLookasideSlotCount", "I"),
+            ("mIdleConnectionTimeout", "J"),
+            ("mJournalMode", STRING),
+            ("mSyncMode", STRING),
+        ] {
+            let value = e.java_instances.values[&builder]
+                .fields
+                .get(&(BUILDER.into(), field.into(), ty.into()))
+                .cloned()
+                .ok_or_else(invalid)?;
+            assign(e, id, owner, field, ty, value)?;
+        }
+        Ok(())
+    })
+}

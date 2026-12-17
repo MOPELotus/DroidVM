@@ -740,6 +740,7 @@ impl<'a> Frame<'a> {
                         "(Ljava/io/FileDescriptor;)V"
                     ) | ("java/io/FilterOutputStream", "(Ljava/io/OutputStream;)V")
                         | ("android/os/Handler", "(Landroid/os/Looper;)V")
+                        | ("java/util/ArrayList", "(Ljava/util/Collection;)V")
                         | ("java/util/Properties", "(Ljava/util/Properties;)V")
                         | (
                             path_element::RESOURCE | path_element::NATIVE,
@@ -1307,6 +1308,38 @@ pub(in crate::java) fn host_instance_invoke(
         super::linking::Dispatch::Virtual,
     )?;
     execute_entry(frame, Some(engine))
+}
+
+// ArrayList.java:188 dispatches to the source collection, including guest
+// implementations. Use the same interface lookup and frame as invoke-interface.
+pub(in crate::java) fn collection_array(e: &mut crate::Engine, source: u64) -> Result<u64, Error> {
+    let target = droidvm_apk::dex::MemberReference {
+        owner: "Ljava/util/Collection;".into(),
+        name: "toArray".into(),
+        descriptor: "()[Ljava/lang/Object;".into(),
+    };
+    let caller = "java/util/ArrayList";
+    let args = [Register::Reference(source)];
+    let result = if let Some(value) =
+        native_virtual::modeled_collection_call(e, caller, &target, source, &args, true)?
+    {
+        value
+    } else {
+        let frame = native_virtual::managed(
+            e,
+            caller,
+            &target,
+            &args,
+            super::linking::Dispatch::Interface,
+        )?;
+        execute_entry(frame, Some(e))?
+    };
+    match result {
+        Returned::Reference(id) => Ok(id),
+        _ => Err(Error::InvalidJavaMethod(
+            "Collection.toArray must return an array".into(),
+        )),
+    }
 }
 
 // Reflection has already resolved the declaration and initialized its owner.

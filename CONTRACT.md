@@ -148,6 +148,8 @@ pub enum Construction {
 - `Failed` 不可重试，且已写入的字段必须保留。
 - 虚分派前必须检查 receiver 状态，状态不符则报错，不得静默放行。
 
+`ArrayList(Collection)` 调用来源集合的 `toArray()`。除精确 ArrayList 的新数组外，非空结果复制到独立的 Object 数组，空集合使用框架空存储。
+
 ### 2.3 值
 
 ```rust

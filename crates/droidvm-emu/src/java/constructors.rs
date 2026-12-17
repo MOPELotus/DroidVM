@@ -354,6 +354,9 @@ fn array_list_storage(
 ) -> Result<(), Error> {
     const ARRAY: &str = "[Ljava/lang/Object;";
     let shared = match (declaration.descriptor.as_str(), argument) {
+        ("(Ljava/util/Collection;)V", Some(Value::Reference(source))) => {
+            return super::array_list::initialize_from_collection(engine, object, *source);
+        }
         ("()V", None) => "DEFAULTCAPACITY_EMPTY_ELEMENTDATA",
         ("(I)V", Some(Value::Int(0))) => "EMPTY_ELEMENTDATA",
         ("(I)V", Some(Value::Int(capacity))) if *capacity > 0 => {
@@ -1107,6 +1110,7 @@ pub(super) fn invoke_argument(
                     | "(Ljava/io/File;)V"
                     | "(Ljava/io/FileDescriptor;)V"
                     | "(Ljava/io/OutputStream;)V"
+                    | "(Ljava/util/Collection;)V"
                     | "(Ljava/util/Properties;)V"
                     | "(Landroid/os/Looper;)V"
                     | application::WRAPPER_CTOR,

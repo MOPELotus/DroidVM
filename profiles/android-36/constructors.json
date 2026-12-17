@@ -216,6 +216,17 @@
     },
     {
       "class": "java/util/ArrayList",
+      "descriptor": "(Ljava/util/Collection;)V",
+      "access_flags": 1,
+      "super": "java/util/AbstractList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
+      "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",
+      "effects": [
+        "Lines 187–199 call Collection.toArray(), set size and use EMPTY_ELEMENTDATA or independent Object[] storage."
+      ]
+    },
+    {
+      "class": "java/util/ArrayList",
       "descriptor": "(I)V",
       "access_flags": 1,
       "super": "java/util/AbstractList",

@@ -267,6 +267,7 @@ pub(super) fn bootstrap_argument(
             | "(Ljava/io/InputStream;)V"
             | "(Ljava/io/OutputStream;)V"
             | "(Landroid/os/Looper;)V"
+            | "(Ljava/util/Collection;)V"
             | "(Ljava/util/Properties;)V",
             [Ref(id)],
         ) => Ok(Some(Value::Reference(*id))),
@@ -277,6 +278,7 @@ pub(super) fn bootstrap_argument(
             | "(Ljava/io/InputStream;)V"
             | "(Ljava/io/OutputStream;)V"
             | "(Landroid/os/Looper;)V"
+            | "(Ljava/util/Collection;)V"
             | "(Ljava/util/Properties;)V",
             [Word(0)],
         ) => Ok(Some(Value::Reference(0))),

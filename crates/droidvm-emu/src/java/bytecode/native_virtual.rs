@@ -527,7 +527,7 @@ fn check_null_virtual(
 ///
 /// `args` still includes the receiver in `registers[0]`, matching the shape
 /// `invocation_target` produces.
-fn modeled_collection_call(
+pub(super) fn modeled_collection_call(
     engine: &mut Engine,
     class: &str,
     target: &droidvm_apk::dex::MemberReference,

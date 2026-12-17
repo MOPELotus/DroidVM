@@ -20,6 +20,8 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
     let methods: &[(&str, &str)] = match owner {
         COLLECTIONS => &[("synchronizedList", DESC)],
         SC | "java/util/ArrayList" | "java/util/List" | "java/util/Collection" => &[
+            // Android 16 Collection.java:327 and ArrayList.java:375–377.
+            ("toArray", "()[Ljava/lang/Object;"),
             ("contains", "(Ljava/lang/Object;)Z"),
             ("clear", "()V"),
             ("iterator", "()Ljava/util/Iterator;"),

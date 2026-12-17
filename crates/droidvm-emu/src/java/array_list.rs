@@ -93,6 +93,59 @@ fn next_capacity(old: i32) -> Result<i32, Error> {
         .unwrap_or_else(|| minimum.max(SOFT_MAX)))
 }
 
+// Android 16 ArrayList.java:375–377 calls Arrays.copyOf on the live prefix.
+// The new Object[] must not alias any storage returned by a guest collection.
+fn copy_storage(e: &mut Engine, array: u64, size: i32) -> Result<u64, Error> {
+    super::classes::initialize_engine(e, "java/util/Arrays", e.current_tid)?;
+    let copy = arrays::allocate(e, LIST, ARRAY, size)?;
+    for i in 0..size {
+        let value = arrays::get_reference(e, array, i)?;
+        arrays::put_reference(e, copy, i, value)?;
+    }
+    Ok(copy)
+}
+
+// Android 16 ArrayList.java:187–199. Only an exact ArrayList guarantees
+// that toArray has already produced a fresh Object[] of the correct size.
+pub(super) fn initialize_from_collection(
+    e: &mut Engine,
+    id: u64,
+    source: u64,
+) -> Result<(), Error> {
+    use super::constructors::{assign, throwable};
+    if source == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    let result = super::bytecode::collection_array(e, source)?;
+    if result == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    if !super::assignability::reference(e, result, ARRAY)? {
+        return Err(invalid("Collection.toArray returned a non-reference array"));
+    }
+    let size = i32::try_from(arrays::length(e, result)?)
+        .map_err(|_| invalid("collection array exceeds Java length"))?;
+    assign(e, id, LIST, "size", "I", Value::Int(size))?;
+    let data = if size == 0 {
+        let Some(&Value::Reference(empty)) = e.java_methods.classes[LIST]
+            .fields
+            .get(&("EMPTY_ELEMENTDATA".into(), ARRAY.into()))
+        else {
+            return Err(invalid("missing ArrayList empty storage"));
+        };
+        empty
+    } else if e.java_instances.values[&source].class == LIST {
+        result
+    } else {
+        copy_storage(e, result, size)?
+    };
+    assign(e, id, LIST, "elementData", ARRAY, Value::Reference(data))
+}
+
 fn grow(e: &mut Engine, list: &Storage) -> Result<u64, Error> {
     // Only the zero-argument constructor's shared array starts at ten.
     let capacity = if list.size == 0 {
@@ -405,7 +458,8 @@ pub(in crate::java) fn invoke(
     } else {
         matches!(
             (target.name.as_str(), target.descriptor.as_str()),
-            ("contains" | "add", "(Ljava/lang/Object;)Z")
+            ("toArray", "()[Ljava/lang/Object;")
+                | ("contains" | "add", "(Ljava/lang/Object;)Z")
                 | ("clear", "()V")
                 | ("iterator", "()Ljava/util/Iterator;")
         )
@@ -435,6 +489,7 @@ pub(in crate::java) fn invoke(
     }
     let s = storage(e, id)?;
     match (target.name.as_str(), args) {
+        ("toArray", []) => copy_storage(e, s.data, s.size).map(|v| Some(Returned::Reference(v))),
         ("add", [Register::Reference(item)]) => {
             append(e, id, *item)?;
             Ok(Some(Returned::Word(1)))

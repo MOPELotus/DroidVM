@@ -936,7 +936,7 @@ mod tests {
         assert!(engine.java_methods.classes["java/util/List"].declares_defaults());
         for (owner, flags) in [("java/util/List", 0x401), ("java/util/ArrayList", 1)] {
             let methods = &engine.java_methods.classes[owner].definition.methods;
-            assert_eq!(methods.len(), 4);
+            assert_eq!(methods.len(), 5);
             let method = methods.iter().find(|m| m.name == "add").unwrap();
             assert_eq!(method.name, "add");
             assert_eq!(method.descriptor, "(Ljava/lang/Object;)Z");

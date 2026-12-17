@@ -140,3 +140,47 @@ fn application_context_is_unattached_and_can_be_wrapped_via_jni() {
     let bad = e.new_string("wrong class").unwrap();
     assert!(dispatch(&mut e, 28, class, id, bad).is_err());
 }
+
+#[test]
+fn collection_constructor_copies_live_prefix_and_distinguishes_empty_storage() {
+    use crate::java::array_list;
+    let mut e = Engine::new().unwrap();
+    let (class, ctor) = constructor(&mut e, LIST, "(Ljava/util/Collection;)V");
+    let source = array_list::new(&mut e).unwrap();
+    let empty = dispatch(&mut e, 28, class, ctor, source).unwrap();
+    let data = |e: &Engine, id| {
+        let Value::Reference(array) = e.java_instances.values[&id].fields
+            [&(LIST.into(), "elementData".into(), ELEMENTS.into())]
+        else {
+            panic!()
+        };
+        array
+    };
+    assert_ne!(data(&e, empty), data(&e, source));
+    array_list::append(&mut e, empty, 0).unwrap();
+    assert_eq!(arrays::length(&e, data(&e, empty)).unwrap(), 1);
+    let item = e.new_string("item").unwrap();
+    for value in [item, 0, item] {
+        array_list::append(&mut e, source, value).unwrap();
+    }
+    let copy = dispatch(&mut e, 28, class, ctor, source).unwrap();
+    assert_ne!(data(&e, copy), data(&e, source));
+    assert_eq!(arrays::length(&e, data(&e, copy)).unwrap(), 3);
+    assert_eq!(
+        e.java_instances.values[&copy].fields[&(
+            "java/util/AbstractList".into(),
+            "modCount".into(),
+            "I".into()
+        )],
+        Value::Int(0)
+    );
+    let original = data(&e, source);
+    arrays::put_reference(&mut e, original, 0, 0).unwrap();
+    assert_eq!(array_list::contents(&e, copy).unwrap(), [item, 0, item]);
+    assert!(dispatch(&mut e, 28, class, ctor, item).is_err());
+    assert_eq!(dispatch(&mut e, 28, class, ctor, 0).unwrap(), 0);
+    assert_eq!(
+        e.pending_exception_class(),
+        Some("java/lang/NullPointerException")
+    );
+}

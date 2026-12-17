@@ -117,10 +117,29 @@ public final class ProbeActivityManager implements IActivityManager {
         return next;
     }
 
-    public static void returnPackage(Context context, String name) {
+    public static int returnPackage(Context context, String name) {
         expected = new Intent(context, ProbeService.class);
         next = new ComponentName(name, "org.example.service.Test");
-        context.startForegroundService(expected);
+        final String intent = "Intent { xflg=0x4 cmp=org.droidvm.lifecycle/.ProbeService }";
+        try {
+            context.startForegroundService(expected);
+            return "org.droidvm.lifecycle".equals(name) ? 0 : 1;
+        } catch (SecurityException denial) {
+            String message = ((Throwable) denial).getMessage();
+            if ("!".equals(name)) {
+                return ("Not allowed to start service " + intent
+                        + " without permission org.example.service.Test").equals(message) ? 0 : 2;
+            }
+            if ("!!".equals(name)) {
+                return ("Unable to start service " + intent
+                        + ": org.example.service.Test").equals(message) ? 0 : 3;
+            }
+            return 4;
+        } catch (android.app.ForegroundServiceStartNotAllowedException denial) {
+            if (!"?".equals(name)) return 5;
+            return ("Not allowed to start service " + intent
+                    + ": org.example.service.Test").equals(((Throwable) denial).getMessage()) ? 0 : 6;
+        }
     }
 
     public static int request(Context context) {

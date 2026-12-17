@@ -105,6 +105,8 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | super::NUMBER_FORMAT
             | "java/lang/RuntimeException"
             | "android/app/StackTrace"
+            | "java/lang/SecurityException"
+            | "android/app/ForegroundServiceStartNotAllowedException"
             | super::ILLEGAL_STATE
             | super::NULL_POINTER
             | ARGUMENT

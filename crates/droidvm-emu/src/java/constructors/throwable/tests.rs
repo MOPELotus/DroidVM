@@ -467,3 +467,23 @@ fn sqlite_open_errors_keep_their_exact_type_message_and_sql_exception_ancestry()
         }
     }
 }
+
+#[test]
+fn service_throwables_only_declare_their_actual_message_constructors() {
+    let e = crate::Engine::new().unwrap();
+    for class in [
+        super::SECURITY,
+        super::SERVICE_TRACE,
+        super::FOREGROUND_DENIED,
+    ] {
+        let mut key = crate::java::Key {
+            class: class.into(),
+            name: "<init>".into(),
+            descriptor: "()V".into(),
+            is_static: false,
+        };
+        assert_eq!(super::declared(&e, &key).unwrap(), class == super::SECURITY);
+        key.descriptor = "(Ljava/lang/String;)V".into();
+        assert!(super::declared(&e, &key).unwrap());
+    }
+}

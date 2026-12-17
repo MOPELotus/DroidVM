@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Service.java:318–484,1035–1057,1095–1104, StackTrace.java:23–26 and ContentCaptureManager.java:525–531. Static foreground-start traces only. No Service construction or lifecycle.",
+  "coverage": "Android 16 Service.java:318–484,1035–1057,1095–1104, StackTrace.java:23–26 and ContentCaptureManager.java:525–531. Static foreground-start traces only. No Service construction or lifecycle. Service launch denial exception types, messages and Parcelable creator initialization.",
   "classes": [
     {
       "name": "android/view/contentcapture/ContentCaptureManager$ContentCaptureClient",
@@ -161,6 +161,67 @@
       "default_method_headers": [],
       "fields": [],
       "initializer": "empty"
+    },
+    {
+      "name": "java/lang/SecurityException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/SecurityException.java",
+      "source_sha256": "6c92b9c161c75176db287dbb9c15cf7afa1317c53fb56b37fd462fc47f3b2fcf",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6878364983674394167
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ServiceStartNotAllowedException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ServiceStartNotAllowedException.java",
+      "source_sha256": "c1e26714d3be0ee713fc4fc6b700f7864cea31be8e34bedb32deedcd0457f13b",
+      "parent": "java/lang/IllegalStateException",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ForegroundServiceStartNotAllowedException$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ForegroundServiceStartNotAllowedException.java",
+      "source_sha256": "59a7c6b9e9ed9113db035c5d4cee9561520f52633442850f0e57df3611396475",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ForegroundServiceStartNotAllowedException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ForegroundServiceStartNotAllowedException.java",
+      "source_sha256": "59a7c6b9e9ed9113db035c5d4cee9561520f52633442850f0e57df3611396475",
+      "parent": "android/app/ServiceStartNotAllowedException",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
     }
   ]
 }

@@ -298,7 +298,6 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         SQLITE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL, SQLITE],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
-        "android/app/StackTrace" => &[OBJECT, THROWABLE, EXCEPTION, "android/app/StackTrace"],
         "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],
         NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, IO, NOT_FOUND],
         ERRNO => &[OBJECT, THROWABLE, EXCEPTION, ERRNO],
@@ -370,6 +369,31 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         ARRAY_STORE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ARRAY_STORE],
         ARRAY_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, ARRAY_BOUNDS],
         STRING_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, STRING_BOUNDS],
+        _ => return service_hierarchy(leaf),
+    })
+}
+
+const SECURITY: &str = "java/lang/SecurityException";
+const SERVICE_TRACE: &str = "android/app/StackTrace";
+const FOREGROUND_DENIED: &str = "android/app/ForegroundServiceStartNotAllowedException";
+
+fn service_hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
+    const OBJECT: &str = "java/lang/Object";
+    const EXCEPTION: &str = "java/lang/Exception";
+    const RUNTIME: &str = "java/lang/RuntimeException";
+    const DENIED: &str = "android/app/ServiceStartNotAllowedException";
+    Some(match leaf {
+        SERVICE_TRACE => &[OBJECT, THROWABLE, EXCEPTION, SERVICE_TRACE],
+        SECURITY => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SECURITY],
+        FOREGROUND_DENIED => &[
+            OBJECT,
+            THROWABLE,
+            EXCEPTION,
+            RUNTIME,
+            ILLEGAL_STATE,
+            DENIED,
+            FOREGROUND_DENIED,
+        ],
         _ => return sqlite::hierarchy(leaf),
     })
 }
@@ -382,6 +406,9 @@ pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bo
         || key.name != "<init>"
         || !matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
     {
+        return Ok(false);
+    }
+    if key.descriptor == "()V" && matches!(key.class.as_str(), SERVICE_TRACE | FOREGROUND_DENIED) {
         return Ok(false);
     }
     let Some(chain) = hierarchy(&key.class) else {

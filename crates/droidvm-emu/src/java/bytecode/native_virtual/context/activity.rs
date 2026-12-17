@@ -108,9 +108,8 @@ pub(super) fn start(
         let name = strings::contents(e, target)?;
         // "!" and "!!" encode SecurityException, "?" a start-policy denial.
         if matches!(&*name, [33 | 63] | [33, 33]) {
-            return Err(Error::JavaLinkingUnavailable(
-                "ContextImpl.startServiceCommon denial exception".into(),
-            ));
+            let detail = read_ref(e, result, "android/content/ComponentName", "mClass", STRING)?;
+            return super::foreground::denial(e, intent, &name, detail);
         }
         if name == strings::contents(e, package)? {
             let class = read_ref(e, result, "android/content/ComponentName", "mClass", STRING)?;

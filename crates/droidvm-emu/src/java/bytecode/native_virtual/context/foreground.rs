@@ -36,9 +36,21 @@ fn implicit(e: &mut Engine, package: u64, id: u64) -> Result<Returned, Error> {
             "implicit service Intent requires legacy Log.w and Debug.getCallers".into(),
         ));
     }
-    let mut units: Vec<_> = "Service Intent must be explicit: Intent { "
-        .encode_utf16()
-        .collect();
+    let mut units: Vec<_> = "Service Intent must be explicit: ".encode_utf16().collect();
+    append_intent(e, id, &mut units)?;
+    let message = e.new_utf16_string(&units)?;
+    let object = throwable::construct_native(
+        e,
+        "java/lang/IllegalArgumentException",
+        throwable::Message::Reference(message),
+    )?;
+    Err(Error::UncaughtJavaException { object })
+}
+
+// ComponentName.java:170–181,234–250 shortens a class only at a dot boundary.
+fn append_intent(e: &mut Engine, id: u64, units: &mut Vec<u16>) -> Result<(), Error> {
+    check_local(e, id)?;
+    units.extend("Intent { ".encode_utf16());
     let mut first = true;
     for (name, prefix) in [
         ("mAction", "act="),
@@ -65,13 +77,85 @@ fn implicit(e: &mut Engine, package: u64, id: u64) -> Result<Returned, Error> {
             first = false;
         }
     }
+    let package = read_ref(e, id, INTENT, "mPackage", STRING)?;
+    if package != 0 {
+        if !first {
+            units.push(32);
+        }
+        units.extend("pkg=".encode_utf16());
+        units.extend_from_slice(&crate::strings::contents(e, package)?);
+        first = false;
+    }
+    let component = read_ref(e, id, INTENT, "mComponent", COMPONENT)?;
+    if component != 0 {
+        if !first {
+            units.push(32);
+        }
+        units.extend("cmp=".encode_utf16());
+        let package = read_ref(
+            e,
+            component,
+            "android/content/ComponentName",
+            "mPackage",
+            STRING,
+        )?;
+        let class = read_ref(
+            e,
+            component,
+            "android/content/ComponentName",
+            "mClass",
+            STRING,
+        )?;
+        let package = crate::strings::contents(e, package)?;
+        let class = crate::strings::contents(e, class)?;
+        units.extend_from_slice(&package);
+        units.push(47);
+        let short = class
+            .strip_prefix(&*package)
+            .filter(|v| v.first() == Some(&46))
+            .unwrap_or(&class);
+        units.extend_from_slice(short);
+    }
     units.extend(" }".encode_utf16());
+    Ok(())
+}
+
+// ContextImpl.java:2038–2051 and ServiceStartNotAllowedException.java:35–42.
+// The local service may have changed this Intent before replying.
+pub(super) fn denial(
+    e: &mut Engine,
+    id: u64,
+    marker: &[u16],
+    detail: u64,
+) -> Result<Returned, Error> {
+    let (class, prefix, separator) = match marker {
+        [33] => (
+            "java/lang/SecurityException",
+            "Not allowed to start service ",
+            " without permission ",
+        ),
+        [33, 33] => (
+            "java/lang/SecurityException",
+            "Unable to start service ",
+            ": ",
+        ),
+        [63] => (
+            "android/app/ForegroundServiceStartNotAllowedException",
+            "Not allowed to start service ",
+            ": ",
+        ),
+        _ => {
+            return Err(Error::InvalidJavaObject(
+                "unexpected service denial marker".into(),
+            ))
+        }
+    };
+    let mut units: Vec<_> = prefix.encode_utf16().collect();
+    append_intent(e, id, &mut units)?;
+    units.extend(separator.encode_utf16());
+    units.extend_from_slice(&crate::strings::contents(e, detail)?);
     let message = e.new_utf16_string(&units)?;
-    let object = throwable::construct_native(
-        e,
-        "java/lang/IllegalArgumentException",
-        throwable::Message::Reference(message),
-    )?;
+    let object = throwable::construct_native(e, class, throwable::Message::Reference(message))?;
     Err(Error::UncaughtJavaException { object })
 }
 

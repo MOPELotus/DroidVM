@@ -543,17 +543,10 @@ fn foreground_service_records_same_package_starts_and_rejects_denials() -> Resul
         let result = e.call_static_java(
             MANAGER,
             "returnPackage",
-            "(Landroid/content/Context;Ljava/lang/String;)V",
+            "(Landroid/content/Context;Ljava/lang/String;)I",
             &[Reference(app), Reference(package)],
-        );
-        if name == PACKAGE {
-            assert!(matches!(result?, NativeReturn::Void));
-        } else {
-            assert!(
-                matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("denial exception")),
-                "{result:?}"
-            );
-        }
+        )?;
+        assert!(matches!(result, NativeReturn::Int(0)), "{name}: {result:?}");
     }
     Ok(())
 }

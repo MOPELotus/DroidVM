@@ -23,6 +23,8 @@ mod truncate_tests;
 mod vector;
 #[cfg(test)]
 mod vector_tests;
+#[cfg(test)]
+mod write_tests;
 use crate::{libc_memory, syscall::Abi, Engine, Error};
 const AT_FDCWD: i32 = -100;
 const PATH_MAX: usize = 4096;
@@ -536,52 +538,38 @@ fn write_abi(engine: &mut Engine, fd: i32, buffer: u64, count: u64, abi: Abi) ->
     let Some(descriptor) = engine.descriptors.get(fd).filter(|entry| entry.writable()) else {
         return abi.failure(engine, 9);
     };
+    if !user_range(buffer, count) {
+        return abi.failure(engine, 14);
+    }
+    // android16-6.12 fs/read_write.c:449–474,664–686,1745–1793.
+    // Verify the requested range before resolving O_APPEND to the current EOF.
+    let position = engine.descriptors.writable_position(fd);
+    if position.is_some_and(|pos| count > i64::MAX as u64 - pos) {
+        return abi.failure(engine, 22);
+    }
     match descriptor.target {
-        _ if !user_range(buffer, count) => abi.failure(engine, 14),
         Target::Null => engine.set_ret(count.min(MAX_RW_COUNT)),
+        Target::Writable => {
+            if count == 0 {
+                return engine.set_ret(0);
+            }
+            let start = if descriptor.flags & 0x400 != 0 {
+                engine.descriptors.writable_length(fd).map(|n| n as u64)
+            } else {
+                position
+            }
+            .ok_or_else(|| Error::Allocation("missing writable file state".into()))?;
+            let limit = droidvm_fs::MAX_WRITABLE_FILE as u64;
+            if start >= limit {
+                return abi.failure(engine, 27);
+            }
+            write_writable(engine, fd, buffer, count.min(limit - start), start, abi)
+        }
         _ if count > MAX_TRANSFER => Err(Error::Allocation(
             "guest write host byte budget exceeded".into(),
         )),
         Target::Standard(index @ 1..=2) => {
             crate::stdio::write_output(engine, usize::from(index) - 1, buffer, count, abi)
-        }
-        Target::Writable => {
-            // O_APPEND writes at the current end, like generic_file_write_iter.
-            let start = if descriptor.flags & 0x400 != 0 {
-                engine.descriptors.writable_length(fd).unwrap_or(0) as u64
-            } else {
-                engine.descriptors.writable_position(fd).unwrap_or(0)
-            };
-            let bytes = [0_u8; crate::PAGE as usize];
-            let mut offset = 0;
-            while offset < count {
-                let address = buffer.checked_add(offset);
-                let Some(address) = address else {
-                    return write_fault(engine, offset, abi);
-                };
-                let size = (count - offset)
-                    .min(crate::PAGE - (address & (crate::PAGE - 1)))
-                    .min(bytes.len() as u64) as usize;
-                let chunk = match libc_memory::read(engine, address, size) {
-                    Ok(chunk) => chunk,
-                    Err(error) if !memory_fault(&error) => return Err(error),
-                    Err(_) => return write_fault(engine, offset, abi),
-                };
-                let at = usize::try_from(start + offset)
-                    .map_err(|_| Error::Allocation("guest write offset overflow".into()))?;
-                if engine
-                    .descriptors
-                    .writable_write_at(fd, at, &chunk)
-                    .is_err()
-                {
-                    return write_fault(engine, offset, abi);
-                }
-                if !engine.descriptors.advance_writable(fd, size) {
-                    return Err(Error::Allocation("invalid file cursor advance".into()));
-                }
-                offset += size as u64;
-            }
-            engine.set_ret(offset)
         }
         Target::Standard(_) | Target::Snapshot | Target::Regular | Target::ProcSelfFd => {
             abi.failure(engine, 9)
@@ -592,9 +580,43 @@ fn write_abi(engine: &mut Engine, fd: i32, buffer: u64, count: u64, abi: Abi) ->
     }
 }
 
-fn write_fault(engine: &mut Engine, completed: u64, abi: Abi) -> Result<(), Error> {
+fn write_writable(
+    engine: &mut Engine,
+    fd: i32,
+    buffer: u64,
+    count: u64,
+    start: u64,
+    abi: Abi,
+) -> Result<(), Error> {
+    let mut offset = 0;
+    while offset < count {
+        // user_range checked the entire input. Copy just one mapped page
+        // at a time so a later fault preserves bytes already committed.
+        let address = buffer + offset;
+        let size = (count - offset).min(crate::PAGE - (address & (crate::PAGE - 1)));
+        let chunk = match libc_memory::read(engine, address, size as usize) {
+            Ok(chunk) => chunk,
+            Err(error) if !memory_fault(&error) => return Err(error),
+            Err(_) => return write_fault(engine, offset, 14, abi),
+        };
+        if let Err(errno) =
+            engine
+                .descriptors
+                .writable_write_at(fd, (start + offset) as usize, &chunk)
+        {
+            return write_fault(engine, offset, errno, abi);
+        }
+        offset += size;
+        if !engine.descriptors.set_writable_position(fd, start + offset) {
+            return Err(Error::Allocation("invalid file cursor advance".into()));
+        }
+    }
+    engine.set_ret(offset)
+}
+
+fn write_fault(engine: &mut Engine, completed: u64, errno: u32, abi: Abi) -> Result<(), Error> {
     if completed == 0 {
-        abi.failure(engine, 14)
+        abi.failure(engine, errno)
     } else {
         engine.set_ret(completed)
     }

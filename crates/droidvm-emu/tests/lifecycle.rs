@@ -429,3 +429,47 @@ fn dex_local_binder_keeps_its_owner_and_guest_service_cache_identity() -> Result
     assert_eq!(e.service_manager_get_service(key)?, binder);
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn sqlite_helpers_check_the_version_without_opening_a_database() -> Result<()> {
+    for concurrent in [false, true] {
+        let (mut e, app) = attached("lifecycle.apk")?;
+        e.configure_concurrent_open_helper(concurrent)?;
+        e.mount_writable(DATA.as_bytes())?;
+        let result = e.call_instance_java(CLASS, "databaseHelpers", "()I", app, &[])?;
+        assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+        assert_eq!(
+            e.writable_directory_permissions(&format!("{DATA}/databases")),
+            None
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn sqlite_database_path_sets_permissions_only_on_new_directories() -> Result<()> {
+    let dir = format!("{DATA}/databases");
+    let path = format!("{dir}/probe.db");
+    for existing in [false, true] {
+        let (mut e, app) = attached("lifecycle.apk")?;
+        e.mount_writable(DATA.as_bytes())?;
+        if existing {
+            e.seed_writable_directory(&dir)?;
+        }
+        let NativeReturn::Reference(id) =
+            e.call_instance_java(CLASS, "databasePath", "()Ljava/lang/String;", app, &[])?
+        else {
+            panic!("expected guest database path")
+        };
+        assert_eq!(
+            e.intern_string_object(id)?,
+            e.intern_utf16_string(&path.encode_utf16().collect::<Vec<_>>())?
+        );
+        let expected = if existing { 0o700 } else { 0o771 };
+        assert_eq!(e.writable_directory_permissions(&dir), Some(expected));
+        assert_eq!(e.writable_file_bytes(&path), None);
+    }
+    Ok(())
+}

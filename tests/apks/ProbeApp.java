@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
 import android.util.TypedValue;
 import android.os.Binder;
 import android.os.Bundle;
@@ -23,6 +25,39 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    private static final class ProbeDatabase extends SQLiteOpenHelper {
+        ProbeDatabase(Context context, int version) {
+            super(context, "probe.db", null, version);
+        }
+
+        @Override public void onCreate(SQLiteDatabase db) {
+            throw new IllegalStateException("unexpected database creation");
+        }
+
+        @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
+            throw new IllegalStateException("unexpected database upgrade");
+        }
+    }
+
+    public int databaseHelpers() {
+        try {
+            new ProbeDatabase(this, 0);
+            return 1;
+        } catch (IllegalArgumentException expected) {
+            if (!"Version must be >= 1, was 0".equals(((Throwable) expected).getMessage())) {
+                return 2;
+            }
+        }
+        ProbeDatabase first = new ProbeDatabase(this, 1);
+        return first == new ProbeDatabase(this, 2) ? 3 : 0;
+    }
+
+    public String databasePath() {
+        File db = getDatabasePath("probe.db");
+        if (db.exists()) throw new IllegalStateException("unexpected database file");
+        return db.getPath();
+    }
+
     public static int paintState() {
         android.text.TextPaint first = new android.text.TextPaint();
         android.graphics.Paint second = new android.text.TextPaint(0);

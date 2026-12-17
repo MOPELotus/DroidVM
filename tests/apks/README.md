@@ -131,3 +131,9 @@ Binder in the guest service cache and looks it up with an equal string.
 The TextPaint probe sets a text size, checks that a negative update is
 ignored and reads a second instance through its Paint base type. It checks
 object state only and does not measure glyphs or render text.
+
+The SQLite probe catches the exception and checks the message for schema
+version zero. It constructs two helpers under each concurrent-open flag
+setting without opening the database. A separate call checks the path of
+probe.db. The host verifies mode 0771 on a newly created databases
+directory, preservation of mode 0700 on a seeded one and no database file.

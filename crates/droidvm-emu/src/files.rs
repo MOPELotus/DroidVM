@@ -666,14 +666,19 @@ impl Engine {
         Ok(())
     }
 
-    /// The declared writable root owning `path` as a direct child file.
-    ///
-    /// Subdirectories are not modeled, so a deeper path yields `None` and stays
-    /// unmodeled rather than being reported as a missing file.
+    /// The declared writable root containing `path` beneath it at any depth.
     pub(crate) fn writable_root(&self, path: &[u8]) -> Option<&droidvm_fs::Writable> {
         self.writable
             .iter()
             .find(|writable| writable.is_direct_child(path))
+    }
+
+    /// Return permission bits for a guest writable root or a directory beneath it.
+    /// Files, missing directories and paths outside writable mounts return `None`.
+    pub fn writable_directory_permissions(&self, path: &str) -> Option<u32> {
+        self.writable
+            .iter()
+            .find_map(|root| root.directory_permissions(path.as_bytes()))
     }
 
     /// Copy the current bytes of a guest-writable file back to the host.

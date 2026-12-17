@@ -30,6 +30,10 @@ struct Guest {
     emulator_density: Option<i32>,
     hardware_timeout: Option<i32>,
     service_cache_slots: i32,
+    build_debuggable: Option<bool>,
+    missing_appops_cache_index: Option<i32>,
+    #[serde(default)]
+    provider_callbacks: bool,
     force_legacy: bool,
     force_concurrent: Option<bool>,
     robolectric_present: Option<bool>,
@@ -135,6 +139,13 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
         .context("configure_hardware_timeout")?;
     e.configure_service_cache_slots(g.service_cache_slots)
         .context("configure_service_cache_slots")?;
+    if let Some(debuggable) = g.build_debuggable {
+        e.configure_build_debuggable(debuggable)?;
+    }
+    if let Some(slot) = g.missing_appops_cache_index {
+        e.bind_cached_service_index("appops", slot)?;
+        e.register_missing_cached_service("appops")?;
+    }
     e.configure_queue_mode(
         QueueBuild::Combined {
             force_legacy: Some(g.force_legacy),
@@ -187,6 +198,12 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
         .context("attach_application_context")?;
     e.publish_primary_application(at, pkg, context, app)
         .context("publish_primary_application")?;
+    if g.provider_callbacks {
+        let callbacks = e
+            .call_primary_provider_callbacks(pkg)
+            .context("call_primary_provider_callbacks")?;
+        println!("{} local provider attachments returned", callbacks.len());
+    }
     e.call_application_on_create(app)
         .context("call_application_on_create")?;
     e.drain_guest_preference_writes()

@@ -86,6 +86,12 @@ directory. It sets guest clocks, locale, paths and Java startup values.
 `{package}` expands in the installation paths, empty directories and
 Java application class path. The example reports the failing step and
 exits with an error if the runtime encounters an unsupported operation.
+The supplied profile runs local provider callbacks after the application
+is published and before its own callback. It models a release build with
+no AppOps service. To measure only the application callback, set
+`provider_callbacks` to `false`. The example does not publish providers
+to a system process or serve remote requests.
+
 Success means the application callback returned. Activity launch and
 display output are outside this check.
 

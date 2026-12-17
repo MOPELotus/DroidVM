@@ -399,6 +399,8 @@ Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，
 
 `call_primary_provider_callbacks` 在主应用发布后、应用 onCreate 前由调用方执行一次。要求主线程和已解锁用户，按 initOrder 依次构造并附加当前进程的组件。返回实例引用，不向系统进程发布。缺少必要输入、需要归因上下文或客体抛出异常时中止后续调用。
 
+示例启动器的配置文件开启 provider_callbacks，并显式指定非调试系统和缺席的 appops 服务槽。关闭该选项可单独验证应用回调。
+
 `Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合、32 位整数和布尔快照。getString、getStringSet、getInt、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
 显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putInt、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。

@@ -335,6 +335,38 @@ impl<'a> Frame<'a> {
         Ok(frame)
     }
 
+    fn invoke_thread_method(
+        &mut self,
+        engine: &mut Engine,
+        dispatch: Dispatch,
+        target: &droidvm_apk::dex::MemberReference,
+        receiver: u64,
+        args: &[Register],
+    ) -> Result<Option<Frame<'a>>, Error> {
+        use crate::java::{linking, thread_current};
+        if receiver == 0 && matches!(dispatch, Dispatch::Virtual) {
+            check_null_virtual(engine, target)?;
+        }
+        let (owner, index) =
+            linking::virtual_method(engine, &self.class, target, receiver, dispatch)?;
+        if owner != "java/lang/Thread" {
+            return resolved_frame(engine, owner, index, args).map(Some);
+        }
+        self.pending_result = Some(if target.name == "start" {
+            crate::java::thread_start::start(engine, receiver)?;
+            super::Returned::Void
+        } else {
+            // Android 16 Thread.java:1365. The native peer is published at start and cleared on exit.
+            if !thread_current::declared(engine, &owner, "isAlive", "()Z", false)? {
+                return Err(Error::InvalidJavaMethod("missing Thread.isAlive".into()));
+            }
+            super::Returned::Word(u32::from(
+                thread_current::native_peer(engine, receiver)? != 0,
+            ))
+        });
+        Ok(None)
+    }
+
     fn invoke_class_method(
         &mut self,
         engine: &mut Engine,
@@ -352,23 +384,11 @@ impl<'a> Frame<'a> {
         } else {
             Dispatch::Virtual
         };
-        if target.name == "start" && target.descriptor == "()V" {
-            if receiver == 0 && !is_super {
-                check_null_virtual(engine, &target)?;
-            }
-            let (owner, index) = crate::java::linking::virtual_method(
-                engine,
-                &self.class,
-                &target,
-                receiver,
-                dispatch,
-            )?;
-            if owner != "java/lang/Thread" {
-                return resolved_frame(engine, owner, index, args).map(Some);
-            }
-            crate::java::thread_start::start(engine, receiver)?;
-            self.pending_result = Some(super::Returned::Void);
-            return Ok(None);
+        if matches!(
+            (target.name.as_str(), target.descriptor.as_str()),
+            ("start", "()V") | ("isAlive", "()Z")
+        ) {
+            return self.invoke_thread_method(engine, dispatch, &target, receiver, args);
         }
         if target.name == "run" && target.descriptor == "()V" {
             return self.invoke_run(engine, dispatch, &target, receiver);

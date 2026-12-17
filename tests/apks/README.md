@@ -114,3 +114,6 @@ signed long and checks both the DEX return value and the stored XML.
 The theme probe checks that the application receives the same theme on
 repeated requests. It reads colorPrimary first as a reference and then as
 a color, which the host compares with the SDK 36 framework table.
+
+The foreground service probe catches guest exceptions for null, empty and
+action-only intents. All three cases fail before a system service request.

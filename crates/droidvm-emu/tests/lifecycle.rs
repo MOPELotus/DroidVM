@@ -393,3 +393,12 @@ fn guest_theme_follows_primary_color_into_the_sdk_table() -> Result<()> {
     assert!(matches!(color, NativeReturn::Int(value) if value == data as i32));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn foreground_service_rejects_null_and_implicit_intents_in_guest_code() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let result = e.call_instance_java(CLASS, "validateServices", "()I", app, &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

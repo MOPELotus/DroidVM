@@ -723,7 +723,10 @@ impl<'a> Frame<'a> {
     ) -> Result<bool, Error> {
         use super::{bootstrap::reentrant_lock, constructors::path_element};
         if native_virtual::explicit_intent::matches(owner, &target.descriptor) {
-            let args = [self.get(registers[1])?, self.get(registers[2])?];
+            let args = registers[1..]
+                .iter()
+                .map(|r| self.get(*r))
+                .collect::<Result<Vec<_>, _>>()?;
             native_virtual::explicit_intent::initialize(
                 engine,
                 owner,

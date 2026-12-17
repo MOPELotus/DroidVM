@@ -476,6 +476,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 `BroadcastReceiver` 支持子类委托基类构造及抽象 `onReceive` 声明，尚未模拟系统广播投递。
 `IntentFilter()` 构造独立的空动作集合，类初始化发布常量、空数组与 Parcelable.Creator。
 
+DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻留的动作名。
+
 显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。 ComponentName 也接受包名或上下文与类名字符串，保留原字符串，空引用按重载的检查顺序抛出异常。
 
 `Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求在进入 ActivityManager 前设置防重定向检查标志，系统服务调用尚未实现。

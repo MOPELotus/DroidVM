@@ -3,6 +3,7 @@ package org.droidvm.lifecycle;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.util.TypedValue;
@@ -136,6 +137,29 @@ public final class ProbeApp extends Application implements Application.ActivityL
             throw new IllegalStateException("theme color");
         }
         return value.data;
+    }
+
+    public int validateServices() {
+        try {
+            startForegroundService(null);
+            return 1;
+        } catch (NullPointerException expected) {
+            // The null argument fails before validation can inspect a component.
+        }
+        try {
+            startForegroundService(new Intent());
+            return 2;
+        } catch (IllegalArgumentException expected) {
+            if (!"Service Intent must be explicit: Intent {  }".equals(
+                    ((Throwable) expected).getMessage())) return 3;
+        }
+        try {
+            startForegroundService(new Intent("org.droidvm.lifecycle.START"));
+            return 4;
+        } catch (IllegalArgumentException expected) {
+            String message = "Service Intent must be explicit: Intent { act=org.droidvm.lifecycle.START }";
+            return message.equals(((Throwable) expected).getMessage()) ? 0 : 5;
+        }
     }
 
     public String readAppString(int id) {

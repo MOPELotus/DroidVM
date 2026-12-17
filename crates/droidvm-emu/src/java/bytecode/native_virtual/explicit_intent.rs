@@ -13,6 +13,7 @@ use droidvm_apk::dex::MemberReference;
 const INTENT: &str = "android/content/Intent";
 const COMPONENT: &str = "android/content/ComponentName";
 const STRING: &str = "Ljava/lang/String;";
+const ACTION: &str = "(Ljava/lang/String;)V";
 const CONTEXT_CLASS: &str = "(Landroid/content/Context;Ljava/lang/Class;)V";
 const CONTEXT_STRING: &str = "(Landroid/content/Context;Ljava/lang/String;)V";
 const STRING_STRING: &str = "(Ljava/lang/String;Ljava/lang/String;)V";
@@ -20,7 +21,9 @@ const STRING_STRING: &str = "(Ljava/lang/String;Ljava/lang/String;)V";
 pub(in crate::java::bytecode) fn matches(owner: &str, signature: &str) -> bool {
     matches!(
         (owner, signature),
-        (INTENT | COMPONENT, CONTEXT_CLASS) | (COMPONENT, CONTEXT_STRING | STRING_STRING)
+        (INTENT, "()V" | ACTION)
+            | (INTENT | COMPONENT, CONTEXT_CLASS)
+            | (COMPONENT, CONTEXT_STRING | STRING_STRING)
     )
 }
 
@@ -121,7 +124,7 @@ pub(in crate::java::bytecode) fn initialize(
     owner: &str,
     signature: &str,
     receiver: u64,
-    args: &[Register; 2],
+    args: &[Register],
 ) -> Result<(), Error> {
     let reference = |value: &Register| match value {
         Register::Reference(id) => Ok(*id),
@@ -135,8 +138,27 @@ pub(in crate::java::bytecode) fn initialize(
             "unknown intent or component constructor".into(),
         ));
     }
-    let context = reference(&args[0])?;
-    let target = reference(&args[1])?;
+    if signature == "()V" || signature == ACTION {
+        let action = match (signature, args) {
+            ("()V", []) => 0,
+            (ACTION, [value]) => reference(value)?,
+            _ => {
+                return Err(Error::InvalidJavaMethod(
+                    "Intent constructor arguments".into(),
+                ))
+            }
+        };
+        return e
+            .construct_action_intent(Some(receiver), action)
+            .map(|_| ());
+    }
+    let [context, target] = args else {
+        return Err(Error::InvalidJavaMethod(
+            "component constructor arguments".into(),
+        ));
+    };
+    let context = reference(context)?;
+    let target = reference(target)?;
     let result = match owner {
         COMPONENT if signature != CONTEXT_CLASS => named(e, receiver, signature, context, target),
         COMPONENT => component(e, Some(receiver), context, target),
@@ -180,6 +202,32 @@ mod tests {
         };
         v
     }
+    #[test]
+    fn simple_constructors_use_the_supplied_receiver_and_intern_actions() {
+        let (mut e, ..) = application::context_fixture();
+        let canonical = e.new_string("sample.ACTION").unwrap();
+        crate::strings::intern_object(&mut e, canonical).unwrap();
+        let other = e.new_string("sample.ACTION").unwrap();
+        for (signature, args, expected) in [
+            ("()V", vec![], 0),
+            (ACTION, vec![Register::Word(0)], 0),
+            (ACTION, vec![Register::Reference(other)], canonical),
+        ] {
+            let id = instances::allocate(&mut e, INTENT, "Landroid/content/Intent;").unwrap();
+            initialize(&mut e, INTENT, signature, id, &args).unwrap();
+            assert_eq!(read(&e, id, "mAction", STRING), expected);
+            assert_eq!(
+                read(&e, id, "mComponent", "Landroid/content/ComponentName;"),
+                0
+            );
+            assert_eq!(
+                e.java_instances.values[&id].construction,
+                Construction::Complete
+            );
+            assert!(initialize(&mut e, INTENT, signature, id, &args).is_err());
+        }
+    }
+
     #[test]
     fn explicit_intent_uses_context_package_and_cached_class_name() {
         let (mut e, _, _, pkg, _, ctx) = application::context_fixture();

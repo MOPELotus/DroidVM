@@ -1,7 +1,10 @@
 // Android 16 Intent.java:7872–7897,8017,10211,12522–12534,12727.
 use super::{class_value::store, parcelling};
 use crate::java::{
-    constructors::{assign, class_value::construct},
+    constructors::{
+        assign,
+        class_value::{construct, construct_on},
+    },
     fields::{self, Operand},
     values::Value,
 };
@@ -38,10 +41,20 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 impl Engine {
     /// Construct a local, action-only intent. Zero is a null action.
     pub fn new_action_intent(&mut self, action: u64) -> Result<u64, Error> {
+        self.construct_action_intent(None, action)
+    }
+
+    // Intent.java:7894,7917,8017–8019,10211–10213. Both constructors
+    // leave the action null when no action string was supplied.
+    pub(in crate::java) fn construct_action_intent(
+        &mut self,
+        receiver: Option<u64>,
+        action: u64,
+    ) -> Result<u64, Error> {
         if action != 0 && !crate::strings::is_string(self, action) {
             return Err(Error::InvalidJavaObject("invalid Intent action".into()));
         }
-        construct(self, &[OWNER], |e, id, _| {
+        construct_on(self, &[OWNER], receiver, |e, id, _| {
             assign(e, id, OWNER, "mContentUserHint", "I", Value::Int(-2))?;
             let canonical = if action == 0 {
                 0

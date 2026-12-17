@@ -24,6 +24,37 @@ pub(super) fn initialize_object(vm: &mut Engine, id: u64) -> Result<(), Error> {
     })
 }
 
+pub(super) fn invoke_reference(
+    vm: &mut Engine,
+    target: &MemberReference,
+    id: u64,
+    arg: Option<crate::java::values::Value>,
+) -> Result<bool, Error> {
+    // ART permits a public Thread(Runnable) call directly on a fresh DEX
+    // subclass. Still reject skipping a framework class in the hierarchy.
+    if target.owner == "Ljava/lang/Thread;"
+        && target.descriptor == "(Ljava/lang/Runnable;)V"
+        && vm
+            .java_instances
+            .values
+            .get(&id)
+            .is_some_and(|v| v.class != "java/lang/Thread")
+    {
+        initialize_inlined(vm, id, "java/lang/Thread", |vm| {
+            crate::java::constructors::invoke_super(
+                vm,
+                id,
+                "java/lang/Thread",
+                &target.descriptor,
+                arg,
+            )
+        })?;
+        Ok(true)
+    } else {
+        crate::java::constructors::invoke_argument(vm, target, id, arg)
+    }
+}
+
 fn initialize_inlined(
     vm: &mut Engine,
     id: u64,
@@ -363,6 +394,7 @@ impl Frame<'_> {
 mod tests {
     mod inlined_enum;
     mod sqlite;
+    mod thread;
     use super::*;
     use crate::java::{classes::RuntimeClass, instances, source::Source};
     use droidvm_apk::dex::Class;

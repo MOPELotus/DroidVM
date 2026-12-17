@@ -267,6 +267,7 @@ pub(super) fn bootstrap_argument(
         (
             "(Landroid/content/Context;)V"
             | "(Ljava/lang/Object;)V"
+            | "(Ljava/lang/Runnable;)V"
             | "(Ljava/io/File;)V"
             | "(Ljava/io/FileDescriptor;)V"
             | "(Ljava/io/InputStream;)V"
@@ -280,6 +281,7 @@ pub(super) fn bootstrap_argument(
         (
             "(Landroid/content/Context;)V"
             | "(Ljava/lang/Object;)V"
+            | "(Ljava/lang/Runnable;)V"
             | "(Ljava/io/File;)V"
             | "(Ljava/io/FileDescriptor;)V"
             | "(Ljava/io/InputStream;)V"

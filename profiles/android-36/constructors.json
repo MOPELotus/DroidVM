@@ -170,6 +170,17 @@
       ]
     },
     {
+      "class": "java/lang/Thread",
+      "descriptor": "(Ljava/lang/Runnable;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Thread.java",
+      "source_sha256": "5dfd5f51ae67db87fb0fb0b92245eccf3ce2293aa904f2895bcd355bf6cd1436",
+      "effects": [
+        "Thread.java:159–282,509–586,712–714,811–818. Allocate a default name and locks, reserve the parent group, inherit thread attributes, retain the target and assign the Java thread ID. Native startup is separate."
+      ]
+    },
+    {
       "class": "java/lang/ThreadLocal",
       "descriptor": "()V",
       "access_flags": 1,

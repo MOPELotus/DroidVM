@@ -226,6 +226,10 @@ fn run_owner(
     {
         return Err(invalid("constructor hierarchy differs from pinned source"));
     }
+    // Thread(Runnable) evaluates the default name before calling Object.<init>.
+    if declaration.class == "java/lang/Thread" {
+        return thread_peer::runnable(engine, object, argument.as_ref());
+    }
     // LinkedHashSet(Collection) takes its capacity from the source size
     // before super(), then inserts elements in source order after super().
     let source = if declaration.class == "java/util/LinkedHashSet"
@@ -1218,6 +1222,7 @@ pub(super) fn invoke_argument(
             | (
                 "(Ljava/lang/String;)V"
                     | "(Ljava/lang/Object;)V"
+                    | "(Ljava/lang/Runnable;)V"
                     | "(Ljava/io/File;)V"
                     | "(Ljava/io/FileDescriptor;)V"
                     | "(Ljava/io/OutputStream;)V"

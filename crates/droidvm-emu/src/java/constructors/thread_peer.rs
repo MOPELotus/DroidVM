@@ -1,4 +1,5 @@
-//! Android 16 runtime-only Thread(ThreadGroup, String, int, boolean).
+//! Android 16 Java and runtime thread construction.
+mod runnable;
 use super::{assign, declarations, invalid, run_owner, Construction, Value};
 use crate::java::{
     access_controller, classes,
@@ -7,6 +8,7 @@ use crate::java::{
 };
 use crate::{strings, Engine, Error};
 use droidvm_apk::dex::MemberReference;
+pub(super) use runnable::runnable;
 use std::sync::Arc;
 
 const OWNER: &str = "java/lang/Thread";
@@ -66,7 +68,7 @@ fn next_id(e: &mut Engine) -> Result<i64, Error> {
     Ok(next as i64)
 }
 
-fn initialize_locks(e: &mut Engine, object: u64, group: u64) -> Result<[u64; 2], Error> {
+fn initialize_locks(e: &mut Engine, object: u64) -> Result<[u64; 2], Error> {
     let parent = declarations()
         .iter()
         .find(|d| d.class == "java/lang/Object" && d.descriptor == "()V")
@@ -76,14 +78,6 @@ fn initialize_locks(e: &mut Engine, object: u64, group: u64) -> Result<[u64; 2],
     for (field, value) in ["lock", "blockerLock"].into_iter().zip(locks) {
         assign(e, object, OWNER, field, OBJECT, Value::Reference(value))?;
     }
-    assign(
-        e,
-        object,
-        OWNER,
-        "group",
-        "Ljava/lang/ThreadGroup;",
-        Value::Reference(group),
-    )?;
     Ok(locks)
 }
 
@@ -219,7 +213,15 @@ pub(in crate::java) fn begin(
         .get_mut(&object)
         .unwrap()
         .construction = Construction::Running(e.current_tid);
-    let locks = initialize_locks(e, object, group)?;
+    let locks = initialize_locks(e, object)?;
+    assign(
+        e,
+        object,
+        OWNER,
+        "group",
+        "Ljava/lang/ThreadGroup;",
+        Value::Reference(group),
+    )?;
     Ok(PendingPeer {
         native,
         object,

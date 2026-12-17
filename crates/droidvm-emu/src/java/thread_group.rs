@@ -1,11 +1,13 @@
 //! Android 16 libcore `ThreadGroup.java` lines 878–921. Guest dispatch does not
 //! switch threads during these synchronous group updates.
+mod inheritance;
 use super::{
     arrays,
     fields::{self, Operand},
 };
 use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
+pub(super) use inheritance::init2;
 
 const OWNER: &str = "java/lang/ThreadGroup";
 const GROUP: &str = "Ljava/lang/ThreadGroup;";
@@ -74,16 +76,34 @@ fn set_count(
     )
 }
 
+// ThreadGroup.java:878–887. A DEX constructor unwinds with a Java
+// exception, whereas native attachment also needs a pending JNI exception.
+pub(super) fn reserve_child(e: &mut Engine, group: u64) -> Result<(), Error> {
+    super::monitor::synchronized(e, group, |e| reserve(e, group))
+}
+
 pub(super) fn add_unstarted(e: &mut Engine, group: u64) -> Result<(), Error> {
+    let result = reserve(e, group);
+    if let Err(Error::UncaughtJavaException { object }) = &result {
+        crate::jni::raise(e, *object)?;
+    }
+    result
+}
+
+fn ensure_accepting(e: &mut Engine, group: u64) -> Result<(), Error> {
     if destroyed(e, group)? {
         let object = super::constructors::throwable::from_reference(
             e,
             "java/lang/IllegalThreadStateException",
             0,
         )?;
-        crate::jni::raise(e, object)?;
         return Err(Error::UncaughtJavaException { object });
     }
+    Ok(())
+}
+
+fn reserve(e: &mut Engine, group: u64) -> Result<(), Error> {
+    ensure_accepting(e, group)?;
     let previous = count(e, group, UNSTARTED)?;
     set_count(
         e,

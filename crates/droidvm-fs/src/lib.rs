@@ -123,6 +123,7 @@ struct OpenFile {
 }
 
 struct Entry {
+    owner_tag: u64,
     file: Arc<OpenFile>,
     cloexec: bool,
 }
@@ -130,6 +131,7 @@ struct Entry {
 impl Entry {
     fn new(node: Node, flags: u32) -> Self {
         Self {
+            owner_tag: 0,
             file: Arc::new(OpenFile {
                 node,
                 flags: AtomicU32::new(flags & !CLOEXEC),
@@ -140,6 +142,7 @@ impl Entry {
 
     fn duplicate(&self, cloexec: bool) -> Self {
         Self {
+            owner_tag: 0,
             file: Arc::clone(&self.file),
             cloexec,
         }
@@ -316,6 +319,21 @@ impl Descriptors {
         }
         self.entries[index] = Some(copy);
         Ok(index as i32)
+    }
+
+    // Android 16 bionic/libc/bionic/fdsan.cpp:245–257,299–310.
+    /// Compare and exchange a guest fdsan owner tag. A tag belongs to a
+    /// descriptor slot, never to its shared open file description. Closed or
+    /// replaced slots cannot be reclaimed with the previous owner's tag.
+    pub fn exchange_owner_tag(&mut self, fd: i32, expected: u64, replacement: u64) -> bool {
+        let Some(Some(entry)) = self.entries.get_mut(fd as usize) else {
+            return false;
+        };
+        if entry.owner_tag != expected {
+            return false;
+        }
+        entry.owner_tag = replacement;
+        true
     }
 
     pub fn close(&mut self, fd: i32) -> bool {
@@ -616,6 +634,25 @@ impl Descriptors {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn descriptor_owners_do_not_follow_duplicates_or_reuse() {
+        let mut fds = Descriptors::default();
+        let fd = fds.open_snapshot(0, vec![1]).unwrap();
+        assert!(fds.exchange_owner_tag(fd, 0, 41));
+        let copy = fds.duplicate(fd).unwrap().unwrap();
+        assert!(fds.exchange_owner_tag(copy, 0, 42));
+        assert!(!fds.exchange_owner_tag(fd, 42, 0));
+        assert!(fds.exchange_owner_tag(fd, 41, 41));
+        assert!(fds.close(fd));
+        assert!(!fds.exchange_owner_tag(fd, 41, 0));
+        assert_eq!(fds.open_snapshot(0, vec![2]).unwrap(), fd);
+        assert!(!fds.exchange_owner_tag(fd, 41, 0));
+        assert!(fds.exchange_owner_tag(fd, 0, 43));
+        assert_eq!(fds.duplicate_to(copy, fd, false).unwrap(), Some(fd));
+        assert!(fds.exchange_owner_tag(fd, 0, 44));
+        assert!(fds.exchange_owner_tag(copy, 42, 0));
+    }
+
     #[test]
     fn descriptors_use_the_lowest_free_slot_including_closed_standard_streams() {
         let mut descriptors = Descriptors::new(8);

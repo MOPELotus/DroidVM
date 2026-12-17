@@ -49,6 +49,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 未配置时读取必须报错，不得回落宿主值。
 
+客体文件描述符的 fdsan 所有权标签属于描述符槽。交换时必须匹配原标签，关闭或被 dup2 替换后不沿用旧标签。dup 共享文件偏移量，拥有独立的标签。
+
 已确立的显式输入（现有 API 签名不得变更语义）：
 
 | API | 语义 |

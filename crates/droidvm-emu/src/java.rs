@@ -12,6 +12,7 @@ mod asset_tables;
 mod assignability;
 mod atomic;
 mod bootstrap;
+pub use bootstrap::ipc_cache::IpcCacheFlags;
 mod dex_file;
 mod dex_path;
 mod json_array;
@@ -222,6 +223,7 @@ pub(crate) struct Methods {
     preferences: preferences::Store,
     file_properties: Option<file::Properties>,
     primary_storage: Option<(i32, String)>,
+    ipc_cache_flags: Option<IpcCacheFlags>,
     debug_store_enabled: Option<bool>,
     concurrent_open_helper: Option<bool>,
     use_round_icon: Option<bool>,
@@ -311,6 +313,7 @@ impl Default for Methods {
             preferences: preferences::Store::default(),
             file_properties: None,
             primary_storage: None,
+            ipc_cache_flags: None,
             debug_store_enabled: None,
             concurrent_open_helper: None,
             use_round_icon: None,

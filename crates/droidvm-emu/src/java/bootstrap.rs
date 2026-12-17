@@ -52,6 +52,7 @@ mod instrumentation;
 mod integer;
 mod intent;
 pub(super) mod intent_filter;
+pub(crate) mod ipc_cache;
 mod locale;
 pub(super) mod locale_list;
 pub(crate) mod log;

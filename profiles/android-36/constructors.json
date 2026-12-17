@@ -682,6 +682,28 @@
       ]
     },
     {
+      "class": "android/app/PropertyInvalidatedCache$QueryHandler",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "effects": [
+        "Implicit public constructor delegates to the no-argument superclass constructor."
+      ]
+    },
+    {
+      "class": "android/os/IpcDataCache$QueryHandler",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/app/PropertyInvalidatedCache$QueryHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IpcDataCache.java",
+      "source_sha256": "cbf53844da0783080af1d0f9eedfab68f2b9fbb6dc381532546e7eab532a48f9",
+      "effects": [
+        "Implicit public constructor delegates to the no-argument superclass constructor."
+      ]
+    },
+    {
       "class": "android/content/IntentFilter",
       "descriptor": "()V",
       "access_flags": 1,

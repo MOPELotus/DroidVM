@@ -419,6 +419,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 此入口只处理默认进程，不连接系统的 ActivityManager。
 
 `ActivityManager.MemoryInfo` 与 `RunningAppProcessInfo` 支持空构造和各自的 CREATOR 初始化。实例只包含构造默认值，不查询系统进程或内存。
+
+`PropertyInvalidatedCache` 按显式客体标志初始化共享内存开关、缓存登记表和处理器表，缺少实际读取的标志时报错。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
 清单工厂的 `instantiateClassLoader` 和 `instantiateApplication` 按虚方法分派，可继承或调用父类实现。单加载器模式拒绝返回空值或未绑定加载器。
 

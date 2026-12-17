@@ -302,6 +302,8 @@ fn apply_body(
     match declaration.class.as_str() {
         "java/lang/Object"
         | "android/os/Process"
+        | "android/app/PropertyInvalidatedCache$QueryHandler"
+        | "android/os/IpcDataCache$QueryHandler"
         | "java/text/Format"
         | "java/text/DateFormat"
         | "java/lang/ref/WeakReference"

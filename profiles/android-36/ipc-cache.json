@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 property and IPC cache class initialization and abstract query handler construction. No service calls.",
+  "classes": [
+    {
+      "name": "android/app/PropertyInvalidatedCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "CACHE_KEY_PREFIX",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "cache_key"
+        },
+        {
+          "name": "MODULE_TEST",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "test"
+        },
+        {
+          "name": "MODULE_SYSTEM",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "system_server"
+        },
+        {
+          "name": "MODULE_BLUETOOTH",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "bluetooth"
+        },
+        {
+          "name": "MODULE_TELEPHONY",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "telephony"
+        },
+        {
+          "name": "sValidModule",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "sValidKeyPrefix",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "NONCE_UNSET",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 0
+        },
+        {
+          "name": "NONCE_DISABLED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "NONCE_CORKED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "NONCE_BYPASS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 3
+        },
+        {
+          "name": "MAX_RESERVED_NONCE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 3
+        },
+        {
+          "name": "sNonceName",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "PropertyInvalidatedCache"
+        },
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "VERIFY",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "sTestMode",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mHits",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mMisses",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mNulls",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mMissOverflow",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mHighWaterMark",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mClears",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mLastSeenNonce",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mSkips",
+          "descriptor": "[J",
+          "flags": 2
+        },
+        {
+          "name": "sCorkLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sGlobalLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sDisabledKeys",
+          "descriptor": "Ljava/util/HashSet;",
+          "flags": 26
+        },
+        {
+          "name": "sCaches",
+          "descriptor": "Ljava/util/WeakHashMap;",
+          "flags": 26
+        },
+        {
+          "name": "sEnabled",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "mPropertyName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mCacheName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mCacheNullResults",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mComputer",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache$QueryHandler;",
+          "flags": 2
+        },
+        {
+          "name": "mCache",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache$CacheMap;",
+          "flags": 18
+        },
+        {
+          "name": "mNonce",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache$NonceHandler;",
+          "flags": 18
+        },
+        {
+          "name": "mDisabled",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mMaxEntries",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "PREFIX_TEST",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "cache_key.test."
+        },
+        {
+          "name": "PREFIX_SYSTEM",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "cache_key.system_server."
+        },
+        {
+          "name": "sHandlers",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap;",
+          "flags": 26
+        },
+        {
+          "name": "sSharedMemoryAvailable",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "NAME_CONTAINS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "-name-has="
+        },
+        {
+          "name": "NAME_LIKE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "-name-like="
+        },
+        {
+          "name": "PROPERTY_CONTAINS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "-property-has="
+        },
+        {
+          "name": "PROPERTY_LIKE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "-property-like="
+        },
+        {
+          "name": "BRIEF",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "-brief"
+        }
+      ],
+      "initializer": "ipc_cache"
+    },
+    {
+      "name": "android/os/IpcDataCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IpcDataCache.java",
+      "source_sha256": "cbf53844da0783080af1d0f9eedfab68f2b9fbb6dc381532546e7eab532a48f9",
+      "parent": "android/app/PropertyInvalidatedCache",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MODULE_TEST",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "test"
+        },
+        {
+          "name": "MODULE_SYSTEM",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "system_server"
+        },
+        {
+          "name": "MODULE_BLUETOOTH",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "bluetooth"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/PropertyInvalidatedCache$QueryHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/IpcDataCache$QueryHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IpcDataCache.java",
+      "source_sha256": "cbf53844da0783080af1d0f9eedfab68f2b9fbb6dc381532546e7eab532a48f9",
+      "parent": "android/app/PropertyInvalidatedCache$QueryHandler",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

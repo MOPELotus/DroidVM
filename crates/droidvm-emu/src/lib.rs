@@ -40,7 +40,7 @@ mod java;
 mod java_properties;
 pub use java::{
     dex_static_field_accesses, ApplicationContextInputs, ApplicationDirectories,
-    HostCallbackResult, NativeArgument, NativeReturn,
+    HostCallbackResult, IpcCacheFlags, NativeArgument, NativeReturn,
 };
 pub use java_properties::{JavaPropertyOperation, JavaPropertyPlan, JavaStartupInputs};
 pub use properties::Inet6Interface;

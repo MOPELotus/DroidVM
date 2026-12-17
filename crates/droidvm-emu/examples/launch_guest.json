@@ -11,6 +11,12 @@
   "proc_version": "Linux version 6.12 (builder@generic) (Android clang) #1 SMP PREEMPT",
   "application_uid": 10000,
   "debug_store_enabled": false,
+  "ipc_cache_flags": {
+    "application_shared_memory_enabled": true,
+    "pic_uses_shared_memory": true,
+    "pic_isolate_cache_by_uid": true,
+    "pic_isolated_cache_statistics": true
+  },
   "concurrent_open_helper": true,
   "use_round_icon": false,
   "panel_density": 420,

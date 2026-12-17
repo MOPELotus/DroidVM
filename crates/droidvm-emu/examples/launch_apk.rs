@@ -23,6 +23,7 @@ struct Guest {
     writable_directories: Vec<String>,
     application_uid: u32,
     proc_version: Option<String>,
+    ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
     debug_store_enabled: bool,
     concurrent_open_helper: Option<bool>,
     use_round_icon: Option<bool>,
@@ -125,6 +126,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     }
     e.configure_debug_store_enabled(g.debug_store_enabled)
         .context("configure_debug_store_enabled")?;
+    if let Some(flags) = g.ipc_cache_flags {
+        e.configure_ipc_cache_flags(flags)?;
+    }
     if let Some(enabled) = g.concurrent_open_helper {
         e.configure_concurrent_open_helper(enabled)?;
     }

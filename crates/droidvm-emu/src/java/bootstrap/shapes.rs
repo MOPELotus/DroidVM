@@ -120,6 +120,7 @@ pub(in crate::java) enum ApplicationInit {
     Bundle,
     Intent,
     IntentFilter,
+    IpcCache,
     ContentResolver,
     ActivityThread,
     Instrumentation,
@@ -140,6 +141,7 @@ fn application_dispatch(
     match initializer {
         ApplicationInit::Bundle => super::bundle::initialize(engine),
         ApplicationInit::Intent => super::intent::initialize(engine),
+        ApplicationInit::IpcCache => super::ipc_cache::initialize(engine),
         ApplicationInit::IntentFilter => super::intent_filter::initialize(engine),
         ApplicationInit::ContentResolver => super::content_resolver::initialize(engine),
         ApplicationInit::ActivityThread => super::activity_thread::initialize(engine),
@@ -278,6 +280,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/collections-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/set-iterators.json"),
     include_str!("../../../../../profiles/android-36/concurrent-map.json"),
+    include_str!("../../../../../profiles/android-36/ipc-cache.json"),
     include_str!("../../../../../profiles/android-36/runtime.json"),
     include_str!("../../../../../profiles/android-36/invoke-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/unsafe-bootstrap.json"),
@@ -2228,7 +2231,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 507);
+        assert_eq!(count, 511);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

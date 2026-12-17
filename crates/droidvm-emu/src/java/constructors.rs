@@ -301,6 +301,7 @@ fn apply_body(
 ) -> Result<(), Error> {
     match declaration.class.as_str() {
         "java/lang/Object"
+        | "android/database/DefaultDatabaseErrorHandler"
         | "android/os/Process"
         | "android/app/PropertyInvalidatedCache$QueryHandler"
         | "android/os/IpcDataCache$QueryHandler"
@@ -1283,6 +1284,51 @@ mod tests {
             descriptor: "()V".into(),
         }
     }
+    #[test]
+    fn default_database_error_handler_has_only_an_interned_tag_and_no_corruption_body() {
+        use crate::java::{assignability, bootstrap, classes::State, linking};
+        let owner = "android/database/DefaultDatabaseErrorHandler";
+        let interface = "Landroid/database/DatabaseErrorHandler;";
+        let mut e = Engine::new().unwrap();
+        let ctor = target(owner);
+        let first = bootstrap::new_default(&mut e, owner, &ctor.owner).unwrap();
+        let second = bootstrap::new_default(&mut e, owner, &ctor.owner).unwrap();
+        assert_ne!(first, second);
+        assert_eq!(e.java_methods.classes[owner].state, State::Initialized);
+        let tag = e
+            .intern_utf16_string(
+                &"DefaultDatabaseErrorHandler"
+                    .encode_utf16()
+                    .collect::<Vec<_>>(),
+            )
+            .unwrap();
+        assert_eq!(
+            e.java_methods.classes[owner].fields[&("TAG".into(), "Ljava/lang/String;".into())],
+            Value::Reference(tag)
+        );
+        for id in [first, second] {
+            assert!(assignability::reference(&mut e, id, interface).unwrap());
+            let obj = &e.java_instances.values[&id];
+            assert_eq!(obj.construction, Construction::Complete);
+            assert!(obj
+                .fields
+                .keys()
+                .all(|(class, _, _)| class == "java/lang/Object"));
+            assert!(obj.constructed_owners.contains(owner));
+            assert!(obj.constructed_owners.contains("java/lang/Object"));
+            assert!(invoke(&mut e, &ctor, id).is_err());
+        }
+        let callback = droidvm_apk::dex::MemberReference {
+            owner: ctor.owner,
+            name: "onCorruption".into(),
+            descriptor: "(Landroid/database/sqlite/SQLiteDatabase;)V".into(),
+        };
+        assert!(matches!(
+            linking::virtual_method(&mut e, owner, &callback, first, linking::Dispatch::Virtual),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+    }
+
     #[test]
     fn builders_have_independent_compact_arrays_after_parent_initialization() {
         use crate::java::{arrays, instances};

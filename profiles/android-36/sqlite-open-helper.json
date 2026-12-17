@@ -3,6 +3,26 @@
   "coverage": "Android 16 SQLiteOpenHelper.java:59-77,92-195,277-280,334-338,364-394,452-457 and SQLiteDatabase.java:286,2952,2974-2995,3092-3104,3175-3178,3213-3226,3293-3296. The helper stores open parameters without opening a database. The guest supplies android.database.sqlite.concurrent_open_helper from core/java/android/database/sqlite/flags.aconfig:21-28, SHA-256 af7e4321cf3403edb16ff47ee5e1c9f0d4296a7343fbf60d40ba2d3dac883cd4.",
   "classes": [
     {
+      "name": "android/database/DefaultDatabaseErrorHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/DefaultDatabaseErrorHandler.java",
+      "source_sha256": "411ebe76745262fdcf550c4f325e5405306483a630b5c306e74882cc48e8cf35",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/database/DatabaseErrorHandler"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "constant": "DefaultDatabaseErrorHandler"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
       "name": "android/database/sqlite/SQLiteOpenHelper",
       "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteOpenHelper.java",
       "source_sha256": "19160b7d2ce5a75d945c5965aff31973c83666aec7e9a879ea47767eab63c63a",

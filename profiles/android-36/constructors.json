@@ -14,6 +14,17 @@
       ]
     },
     {
+      "class": "android/database/DefaultDatabaseErrorHandler",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/DefaultDatabaseErrorHandler.java",
+      "source_sha256": "411ebe76745262fdcf550c4f325e5405306483a630b5c306e74882cc48e8cf35",
+      "effects": [
+        "DefaultDatabaseErrorHandler.java:44-46. The implicit public constructor calls Object(). There are no instance fields."
+      ]
+    },
+    {
       "class": "android/database/sqlite/SQLiteOpenHelper",
       "descriptor": "(Landroid/content/Context;Ljava/lang/String;Landroid/database/sqlite/SQLiteDatabase$CursorFactory;I)V",
       "access_flags": 1,

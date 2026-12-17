@@ -254,6 +254,8 @@ fn low_ram_build_inputs_gate_the_activity_manager_override() {
             low.map(|v| if v { "true" } else { "false" })
         );
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         e.configure_application_uid(10_000).unwrap();
         e.configure_ipc_cache_flags(crate::IpcCacheFlags {
             application_shared_memory_enabled: Some(false),

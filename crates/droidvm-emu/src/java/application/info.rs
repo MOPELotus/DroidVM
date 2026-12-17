@@ -178,6 +178,8 @@ mod tests {
         use crate::java::values::Value;
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let id =
             bootstrap::new_default(&mut e, INFO, "Landroid/content/pm/ApplicationInfo;").unwrap();
         let metadata = droidvm_apk::resources::ApplicationMetadata {

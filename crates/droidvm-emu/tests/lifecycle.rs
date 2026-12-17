@@ -37,6 +37,7 @@ fn engine(filename: &str) -> Result<Engine> {
         }))?,
     )?;
     let mut e = Engine::from_profile(&contract, &apk, &device)?;
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)?;
     e.configure_application_uid(10_000)?;
     e.configure_debug_store_enabled(false)?;
     e.configure_display_properties(Some(420), None)?;

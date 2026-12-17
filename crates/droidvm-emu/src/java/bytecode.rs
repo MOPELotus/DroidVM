@@ -3624,29 +3624,25 @@ mod tests {
     #[test]
     #[cfg(any(windows, target_os = "linux"))]
     fn dex_static_clock_calls_return_wide_values_without_jni_ids() {
-        fn sample(id: i32, scale: u64) -> u64 {
-            let (seconds, fraction) = crate::clocks::read_clock(id).unwrap();
-            (seconds as u64 * 1_000_000_000 + fraction as u64) / scale
-        }
         let mut e = crate::Engine::new().unwrap();
-        for (name, id, divisor) in [
-            ("uptimeMillis", 1, 1_000_000),
-            ("uptimeNanos", 1, 1),
-            ("elapsedRealtime", 7, 1_000_000),
-            ("elapsedRealtimeNanos", 7, 1),
+        e.configure_clock(
+            std::time::Duration::ZERO,
+            std::time::Duration::from_nanos(17_321_123),
+        )
+        .unwrap();
+        for (name, expected) in [
+            ("uptimeMillis", 17),
+            ("uptimeNanos", 17_321_123),
+            ("elapsedRealtime", 17),
+            ("elapsedRealtimeNanos", 17_321_123),
         ] {
             let source = bootstrap_method_source("Landroid/os/SystemClock;", name, "J", "J");
             for opcode in [0x0071, 0x0077] {
                 let m = method(2, &[opcode, 0, 0, 0x000b, 0x0e]);
                 let mut f = frame(&m);
                 f.source = Some(SourceRef::Borrowed(&source));
-                let start = sample(id, divisor);
                 f.run_with_engine(Some(&mut e)).unwrap();
-                let end = sample(id, divisor);
-                assert!(
-                    (start..=end).contains(&f.wide(0).unwrap()),
-                    "{name} {opcode:#x}"
-                );
+                assert_eq!(f.wide(0).unwrap(), expected, "{name} {opcode:#x}");
             }
         }
         assert!(e.java_methods.ids.is_empty());

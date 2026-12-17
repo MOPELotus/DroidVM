@@ -213,6 +213,8 @@ mod tests {
     pub(super) fn fixture() -> (Engine, u64, u64) {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         e.configure_debug_store_enabled(false).unwrap();
         e.configure_application_uid(10_000).unwrap();
         e.configure_java_properties(crate::java_properties::fixture_plan(&[]))

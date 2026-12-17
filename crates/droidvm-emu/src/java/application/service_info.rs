@@ -135,6 +135,8 @@ mod tests {
     fn direct_boot_and_query_flags_do_not_assume_an_unlocked_user() {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         assert!(e.component_available(false).is_err());
         assert!(e.component_available(true).unwrap());
         e.configure_guest_user_unlocking_or_unlocked(false).unwrap();
@@ -163,6 +165,8 @@ mod tests {
     fn regular_install_hides_a_single_user_service_but_preserves_its_flags() {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let app = new_default(
             &mut e,
             "android/content/pm/ApplicationInfo",

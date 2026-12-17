@@ -65,17 +65,6 @@ pub(super) fn declared(
     Ok(true)
 }
 
-fn nanos(id: i32) -> Result<u64, Error> {
-    let (seconds, fraction) = crate::clocks::read_clock(id)?;
-    let value = i128::from(seconds) * 1_000_000_000 + i128::from(fraction);
-    if !(0..1_000_000_000).contains(&fraction) || !(0..=i128::from(i64::MAX)).contains(&value) {
-        return Err(Error::JavaLinkingUnavailable(
-            "SystemClock outside jlong range".into(),
-        ));
-    }
-    Ok(value as u64)
-}
-
 pub(super) fn initialize(e: &mut Engine, name: &str) -> Result<(), Error> {
     let class = &e.java_methods.classes[OWNER];
     if name != OWNER
@@ -118,15 +107,15 @@ pub(super) fn sample_engine(e: &Engine, name: &str) -> Result<u64, Error> {
     // uses CLOCK_MONOTONIC, elapsed time CLOCK_BOOTTIME. The guest libc
     // uses one elapsed duration for both, with no separate suspend input.
     // Both millisecond APIs convert the signed nanosecond result.
-    match (name, e.guest_clock) {
-        (
-            "nanoTime"
-            | "uptimeNanos"
-            | "elapsedRealtimeNanos"
-            | "uptimeMillis"
-            | "elapsedRealtime",
-            Some((_, mono)),
-        ) => {
+    let (wall, mono) = e
+        .guest_clock
+        .ok_or_else(|| Error::Clock("Java clocks require Engine::configure_clock".into()))?;
+    match name {
+        "nanoTime"
+        | "uptimeNanos"
+        | "elapsedRealtimeNanos"
+        | "uptimeMillis"
+        | "elapsedRealtime" => {
             let nanos = i64::try_from(mono.as_nanos())
                 .map_err(|_| Error::Clock("guest monotonic time exceeds jlong".into()))?;
             Ok(if matches!(name, "uptimeMillis" | "elapsedRealtime") {
@@ -135,35 +124,16 @@ pub(super) fn sample_engine(e: &Engine, name: &str) -> Result<u64, Error> {
                 nanos
             } as u64)
         }
-        ("currentTimeMillis", Some((real, _))) => i64::try_from(real.as_millis())
+        "currentTimeMillis" => i64::try_from(wall.as_millis())
             .map(|v| v as u64)
             .map_err(|_| Error::Clock("guest currentTimeMillis exceeds jlong".into())),
-        _ => sample(name),
-    }
-}
-
-// System.c uses CLOCK_MONOTONIC for nanoTime. OpenjdkJvm.cc implements
-// JVM_CurrentTimeMillis using gettimeofday with fractional ms truncated.
-pub(super) fn sample(name: &str) -> Result<u64, Error> {
-    match name {
-        "currentTimeMillis" => {
-            let (seconds, nanoseconds) = crate::clocks::read_clock(0)?;
-            let ms = i128::from(seconds) * 1000 + i128::from(nanoseconds) / 1_000_000;
-            i64::try_from(ms)
-                .map(|v| v as u64)
-                .map_err(|_| Error::JavaLinkingUnavailable("wall clock outside jlong range".into()))
-        }
-        "uptimeMillis" => Ok(nanos(1)? / 1_000_000),
-        "uptimeNanos" | "nanoTime" => nanos(1),
-        "elapsedRealtime" => Ok(nanos(7)? / 1_000_000),
-        "elapsedRealtimeNanos" => nanos(7),
         _ => Err(Error::InvalidJavaMethod(
             "unknown SystemClock method".into(),
         )),
     }
 }
 
-#[cfg(all(test, any(windows, target_os = "linux")))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::java::{classes, values::Value};
@@ -190,11 +160,7 @@ mod tests {
 
     #[test]
     fn java_system_clocks_use_separate_time_bases_without_faking_class_startup() {
-        for (name, id, scale) in [("currentTimeMillis", 0, 1_000_000), ("nanoTime", 1, 1)] {
-            let before = nanos(id).unwrap() / scale;
-            let value = sample(name).unwrap();
-            let after = nanos(id).unwrap() / scale;
-            assert!((before..=after).contains(&value));
+        for name in JAVA_CLOCKS {
             let mut e = Engine::new().unwrap();
             assert!(declared(&e, SYSTEM, name, "()J").unwrap());
             assert!(!declared(&e, OWNER, name, "()J").unwrap());
@@ -241,23 +207,26 @@ mod tests {
     }
 
     #[test]
-    fn jni_long_calls_are_bounded_by_the_corresponding_libc_clock() {
+    fn jni_long_calls_use_the_configured_elapsed_duration() {
         let mut e = Engine::new().unwrap();
         let class = e.intern_class(OWNER).unwrap();
         let mut ids = std::collections::HashSet::new();
-        for (name, clock, divisor) in [
-            ("uptimeMillis", 1, 1_000_000),
-            ("uptimeNanos", 1, 1),
-            ("elapsedRealtime", 7, 1_000_000),
-            ("elapsedRealtimeNanos", 7, 1),
-        ] {
+        e.configure_clock(
+            std::time::Duration::ZERO,
+            std::time::Duration::from_nanos(88_123_456),
+        )
+        .unwrap();
+        for name in METHODS {
             let id = lookup(&mut e, class, name);
             assert!(ids.insert(id));
             for slot in 132..=134 {
-                let start = nanos(clock).unwrap() / divisor;
                 let result = call(&mut e, slot, class, id, 0).unwrap();
-                let end = nanos(clock).unwrap() / divisor;
-                assert!((start..=end).contains(&result), "{name} slot {slot}");
+                let expected = if name.ends_with("Nanos") {
+                    88_123_456
+                } else {
+                    88
+                };
+                assert_eq!(result, expected, "{name} slot {slot}");
             }
             assert!(call(&mut e, 129, class, id, 0).is_err());
         }
@@ -272,13 +241,16 @@ mod tests {
             e.java_methods.classes[OWNER].fields[&anchor],
             Value::Long(0)
         );
-        let before = nanos(1).unwrap();
+        e.configure_clock(
+            std::time::Duration::ZERO,
+            std::time::Duration::from_nanos(123),
+        )
+        .unwrap();
         classes::initialize_engine(&mut e, OWNER, 1).unwrap();
-        let after = nanos(1).unwrap();
         let Value::Long(first) = e.java_methods.classes[OWNER].fields[&anchor] else {
             panic!()
         };
-        assert!((before..=after).contains(&(first as u64)));
+        assert_eq!(first, 123);
         classes::initialize_engine(&mut e, OWNER, 1).unwrap();
         assert_eq!(
             e.java_methods.classes[OWNER].fields[&anchor],
@@ -322,14 +294,13 @@ mod tests {
             1_700_000_000_123
         );
         assert_eq!(super::sample_engine(&e, "nanoTime").unwrap(), 456_789_012);
-        // The other clocks keep their own sources.
-        for name in ["uptimeMillis", "uptimeNanos", "elapsedRealtime"] {
-            assert!(super::sample_engine(&e, name).is_ok(), "{name}");
-        }
-        // Without a guest clock the host still answers, as before.
         let mut plain = Engine::new().unwrap();
-        assert!(super::sample_engine(&plain, "currentTimeMillis").is_ok());
-        assert!(super::sample_engine(&plain, "nanoTime").is_ok());
+        for name in METHODS.into_iter().chain(JAVA_CLOCKS) {
+            assert!(
+                matches!(sample_engine(&plain, name), Err(Error::Clock(_))),
+                "{name}"
+            );
+        }
         plain
             .configure_clock(Duration::from_millis(1), Duration::from_nanos(2))
             .unwrap();

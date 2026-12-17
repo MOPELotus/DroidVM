@@ -59,6 +59,8 @@ mod tests {
     fn copy_trims_package_text_and_rederives_code_and_timestamp() {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let original = new_default(&mut e, INFO, "Landroid/content/pm/ApplicationInfo;").unwrap();
         let name = e.new_utf16_string(&[0, 32, 0xd800, 0x00a0, 10]).unwrap();
         let label = e.new_string("label").unwrap();

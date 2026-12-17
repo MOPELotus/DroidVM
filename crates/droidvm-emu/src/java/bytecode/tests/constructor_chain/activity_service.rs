@@ -35,6 +35,8 @@ fn activity_service_requires_both_the_descriptor_and_the_owner_type() {
     ] {
         let mut e = fixture();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         e.configure_application_uid(10_000).unwrap();
         e.configure_ipc_cache_flags(IpcCacheFlags {
             application_shared_memory_enabled: Some(true),

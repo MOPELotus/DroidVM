@@ -80,6 +80,8 @@ mod tests {
     fn missing_native_backend_does_not_publish_or_retain_a_partial_proxy() {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let context = e.new_local_binder(0).unwrap();
         e.configure_binder_context_object(context).unwrap();
         let activity = e.new_string("activity").unwrap();

@@ -4,6 +4,8 @@ use crate::java::{classes::State, values::Value};
 fn fixture() -> Engine {
     let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
     crate::jni::start_main(&mut e).unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     e.configure_application_uid(10_000).unwrap();
     e.configure_ipc_cache_flags(crate::IpcCacheFlags {
         application_shared_memory_enabled: Some(true),

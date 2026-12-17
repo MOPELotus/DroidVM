@@ -4,6 +4,8 @@ use crate::java::classes::State;
 fn fixture() -> Engine {
     let mut e = Engine::new().unwrap();
     crate::jni::start_main(&mut e).unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     e
 }
 

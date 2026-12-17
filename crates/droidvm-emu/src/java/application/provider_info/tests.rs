@@ -4,6 +4,8 @@ use droidvm_apk::ProviderValue;
 fn fixture() -> (Engine, u64, ProviderEntry) {
     let mut e = Engine::new().unwrap();
     crate::jni::start_main(&mut e).unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     let app = new_default(&mut e, APP, "Landroid/content/pm/ApplicationInfo;").unwrap();
     text(&mut e, app, ITEM, "packageName", "example.app").unwrap();
     text(&mut e, app, APP, "processName", "example.app").unwrap();

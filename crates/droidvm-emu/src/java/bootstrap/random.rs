@@ -333,9 +333,12 @@ mod tests {
         };
         assert_eq!(e.atomic_long_value(unique).unwrap(), INITIAL);
         assert!(e.java_random_next_int(unique).is_err());
-        let before = system_clock::sample("nanoTime").unwrap();
+        e.configure_clock(
+            std::time::Duration::ZERO,
+            std::time::Duration::from_nanos(4_521),
+        )
+        .unwrap();
         let id = e.new_java_random(None).unwrap();
-        let after = system_clock::sample("nanoTime").unwrap();
         let next = INITIAL.wrapping_mul(UNIQUE);
         assert_eq!(e.atomic_long_value(unique).unwrap(), next);
         let Value::Reference(state) =
@@ -344,7 +347,7 @@ mod tests {
             panic!()
         };
         let time = ((e.atomic_long_value(state).unwrap() ^ MULT ^ next) & MASK) as u64;
-        assert!(time.wrapping_sub(before) & MASK as u64 <= after - before);
+        assert_eq!(time, 4_521);
     }
 }
 

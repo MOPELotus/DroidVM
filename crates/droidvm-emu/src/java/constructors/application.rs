@@ -192,13 +192,12 @@ mod tests {
     fn application_info_inherits_the_user_badge_and_uses_uptime_for_creation() {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
-        let uptime = || {
-            let (s, n) = crate::clocks::read_clock(1).unwrap();
-            s * 1000 + n / 1_000_000
-        };
-        let before = uptime();
+        e.configure_clock(
+            std::time::Duration::ZERO,
+            std::time::Duration::from_millis(54_321),
+        )
+        .unwrap();
         let id = new_default(&mut e, INFO, "Landroid/content/pm/ApplicationInfo;").unwrap();
-        let after = uptime();
         let obj = &e.java_instances.values[&id];
         assert_eq!(obj.construction, instances::Construction::Complete);
         for owner in [INFO, ITEM, "java/lang/Object"] {
@@ -233,7 +232,7 @@ mod tests {
         let Value::Long(created) = field(INFO, "createTimestamp", "J") else {
             panic!()
         };
-        assert!((before..=after).contains(&created));
+        assert_eq!(created, 54_321);
     }
 
     #[test]

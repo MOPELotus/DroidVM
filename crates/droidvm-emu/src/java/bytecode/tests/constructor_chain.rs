@@ -820,6 +820,8 @@ fn factory_loader_override_may_delegate_but_cannot_replace_the_bound_loader() {
         (&[], "inherit"),
     ] {
         let mut e = crate::java::dex_file::loader_fixture();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let (loader, dex) = e
             .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
             .unwrap();

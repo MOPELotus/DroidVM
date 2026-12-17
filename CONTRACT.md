@@ -228,6 +228,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `Executors.defaultThreadFactory()` 根据当前客体线程组创建工厂。工厂共享线程池序号，各自维护线程序号。创建工厂不启动线程。
 
+Java 时间 API 读取显式配置的客体时钟。缺少时钟时返回 Clock 错误。
+
 `Engine::system_cleaner` 复用 FinalizerReference 的引用队列。register_system_cleaner 将待清理引用与 Runnable 注册到循环链表，尚未执行垃圾回收和清理动作。
 
 `LinkedBlockingQueue()` 初始化容量为 Integer.MAX_VALUE 的空队列，首尾共用初始哑节点，读写两侧有独立的锁和条件队列。

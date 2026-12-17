@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ActivityManager.java:154,159,232–281,1270,1343–1344,5779–5796 and Singleton.java:29–49. Static state and internal service lookup through the guest service cache. Anonymous class names follow the Android 16 member list. No AIDL proxy or system service implementation.",
+  "classes": [
+    {
+      "name": "android/app/ActivityManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 10
+        },
+        {
+          "name": "sSystemReady",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "mRunningProcessesCache",
+          "descriptor": "Lcom/android/internal/util/RateLimitingCache;",
+          "flags": 26
+        },
+        {
+          "name": "mErrorProcessesCache",
+          "descriptor": "Lcom/android/internal/util/RateLimitingCache;",
+          "flags": 26
+        },
+        {
+          "name": "mMemoryInfoCache",
+          "descriptor": "Lcom/android/internal/util/RateLimitingCache;",
+          "flags": 26
+        },
+        {
+          "name": "mRateLimitedMemInfo",
+          "descriptor": "Landroid/app/ActivityManager$MemoryInfo;",
+          "flags": 26
+        },
+        {
+          "name": "mMyMemoryStateCache",
+          "descriptor": "Lcom/android/internal/util/RateLimitingCache;",
+          "flags": 26
+        },
+        {
+          "name": "mRateLimitedMemState",
+          "descriptor": "Landroid/app/ActivityManager$RunningAppProcessInfo;",
+          "flags": 26
+        },
+        {
+          "name": "mGetCurrentUserIdQuery",
+          "descriptor": "Landroid/os/IpcDataCache$QueryHandler;",
+          "flags": 26
+        },
+        {
+          "name": "mGetCurrentUserIdCache",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 26
+        },
+        {
+          "name": "sCurrentUser$ravenwood",
+          "descriptor": "I",
+          "flags": 74
+        },
+        {
+          "name": "DEVELOPMENT_FORCE_LOW_RAM",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "IActivityManagerSingleton",
+          "descriptor": "Landroid/util/Singleton;",
+          "flags": 26
+        }
+      ],
+      "initializer": "activity_manager"
+    },
+    {
+      "name": "android/app/ActivityManager$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "android/os/IpcDataCache$QueryHandler",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityManager$4",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "android/util/Singleton",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/Singleton",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Singleton.java",
+      "source_sha256": "6fa850004eccd5dbe900412ca78289320de494923bfe015d22783ac4ff38ac9b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mInstance",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

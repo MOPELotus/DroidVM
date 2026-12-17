@@ -12,6 +12,7 @@ mod class_not_found;
 mod class_value;
 pub(in crate::java) mod json_object;
 pub(super) use class_value::new_default;
+mod activity_manager;
 mod activity_thread;
 mod asset_manager;
 mod atomic_long;

@@ -8,7 +8,7 @@ const BOOLEAN: &str = "(Ljava/lang/String;Z)Z";
 const INT: &str = "(Ljava/lang/String;I)I";
 const LONG: &str = "(Ljava/lang/String;J)J";
 
-fn boolean(value: Option<&str>, default: u32) -> u32 {
+pub(in crate::java) fn boolean(value: Option<&str>, default: u32) -> u32 {
     match value {
         Some("1" | "true" | "y" | "yes" | "on") => 1,
         Some("0" | "false" | "n" | "no" | "off") => 0,

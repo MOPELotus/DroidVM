@@ -39,7 +39,7 @@ mod managed_constructor;
 mod native_virtual;
 mod primitive_elements;
 mod returns;
-mod system_properties;
+pub(super) mod system_properties;
 mod type_checks;
 pub(in crate::java) use returns::Returned;
 use std::{borrow::Cow, ops::Deref, sync::Arc};

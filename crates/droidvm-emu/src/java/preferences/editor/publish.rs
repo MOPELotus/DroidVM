@@ -15,6 +15,7 @@ pub(in crate::java::preferences) struct Write {
 
 fn same(e: &Engine, left: Preference<u64>, right: Preference<u64>) -> Result<bool, Error> {
     Ok(match (left, right) {
+        (Preference::Int(x), Preference::Int(y)) => x == y,
         (Preference::Boolean(x), Preference::Boolean(y)) => x == y,
         (Preference::StringSet(first), Preference::StringSet(second)) => {
             let contents = |id| {

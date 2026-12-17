@@ -43,6 +43,7 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
         out.push_str(match value {
             Preference::String(_) => "    <string",
             Preference::StringSet(_) => "    <set",
+            Preference::Int(_) => "    <int",
             Preference::Boolean(_) => "    <boolean",
         });
         if let Some(key) = key {
@@ -74,6 +75,8 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
                 escape(&mut out, &strings::contents(e, *id)?)?;
                 out.push_str("</string>\n");
             }
+            // XmlUtils.java:871–877 writes a signed decimal value.
+            Preference::Int(v) => writeln!(out, " value=\"{v}\" />").unwrap(),
             Preference::Boolean(v) => writeln!(out, " value=\"{v}\" />").unwrap(),
         }
     }

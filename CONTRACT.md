@@ -391,9 +391,9 @@ Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，
 
 客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。
 
-`Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合和布尔快照。getString、getStringSet、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
+`Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合、32 位整数和布尔快照。getString、getStringSet、getInt、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
-显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
+显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putInt、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
 
 `putStringSet` 调用时复制精确 HashSet、LinkedHashSet 或 Collections 空集合中的非 null 字符串。传入 null 集合表示删除。读取时返回存储的集合或调用方给定的默认引用，XML 里的重复成员按值去重。
 

@@ -1,4 +1,4 @@
-//! Android 16, single-process, preferences for strings, booleans and string sets. The VM performs
+//! Android 16, single-process, preferences for strings, booleans, integers and string sets. The VM performs
 //! loading synchronously and maintains a shared view per package/file.
 use super::{
     bytecode::{Register, Returned},
@@ -27,6 +27,7 @@ const METHODS: &[(&str, &str)] = &[
         "(Ljava/lang/String;Ljava/util/Set;)Ljava/util/Set;",
     ),
     ("getBoolean", "(Ljava/lang/String;Z)Z"),
+    ("getInt", "(Ljava/lang/String;I)I"),
     ("edit", "()Landroid/content/SharedPreferences$Editor;"),
 ];
 
@@ -46,6 +47,7 @@ enum Preference<T, S = T> {
     StringSet(S),
     String(T),
     Boolean(bool),
+    Int(i32),
 }
 type Entries<T, S = T> = HashMap<Option<Vec<u16>>, Preference<T, S>>;
 
@@ -258,6 +260,7 @@ fn load(e: &mut Engine, path: &str) -> Result<Entries<u64>, Error> {
                 Preference::StringSet(sets::copy_strings(e, ids)?)
             }
             Preference::Boolean(v) => Preference::Boolean(v),
+            Preference::Int(v) => Preference::Int(v),
         };
         entries.insert(key, entry);
     }
@@ -327,6 +330,16 @@ fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
                     .filter_map(|n| n.text())
                     .collect(),
             ),
+            // XmlUtils.java:169–176,1647–1673. Integer.parseInt(value, 10).
+            "int" if !child.children().any(|n| n.is_text()) => {
+                let text = child
+                    .attribute("value")
+                    .ok_or_else(|| unsupported("missing XML int value"))?;
+                let units: Vec<_> = text.encode_utf16().collect();
+                let value = super::boxed::integer_parse::parse(&units, 10)
+                    .ok_or_else(|| unsupported("invalid XML int"))?;
+                Preference::Int(value)
+            }
             // XmlUtils.java:235–246,1647–1665,1680–1681. No text, even whitespace.
             "boolean" if !child.children().any(|n| n.is_text()) => {
                 let value = match child.attribute("value") {
@@ -338,7 +351,7 @@ fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
             }
             _ => {
                 return Err(unsupported(
-                    "expected string, string set or boolean XML value",
+                    "expected string, string set, int or boolean XML value",
                 ))
             }
         };
@@ -410,15 +423,16 @@ pub(super) fn invoke(
 ) -> Result<Returned, Error> {
     match method {
         "edit" if args.is_empty() => return editor::create(e, id),
-        "getString" | "getBoolean" | "getStringSet" => {}
+        "getString" | "getBoolean" | "getStringSet" | "getInt" => {}
         _ => return editor::stage(e, id, method, args),
     }
     let [name, default] = args else {
         return Err(Error::InvalidJavaMethod("expected key and default".into()));
     };
     let entry = loaded(e, id)?.values.get(&key(e, name)?).copied();
-    let message = match (method, default) {
-        // SharedPreferencesImpl.java:317–323. Return the stored object directly.
+    // SharedPreferencesImpl.java:309–354. Only a missing key uses the
+    // caller's default. The cast is to the getter's boxed reference type.
+    let (expected, actual) = match (method, default) {
         ("getStringSet", default) => {
             let default = reference(default)?;
             if !super::assignability::reference(e, default, "Ljava/util/Set;")? {
@@ -427,8 +441,7 @@ pub(super) fn invoke(
             match entry {
                 None => return Ok(Returned::Reference(default)),
                 Some(Preference::StringSet(v)) => return Ok(Returned::Reference(v)),
-                Some(Preference::String(_)) => "java.lang.String cannot be cast to java.util.Set",
-                Some(Preference::Boolean(_)) => "java.lang.Boolean cannot be cast to java.util.Set",
+                Some(other) => ("java.util.Set", other),
             }
         }
         ("getString", default) => {
@@ -439,21 +452,18 @@ pub(super) fn invoke(
             match entry {
                 None => return Ok(Returned::Reference(default)),
                 Some(Preference::String(v)) => return Ok(Returned::Reference(v)),
-                Some(Preference::StringSet(_)) => {
-                    "java.util.HashSet cannot be cast to java.lang.String"
-                }
-                Some(Preference::Boolean(_)) => {
-                    "java.lang.Boolean cannot be cast to java.lang.String"
-                }
+                Some(other) => ("java.lang.String", other),
             }
         }
         ("getBoolean", Register::Word(default @ 0..=1)) => match entry {
             None => return Ok(Returned::Word(*default)),
             Some(Preference::Boolean(v)) => return Ok(Returned::Word(u32::from(v))),
-            Some(Preference::StringSet(_)) => {
-                "java.util.HashSet cannot be cast to java.lang.Boolean"
-            }
-            Some(Preference::String(_)) => "java.lang.String cannot be cast to java.lang.Boolean",
+            Some(other) => ("java.lang.Boolean", other),
+        },
+        ("getInt", Register::Word(default)) => match entry {
+            None => return Ok(Returned::Word(*default)),
+            Some(Preference::Int(v)) => return Ok(Returned::Word(v as u32)),
+            Some(other) => ("java.lang.Integer", other),
         },
         _ => {
             return Err(Error::InvalidJavaMethod(
@@ -461,12 +471,18 @@ pub(super) fn invoke(
             ))
         }
     };
+    let source = match actual {
+        Preference::StringSet(_) => "java.util.HashSet",
+        Preference::String(_) => "java.lang.String",
+        Preference::Boolean(_) => "java.lang.Boolean",
+        Preference::Int(_) => "java.lang.Integer",
+    };
     // ART runtime/common_throws.cc:164–168 formats source before destination.
     Err(Error::UncaughtJavaException {
         object: throwable::construct_native(
             e,
             "java/lang/ClassCastException",
-            throwable::Message::Text(message),
+            throwable::Message::Text(&format!("{source} cannot be cast to {expected}")),
         )?,
     })
 }

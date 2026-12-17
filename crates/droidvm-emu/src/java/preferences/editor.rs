@@ -15,6 +15,10 @@ pub(super) const METHODS: &[(&str, &str)] = &[
         "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;",
     ),
     (
+        "putInt",
+        "(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;",
+    ),
+    (
         "putBoolean",
         "(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;",
     ),
@@ -91,6 +95,9 @@ pub(super) fn stage(
         ("apply", []) => return publish::apply(e, id),
         ("clear", []) => None,
         ("remove", [key]) => Some((key, None)),
+        ("putInt", [key, Register::Word(value)]) => {
+            Some((key, Some(Preference::Int(*value as i32))))
+        }
         ("putBoolean", [key, Register::Word(value @ 0..=1)]) => {
             Some((key, Some(Preference::Boolean(*value != 0))))
         }

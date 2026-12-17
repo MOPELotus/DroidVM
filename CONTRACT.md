@@ -469,6 +469,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Engine::init_binder_service_cache` 显式向客体 ServiceManager 提供进程级 Binder 缓存。service_manager_get_service 返回匹配的本地引用。未命中时需要 Binder 上下文，不能由 Context 的服务实例缓存替代。 configure_binder_context_object 为当前引擎绑定存活的本地 Binder。未命中缓存时初始化 BinderInternal 的回收观察器并读取显式上下文。
 
+Binder.allowBlocking 对本地 Binder 保留原引用，存在描述符却查不到本地接口时记录客体警告。
+
 `Engine::activity_manager_service` 初始化 ActivityManager 的限流缓存和用户缓存，在客体单例锁内查询 activity 服务。查询异常时保留重试机会，未解析接口的 Binder 不作为服务返回。 仅当本地 Binder 的接口描述符匹配且所有者实现 IActivityManager 时缓存该实例，远程代理未实现。
 
 `Engine::is_low_ram_device` 读取设备配置的可选布尔值 configLowRam 和 debugForceLowRam。前者为真时直接判定低内存，后者仅在客体 Build.IS_DEBUGGABLE 为真时生效。缺省属性遵循 Android 的 false 默认值。

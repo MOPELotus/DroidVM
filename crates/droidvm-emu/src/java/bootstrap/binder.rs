@@ -1,5 +1,6 @@
 //! Android 16 Binder.java:276–277,716–747,1321–1322. The two stateless
 //! source lambdas have VM-private names and no callable methods here.
+mod blocking;
 mod methods;
 use super::class_value::store;
 use crate::java::{

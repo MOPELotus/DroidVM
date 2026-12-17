@@ -166,6 +166,7 @@ pub(super) fn class_query_declared(
             return Ok(true);
         }
         ("java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;")
+        | ("java/lang/Class", "getName", "()Ljava/lang/String;")
         | ("java/lang/Class", "isPrimitive", "()Z")
         | (
             "java/lang/Class",

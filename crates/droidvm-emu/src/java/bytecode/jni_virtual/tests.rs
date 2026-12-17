@@ -487,6 +487,42 @@ fn object_get_class_reuses_jni_mirrors_for_each_receiver_kind() {
 }
 
 #[test]
+fn class_get_name_caches_binary_names_without_initializing_the_target() {
+    use crate::java::{classes::State, types};
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/lang/Class").unwrap();
+    let id = lookup(&mut e, class, "getName", "()Ljava/lang/String;").unwrap();
+    assert_ne!(id, 0);
+    for (ty, expected) in [
+        ("I", "int"),
+        ("V", "void"),
+        ("[[I", "[[I"),
+        ("[[Ljava/lang/String;", "[[Ljava.lang.String;"),
+        (
+            "Landroid/app/AppComponentFactory;",
+            "android.app.AppComponentFactory",
+        ),
+    ] {
+        let mirror = types::resolve(&mut e, STRING, ty).unwrap();
+        let result = dispatch(&mut e, 34, mirror, id, 0).unwrap();
+        assert_eq!(
+            String::from_utf16(&strings::contents(&e, result).unwrap()).unwrap(),
+            expected
+        );
+        for slot in 35..=36 {
+            assert_eq!(dispatch(&mut e, slot, mirror, id, 0).unwrap(), result);
+        }
+        assert_eq!(dispatch(&mut e, 64, mirror, class, id).unwrap(), result);
+    }
+    assert_eq!(
+        e.java_methods.classes["android/app/AppComponentFactory"].state,
+        State::Uninitialized
+    );
+    let wrong = e.new_string("fake mirror").unwrap();
+    assert!(dispatch(&mut e, 34, wrong, id, 0).is_err());
+}
+
+#[test]
 fn class_get_class_loader_preserves_mirrors_across_jni_calls() {
     let mut e = Engine::new().unwrap();
     let class = e.intern_class("java/lang/Class").unwrap();

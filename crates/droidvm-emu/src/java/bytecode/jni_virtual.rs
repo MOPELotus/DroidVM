@@ -712,6 +712,7 @@ fn reflection_call(
     if matches!(
         target.name.as_str(),
         "getClass"
+            | "getName"
             | "getClassLoader"
             | "loadClass"
             | "getDeclaredConstructor"
@@ -733,6 +734,7 @@ fn reflection_call(
                     return Ok(Some(Returned::Word(u32::from(result))));
                 }
                 ("getClass", []) => crate::java::object_class(e, receiver)?,
+                ("getName", []) => crate::java::class_queries::binary_name(e, receiver)?,
                 ("getClassLoader", []) => crate::java::class_queries::class_loader(e, receiver)?,
                 ("getField", [name]) => {
                     let name = match name {

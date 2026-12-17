@@ -32,6 +32,21 @@ pub(super) fn descriptor(e: &mut Engine, id: u64) -> Result<String, Error> {
     Ok(ty)
 }
 
+// Android 16 Class.java:997–1059. Class.name is lazily cached on the
+// mirror. Arrays keep their descriptors with dotted reference components.
+pub(super) fn binary_name(e: &mut Engine, mirror: u64) -> Result<u64, Error> {
+    if let Some(&id) = e.java_methods.class_names.get(&mirror) {
+        return Ok(id);
+    }
+    descriptor(e, mirror)?;
+    let name = super::types::mirror_name(e, mirror)
+        .ok_or_else(|| invalid("Class.getName requires a class mirror"))?
+        .replace('/', ".");
+    let id = e.new_string(&name)?;
+    e.java_methods.class_names.insert(mirror, id);
+    Ok(id)
+}
+
 pub(super) fn is_primitive(e: &mut Engine, id: u64) -> Result<bool, Error> {
     // Only primitive mirrors (including void) have a single-byte descriptor.
     Ok(descriptor(e, id)?.len() == 1)

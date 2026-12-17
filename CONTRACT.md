@@ -371,6 +371,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 ## 4. 反射
 
 类镜像按 VM 内身份执行 `Object.equals`，包括原始类型与数组镜像。
+x60Class.getName()` 在镜像上缓存二进制名。类名使用点分隔，数组保留描述符结构，查询不触发目标类初始化。
 
 `android.text.InputFilter` 和 `android.text.Spanned` 按接口声明参与解析。抽象方法须由实际接收者实现。
 

@@ -808,6 +808,28 @@
       "effects": []
     },
     {
+      "class": "java/lang/ref/Reference",
+      "descriptor": "(Ljava/lang/Object;)V",
+      "access_flags": 0,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/Reference.java",
+      "source_sha256": "072d83cf66231b6db0a650937881e698707fc550777f7e38809bb5a83dcde46a",
+      "effects": [
+        "Reference.java:223\u2013230. Delegate with a null queue and store the referent."
+      ]
+    },
+    {
+      "class": "java/lang/ref/WeakReference",
+      "descriptor": "(Ljava/lang/Object;)V",
+      "access_flags": 1,
+      "super": "java/lang/ref/Reference",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/WeakReference.java",
+      "source_sha256": "1038aac83c1f796555e412da8da65515af7521b8b3a0a7a29174c01874b1955d",
+      "effects": [
+        "WeakReference.java:56\u201358. Pass the referent to Reference(Object)."
+      ]
+    },
+    {
       "class": "java/io/Reader",
       "descriptor": "(Ljava/lang/Object;)V",
       "access_flags": 4,

@@ -90,6 +90,42 @@ fn construct(e: &mut Engine, slot: u32, class: u64, id: u64, args: &[u64]) -> Re
 }
 
 #[test]
+fn weak_reference_stores_the_same_referent_and_a_null_queue() {
+    use crate::java::{instances::Construction, values::Value};
+    const REF: &str = "java/lang/ref/Reference";
+    const WEAK: &str = "java/lang/ref/WeakReference";
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(WEAK).unwrap();
+    let ctor = lookup(&mut e, class, "(Ljava/lang/Object;)V").unwrap();
+    assert_ne!(ctor, 0);
+    let element = e.new_string("referent").unwrap();
+    for slot in 28..=30 {
+        for id in [element, 0] {
+            let object = construct(&mut e, slot, class, ctor, &[id]).unwrap();
+            let value = &e.java_instances.values[&object];
+            assert_eq!(value.construction, Construction::Complete);
+            assert_eq!(value.class, WEAK);
+            for owner in ["java/lang/Object", REF, WEAK] {
+                assert!(value.constructed_owners.contains(owner));
+            }
+            assert_eq!(
+                value.fields[&(REF.into(), "referent".into(), "Ljava/lang/Object;".into())],
+                Value::Reference(id)
+            );
+            assert_eq!(
+                value.fields[&(
+                    REF.into(),
+                    "queue".into(),
+                    "Ljava/lang/ref/ReferenceQueue;".into()
+                )],
+                Value::Reference(0)
+            );
+        }
+        assert!(construct(&mut e, slot, class, ctor, &[u64::MAX]).is_err());
+    }
+}
+
+#[test]
 fn pending_exception_blocks_new_object_until_cleared() {
     let mut e = Engine::new().unwrap();
     let class = e.intern_class(STRING).unwrap();

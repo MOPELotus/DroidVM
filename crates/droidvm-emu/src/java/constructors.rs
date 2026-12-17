@@ -159,7 +159,7 @@ fn super_arguments(
             ("(Ljava/lang/Void;)V", Some(Value::Reference(0)))
         } else if matches!(
             declaration.class.as_str(),
-            "java/io/InputStreamReader" | "java/io/BufferedReader"
+            "java/io/InputStreamReader" | "java/io/BufferedReader" | "java/lang/ref/WeakReference"
         ) {
             ("(Ljava/lang/Object;)V", argument.cloned())
         } else if declaration.class == application::APP {
@@ -301,6 +301,7 @@ fn apply_body(
         | "android/os/Process"
         | "java/text/Format"
         | "java/text/DateFormat"
+        | "java/lang/ref/WeakReference"
         | "java/util/Dictionary"
         | "java/util/Hashtable"
         | "java/io/InputStream"
@@ -320,6 +321,7 @@ fn apply_body(
         | "java/util/AbstractMap" => {} // Their source bodies have no assignments.
         "java/io/Reader" | "java/io/InputStreamReader" | "java/io/BufferedReader" =>
             super::bootstrap::readers::initialize(engine, object, &declaration.class, argument.as_ref())?,
+        "java/lang/ref/Reference" => reference_fields(engine,object,argument.as_ref())?,
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
         "android/os/Handler" => engine.initialize_explicit_handler(object, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
@@ -519,6 +521,37 @@ pub(in crate::java) fn hash_set(e: &mut Engine, id: u64, owner: &str) -> Result<
     let ty = "Ljava/util/HashMap;";
     let map = super::bootstrap::new_default(e, owner, ty)?;
     assign(e, id, owner, "map", ty, Value::Reference(map))
+}
+
+// Reference.java:223–230. The one-argument constructor delegates with a
+// null queue. The referent is a volatile instance field on Reference.
+fn reference_fields(e: &mut Engine, object: u64, arg: Option<&Value>) -> Result<(), Error> {
+    use super::fields::{self, Operand};
+    const OWNER: &str = "java/lang/ref/Reference";
+    let Some(Value::Reference(id)) = arg else {
+        return Err(invalid("missing reference constructor argument"));
+    };
+    fields::write_instance(
+        e,
+        OWNER,
+        "<init>",
+        &droidvm_apk::dex::MemberReference {
+            owner: format!("L{OWNER};"),
+            name: "referent".into(),
+            descriptor: "Ljava/lang/Object;".into(),
+        },
+        2,
+        object,
+        Operand::Reference(*id),
+    )?;
+    assign(
+        e,
+        object,
+        OWNER,
+        "queue",
+        "Ljava/lang/ref/ReferenceQueue;",
+        Value::Reference(0),
+    )
 }
 
 fn copy_on_write_list(e: &mut Engine, object: u64) -> Result<(), Error> {
@@ -1174,6 +1207,7 @@ pub(super) fn invoke_argument(
             | ("(I)V", Some(Value::Int(_)))
             | (
                 "(Ljava/lang/String;)V"
+                    | "(Ljava/lang/Object;)V"
                     | "(Ljava/io/File;)V"
                     | "(Ljava/io/FileDescriptor;)V"
                     | "(Ljava/io/OutputStream;)V"

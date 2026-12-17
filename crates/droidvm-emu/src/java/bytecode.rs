@@ -698,6 +698,7 @@ impl<'a> Frame<'a> {
                 "(Ljava/io/FileDescriptor;)V"
             ) | ("java/io/FilterOutputStream", "(Ljava/io/OutputStream;)V")
                 | ("android/os/Handler", "(Landroid/os/Looper;)V")
+                | ("java/lang/ref/WeakReference", "(Ljava/lang/Object;)V")
                 | ("java/io/InputStreamReader", "(Ljava/io/InputStream;)V")
                 | ("java/io/BufferedReader", "(Ljava/io/Reader;)V")
                 | (

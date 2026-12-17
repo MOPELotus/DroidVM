@@ -264,6 +264,7 @@ pub(super) fn bootstrap_argument(
         ("()V", []) => Ok(None),
         (
             "(Landroid/content/Context;)V"
+            | "(Ljava/lang/Object;)V"
             | "(Ljava/io/File;)V"
             | "(Ljava/io/FileDescriptor;)V"
             | "(Ljava/io/InputStream;)V"
@@ -276,6 +277,7 @@ pub(super) fn bootstrap_argument(
         ) => Ok(Some(Value::Reference(*id))),
         (
             "(Landroid/content/Context;)V"
+            | "(Ljava/lang/Object;)V"
             | "(Ljava/io/File;)V"
             | "(Ljava/io/FileDescriptor;)V"
             | "(Ljava/io/InputStream;)V"

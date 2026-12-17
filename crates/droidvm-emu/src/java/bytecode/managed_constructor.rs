@@ -38,7 +38,19 @@ fn initialize_inlined(
     if instance.construction != Construction::Allocated || !instance.constructed_owners.is_empty() {
         return Err(invalid("inlined constructor needs a fresh allocation"));
     }
-    let mut owner = instance.class.clone();
+    validate_inlined_hierarchy(vm, instance.class.clone(), target)?;
+    vm.java_instances.values.get_mut(&id).unwrap().construction =
+        Construction::Running(vm.current_tid);
+    let result = run(vm);
+    vm.java_instances.values.get_mut(&id).unwrap().construction = if result.is_ok() {
+        Construction::Complete
+    } else {
+        Construction::Failed
+    };
+    result
+}
+
+fn validate_inlined_hierarchy(vm: &Engine, mut owner: String, target: &str) -> Result<(), Error> {
     let mut depth = 0;
     while owner != target {
         let class = vm
@@ -63,15 +75,7 @@ fn initialize_inlined(
         )?;
         depth += 1;
     }
-    vm.java_instances.values.get_mut(&id).unwrap().construction =
-        Construction::Running(vm.current_tid);
-    let result = run(vm);
-    vm.java_instances.values.get_mut(&id).unwrap().construction = if result.is_ok() {
-        Construction::Complete
-    } else {
-        Construction::Failed
-    };
-    result
+    Ok(())
 }
 
 // Resolve only fresh allocations through ancestors; super()/this() remain exact.
@@ -142,6 +146,33 @@ fn enum_arguments(args: &[Register]) -> Result<(u64, i32), Error> {
     }
 }
 
+fn validate_super_call(
+    vm: &Engine,
+    frame: &Frame<'_>,
+    id: u64,
+    owner: &str,
+    target: &MemberReference,
+) -> Result<(), Error> {
+    let instance = &vm.java_instances.values[&id];
+    let class = &vm.java_methods.classes[frame.class.as_ref()];
+    // Once any ancestor has returned, this receiver already went through
+    // its one this(...) or super(...) call. Other allocations are independent.
+    if instance.construction != Construction::Running(vm.current_tid)
+        || !instance.constructed_owners.is_empty()
+    {
+        return Err(invalid("invalid constructor delegation or superclass call"));
+    }
+    if frame.class != owner && class.definition.parent.as_deref() != Some(target.owner.as_str()) {
+        // ART method_verifier.cc:3668–3682 also permits Object.<init>
+        // on uninitialized this inside a surviving DEX constructor.
+        if owner != "java/lang/Object" || target.descriptor != "()V" {
+            return Err(invalid("invalid constructor delegation or superclass call"));
+        }
+        validate_inlined_hierarchy(vm, instance.class.clone(), owner)?;
+    }
+    Ok(())
+}
+
 pub(super) fn prepare(
     vm: &mut Engine,
     caller: Option<&Frame<'_>>,
@@ -185,15 +216,7 @@ pub(super) fn prepare(
         return Ok(None);
     }
     if let Some(frame) = parent {
-        let class = &vm.java_methods.classes[frame.class.as_ref()];
-        // Once any ancestor has returned, this receiver already went through
-        // its one this(...) or super(...) call. Other allocations are independent.
-        if instance.construction != Construction::Running(vm.current_tid)
-            || !instance.constructed_owners.is_empty()
-            || (!delegated && class.definition.parent.as_deref() != Some(target.owner.as_str()))
-        {
-            return Err(invalid("invalid constructor delegation or superclass call"));
-        }
+        validate_super_call(vm, frame, id, &owner, target)?;
         if enum_init {
             let (name, ordinal) = enum_arguments(&args[1..])?;
             crate::java::constructors::class_value::enum_super(vm, id, name, ordinal)?;
@@ -276,10 +299,15 @@ impl Frame<'_> {
                 .parent
                 .as_deref()
                 .ok_or_else(|| invalid("missing constructor superclass"))?;
+            // Only the checked Object call above can leave exactly the
+            // root completed. Never record skipped DEX constructors as run.
+            let root_only = instance.constructed_owners.len() == 1
+                && instance.constructed_owners.contains("java/lang/Object");
             if instance.construction != Construction::Running(vm.current_tid)
-                || !instance
-                    .constructed_owners
-                    .contains(&classes::name(parent)?)
+                || !(root_only
+                    || instance
+                        .constructed_owners
+                        .contains(&classes::name(parent)?))
                 || (!delegated && !instance.constructed_owners.insert(self.class.to_string()))
             {
                 return Err(invalid(
@@ -437,6 +465,23 @@ mod tests {
             .constructed_owners
             .contains("test/Empty"));
     }
+    #[test]
+    fn dex_constructor_can_inline_dex_ancestors_but_must_run_object_once() {
+        let (mut e, id) = setup(true, Some(0x10001), true);
+        e.java_methods.classes.get_mut("test/Empty").unwrap().source =
+            Some(Arc::new(source("Ljava/lang/Object;")));
+        let mut f = prepare(&mut e, None, &target(), &[Register::Reference(id)])
+            .unwrap()
+            .unwrap();
+        f.begin_constructor(&mut e);
+        f.run_with_engine(Some(&mut e)).unwrap();
+        let instance = &e.java_instances.values[&id];
+        assert_eq!(instance.construction, Construction::Complete);
+        assert_eq!(instance.constructed_owners.len(), 2);
+        assert!(instance.constructed_owners.contains("java/lang/Object"));
+        assert!(instance.constructed_owners.contains("test/Empty"));
+    }
+
     #[test]
     fn inlined_object_constructor_runs_once_for_the_actual_dex_receiver() {
         for opcode in [0x1070, 0x0176] {

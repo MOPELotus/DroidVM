@@ -78,10 +78,13 @@ fn new_object_completes_both_dex_constructors_and_object_on_the_same_receiver() 
 }
 
 #[test]
-fn skipping_the_immediate_parent_or_calling_its_private_constructor_fails_before_super() {
+fn skipping_a_parent_without_dex_or_calling_a_private_constructor_fails_before_super() {
     for (target, access) in [(OBJECT, 1), (PARENT, 2)] {
         let mut e = Engine::new().unwrap();
         install(&mut e, target, access);
+        if target == OBJECT {
+            e.java_methods.classes.get_mut(PARENT).unwrap().source = None;
+        }
         assert!(matches!(
             new_child(&mut e),
             Err(Error::InvalidJavaMethod(_))

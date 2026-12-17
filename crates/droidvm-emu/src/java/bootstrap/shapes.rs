@@ -1736,7 +1736,7 @@ mod tests {
         crate::java::bytecode::cow::definitions(name)
             .chain(crate::java::bytecode::factory::definitions(name))
             .chain(crate::java::bytecode::activity_callbacks::definitions(name))
-            .chain(crate::java::preferences::definition(name))
+            .chain(crate::java::preferences::definitions(name))
             .chain(crate::java::bytecode::jni_static::preference_manager::definitions(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))

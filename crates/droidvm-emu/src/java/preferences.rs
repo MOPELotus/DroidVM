@@ -1,7 +1,7 @@
-//! Android 16, single-process, read-only string preferences. The VM performs
+//! Android 16, single-process, read-only string and boolean preferences. The VM performs
 //! loading synchronously and retains an immutable snapshot per package/file.
 use super::{
-    bytecode::Register,
+    bytecode::{Register, Returned},
     constructors::{class_value::construct, throwable},
     fields::{self, Operand},
     file,
@@ -16,15 +16,23 @@ const IMPL: &str = "android/app/SharedPreferencesImpl";
 const CONTEXT: &str = "android/app/ContextImpl";
 const PACKAGE: &str = "android/app/LoadedApk";
 pub(super) const OPEN: &str = "(Ljava/lang/String;I)Landroid/content/SharedPreferences;";
-pub(super) const GET: &str = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;";
+const GET: &str = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;";
 
-type Entries = HashMap<Option<Vec<u16>>, u64>;
+pub(super) const METHODS: [(&str, &str); 2] =
+    [("getString", GET), ("getBoolean", "(Ljava/lang/String;Z)Z")];
+
+#[derive(Clone, Copy, Debug)]
+enum Preference<T> {
+    String(T),
+    Boolean(bool),
+}
+type Entries<T> = HashMap<Option<Vec<u16>>, Preference<T>>;
 
 #[derive(Clone, Default, Debug)]
 pub(super) struct Store {
     unlocked: Option<bool>,
     cache: HashMap<(String, String), u64>,
-    entries: HashMap<u64, Entries>,
+    entries: HashMap<u64, Entries<u64>>,
 }
 
 impl Engine {
@@ -41,16 +49,16 @@ impl Engine {
     }
 }
 
-// SharedPreferences.java:287 and SharedPreferencesImpl.java:307–313.
-pub(super) fn definition(owner: &str) -> Option<Method> {
-    let access_flags = match owner {
-        INTERFACE => 0x401,
-        IMPL => 1,
-        _ => return None,
+// SharedPreferences.java:287,362 and SharedPreferencesImpl.java:307–313,350–356.
+pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
+    let methods: &[_] = match owner {
+        INTERFACE | IMPL => &METHODS,
+        _ => &[],
     };
-    Some(Method {
-        name: "getString".into(),
-        descriptor: GET.into(),
+    let access_flags = if owner == INTERFACE { 0x401 } else { 1 };
+    methods.iter().map(move |&(name, descriptor)| Method {
+        name: name.into(),
+        descriptor: descriptor.into(),
         access_flags,
         code: None,
     })
@@ -182,7 +190,7 @@ pub(super) fn open(
 
 // SharedPreferencesImpl.java:153–182,198–222. Refuse to consume stale
 // primary data when recovery would need a guest rename.
-fn load(e: &mut Engine, path: &str) -> Result<Entries, Error> {
+fn load(e: &mut Engine, path: &str) -> Result<Entries<u64>, Error> {
     if snapshot(e, &format!("{path}.bak"))?.is_some() {
         return Err(unsupported("pending backup recovery"));
     }
@@ -191,7 +199,11 @@ fn load(e: &mut Engine, path: &str) -> Result<Entries, Error> {
     };
     let mut entries = Entries::new();
     for (key, value) in parse(&bytes)? {
-        entries.insert(key, e.new_string(&value)?);
+        let entry = match value {
+            Preference::String(s) => Preference::String(e.new_string(&s)?),
+            Preference::Boolean(v) => Preference::Boolean(v),
+        };
+        entries.insert(key, entry);
     }
     Ok(entries)
 }
@@ -228,7 +240,7 @@ fn snapshot(e: &Engine, path: &str) -> Result<Option<std::sync::Arc<[u8]>>, Erro
 
 // XmlUtils.java:967–972,1053–1066,1554–1585. A missing name is a null key.
 // Treat unsupported encodings and value types as gaps, never as missing keys.
-fn parse(bytes: &[u8]) -> Result<HashMap<Option<Vec<u16>>, String>, Error> {
+fn parse(bytes: &[u8]) -> Result<Entries<String>, Error> {
     let input = std::str::from_utf8(bytes).map_err(|_| unsupported("non-UTF8 XML"))?;
     let document =
         roxmltree::Document::parse(input).map_err(|_| unsupported("invalid preferences XML"))?;
@@ -243,24 +255,38 @@ fn parse(bytes: &[u8]) -> Result<HashMap<Option<Vec<u16>>, String>, Error> {
         {
             continue;
         }
-        if !child.has_tag_name("string")
+        if !child.is_element()
             || child.tag_name().namespace().is_some()
             || child.children().any(|n| n.is_element())
         {
-            return Err(unsupported("only string XML values are supported"));
+            return Err(unsupported("invalid XML value"));
         }
         let name = child.attribute("name").map(|s| s.encode_utf16().collect());
-        let value = child
-            .children()
-            .filter(roxmltree::Node::is_text)
-            .filter_map(|n| n.text())
-            .collect();
+        let value = match child.tag_name().name() {
+            "string" => Preference::String(
+                child
+                    .children()
+                    .filter(roxmltree::Node::is_text)
+                    .filter_map(|n| n.text())
+                    .collect(),
+            ),
+            // XmlUtils.java:235–246,1647–1665,1680–1681. No text, even whitespace.
+            "boolean" if !child.children().any(|n| n.is_text()) => {
+                let value = match child.attribute("value") {
+                    Some(v) if v.eq_ignore_ascii_case("true") => true,
+                    Some(v) if v.eq_ignore_ascii_case("false") => false,
+                    _ => return Err(unsupported("invalid XML boolean")),
+                };
+                Preference::Boolean(value)
+            }
+            _ => return Err(unsupported("expected string or boolean XML value")),
+        };
         values.insert(name, value);
     }
     Ok(values)
 }
 
-pub(super) fn get_string(e: &Engine, id: u64, args: &[Register]) -> Result<u64, Error> {
+fn lookup(e: &Engine, id: u64, key: &Register) -> Result<Option<Preference<u64>>, Error> {
     if !e
         .java_instances
         .values
@@ -269,26 +295,62 @@ pub(super) fn get_string(e: &Engine, id: u64, args: &[Register]) -> Result<u64, 
     {
         return Err(unsupported("invalid preference receiver"));
     }
-    let [key, default] = args else {
-        return Err(Error::InvalidJavaMethod(
-            "expected getString arguments".into(),
-        ));
-    };
     let key = match reference(key)? {
         0 => None,
         v => Some(strings::contents(e, v)?.to_vec()),
     };
-    let default = reference(default)?;
-    if default != 0 {
-        strings::contents(e, default)?;
-    }
     let entries = e
         .java_methods
         .preferences
         .entries
         .get(&id)
         .ok_or_else(|| unsupported("missing loaded map"))?;
-    Ok(entries.get(&key).copied().unwrap_or(default))
+    Ok(entries.get(&key).copied())
+}
+
+pub(super) fn invoke(
+    e: &mut Engine,
+    id: u64,
+    method: &str,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    let [key, default] = args else {
+        return Err(Error::InvalidJavaMethod("expected key and default".into()));
+    };
+    let entry = lookup(e, id, key)?;
+    let message = match (method, default) {
+        ("getString", default) => {
+            let default = reference(default)?;
+            if default != 0 {
+                strings::contents(e, default)?;
+            }
+            match entry {
+                None => return Ok(Returned::Reference(default)),
+                Some(Preference::String(v)) => return Ok(Returned::Reference(v)),
+                Some(Preference::Boolean(_)) => {
+                    "java.lang.Boolean cannot be cast to java.lang.String"
+                }
+            }
+        }
+        ("getBoolean", Register::Word(default @ 0..=1)) => match entry {
+            None => return Ok(Returned::Word(*default)),
+            Some(Preference::Boolean(v)) => return Ok(Returned::Word(u32::from(v))),
+            Some(Preference::String(_)) => "java.lang.String cannot be cast to java.lang.Boolean",
+        },
+        _ => {
+            return Err(Error::InvalidJavaMethod(
+                "invalid preferences method or default".into(),
+            ))
+        }
+    };
+    // ART runtime/common_throws.cc:164–168 formats source before destination.
+    Err(Error::UncaughtJavaException {
+        object: throwable::construct_native(
+            e,
+            "java/lang/ClassCastException",
+            throwable::Message::Text(message),
+        )?,
+    })
 }
 
 #[cfg(test)]

@@ -32,8 +32,13 @@ fn prefs(e: &mut Engine, context: u64, pkg: u64, name: &str) -> Result<u64, Erro
     )
 }
 
-fn get(e: &Engine, id: u64, key: u64, default: u64) -> u64 {
-    get_string(e, id, &[key, default].map(Register::Reference)).unwrap()
+fn get(e: &mut Engine, id: u64, key: u64, default: u64) -> u64 {
+    let Returned::Reference(value) =
+        invoke(e, id, "getString", &[key, default].map(Register::Reference)).unwrap()
+    else {
+        panic!("expected String")
+    };
+    value
 }
 
 #[test]
@@ -54,8 +59,8 @@ fn only_declared_absence_can_supply_the_default() {
         .unwrap();
     let id = prefs(&mut e, ctx, pkg, "user").unwrap();
     let default = e.new_string("default").unwrap();
-    assert_eq!(get(&e, id, 0, default), default);
-    assert_eq!(get(&e, id, default, 0), 0);
+    assert_eq!(get(&mut e, id, 0, default), default);
+    assert_eq!(get(&mut e, id, default, 0), 0);
 }
 
 #[test]
@@ -79,14 +84,16 @@ fn strings_use_utf16_keys_and_the_same_package_file_snapshot() {
     let other = prefs(&mut e, ctx, pkg, "other").unwrap();
     assert_ne!(id, other);
     let sun = e.new_string("☀").unwrap();
-    let value = get(&e, id, sun, 0);
+    let value = get(&mut e, id, sun, 0);
     assert_eq!(text(&e, value).unwrap(), "A & B<z>");
-    assert_eq!(get(&e, other, sun, 0), 0);
+    assert_eq!(get(&mut e, other, sun, 0), 0);
     let same = e.new_string("☀").unwrap();
-    assert_eq!(get(&e, id, same, sun), value);
-    assert_eq!(text(&e, get(&e, id, 0, 0)).unwrap(), "unnamed");
+    assert_eq!(get(&mut e, id, same, sun), value);
+    let unnamed = get(&mut e, id, 0, 0);
+    assert_eq!(text(&e, unnamed).unwrap(), "unnamed");
     let empty = e.new_string("").unwrap();
-    assert_eq!(text(&e, get(&e, id, empty, sun)).unwrap(), "");
+    let blank = get(&mut e, id, empty, sun);
+    assert_eq!(text(&e, blank).unwrap(), "");
 }
 
 #[test]
@@ -133,4 +140,74 @@ fn backup_recovery_and_unimplemented_xml_are_not_silent_cache_misses() {
         assert!(prefs(&mut e, ctx, pkg, &format!("file{i}")).is_err());
     }
     assert!(e.java_methods.preferences.entries.is_empty());
+}
+
+#[test]
+fn boolean_values_defaults_and_cast_exceptions_follow_the_stored_type() {
+    let (mut e, ctx, pkg) = fixture();
+    e.configure_guest_user_unlocking_or_unlocked(true).unwrap();
+    let xml = br#"<map>
+      <string name="flag">false</string>
+      <boolean name="flag" value="TrUe"/>
+      <boolean value="FALSE"></boolean>
+      <string name="text">true</string>
+    </map>"#;
+    e.mount_read_only(
+        DIR.as_bytes(),
+        [(b"user.xml".to_vec(), Arc::from(xml.as_slice()))],
+    )
+    .unwrap();
+    let id = prefs(&mut e, ctx, pkg, "user").unwrap();
+    let flag = e.new_string("flag").unwrap();
+    let missing = e.new_string("missing").unwrap();
+    let string = e.new_string("text").unwrap();
+    for (key, default, expected) in [(flag, 0, 1), (0, 1, 0), (missing, 0, 0), (missing, 1, 1)] {
+        let result = invoke(
+            &mut e,
+            id,
+            "getBoolean",
+            &[Register::Reference(key), Register::Word(default)],
+        )
+        .unwrap();
+        assert_eq!(result, Returned::Word(expected));
+    }
+    for (method, key, from, to) in [
+        ("getString", flag, "Boolean", "String"),
+        ("getBoolean", string, "String", "Boolean"),
+    ] {
+        let Err(Error::UncaughtJavaException { object }) = invoke(
+            &mut e,
+            id,
+            method,
+            &[Register::Reference(key), Register::Word(0)],
+        ) else {
+            panic!("expected a guest cast exception")
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/ClassCastException"
+        );
+        let description = throwable::to_string(&mut e, object).unwrap();
+        assert_eq!(
+            text(&e, description).unwrap(),
+            format!(
+                "java.lang.ClassCastException: java.lang.{from} cannot be cast to java.lang.{to}"
+            )
+        );
+    }
+    let value = get(&mut e, id, string, 0);
+    assert_eq!(text(&e, value).unwrap(), "true");
+}
+
+#[test]
+fn malformed_booleans_do_not_become_defaults() {
+    for bad in [
+        "<boolean/>",
+        "<boolean value='1'/>",
+        "<boolean value=' true'/>",
+        "<boolean value='false'> </boolean>",
+        "<boolean value='true'><string/></boolean>",
+    ] {
+        assert!(parse(format!("<map>{bad}</map>").as_bytes()).is_err());
+    }
 }

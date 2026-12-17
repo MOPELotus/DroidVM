@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Read-only single-process string preferences. Loaded values and package-file identities are stored in the VM. No editor, listener, executor, or private field reflection.",
+  "coverage": "Read-only single-process string and boolean preferences. Loaded values and package-file identities are stored in the VM. No editor, listener, executor, or private field reflection.",
   "classes": [
     {
       "name": "android/content/SharedPreferences",

@@ -214,7 +214,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         .chain(super::bytecode::factory::definitions(class))
         .chain(super::object_equals::definition(class))
         .chain(context_methods(class))
-        .chain(super::preferences::definition(class))
+        .chain(super::preferences::definitions(class))
         .chain(super::bytecode::jni_static::preference_manager::definitions(class))
         .chain(package_method(class))
         .chain(super::thread_current::definitions(class))

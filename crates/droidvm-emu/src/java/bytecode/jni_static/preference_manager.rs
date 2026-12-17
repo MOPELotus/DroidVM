@@ -180,9 +180,15 @@ mod tests {
         let store = run(&mut e, app, 1).unwrap();
         assert_ne!(store, 0);
         let key = e.new_string("key").unwrap();
-        let result =
-            preferences::get_string(&e, store, &[Register::Reference(key), Register::Word(0)])
-                .unwrap();
+        let Returned::Reference(result) = preferences::invoke(
+            &mut e,
+            store,
+            "getString",
+            &[Register::Reference(key), Register::Word(0)],
+        )
+        .unwrap() else {
+            panic!("expected string")
+        };
         assert_eq!(
             crate::strings::contents(&e, result).unwrap().as_ref(),
             "from guest".encode_utf16().collect::<Vec<_>>()

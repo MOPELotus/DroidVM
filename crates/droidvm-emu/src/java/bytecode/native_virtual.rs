@@ -134,8 +134,8 @@ impl<'a> Frame<'a> {
                 MAP
             }
             "Landroid/content/SharedPreferences;"
-                if target.name == "getString"
-                    && target.descriptor == crate::java::preferences::GET =>
+                if crate::java::preferences::METHODS
+                    .contains(&(target.name.as_str(), target.descriptor.as_str())) =>
             {
                 crate::java::preferences::INTERFACE
             }
@@ -169,8 +169,12 @@ impl<'a> Frame<'a> {
             return resolved_frame(e, owner, index, args).map(Some);
         }
         if interface == crate::java::preferences::INTERFACE {
-            let value = crate::java::preferences::get_string(e, receiver, &args[1..])?;
-            self.pending_result = Some(super::Returned::Reference(value));
+            self.pending_result = Some(crate::java::preferences::invoke(
+                e,
+                receiver,
+                &target.name,
+                &args[1..],
+            )?);
             return Ok(None);
         }
         let implementation = droidvm_apk::dex::MemberReference {

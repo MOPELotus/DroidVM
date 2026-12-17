@@ -1451,3 +1451,55 @@ fn atomic_reference_jni_compares_identity_and_preserves_null_in_all_argument_for
     assert_eq!(dispatch(&mut e, 34, id, get, 0).unwrap(), 0);
     assert_eq!(jni::pending(&e), None);
 }
+
+#[test]
+fn hash_map_remove_returns_old_values_and_keeps_colliding_keys_reachable() {
+    use crate::java::bootstrap::{hash_map, new_default};
+    let mut e = Engine::new().unwrap();
+    let desc = "(Ljava/lang/Object;)Ljava/lang/Object;";
+    let class = e.intern_class("java/util/HashMap").unwrap();
+    let method = lookup(&mut e, class, "remove", desc).unwrap();
+    assert_ne!(method, 0);
+    for owner in ["Ljava/util/HashMap;", "Ljava/util/LinkedHashMap;"] {
+        let map = new_default(&mut e, STRING, owner).unwrap();
+        let a = e.new_string("Aa").unwrap();
+        let b = e.new_string("BB").unwrap();
+        let equal = e.new_string("Aa").unwrap();
+        for (key, value) in [(a, b), (b, 0), (0, a)] {
+            hash_map::access(&mut e, map, key, Some(value)).unwrap();
+        }
+        let target = droidvm_apk::dex::MemberReference {
+            owner: owner.into(),
+            name: "remove".into(),
+            descriptor: desc.into(),
+        };
+        assert_eq!(
+            super::invoke(&mut e, &target, map, &[super::Reference(equal)]).unwrap(),
+            Some(super::Returned::Reference(b))
+        );
+        assert!(!hash_map::contains_key(&mut e, map, a).unwrap());
+        assert!(hash_map::contains_key(&mut e, map, b).unwrap());
+        let before = e.java_instances.values[&map].fields.clone();
+        with_argument(&mut e, 34, map, method, a, Some(0));
+        assert_eq!(e.java_instances.values[&map].fields, before);
+        assert_eq!(dispatch(&mut e, 34, map, method, b).unwrap(), 0);
+        assert!(!hash_map::contains_key(&mut e, map, b).unwrap());
+        assert_eq!(
+            super::invoke(&mut e, &target, map, &[super::Word(0)]).unwrap(),
+            Some(super::Returned::Reference(a))
+        );
+        assert!(!hash_map::contains_key(&mut e, map, 0).unwrap());
+        if owner == "Ljava/util/LinkedHashMap;" {
+            for end in ["head", "tail"] {
+                assert_eq!(
+                    e.java_instances.values[&map].fields[&(
+                        "java/util/LinkedHashMap".into(),
+                        end.into(),
+                        "Ljava/util/LinkedHashMap$Entry;".into()
+                    )],
+                    crate::java::values::Value::Reference(0)
+                );
+            }
+        }
+    }
+}

@@ -453,7 +453,7 @@ fn map_method(
     // Android 16 LinkedHashMap.java:326–381,410–444. Ordinary put
     // inherits HashMap.java:616–619, including the insertion hooks.
     let inherited = target.owner == "Ljava/util/LinkedHashMap;"
-        && matches!(target.name.as_str(), "put" | "containsKey")
+        && matches!(target.name.as_str(), "put" | "containsKey" | "remove")
         && e.java_instances
             .values
             .get(&receiver)
@@ -474,6 +474,10 @@ fn map_method(
         let (key, put) = match (target.name.as_str(), args) {
             ("put", [k, v]) => (reference(k)?, Some(reference(v)?)),
             ("get", [k]) => (reference(k)?, None),
+            ("remove", [k]) => {
+                return crate::java::bootstrap::hash_map::remove(e, receiver, reference(k)?)
+                    .map(|id| Some(Returned::Reference(id)));
+            }
             ("containsKey", [k]) => {
                 let found =
                     crate::java::bootstrap::hash_map::contains_key(e, receiver, reference(k)?)?;

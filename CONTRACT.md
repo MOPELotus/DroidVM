@@ -433,6 +433,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Handler()` 使用调用线程已准备的 Looper 与消息队列。尚未准备时抛出包含实际线程名、优先级和线程组的 RuntimeException。 Looper.getThread 返回该 Looper 记录的线程镜像，包括跨线程读取。
 
+HashMap.remove 返回旧值，保留同一桶中其余键的可达性。
+
 String.split 支持 Android 字面分隔符快速路径与 limit 规则。需要正则匹配器时显式停止。
 
 String.trim 只去掉两端不大于 U+0020 的码元，保留未配对代理项和无需裁剪的原引用。

@@ -15,15 +15,20 @@ const CONTAINS: &str = "(Ljava/lang/Object;)Z";
 const GET: &str = "(Ljava/lang/Object;)Ljava/lang/Object;";
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
-    [("get", GET), ("put", PUT), ("containsKey", CONTAINS)]
-        .into_iter()
-        .filter(move |_| matches!(owner, MAP | "java/util/Map"))
-        .map(move |(name, desc)| Method {
-            name: name.into(),
-            descriptor: desc.into(),
-            access_flags: if owner == MAP { 1 } else { 0x401 },
-            code: None,
-        })
+    [
+        ("get", GET),
+        ("put", PUT),
+        ("containsKey", CONTAINS),
+        ("remove", GET),
+    ]
+    .into_iter()
+    .filter(move |_| matches!(owner, MAP | "java/util/Map"))
+    .map(move |(name, desc)| Method {
+        name: name.into(),
+        descriptor: desc.into(),
+        access_flags: if owner == MAP { 1 } else { 0x401 },
+        code: None,
+    })
 }
 
 pub(in crate::java) fn declared(
@@ -35,7 +40,7 @@ pub(in crate::java) fn declared(
     if owner != MAP
         || !matches!(
             (name, desc),
-            ("get", GET) | ("put", PUT) | ("containsKey", CONTAINS)
+            ("get" | "remove", GET) | ("put", PUT) | ("containsKey", CONTAINS)
         )
     {
         return Ok(false);
@@ -247,6 +252,7 @@ pub(in crate::java) fn contains_key(e: &mut Engine, map: u64, key: u64) -> Resul
     Ok(operate(e, map, key, Operation::Find)? != 0)
 }
 
+// HashMap.java:802–806. removeNode returns a node and remove exposes its old value.
 pub(in crate::java) fn remove(e: &mut Engine, map: u64, key: u64) -> Result<u64, Error> {
     operate(e, map, key, Operation::Remove)
 }

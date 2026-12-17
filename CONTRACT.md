@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+strchr 和 strstr 在客体字节串内查找，按 NUL 终止并返回原地址中的偏移。
+
 原生 getenv 与 Java 环境读取共享客体 environ，变量值指针仍指向当前客体内存。
 
 SQLiteConnection.PreparedStatement 的客体对象布局包含 SQL、语句指针、缓存状态及参数元数据。

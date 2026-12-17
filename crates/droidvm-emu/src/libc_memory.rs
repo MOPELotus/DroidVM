@@ -23,6 +23,8 @@ pub(crate) fn supports(name: &str) -> bool {
             | "toupper"
             | "memchr"
             | "memrchr"
+            | "strchr"
+            | "strstr"
             | "strrchr"
             | "strspn"
             | "strcspn"
@@ -278,6 +280,57 @@ fn span(engine: &Engine, text: u64, set: u64, accept: bool) -> Result<u64, Error
     scan_string(engine, text, |byte| member[usize::from(byte)] != accept)
 }
 
+// Android 16 arm-optimized-routines/string/aarch64/strchr.S:53–124.
+fn first_byte(engine: &Engine, text: u64, needle: u8) -> Result<u64, Error> {
+    let mut found = false;
+    let offset = scan_string(engine, text, |byte| {
+        found = byte == needle;
+        found
+    })?;
+    if found || needle == 0 {
+        address(text, offset)
+    } else {
+        Ok(0)
+    }
+}
+
+// Android 16 bionic upstream-openbsd/lib/libc/string/strstr.c:172–188.
+// A linear prefix search keeps repetitive input bounded and can stop at
+// the first match without reading the next guest page.
+fn substring(engine: &Engine, text: u64, pattern: u64) -> Result<u64, Error> {
+    let count = length(engine, pattern)?;
+    if count == 0 {
+        return Ok(text);
+    }
+    bounded(count * 5)?;
+    let needle = read(engine, pattern, count as usize)?;
+    let mut prefix = Vec::<u32>::new();
+    prefix
+        .try_reserve_exact(needle.len())
+        .map_err(|_| unavailable("strstr prefix table"))?;
+    prefix.push(0);
+    let extend = |mut matched: usize, byte: u8, table: &[u32]| {
+        while matched != 0 && byte != needle[matched] {
+            matched = table[matched - 1] as usize;
+        }
+        matched + usize::from(byte == needle[matched])
+    };
+    for (i, &byte) in needle.iter().enumerate().skip(1) {
+        let matched = extend(prefix[i - 1] as usize, byte, &prefix);
+        prefix.push(matched as u32);
+    }
+    let mut matched = 0;
+    let end = scan_string(engine, text, |byte| {
+        matched = extend(matched, byte, &prefix);
+        matched == needle.len()
+    })?;
+    if matched == needle.len() {
+        address(text, end + 1 - count)
+    } else {
+        Ok(0)
+    }
+}
+
 /// The C-locale classification of one byte, as bionic's `_C_ctype` table holds
 /// it. Bionic answers the `is*` family with the table's bit mask rather than a
 /// normalized 1, so the mask itself is the return value.
@@ -379,6 +432,8 @@ pub(crate) fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
             )?)
         }
         "memchr" | "memrchr" => search(engine, first, engine.reg(2)?, name == "memrchr")?,
+        "strchr" => first_byte(engine, first, engine.reg(1)? as u8)?,
+        "strstr" => substring(engine, first, engine.reg(1)?)?,
         // Android 16 arm-optimized-routines/string/aarch64/strrchr.S:57–147.
         "strrchr" => search(engine, first, length(engine, first)? + 1, true)?,
         "strspn" | "strcspn" => span(engine, first, engine.reg(1)?, name == "strspn")?,
@@ -438,6 +493,20 @@ mod tests {
         engine.write(pointer, value).unwrap();
         pointer
     }
+    #[test]
+    fn first_byte_and_substring_stop_at_nul_and_return_guest_addresses() {
+        let mut e = Engine::new().unwrap();
+        let s = bytes(&mut e, b"ababaababac\xff\0after");
+        let needle = bytes(&mut e, b"ababac\0");
+        assert_eq!(invoke(&mut e, "strstr", &[s, needle]).unwrap(), s + 5);
+        assert_eq!(invoke(&mut e, "strstr", &[s, s + 13]).unwrap(), 0);
+        assert_eq!(invoke(&mut e, "strstr", &[s, s + 12]).unwrap(), s);
+        assert_eq!(invoke(&mut e, "strchr", &[s, 0x161]).unwrap(), s);
+        assert_eq!(invoke(&mut e, "strchr", &[s, 0xff]).unwrap(), s + 11);
+        assert_eq!(invoke(&mut e, "strchr", &[s, 0]).unwrap(), s + 12);
+        assert_eq!(invoke(&mut e, "strchr", &[s, b'f'.into()]).unwrap(), 0);
+    }
+
     #[test]
     fn strnlen_stops_at_the_first_nul_and_never_reads_past_the_window() {
         let mut engine = Engine::new().unwrap();

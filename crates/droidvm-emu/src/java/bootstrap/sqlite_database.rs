@@ -1,6 +1,8 @@
 //! Android 16 SQLiteDatabase.java:94–106,210–215,526–531.
 //! Initializing the class creates an empty registry before any database opens.
 mod dispose;
+mod execute;
+pub(in crate::java) use execute::exec_sql;
 pub(in crate::java) mod version;
 use super::{class_value::store, new_default};
 use crate::java::{
@@ -9,6 +11,27 @@ use crate::java::{
 use crate::{Engine, Error};
 pub(super) use dispose::track_closure;
 pub(in crate::java) use dispose::{close, release_reference};
+
+use droidvm_apk::dex::Method;
+
+pub(in crate::java) const DB_METHODS: &[(&str, &str)] = &[
+    ("getVersion", "()I"),
+    ("setVersion", "(I)V"),
+    ("execSQL", "(Ljava/lang/String;)V"),
+];
+
+pub(in crate::java) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
+    DB_METHODS
+        .iter()
+        .copied()
+        .filter(move |_| class == OWNER)
+        .map(|(name, descriptor)| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags: 1,
+            code: None,
+        })
+}
 
 const OWNER: &str = "android/database/sqlite/SQLiteDatabase";
 pub(in crate::java) const CLOSABLE: &str = "android/database/sqlite/SQLiteClosable";

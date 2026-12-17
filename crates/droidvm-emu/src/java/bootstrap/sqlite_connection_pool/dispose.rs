@@ -117,6 +117,32 @@ fn pending(e: &mut Engine, pool: u64) -> Result<(), Error> {
     }
     Ok(())
 }
+// SQLiteConnectionPool.java:615–631,1143–1153. The two calls from
+// executeSql independently take the pool monitor.
+fn close_non_primary(e: &mut Engine, pool: u64) -> Result<(), Error> {
+    let available = get(e, pool, "mAvailableNonPrimaryConnections", LIST)?;
+    for id in array_list::contents(e, available)? {
+        super::close_available(e, pool, id)?;
+    }
+    array_list::clear(e, available)
+}
+
+pub(in crate::java::bootstrap) fn schema_changed(e: &mut Engine, pool: u64) -> Result<(), Error> {
+    let lock = get(e, pool, "mLock", "Ljava/lang/Object;")?;
+    synchronized(e, lock, |e| close_non_primary(e, pool))?;
+    synchronized(e, lock, |e| {
+        let Value::Long(old) = weak_map::get(e, pool, "mDatabaseSeqNum", "J")? else {
+            return Err(Error::InvalidJavaField("mDatabaseSeqNum".into()));
+        };
+        let seq = old.wrapping_add(1);
+        assign(e, pool, OWNER, "mDatabaseSeqNum", "J", Value::Long(seq))?;
+        let map = get(e, pool, "mAcquiredConnections", MAP)?;
+        weak_map::for_each_key(e, map, |e, conn| {
+            sqlite_connection::statement::set_database_seq_num(e, conn, seq)
+        })
+    })
+}
+
 pub(in crate::java::bootstrap) fn close(e: &mut Engine, pool: u64) -> Result<(), Error> {
     let guard = get(e, pool, "mCloseGuard", GUARD)?;
     if guard != 0 {
@@ -140,11 +166,7 @@ pub(in crate::java::bootstrap) fn close(e: &mut Engine, pool: u64) -> Result<(),
             THROWABLE,
             Value::Reference(trace),
         )?;
-        let available = get(e, pool, "mAvailableNonPrimaryConnections", LIST)?;
-        for id in array_list::contents(e, available)? {
-            super::close_available(e, pool, id)?;
-        }
-        array_list::clear(e, available)?;
+        close_non_primary(e, pool)?;
         let primary = get(e, pool, "mAvailablePrimaryConnection", CONNECTION)?;
         if primary != 0 {
             super::close_available(e, pool, primary)?;

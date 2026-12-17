@@ -4,6 +4,7 @@ mod diagnose;
 mod locale;
 mod pragma;
 mod sql_type;
+pub(super) use sql_type::{STATEMENT_ATTACH, STATEMENT_DDL};
 pub(super) mod statement;
 use super::{
     shapes::set_array,

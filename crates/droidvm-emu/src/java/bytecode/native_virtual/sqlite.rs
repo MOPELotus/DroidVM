@@ -2,7 +2,7 @@
 mod lifecycle;
 use super::{context, Dispatch, Frame, Register};
 use crate::java::{
-    bootstrap::sqlite_database::version,
+    bootstrap::sqlite_database::{exec_sql, version, DB_METHODS},
     bootstrap::sqlite_open_helper::{build, open, CALLBACK, MIGRATE, OWNER, WRITABLE},
     bytecode::Returned,
     constructors::{assign, throwable},
@@ -29,10 +29,7 @@ pub(super) fn matches(target: &MemberReference) -> bool {
             | ("onConfigure" | "onCreate" | "onOpen", CALLBACK)
             | ("onUpgrade" | "onDowngrade", MIGRATE)
     ) || target.owner == DB
-        && matches!(
-            (target.name.as_str(), target.descriptor.as_str()),
-            ("getVersion", "()I") | ("setVersion", "(I)V")
-        )
+        && DB_METHODS.contains(&(target.name.as_str(), target.descriptor.as_str()))
 }
 
 fn framework_method(e: &Engine, owner: &str, index: usize) -> Result<(), Error> {
@@ -66,6 +63,15 @@ pub(super) fn invoke(
         }
         framework_method(e, &owner, index)?;
         frame.pending_result = Some(match (target.name.as_str(), args) {
+            ("execSQL", [_, arg]) => {
+                let sql = match *arg {
+                    Register::Reference(id) => id,
+                    Register::Word(0) => 0,
+                    _ => return Err(invalid()),
+                };
+                exec_sql(e, id, sql)?;
+                Returned::Void
+            }
             ("getVersion", [_]) => Returned::Word(version::get(e, id)? as u32),
             ("setVersion", [_, Register::Word(v)]) => {
                 version::set(e, id, *v as i32)?;

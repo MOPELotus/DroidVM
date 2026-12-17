@@ -4,12 +4,12 @@ use crate::{java::constructors::throwable, strings, Engine, Error};
 
 pub(super) const STATEMENT_SELECT: i32 = 1;
 pub(super) const STATEMENT_UPDATE: i32 = 2;
-const STATEMENT_ATTACH: i32 = 3;
+pub(in crate::java::bootstrap) const STATEMENT_ATTACH: i32 = 3;
 const STATEMENT_BEGIN: i32 = 4;
 const STATEMENT_COMMIT: i32 = 5;
 const STATEMENT_ABORT: i32 = 6;
 pub(super) const STATEMENT_PRAGMA: i32 = 7;
-const STATEMENT_DDL: i32 = 8;
+pub(in crate::java::bootstrap) const STATEMENT_DDL: i32 = 8;
 const STATEMENT_UNPREPARED: i32 = 9;
 const STATEMENT_OTHER: i32 = 99;
 pub(super) const STATEMENT_WITH: i32 = 100;
@@ -67,6 +67,13 @@ fn prefix(e: &mut Engine, mut units: &[u16]) -> Result<Option<[u8; 3]>, Error> {
 }
 
 pub(super) fn extended(e: &mut Engine, sql: u64) -> Result<i32, Error> {
+    // DatabaseUtils.java:1581–1583,1617–1618.
+    if sql == 0 {
+        let message="Attempt to invoke virtual method 'int java.lang.String.length()' on a null object reference";
+        return Err(Error::UncaughtJavaException {
+            object: throwable::null_with_message(e, message)?,
+        });
+    }
     let units = strings::contents(e, sql)?;
     let Some(key) = prefix(e, &units)? else {
         return Ok(STATEMENT_OTHER);

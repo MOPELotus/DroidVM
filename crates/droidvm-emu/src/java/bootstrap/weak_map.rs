@@ -25,6 +25,46 @@ pub(super) fn get(e: &Engine, id: u64, key: &str, ty: &str) -> Result<Value, Err
         .ok_or_else(invalid)
 }
 
+// Android 16 WeakHashMap.java:769–825. The owner holds the lock,
+// keys remain strongly reachable, and the reference queue must be empty.
+pub(super) fn for_each_key(
+    e: &mut Engine,
+    map: u64,
+    mut visit: impl FnMut(&mut Engine, u64) -> Result<(), Error>,
+) -> Result<(), Error> {
+    let (Value::Reference(table), Value::Reference(queue), Value::Int(mut left)) = (
+        get(e, map, "table", TABLE)?,
+        get(e, map, "queue", QUEUE)?,
+        get(e, map, "size", "I")?,
+    ) else {
+        return Err(invalid());
+    };
+    if get(e, queue, "head", "Ljava/lang/ref/Reference;")? != Value::Reference(0) {
+        return Err(invalid());
+    }
+    if left == 0 {
+        return Ok(());
+    }
+    for i in (0..arrays::length(e, table)?).rev() {
+        let mut entry = arrays::get_reference(e, table, i as i32)?;
+        while entry != 0 {
+            if left <= 0 {
+                return Err(invalid());
+            }
+            left -= 1;
+            visit(e, referent(e, entry)?)?;
+            let Value::Reference(next) = get(e, entry, "next", NEXT)? else {
+                return Err(invalid());
+            };
+            entry = next;
+        }
+    }
+    if left != 0 {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
 pub(super) fn insert_fresh(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<(), Error> {
     put_identity(e, map, id, value).map(|_| ())
 }

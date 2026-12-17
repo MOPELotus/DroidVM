@@ -19,6 +19,26 @@ fn ptr(e: &Engine, stmt: u64) -> Result<u64, Error> {
     Ok(long(e, stmt, PREPARED, "mStatementPtr")? as u64)
 }
 
+// SQLiteConnection.java:1489–1491,1551–1553. Existing entries
+// retain their sequence until the next acquire detects the mismatch.
+pub(in crate::java::bootstrap) fn set_database_seq_num(
+    e: &mut Engine,
+    conn: u64,
+    number: i64,
+) -> Result<(), Error> {
+    let id = cache_id(e, conn)?;
+    synchronized(e, id, |e| {
+        assign(
+            e,
+            id,
+            cache::CACHE,
+            "mDatabaseSeqNum",
+            "J",
+            Value::Long(number),
+        )
+    })
+}
+
 pub(super) fn evict_all(e: &mut Engine, conn: u64) -> Result<(), Error> {
     lru::trim(e, conn, cache_id(e, conn)?, -1)
 }

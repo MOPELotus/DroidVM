@@ -1941,7 +1941,7 @@ mod tests {
             .chain(crate::java::bootstrap::intent_filter::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))
             .chain(crate::java::bootstrap::sqlite_open_helper::definition(name))
-            .chain(crate::java::bootstrap::sqlite_database::version::definitions(name))
+            .chain(crate::java::bootstrap::sqlite_database::definitions(name))
             .chain(crate::java::array_list::definition(name))
             .chain(crate::java::bootstrap::enum_access::definitions(name))
             .chain(crate::java::bootstrap::reference::definition(name))

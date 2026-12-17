@@ -19,8 +19,10 @@ itself twice, unregisters three times and checks that its own `equals`
 ran exactly twice before publishing the field in `onCreate()`.
 
 Run the host-side assertions after building the APK.
+The string lookup test reads the application label through the guest Context.
 
 ```sh
+tests/apks/check-sdk36.sh
 cargo test --locked -p droidvm-emu --test lifecycle -- --ignored
 ```
 

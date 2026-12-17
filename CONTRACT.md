@@ -560,9 +560,9 @@ AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配�
 
 `Directory::read_xml` 按单包的密度、SDK 和语言配置解析 xml 资源。读取同一 APK 内的编译 XML，返回元素深度、属性命名空间、资源 ID、编译类型与值。仅接受无命名空间的元素和无正文的树结构，拒绝越界、闭合错误及未知节点。
 
-`Resources.getString(int)` 通过当前 Resources 实例的资源表、密度和语言返回普通字符串，资源缺失抛出客体 Resources.NotFoundException。格式化重载、富文本与非字符串强制转换尚未实现。
+`Context.getString(int)` 通过虚调用依次取得 Resources 和字符串。`Resources.getString(int)` 通过当前 Resources 实例的资源表、密度和语言返回普通字符串，资源缺失抛出客体 Resources.NotFoundException。格式化重载、富文本与非字符串强制转换尚未实现。
 
-在仓库根目录执行 `tests/apks/build.sh`，随后执行 `cargo test --locked -p droidvm-emu --test lifecycle -- --ignored`。测试比较挂接后与 onCreate 返回后的静态字段，要求由 DEX 发布反射取得的进程名。
+在仓库根目录依次执行 `tests/apks/check-sdk36.sh` 和 `tests/apks/build.sh`，随后执行 `cargo test --locked -p droidvm-emu --test lifecycle -- --ignored`。测试比较挂接后与 onCreate 返回后的静态字段，要求由 DEX 发布反射取得的进程名。
 
 **不设置「覆盖率」指标。** 覆盖率会诱导为了数字而放宽容错。
 以「真实 APK 能跑通到哪一步、卡点原文是什么」为交付物。

@@ -308,3 +308,27 @@ fn manifest_provider_observes_published_application_before_its_callback() -> Res
     assert_sequence(&mut e, 1234)?;
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh and tests/apks/check-sdk36.sh first"]
+fn context_get_string_selects_the_application_label() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut zip = zip::ZipArchive::new(fs::File::open(root.join("target/apks/lifecycle.apk"))?)?;
+    let (refs, _) = droidvm_apk::resources::application(&mut zip, PACKAGE)?;
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let result = e.call_instance_java(
+        CLASS,
+        "readAppString",
+        "(I)Ljava/lang/String;",
+        app,
+        &[droidvm_emu::NativeArgument::Int(refs.label as i32)],
+    )?;
+    let NativeReturn::Reference(value) = result else {
+        panic!("expected Java String")
+    };
+    assert_eq!(
+        e.intern_string_object(value)?,
+        e.intern_utf16_string(&"DroidVM lifecycle probe".encode_utf16().collect::<Vec<_>>())?
+    );
+    Ok(())
+}

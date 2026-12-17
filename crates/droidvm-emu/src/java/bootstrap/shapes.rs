@@ -1768,7 +1768,17 @@ mod tests {
             .iter()
             .filter(|m| !pinned.contains(&m.name.as_str()) && m.name != "attachBaseContext")
             .count();
-        assert_eq!(extra, 0, "unexpected Context declaration");
+        assert_eq!(
+            extra,
+            usize::from(name == "android/content/Context"),
+            "unexpected Context declaration"
+        );
+        if name == "android/content/Context" {
+            let text = find("getString");
+            assert_eq!(text.descriptor, "(I)Ljava/lang/String;");
+            assert_eq!(text.access_flags, 17);
+            assert!(text.code.is_none());
+        }
     }
     fn check_charset_methods(class: &RuntimeClass) {
         let methods: Vec<_> = class

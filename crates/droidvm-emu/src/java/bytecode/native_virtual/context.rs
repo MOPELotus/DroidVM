@@ -158,7 +158,9 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     if target.name == "getCacheDir" && target.descriptor == "()Ljava/io/File;" {
         return true;
     }
-    if (target.name == "getContext" && target.descriptor == crate::java::bootstrap::provider::GET)
+    if (target.name == "getString" && target.descriptor == "(I)Ljava/lang/String;")
+        || (target.name == "getContext"
+            && target.descriptor == crate::java::bootstrap::provider::GET)
         || (target.name == "getApplicationContext"
             && target.descriptor == "()Landroid/content/Context;")
         || (target.name == "getPackageManager"
@@ -285,6 +287,10 @@ pub(super) fn resolve_query(
             ));
         }
         let (owner, index) = virtual_method(e, caller, method, id, kind)?;
+        if owner == "android/content/Context" && target.name == "getString" {
+            *pending = Some(text::get(e, id, args)?);
+            return Ok(None);
+        }
         if owner == crate::java::bootstrap::provider::OWNER && target.name == "getContext" {
             let ctx = crate::java::bootstrap::provider::context(e, id)?;
             *pending = Some(Returned::Reference(ctx));
@@ -379,6 +385,12 @@ pub(in crate::java::bytecode) fn jni_query(
     args: &[Register],
 ) -> Result<Returned, Error> {
     use crate::java::linking::{virtual_method, Dispatch};
+    if target.owner == BASE
+        && target.name == "getString"
+        && target.descriptor == "(I)Ljava/lang/String;"
+    {
+        return text::get(e, id, args);
+    }
     if target.owner == "Landroid/content/res/Resources;" {
         return resources(e, id, target, args);
     }
@@ -433,6 +445,7 @@ pub(in crate::java::bytecode) fn jni_query(
     }
 }
 mod packages;
+mod text;
 fn impl_query(
     e: &mut Engine,
     id: u64,

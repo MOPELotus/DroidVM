@@ -98,6 +98,10 @@ public final class ProbeApp extends Application implements Application.ActivityL
                 && provider.attachments == 2 && provider.created;
     }
 
+    public String readAppString(int id) {
+        return getString(id);
+    }
+
     public boolean detachedProvider() {
         ProbeProvider provider = new ProbeProvider();
         return provider.getContext() == null && !provider.created;

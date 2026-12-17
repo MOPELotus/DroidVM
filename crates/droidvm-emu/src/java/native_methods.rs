@@ -117,45 +117,52 @@ fn package_method(class: &str) -> impl Iterator<Item = Method> {
             code: None,
         })
 }
+const CONTEXT_METHODS: &[(&str, &str)] = &[
+    (
+        "getApplicationInfo",
+        "()Landroid/content/pm/ApplicationInfo;",
+    ),
+    ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"),
+    // Context.java:1278, ContextWrapper.java:222–224, ContextImpl.java:587–610.
+    ("getSharedPreferences", super::preferences::OPEN),
+    // Context.java:1454. The concrete body is ContextImpl.getFilesDir.
+    ("getFilesDir", "()Ljava/io/File;"),
+    // Context.java:1805, ContextWrapper.java:327–329, ContextImpl.java:920–927.
+    ("getCacheDir", "()Ljava/io/File;"),
+    ("getResources", "()Landroid/content/res/Resources;"),
+    ("getPackageManager", "()Landroid/content/pm/PackageManager;"),
+    // Android 16 Context.java:911, ContextWrapper.java:151 and ContextImpl.java:475.
+    ("getApplicationContext", "()Landroid/content/Context;"),
+    ("getPackageName", "()Ljava/lang/String;"),
+    ("getContentResolver", "()Landroid/content/ContentResolver;"),
+];
+
+fn context_flags(class: &str) -> u32 {
+    match class {
+        "android/content/Context" => 0x401,
+        "android/content/ContextWrapper" | "android/app/ContextImpl" => 1,
+        _ => 0,
+    }
+}
+
 fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
-    [
-        (
-            "getApplicationInfo",
-            "()Landroid/content/pm/ApplicationInfo;",
-        ),
-        ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"),
-        // Context.java:1278, ContextWrapper.java:222–224, ContextImpl.java:587–610.
-        ("getSharedPreferences", super::preferences::OPEN),
-        // Context.java:1454. The concrete body is ContextImpl.getFilesDir.
-        ("getFilesDir", "()Ljava/io/File;"),
-        // Context.java:1805, ContextWrapper.java:327–329, ContextImpl.java:920–927.
-        ("getCacheDir", "()Ljava/io/File;"),
-        ("getResources", "()Landroid/content/res/Resources;"),
-        ("getPackageManager", "()Landroid/content/pm/PackageManager;"),
-        // Android 16 Context.java:911, ContextWrapper.java:151 and ContextImpl.java:475.
-        ("getApplicationContext", "()Landroid/content/Context;"),
-        ("getPackageName", "()Ljava/lang/String;"),
-        ("getContentResolver", "()Landroid/content/ContentResolver;"),
-    ]
-    .into_iter()
-    .filter(move |_| {
-        matches!(
-            class,
-            "android/content/Context"
-                | "android/content/ContextWrapper"
-                | "android/app/ContextImpl"
-        )
-    })
-    .map(move |(name, desc)| Method {
-        name: name.into(),
-        descriptor: desc.into(),
-        access_flags: if class == "android/content/Context" {
-            0x401
-        } else {
-            1
-        },
-        code: None,
-    })
+    let access_flags = context_flags(class);
+    CONTEXT_METHODS
+        .iter()
+        .filter(move |_| access_flags != 0)
+        .map(move |&(name, desc)| Method {
+            name: name.into(),
+            descriptor: desc.into(),
+            access_flags,
+            code: None,
+        })
+        // Context.java:1000–1002. The wrapper and implementation inherit this final method.
+        .chain((class == "android/content/Context").then(|| Method {
+            name: "getString".into(),
+            descriptor: "(I)Ljava/lang/String;".into(),
+            access_flags: 17,
+            code: None,
+        }))
 }
 
 pub(super) fn definitions(class: &str) -> Vec<Method> {
@@ -358,6 +365,7 @@ pub(super) fn check_context_declaration(
     descriptor: &str,
 ) -> Result<bool, Error> {
     let flags = match (class, name, descriptor) {
+        ("android/content/Context", "getString", "(I)Ljava/lang/String;") => 17,
         (_, name, descriptor) if PACKAGE_METHODS.contains(&(name, descriptor)) => {
             package_flags(class)
         }
@@ -366,67 +374,10 @@ pub(super) fn check_context_declaration(
         {
             1
         }
-        (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getApplicationContext",
-            "()Landroid/content/Context;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getPackageName",
-            "()Ljava/lang/String;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getPackageManager",
-            "()Landroid/content/pm/PackageManager;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getResources",
-            "()Landroid/content/res/Resources;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getApplicationInfo",
-            "()Landroid/content/pm/ApplicationInfo;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getSystemService",
-            "(Ljava/lang/String;)Ljava/lang/Object;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getFilesDir" | "getCacheDir",
-            "()Ljava/io/File;",
-        )
-        | (
-            "android/content/Context"
-            | "android/content/ContextWrapper"
-            | "android/app/ContextImpl",
-            "getContentResolver",
-            "()Landroid/content/ContentResolver;",
-        ) => {
-            if class == "android/content/Context" {
-                0x401
-            } else {
-                1
-            }
+        (_, name, descriptor)
+            if name != "getSharedPreferences" && CONTEXT_METHODS.contains(&(name, descriptor)) =>
+        {
+            context_flags(class)
         }
         _ => return Ok(false),
     };

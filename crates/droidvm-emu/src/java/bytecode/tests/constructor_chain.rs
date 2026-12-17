@@ -871,3 +871,40 @@ fn broadcast_receiver_subclass_runs_the_base_constructor_with_explicit_debug_fla
 }
 
 mod provider;
+
+#[test]
+fn context_get_string_dispatches_overridden_resources_and_dereferences_the_result() {
+    use crate::java::bytecode::native_virtual::context;
+    const OWNER: &str = "android/content/Context";
+    let (mut e, _, _, _, _, ctx) = crate::java::application::context_fixture();
+    install_boot_parent(&mut e, "android/app/Application", "V", 0);
+    let class = e.java_methods.classes.get_mut(CHILD).unwrap();
+    // Return null from a real DEX getResources override, bypassing the wrapper.
+    let mut method = ordinary("()Landroid/content/res/Resources;", 1, 1, &[0x0012, 0x0011]);
+    method.name = "getResources".into();
+    method.access_flags = 1;
+    Arc::get_mut(&mut class.definition)
+        .unwrap()
+        .methods
+        .push(method);
+    let app = new_child(&mut e).unwrap();
+    e.attach_application_context(app, ctx).unwrap();
+    let target = droidvm_apk::dex::MemberReference {
+        owner: format!("L{OWNER};"),
+        name: "getString".into(),
+        descriptor: "(I)Ljava/lang/String;".into(),
+    };
+    assert!(context::is_query(&target));
+    let result = context::jni_query(&mut e, &target, app, &[Register::Word(1)]);
+    let Err(Error::UncaughtJavaException { object }) = result else {
+        panic!("{result:?}")
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/NullPointerException"
+    );
+    assert!(matches!(
+        context::jni_query(&mut e, &target, app, &[]),
+        Err(Error::InvalidJavaMethod(_))
+    ));
+}

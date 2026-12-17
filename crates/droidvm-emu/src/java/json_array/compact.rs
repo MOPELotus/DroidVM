@@ -47,7 +47,7 @@ pub(super) fn encode(e: &mut Engine, data: u64, size: i32) -> Result<u64, Error>
     e.new_utf16_string(&out)
 }
 
-fn quoted(out: &mut Vec<u16>, text: &[u16]) {
+pub(super) fn quoted(out: &mut Vec<u16>, text: &[u16]) {
     out.push(u16::from(b'"'));
     for &unit in text {
         let escape = match u8::try_from(unit).ok() {

@@ -13,6 +13,7 @@ use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 
 mod compact;
+mod object;
 
 pub(super) const OWNER: &str = "org/json/JSONArray";
 const EXCEPTION: &str = "org/json/JSONException";
@@ -22,10 +23,18 @@ const METHODS: [(&str, &str); 3] = [
     ("toString", "()Ljava/lang/String;"),
 ];
 
+fn methods(class: &str) -> &'static [(&'static str, &'static str)] {
+    match class {
+        OWNER => &METHODS,
+        object::OWNER => &object::METHODS,
+        _ => &[],
+    }
+}
+
 pub(super) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
-    METHODS
-        .into_iter()
-        .filter(move |_| class == OWNER)
+    methods(class)
+        .iter()
+        .copied()
         .map(|(name, descriptor)| Method {
             name: name.into(),
             descriptor: descriptor.into(),
@@ -82,7 +91,12 @@ pub(super) fn invoke(
     id: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
-    if !METHODS.contains(&(target.name.as_str(), target.descriptor.as_str())) {
+    let expected = match target.owner.as_str() {
+        "Lorg/json/JSONArray;" => OWNER,
+        "Lorg/json/JSONObject;" => object::OWNER,
+        _ => return Ok(None),
+    };
+    if !methods(expected).contains(&(target.name.as_str(), target.descriptor.as_str())) {
         return Ok(None);
     }
     let (owner, index) = virtual_method(e, caller, target, id, Dispatch::Virtual)?;
@@ -92,18 +106,19 @@ pub(super) fn invoke(
         .java_instances
         .values
         .get(&id)
-        .ok_or_else(|| Error::InvalidJavaObject("missing JSONArray receiver".into()))?;
-    if owner != OWNER
+        .ok_or_else(|| Error::InvalidJavaObject("missing JSON receiver".into()))?;
+    if owner != expected
         || class.source.is_some()
         || class.bootstrap_shape.is_none()
         || method.access_flags != 1
         || method.code.is_some()
         || instance.construction != Construction::Complete
-        || instance.class != OWNER
+        || instance.class != expected
     {
-        return Err(Error::InvalidJavaObject(
-            "invalid JSONArray dispatch".into(),
-        ));
+        return Err(Error::InvalidJavaObject("invalid JSON dispatch".into()));
+    }
+    if expected == object::OWNER {
+        return object::invoke(e, id, &target.name, args).map(Some);
     }
     let Some(&Value::Reference(list)) =
         instance

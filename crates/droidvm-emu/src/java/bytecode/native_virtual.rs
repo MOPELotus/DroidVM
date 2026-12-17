@@ -348,7 +348,10 @@ impl<'a> Frame<'a> {
         if receiver == 0 {
             check_null_virtual(engine, &target)?;
         }
-        if target.owner == "Lorg/json/JSONArray;" {
+        if matches!(
+            target.owner.as_str(),
+            "Lorg/json/JSONArray;" | "Lorg/json/JSONObject;"
+        ) {
             if let Some(result) =
                 crate::java::json_array::invoke(engine, &self.class, &target, receiver, &args[1..])?
             {

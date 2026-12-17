@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "JSONObject class and no-argument construction, including the boxed negative zero and null sentinel. No public methods on the sentinel are modeled.",
+  "coverage": "JSONObject class and no-argument construction, including the boxed negative zero and null sentinel. put(String,Object) stores strings or the sentinel and removes mappings on Java null. Compact toString walks insertion order. No public methods on the sentinel are modeled.",
   "classes": [
     {
       "name": "org/json/JSONObject",

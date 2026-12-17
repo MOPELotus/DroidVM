@@ -340,3 +340,67 @@ fn peer_sessions_share_the_pool_but_only_the_main_looper_is_interactive() {
     );
     release(&mut e, worker, conn).unwrap();
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn sql_transaction_commands_share_the_session_stack_and_outer_connection() {
+    use crate::java::bootstrap::{sqlite_database, sqlite_statement, weak_map};
+    fn sql(e: &mut Engine, db: u64, command: &str, long: bool) -> Result<i64, Error> {
+        let text = e.new_string(command)?;
+        let id = sqlite_statement::new(e, db, text)?;
+        let result = if long {
+            sqlite_statement::simple_query_for_long(e, id)
+        } else {
+            sqlite_statement::execute_update_delete(e, id).map(i64::from)
+        };
+        sqlite_statement::close(e, id)?;
+        result
+    }
+    let (mut e, db) = memory_database();
+    let (session, _) = session_flags(&mut e, db, false).unwrap();
+    for command in ["END", "ROLLBACK"] {
+        let Err(Error::UncaughtJavaException { object }) = sql(&mut e, db, command, false) else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            throwable::ILLEGAL_STATE
+        );
+    }
+    for (command, finish, expected) in [
+        ("BEGIN DEFERRED", "cOmMiT", 37),
+        ("BEGIN", "ROLLBACK", 37),
+        ("BEGIN IMMEDIATE", "END", 39),
+    ] {
+        assert_eq!(sql(&mut e, db, command, true).unwrap(), 0);
+        let tx = reference(
+            &e,
+            session,
+            "mTransactionStack",
+            "Landroid/database/sqlite/SQLiteSession$Transaction;",
+        )
+        .unwrap();
+        assert_eq!(weak_map::get(&e, tx, "mMode", "I").unwrap(), Value::Int(2));
+        assert_eq!(count(&e, session).unwrap(), 1);
+        let value = if finish == "cOmMiT" { 37 } else { 39 };
+        sql(&mut e, db, &format!("PRAGMA user_version={value}"), false).unwrap();
+        assert_eq!(sql(&mut e, db, finish, false).unwrap(), 0);
+        assert_eq!(count(&e, session).unwrap(), 0);
+        assert_eq!(
+            sql(&mut e, db, "PRAGMA user_version", true).unwrap(),
+            expected
+        );
+    }
+    begin_transaction(&mut e, db).unwrap();
+    sql(&mut e, db, "BEGIN", false).unwrap();
+    sql(&mut e, db, "PRAGMA user_version=101", false).unwrap();
+    assert_eq!(sql(&mut e, db, "ROLLBACK", true).unwrap(), 0);
+    set_transaction_successful(&mut e, db).unwrap();
+    assert!(matches!(
+        sql(&mut e, db, "COMMIT", false),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+    end_transaction(&mut e, db).unwrap();
+    assert_eq!(sql(&mut e, db, "PRAGMA user_version", true).unwrap(), 39);
+    sqlite_database::close(&mut e, db).unwrap();
+}

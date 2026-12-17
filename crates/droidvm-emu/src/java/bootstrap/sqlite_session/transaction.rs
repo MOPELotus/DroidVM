@@ -53,9 +53,12 @@ fn unmarked(e: &mut Engine, id: u64) -> Result<(), Error> {
     Ok(())
 }
 
-fn current(e: &mut Engine, db: u64) -> Result<(u64, u64), Error> {
+fn session_of(e: &mut Engine, db: u64) -> Result<u64, Error> {
     let key = reference(e, db, "mThreadSession", "Ljava/lang/ThreadLocal;")?;
-    let session = e.thread_local_get(key)?;
+    e.thread_local_get(key)
+}
+
+fn current(e: &mut Engine, session: u64) -> Result<u64, Error> {
     let tx = reference(e, session, STACK, TYPE)?;
     if tx == 0 {
         reject(
@@ -63,7 +66,7 @@ fn current(e: &mut Engine, db: u64) -> Result<(u64, u64), Error> {
             "Cannot perform this operation because there is no current transaction.",
         )?;
     }
-    Ok((session, tx))
+    Ok(tx)
 }
 
 fn set_link(e: &mut Engine, session: u64, name: &str, tx: u64) -> Result<(), Error> {
@@ -96,27 +99,56 @@ fn execute(e: &mut Engine, conn: u64, sql: &str) -> Result<(), Error> {
 pub(in crate::java) fn begin_transaction(e: &mut Engine, db: u64) -> Result<(), Error> {
     with_database(e, db, |e| {
         let (session, flags) = session_flags(e, db, false)?;
-        let top = reference(e, session, STACK, TYPE)?;
-        unmarked(e, top)?;
-        if top != 0 {
-            return push(e, session, top);
-        }
-        let conn = acquire(e, session, flags)?;
-        sqlite_operation::begin_transaction(e, conn, "TRANSACTION-EXCLUSIVE")?;
-        let result = execute(e, conn, "BEGIN EXCLUSIVE;").and_then(|()| push(e, session, 0));
-        if matches!(result, Err(Error::UncaughtJavaException { .. })) {
-            release(e, session, conn)?;
-        }
-        result
+        begin(e, session, flags)
     })
+}
+
+fn begin(e: &mut Engine, session: u64, flags: i32) -> Result<(), Error> {
+    let top = reference(e, session, STACK, TYPE)?;
+    unmarked(e, top)?;
+    if top != 0 {
+        return push(e, session, top);
+    }
+    let conn = acquire(e, session, flags)?;
+    sqlite_operation::begin_transaction(e, conn, "TRANSACTION-EXCLUSIVE")?;
+    let result = execute(e, conn, "BEGIN EXCLUSIVE;").and_then(|()| push(e, session, 0));
+    if matches!(result, Err(Error::UncaughtJavaException { .. })) {
+        release(e, session, conn)?;
+    }
+    result
 }
 
 pub(in crate::java) fn set_transaction_successful(e: &mut Engine, db: u64) -> Result<(), Error> {
     with_database(e, db, |e| {
-        let (_, tx) = current(e, db)?;
-        unmarked(e, tx)?;
-        assign(e, tx, TX, "mMarkedSuccessful", "Z", Value::Boolean(true))
+        let session = session_of(e, db)?;
+        mark_successful(e, session)
     })
+}
+
+fn mark_successful(e: &mut Engine, session: u64) -> Result<(), Error> {
+    let tx = current(e, session)?;
+    unmarked(e, tx)?;
+    assign(e, tx, TX, "mMarkedSuccessful", "Z", Value::Boolean(true))
+}
+
+// SQLiteSession.java:677–692,779–795,903–925. The statement owns its
+// reference. Dispatch directly on the session without acquiring the database.
+pub(super) fn execute_special(
+    e: &mut Engine,
+    session: u64,
+    flags: i32,
+    sql: u64,
+) -> Result<bool, Error> {
+    match e.sqlite_statement_type(sql)? {
+        4 => begin(e, session, flags)?,
+        5 => {
+            mark_successful(e, session)?;
+            end(e, session)?;
+        }
+        6 => end(e, session)?,
+        _ => return Ok(false),
+    }
+    Ok(true)
 }
 
 fn finish(e: &mut Engine, session: u64, tx: u64) -> Result<(), Error> {
@@ -154,7 +186,12 @@ fn finish(e: &mut Engine, session: u64, tx: u64) -> Result<(), Error> {
 
 pub(in crate::java) fn end_transaction(e: &mut Engine, db: u64) -> Result<(), Error> {
     with_database(e, db, |e| {
-        let (session, tx) = current(e, db)?;
-        finish(e, session, tx)
+        let session = session_of(e, db)?;
+        end(e, session)
     })
+}
+
+fn end(e: &mut Engine, session: u64) -> Result<(), Error> {
+    let tx = current(e, session)?;
+    finish(e, session, tx)
 }

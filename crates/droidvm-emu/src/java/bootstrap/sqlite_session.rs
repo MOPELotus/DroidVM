@@ -146,7 +146,7 @@ fn run<T>(
     db: u64,
     sql: u64,
     read_only: bool,
-    prepare: bool,
+    special_result: Option<T>,
     action: impl FnOnce(&mut Engine, u64, u64) -> Result<T, Error>,
 ) -> Result<T, Error> {
     let (session, flags) = session_flags(e, db, read_only)?;
@@ -155,10 +155,10 @@ fn run<T>(
             object: throwable::argument_with_message(e, "sql must not be null.")?,
         });
     }
-    if !prepare && matches!(e.sqlite_statement_type(sql)?, 4..=6) {
-        return Err(Error::JavaLinkingUnavailable(
-            "SQLiteSession.executeSpecial transaction".into(),
-        ));
+    if let Some(value) = special_result {
+        if transaction::execute_special(e, session, flags, sql)? {
+            return Ok(value);
+        }
     }
     let conn = acquire(e, session, flags)?;
     let result = action(e, conn, sql);
@@ -178,7 +178,7 @@ pub(in crate::java) fn prepare(
         &["android/database/sqlite/SQLiteStatementInfo"],
         |_, _, _| Ok(()),
     )?;
-    run(e, db, sql, read_only, true, |e, conn, sql| {
+    run(e, db, sql, read_only, None, |e, conn, sql| {
         statement::prepare(e, conn, sql, info)
     })?;
     Ok(info)
@@ -189,7 +189,7 @@ pub(in crate::java) fn execute_for_long(
     sql: u64,
     read_only: bool,
 ) -> Result<i64, Error> {
-    run(e, db, sql, read_only, false, statement::execute_for_long)
+    run(e, db, sql, read_only, Some(0), statement::execute_for_long)
 }
 pub(in crate::java) fn execute_for_changed_row_count(
     e: &mut Engine,
@@ -202,7 +202,7 @@ pub(in crate::java) fn execute_for_changed_row_count(
         db,
         sql,
         read_only,
-        false,
+        Some(0),
         statement::execute_for_changed_row_count,
     )
 }

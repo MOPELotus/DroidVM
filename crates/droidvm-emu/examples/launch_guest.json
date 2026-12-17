@@ -11,6 +11,7 @@
   "proc_version": "Linux version 6.12 (builder@generic) (Android clang) #1 SMP PREEMPT",
   "application_uid": 10000,
   "debug_store_enabled": false,
+  "concurrent_open_helper": true,
   "use_round_icon": false,
   "panel_density": 420,
   "emulator_density": null,

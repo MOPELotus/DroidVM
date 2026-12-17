@@ -590,6 +590,7 @@ impl<'a> Frame<'a> {
 
         if !super::bootstrap::owns(&owner)
             || owner == "java/lang/Enum"
+            || owner == super::bootstrap::sqlite_open_helper::OWNER
             || self
                 .constructor
                 .is_some_and(|current| current.id == receiver)

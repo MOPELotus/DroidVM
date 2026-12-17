@@ -24,6 +24,7 @@ struct Guest {
     application_uid: u32,
     proc_version: Option<String>,
     debug_store_enabled: bool,
+    concurrent_open_helper: Option<bool>,
     use_round_icon: Option<bool>,
     user_unlocking_or_unlocked: Option<bool>,
     panel_density: Option<i32>,
@@ -124,6 +125,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     }
     e.configure_debug_store_enabled(g.debug_store_enabled)
         .context("configure_debug_store_enabled")?;
+    if let Some(enabled) = g.concurrent_open_helper {
+        e.configure_concurrent_open_helper(enabled)?;
+    }
     if let Some(enabled) = g.use_round_icon {
         e.configure_use_round_icon(enabled)
             .context("configure_use_round_icon")?;

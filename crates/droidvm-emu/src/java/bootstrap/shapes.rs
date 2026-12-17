@@ -79,6 +79,7 @@ pub(in crate::java) enum Initializer {
     Character,
     LongCache,
     Random,
+    SqliteOpenHelper,
     Message,
     Looper,
     TimeUnit,
@@ -324,6 +325,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/bundle.json"),
     include_str!("../../../../../profiles/android-36/random.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
+    include_str!("../../../../../profiles/android-36/sqlite-open-helper.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
     include_str!("../../../../../profiles/android-36/character.json"),
     include_str!("../../../../../profiles/android-36/atomic-long.json"),
@@ -579,6 +581,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::WideNumber => super::wide_number::initialize(engine, name),
         Initializer::Character => super::character::initialize(engine, name),
         Initializer::Random => super::random::initialize(engine),
+        Initializer::SqliteOpenHelper => super::sqlite_open_helper::initialize(engine, name),
         Initializer::Message => super::message::initialize(engine),
         Initializer::Looper => super::looper::initialize(engine),
         Initializer::TimeUnit => super::time_unit::initialize(engine, name),
@@ -2206,7 +2209,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 485);
+        assert_eq!(count, 489);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

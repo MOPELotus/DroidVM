@@ -90,6 +90,7 @@ pub(super) mod provider;
 pub(super) mod readers;
 pub(super) mod settings;
 pub(super) mod shapes;
+pub(super) mod sqlite_open_helper;
 mod standard_streams;
 pub(super) mod streams;
 mod string;

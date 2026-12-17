@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteOpenHelper.java:59-77,92-195,277-280 and SQLiteDatabase.java:286,2952,3092-3104,3175-3178,3213-3226. The helper stores open parameters without opening a database. The guest supplies android.database.sqlite.concurrent_open_helper from core/java/android/database/sqlite/flags.aconfig:21-28, SHA-256 af7e4321cf3403edb16ff47ee5e1c9f0d4296a7343fbf60d40ba2d3dac883cd4.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteOpenHelper",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteOpenHelper.java",
+      "source_sha256": "19160b7d2ce5a75d945c5965aff31973c83666aec7e9a879ea47767eab63c63a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/AutoCloseable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "sDbLock",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap;",
+          "flags": 26
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 18
+        },
+        {
+          "name": "mName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mNewVersion",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mMinimumSupportedVersion",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mDatabase",
+          "descriptor": "Landroid/database/sqlite/SQLiteDatabase;",
+          "flags": 2
+        },
+        {
+          "name": "mIsInitializing",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mOpenParamsBuilder",
+          "descriptor": "Landroid/database/sqlite/SQLiteDatabase$OpenParams$Builder;",
+          "flags": 2
+        }
+      ],
+      "initializer": "sqlite_open_helper"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteDatabase$OpenParams$Builder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDatabase.java",
+      "source_sha256": "8e955eaf2de388aa313ff30afcd870cb2629880a544882f36859ab7401cde611",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mLookasideSlotSize",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLookasideSlotCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mIdleConnectionTimeout",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mOpenFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mCursorFactory",
+          "descriptor": "Landroid/database/sqlite/SQLiteDatabase$CursorFactory;",
+          "flags": 2
+        },
+        {
+          "name": "mErrorHandler",
+          "descriptor": "Landroid/database/DatabaseErrorHandler;",
+          "flags": 2
+        },
+        {
+          "name": "mJournalMode",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mSyncMode",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteDatabase$CursorFactory",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDatabase.java",
+      "source_sha256": "8e955eaf2de388aa313ff30afcd870cb2629880a544882f36859ab7401cde611",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/DatabaseErrorHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/DatabaseErrorHandler.java",
+      "source_sha256": "f11b92424dae2e82b552df160a825ec47c09e316aa71c065a27d645cc09357fd",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -173,6 +173,27 @@ fn validate_super_call(
     Ok(())
 }
 
+fn prepare_sqlite_helper(
+    vm: &mut Engine,
+    parent: Option<&Frame<'_>>,
+    target: &MemberReference,
+    id: u64,
+    args: &[Register],
+) -> Result<(), Error> {
+    use bootstrap::sqlite_open_helper::{self, OWNER};
+    if target.name != "<init>"
+        || target.descriptor != sqlite_open_helper::CTOR
+        || vm.java_instances.values[&id].class == OWNER
+    {
+        return Err(invalid("unsupported SQLiteOpenHelper constructor"));
+    }
+    if let Some(frame) = parent {
+        validate_super_call(vm, frame, id, OWNER, target)?;
+        return sqlite_open_helper::invoke(vm, id, args);
+    }
+    initialize_inlined(vm, id, OWNER, |vm| sqlite_open_helper::invoke(vm, id, args))
+}
+
 pub(super) fn prepare(
     vm: &mut Engine,
     caller: Option<&Frame<'_>>,
@@ -190,6 +211,10 @@ pub(super) fn prepare(
         .get(&id)
         .ok_or_else(|| invalid("unknown constructor receiver"))?;
     let parent = caller.filter(|frame| frame.constructor.is_some_and(|current| current.id == id));
+    if owner == bootstrap::sqlite_open_helper::OWNER {
+        prepare_sqlite_helper(vm, parent, target, id, &args[1..])?;
+        return Ok(None);
+    }
     let delegated = parent.is_some_and(|frame| frame.class == owner);
     let enum_init = owner == "java/lang/Enum"
         && target.name == "<init>"
@@ -337,6 +362,7 @@ impl Frame<'_> {
 #[cfg(test)]
 mod tests {
     mod inlined_enum;
+    mod sqlite;
     use super::*;
     use crate::java::{classes::RuntimeClass, instances, source::Source};
     use droidvm_apk::dex::Class;

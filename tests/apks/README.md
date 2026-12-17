@@ -89,3 +89,6 @@ application callback pending.
 `ProbeApp.attachProbe()` invokes the provider override twice. Both
 calls delegate to the framework. Only the first runs `onCreate()`.
 This test sets an explicit release build and an absent AppOps service.
+
+The selected factory constructs `org.droidvm.library.LibraryProvider`
+from the same APK. Its binary name lies outside the application package.

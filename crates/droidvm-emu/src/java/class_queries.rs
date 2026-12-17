@@ -113,11 +113,10 @@ pub(super) fn load_class(e: &mut Engine, loader: u64, name: u64) -> Result<u64, 
     if let Some(owner) = reference_leaf(&reference_type(&internal))? {
         if app && !super::bootstrap::owns(&owner) && !e.java_methods.classes.contains_key(&owner) {
             super::dex_file::check_bound_loader(e, loader)?;
-            let methods = &e.java_methods;
-            if let (Some(_), Some(prefix)) = (&methods.source_apk, &methods.app_prefix) {
-                if owner.starts_with(prefix) || e.declares_entry_point(&owner)? {
-                    archive::ensure_loaded(e, &owner)?;
-                }
+            // Android 16 BaseDexClassLoader.java:232–254 searches the bound DEX elements.
+            // A library's package need not match the manifest package.
+            if e.java_methods.source_apk.is_some() {
+                archive::load_if_present(e, &owner)?;
             }
         }
         let source = e

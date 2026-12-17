@@ -67,21 +67,6 @@ impl Engine {
         Ok((prefix, entry))
     }
 
-    // Scope cold application lookups outside the package to the explicit
-    // entry points that this VM already resolves from the primary APK.
-    pub(super) fn declares_entry_point(&self, owner: &str) -> Result<bool, Error> {
-        let (prefix, entry) = self.application_entry()?;
-        if let Some(name) = entry.name.as_deref() {
-            if manifest_name(prefix, Some(name))? == owner {
-                return Ok(true);
-            }
-        }
-        match entry.app_component_factory.as_deref() {
-            Some(name) => Ok(manifest_name(prefix, Some(name))? == owner),
-            None => Ok(false),
-        }
-    }
-
     fn resolve_manifest_class(&mut self, name: String, base: &str) -> Result<String, Error> {
         archive::ensure_loaded(self, &name)?;
         if !assignability::subtype(self, &name, base)? {

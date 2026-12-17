@@ -441,8 +441,10 @@ Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，
 
 ## 4. 反射
 
+`PathClassLoader.loadClass` 委托引导加载器后，按绑定 APK 的 DEX 顺序查找库类。包名前缀不限制类的定义位置。不为未找到的类创建镜像。
+
 类镜像按 VM 内身份执行 `Object.equals`，包括原始类型与数组镜像。
-x60Class.getName()` 在镜像上缓存二进制名。类名使用点分隔，数组保留描述符结构，查询不触发目标类初始化。
+`Class.getName()` 在镜像上缓存二进制名。类名使用点分隔，数组保留描述符结构，查询不触发目标类初始化。
 
 `android.text.InputFilter` 和 `android.text.Spanned` 按接口声明参与解析。抽象方法须由实际接收者实现。
 

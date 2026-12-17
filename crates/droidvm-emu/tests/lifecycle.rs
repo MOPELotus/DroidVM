@@ -254,7 +254,7 @@ fn detached_provider_has_one_local_transport_and_no_context() -> Result<()> {
 fn selected_factory_constructs_providers_through_the_package_loader() -> Result<()> {
     for (file, expected) in [("lifecycle.apk", 0), ("factory.apk", 2)] {
         let (mut e, _, pkg) = published(file)?;
-        let name = "org.droidvm.lifecycle.ProbeProvider";
+        let name = "org.droidvm.library.LibraryProvider";
         let a = e.instantiate_package_provider(pkg, name)?;
         let b = e.instantiate_package_provider(pkg, name)?;
         assert_ne!(a, b);

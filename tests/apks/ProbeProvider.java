@@ -5,7 +5,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 
-public final class ProbeProvider extends ContentProvider {
+public class ProbeProvider extends ContentProvider {
     boolean created;
     int attachments;
     int creations;

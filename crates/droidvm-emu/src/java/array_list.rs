@@ -586,6 +586,30 @@ fn explicit_capacity_drives_the_real_grow_sequence() {
 }
 
 const ITR: &str = "java/util/ArrayList$Itr";
+fn supports(class: &str, target: &droidvm_apk::dex::MemberReference) -> bool {
+    match class {
+        ITR => {
+            matches!(
+                (target.name.as_str(), target.descriptor.as_str()),
+                ("hasNext", "()Z") | ("next", "()Ljava/lang/Object;")
+            )
+        }
+        LIST => {
+            matches!(
+                (target.name.as_str(), target.descriptor.as_str()),
+                ("toArray", "()[Ljava/lang/Object;")
+                    | ("addAll", "(Ljava/util/Collection;)Z")
+                    | ("contains" | "add", "(Ljava/lang/Object;)Z")
+                    | ("size", "()I")
+                    | ("isEmpty", "()Z")
+                    | ("clear", "()V")
+                    | ("iterator", "()Ljava/util/Iterator;")
+            )
+        }
+        _ => false,
+    }
+}
+
 pub(in crate::java) fn invoke(
     e: &mut Engine,
     caller: &str,
@@ -601,25 +625,7 @@ pub(in crate::java) fn invoke(
     let Some(class) = e.java_instances.values.get(&id).map(|o| o.class.clone()) else {
         return Ok(None);
     };
-    if class != LIST && class != ITR {
-        return Ok(None);
-    }
-    let supported = if class == ITR {
-        matches!(
-            (target.name.as_str(), target.descriptor.as_str()),
-            ("hasNext", "()Z") | ("next", "()Ljava/lang/Object;")
-        )
-    } else {
-        matches!(
-            (target.name.as_str(), target.descriptor.as_str()),
-            ("toArray", "()[Ljava/lang/Object;")
-                | ("addAll", "(Ljava/util/Collection;)Z")
-                | ("contains" | "add", "(Ljava/lang/Object;)Z")
-                | ("clear", "()V")
-                | ("iterator", "()Ljava/util/Iterator;")
-        )
-    };
-    if !supported {
+    if !supports(&class, target) {
         return Ok(None);
     }
     let (resolved, _) = linking::virtual_method(
@@ -644,6 +650,9 @@ pub(in crate::java) fn invoke(
     }
     let s = storage(e, id)?;
     match (target.name.as_str(), args) {
+        // Android 16 ArrayList.java:259–270. Reserved capacity is not length.
+        ("size", []) => Ok(Some(Returned::Word(s.size as u32))),
+        ("isEmpty", []) => Ok(Some(Returned::Word(u32::from(s.size == 0)))),
         ("toArray", []) => copy_storage(e, s.data, s.size).map(|v| Some(Returned::Reference(v))),
         ("add", [Register::Reference(item)]) => {
             append(e, id, *item)?;
@@ -690,6 +699,31 @@ pub(in crate::java) fn invoke(
         }
         ("iterator", []) => new_iterator(e, id, &s).map(|it| Some(Returned::Reference(it))),
         _ => Err(invalid("invalid ArrayList operation arguments")),
+    }
+}
+
+#[test]
+fn list_queries_follow_logical_size_through_all_three_owners() {
+    use super::bytecode::Returned;
+    let mut e = Engine::new().unwrap();
+    let list = new(&mut e).unwrap();
+    for n in 0..3 {
+        for owner in [LIST, "java/util/List", "java/util/Collection"] {
+            for (name, descriptor, expected) in
+                [("size", "()I", n), ("isEmpty", "()Z", u32::from(n == 0))]
+            {
+                let target = droidvm_apk::dex::MemberReference {
+                    owner: format!("L{owner};"),
+                    name: name.into(),
+                    descriptor: descriptor.into(),
+                };
+                assert_eq!(
+                    invoke(&mut e, LIST, &target, list, &[], owner != LIST).unwrap(),
+                    Some(Returned::Word(expected))
+                );
+            }
+        }
+        append(&mut e, list, 0).unwrap();
     }
 }
 

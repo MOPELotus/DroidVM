@@ -24,6 +24,8 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             ("toArray", "()[Ljava/lang/Object;"),
             ("contains", "(Ljava/lang/Object;)Z"),
             ("clear", "()V"),
+            ("size", "()I"),
+            ("isEmpty", "()Z"),
             ("iterator", "()Ljava/util/Iterator;"),
         ],
         "java/util/ArrayList$Itr" => &[("hasNext", "()Z"), ("next", "()Ljava/lang/Object;")],
@@ -31,6 +33,10 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
     };
     methods
         .iter()
+        // hash_set already declares both on Collection.
+        .filter(move |(name, _)| {
+            owner != "java/util/Collection" || !matches!(*name, "size" | "isEmpty")
+        })
         .map(move |(name, desc)| Method {
             name: (*name).into(),
             descriptor: (*desc).into(),

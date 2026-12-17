@@ -129,7 +129,12 @@ impl<'a> Frame<'a> {
             return Ok(None);
         }
         let interface = match target.owner.as_str() {
-            "Ljava/lang/CharSequence;" if target.name == "length" && target.descriptor == "()I" => {
+            "Ljava/lang/CharSequence;"
+                if matches!(
+                    (target.name.as_str(), target.descriptor.as_str()),
+                    ("length", "()I") | ("charAt", "(I)C")
+                ) =>
+            {
                 SEQUENCE
             }
             "Ljava/util/Map;"

@@ -869,6 +869,24 @@ fn reflected_executable(
     })
 }
 
+// Android 16 String.java:861, ART native/java_lang_String.cc:36–39,
+// mirror/string-inl.h:45–55 (SHA-256 26842f7f05e19fcbd2e3a2378e26860d38b4d761f56458927eaa373f1ba3b086),
+// common_throws.cc:837–840 (SHA-256 cee1737d0583389847f96d879c0c31804262869d375bbb05bfd30cd782643327).
+fn string_char_at(e: &mut Engine, units: &[u16], index: i32) -> Result<Returned, Error> {
+    use crate::java::constructors::throwable;
+    if let Some(&unit) = units.get(index as usize) {
+        return Ok(Returned::Word(u32::from(unit)));
+    }
+    let message = format!("length={}; index={index}", units.len());
+    Err(Error::UncaughtJavaException {
+        object: throwable::construct(
+            e,
+            "java/lang/StringIndexOutOfBoundsException",
+            throwable::Message::Text(&message),
+        )?,
+    })
+}
+
 pub(super) fn invoke(
     e: &mut Engine,
     target: &MemberReference,
@@ -927,14 +945,7 @@ pub(super) fn invoke(
             return native_methods::invoke_virtual(e, target, receiver)
                 .map(|id| id.map(Returned::Reference))
         }
-        ("charAt", [Word(index)]) => {
-            let unit = contents.get(*index as usize).ok_or_else(|| {
-                Error::JavaLinkingUnavailable(
-                    "String.charAt needs StringIndexOutOfBoundsException".into(),
-                )
-            })?;
-            Returned::Word(u32::from(*unit))
-        }
+        ("charAt", [Word(index)]) => string_char_at(e, &contents, *index as i32)?,
         ("startsWith", [Reference(other)]) => Returned::Word(u32::from(
             contents.starts_with(&strings::contents(e, *other)?),
         )),

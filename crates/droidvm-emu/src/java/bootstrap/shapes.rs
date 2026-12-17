@@ -2012,11 +2012,18 @@ mod tests {
                 | "java/lang/Runnable"
                 | "java/lang/Thread$UncaughtExceptionHandler"
         ) {
-            let [method] = class.definition.methods.as_slice() else {
-                panic!("expected one interface method")
-            };
-            assert_eq!(method.access_flags, 0x401);
-            assert!(method.code.is_none());
+            let methods = &class.definition.methods;
+            assert_eq!(
+                methods.len(),
+                if name == "java/lang/CharSequence" {
+                    2
+                } else {
+                    1
+                }
+            );
+            assert!(methods
+                .iter()
+                .all(|m| m.access_flags == 0x401 && m.code.is_none()));
             assert_eq!(class.declares_defaults(), name == "java/lang/CharSequence");
         } else {
             check_class_or_empty(name, class);

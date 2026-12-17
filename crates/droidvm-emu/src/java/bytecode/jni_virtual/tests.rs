@@ -312,11 +312,40 @@ fn char_at_uses_signed_jint_indices_and_unsigned_utf16_results() {
         let arg = 0xfeed_face_0000_0000 | index as u64;
         with_argument(&mut e, 43, sample, id, arg, Some(u64::from(expected)));
     }
-    for invalid in [UNITS.len() as u64, i32::MAX as u64, u64::from(u32::MAX)] {
-        with_argument(&mut e, 43, sample, id, invalid, None);
-    }
     let empty = e.new_string("").unwrap();
-    with_argument(&mut e, 43, empty, id, 0, None);
+    for (receiver, index) in [
+        (sample, UNITS.len() as i32),
+        (sample, i32::MAX),
+        (sample, -1),
+        (empty, 0),
+    ] {
+        let len = strings::contents(&e, receiver).unwrap().len();
+        let expected = format!("length={len}; index={index}");
+        let arg = u64::from(index as u32);
+        let [direct, list, array] = argument_forms(&mut e, arg);
+        let original = e.read(list, 32).unwrap();
+        for (slot, value) in [(43, direct), (44, list), (45, array)] {
+            assert_eq!(dispatch(&mut e, slot, receiver, id, value).unwrap(), 0);
+            let thrown = jni::pending(&e).expect("charAt bounds exception");
+            let instance = &e.java_instances.values[&thrown];
+            assert_eq!(instance.class, "java/lang/StringIndexOutOfBoundsException");
+            let crate::java::values::Value::Reference(message) = instance.fields[&(
+                "java/lang/Throwable".into(),
+                "detailMessage".into(),
+                "Ljava/lang/String;".into(),
+            )] else {
+                panic!("missing exception message")
+            };
+            assert_eq!(
+                String::from_utf16(&strings::contents(&e, message).unwrap()).unwrap(),
+                expected
+            );
+            jni::call(&mut e, 17).unwrap();
+            assert_eq!(jni::pending(&e), None);
+            assert_eq!(e.read(list, 32).unwrap(), original);
+            assert_eq!(e.read_u64(array).unwrap(), arg);
+        }
+    }
     assert_eq!(&*strings::contents(&e, sample).unwrap(), &UNITS);
 }
 

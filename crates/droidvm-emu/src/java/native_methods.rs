@@ -180,6 +180,15 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
     // Collect in batches to bound nested Chain frames on small host stacks.
     let mut methods = core_definitions(class);
     methods.extend(additional_definitions(class));
+    // Android 16 CharSequence.java:87
+    if class == "java/lang/CharSequence" {
+        methods.push(Method {
+            name: "charAt".into(),
+            descriptor: "(I)C".into(),
+            access_flags: 0x401,
+            code: None,
+        });
+    }
     methods
 }
 

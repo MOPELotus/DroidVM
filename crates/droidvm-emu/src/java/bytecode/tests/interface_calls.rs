@@ -434,3 +434,52 @@ fn char_sequence_length_dispatches_to_strings_builders_and_dex() {
         assert!(matches!(run(0), Err(Error::UncaughtJavaException { .. })));
     }
 }
+
+#[test]
+fn char_sequence_char_at_uses_utf16_code_units_and_signed_bounds() {
+    let mut e = Engine::new().unwrap();
+    let text = e.new_string("a😀").unwrap();
+    let src = bootstrap_method_source("Ljava/lang/CharSequence;", "charAt", "C", "CI");
+    for (opcode, operand) in [(0x2072, 0x10), (0x0278, 0)] {
+        let mut caller = ordinary(
+            "(Ljava/lang/CharSequence;I)C",
+            2,
+            2,
+            &[opcode, 0, operand, 0x000a, 0x000f],
+        );
+        caller.code.as_mut().unwrap().outgoing = 2;
+        let run = |e: &mut Engine, n| {
+            execute_static(
+                OBJECT,
+                &caller,
+                Some(&src),
+                &[Register::Reference(text), Register::Word(n)],
+                Some(e),
+            )
+        };
+        for (n, unit) in "a😀".encode_utf16().enumerate() {
+            assert_eq!(
+                run(&mut e, n as u32).unwrap(),
+                Returned::Word(u32::from(unit))
+            );
+        }
+        for n in [-1_i32, 3] {
+            let Err(Error::UncaughtJavaException { object }) = run(&mut e, n as u32) else {
+                panic!()
+            };
+            let instance = &e.java_instances.values[&object];
+            assert_eq!(instance.class, "java/lang/StringIndexOutOfBoundsException");
+            let crate::java::values::Value::Reference(label) = instance.fields[&(
+                "java/lang/Throwable".into(),
+                "detailMessage".into(),
+                "Ljava/lang/String;".into(),
+            )] else {
+                panic!()
+            };
+            assert_eq!(
+                String::from_utf16(&crate::strings::contents(&e, label).unwrap()).unwrap(),
+                format!("length=3; index={n}")
+            );
+        }
+    }
+}

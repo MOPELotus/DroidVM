@@ -110,7 +110,7 @@ fn dispatch(engine: &mut Engine, number: u64, base: u32, abi: Abi, site: u64) ->
     let value = match number {
         61 => return getdents::call(engine, base, abi),
         148 => return futex::call(engine, base, abi),
-        23..=25 | 29 | 48 | 56 | 57 | 62..=67 => {
+        23..=25 | 29 | 46 | 48 | 56 | 57 | 62..=67 => {
             return crate::files::syscall(engine, number, base, abi)
         }
         43 => {

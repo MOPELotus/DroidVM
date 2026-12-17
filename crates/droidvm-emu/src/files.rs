@@ -18,6 +18,8 @@ mod position_tests;
 pub(crate) mod procfs;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod truncate_tests;
 mod vector;
 #[cfg(test)]
 mod vector_tests;
@@ -59,6 +61,8 @@ pub(crate) fn supports(name: &str) -> bool {
             | "__dup"
             | "lseek"
             | "lseek64"
+            | "ftruncate"
+            | "ftruncate64"
             | "pread"
             | "pread64"
             | "stat"
@@ -75,6 +79,22 @@ fn close_abi(engine: &mut Engine, fd: i32, abi: Abi) -> Result<(), Error> {
     }
     engine.set_ret(0)
 }
+
+// Android 16 bionic SYSCALLS.TXT:194 and android16-6.12 fs/open.c:157–209.
+// Check the signed length before fdget. The open file, including an
+// unlinked one, owns the data. Neither growth nor shrinkage updates f_pos.
+pub(crate) fn ftruncate(engine: &mut Engine, fd: i32, length: i64) -> Result<(), u32> {
+    if length < 0 {
+        return Err(22);
+    }
+    let file = engine.descriptors.get(fd).ok_or(9_u32)?;
+    if file.target != Target::Writable || !file.writable() {
+        return Err(22);
+    }
+    let size = usize::try_from(length).map_err(|_| 27_u32)?;
+    engine.descriptors.writable_truncate(fd, size)
+}
+
 fn duplicate(engine: &mut Engine, fd: i32, abi: Abi) -> Result<(), Error> {
     let result = engine.descriptors.duplicate(fd);
     duplicate_result(engine, result, abi)
@@ -1175,6 +1195,10 @@ pub(crate) fn syscall(engine: &mut Engine, number: u64, base: u32, abi: Abi) -> 
             engine.reg(base + 2)?,
             abi,
         ),
+        46 => match ftruncate(engine, fd, engine.reg(base + 1)? as i64) {
+            Ok(()) => engine.set_ret(0),
+            Err(errno) => abi.failure(engine, errno),
+        },
         48 => access_at(
             engine,
             fd,
@@ -1297,6 +1321,7 @@ pub(crate) fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
             }
             25
         }
+        "ftruncate" | "ftruncate64" => 46,
         "lseek" | "lseek64" => 62,
         "pread" | "pread64" => 67,
         "close" => 57,

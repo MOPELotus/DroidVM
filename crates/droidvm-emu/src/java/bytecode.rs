@@ -1586,6 +1586,7 @@ mod tests {
     mod integer;
     mod interface_calls;
     mod managed_constructors;
+    mod math_random;
     mod monitors;
     mod object_equals_tests;
     mod path_element;

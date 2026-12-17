@@ -42,6 +42,7 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
             )?
             || charset::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bootstrap::color::declared(e, &key.class, &key.name, &key.descriptor)?
+            || super::bootstrap::math_random::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bootstrap::character::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bootstrap::process_name::declared(
                 e,

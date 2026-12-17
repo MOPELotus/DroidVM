@@ -326,6 +326,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::file_descriptor::definitions(class))
         .chain(super::bootstrap::streams::input::definitions(class))
         .chain(super::atomic::definitions(class))
+        .chain(super::bootstrap::math_random::definition(class))
         .chain(super::bootstrap::random::definitions(class))
         .chain(super::bootstrap::date_format::definitions(class))
         .chain(super::bootstrap::paint::instance::definitions(class))

@@ -57,6 +57,7 @@ pub(super) mod locale_list;
 pub(crate) mod log;
 mod long_sparse_array;
 pub(super) mod looper;
+pub(super) mod math_random;
 pub(super) mod message;
 pub(in crate::java) mod native_paint;
 mod native_registry;

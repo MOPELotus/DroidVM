@@ -79,6 +79,7 @@ pub(in crate::java) enum Initializer {
     WideNumber,
     Character,
     LongCache,
+    MathRandom,
     Random,
     SqliteOpenHelper,
     Message,
@@ -332,6 +333,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/intent.json"),
     include_str!("../../../../../profiles/android-36/intent-filter.json"),
     include_str!("../../../../../profiles/android-36/bundle.json"),
+    include_str!("../../../../../profiles/android-36/math-random.json"),
     include_str!("../../../../../profiles/android-36/random.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/sqlite-open-helper.json"),
@@ -591,6 +593,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::LongCache => super::wide_number::initialize_cache(engine, name),
         Initializer::WideNumber => super::wide_number::initialize(engine, name),
         Initializer::Character => super::character::initialize(engine, name),
+        Initializer::MathRandom => super::math_random::initialize(engine, name),
         Initializer::Random => super::random::initialize(engine),
         Initializer::SqliteOpenHelper => super::sqlite_open_helper::initialize(engine, name),
         Initializer::Message => super::message::initialize(engine),
@@ -1861,6 +1864,7 @@ mod tests {
             .chain(crate::java::bootstrap::paint::instance::definitions(name))
             .chain(crate::java::bootstrap::color::definition(name))
             .chain(crate::java::bootstrap::character::definitions(name))
+            .chain(crate::java::bootstrap::math_random::definition(name))
             .chain(crate::java::bootstrap::provider::definitions(name))
             .chain(crate::java::bootstrap::binder::definitions(name))
             .chain(crate::java::bootstrap::bundle::definitions(name))
@@ -2223,7 +2227,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 502);
+        assert_eq!(count, 505);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

@@ -351,6 +351,13 @@ fn primitive_method(
         };
         return crate::java::bootstrap::color::pack(e, *color).map(|v| Some(Returned::Wide(v)));
     }
+    if crate::java::bootstrap::math_random::declared(e, class, &method.name, &method.descriptor)? {
+        if !arguments.is_empty() {
+            return Err(invalid("Math.random takes no arguments"));
+        }
+        return crate::java::bootstrap::math_random::next(e)
+            .map(|v| Some(Returned::Wide(v.to_bits())));
+    }
     if crate::java::bootstrap::character::declared(e, class, &method.name, &method.descriptor)? {
         return crate::java::bootstrap::character::invoke(&method.name, arguments).map(Some);
     }

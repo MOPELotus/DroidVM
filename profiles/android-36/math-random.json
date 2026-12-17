@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Math.java:148\u2013180,974\u2013976,1012\u20131014,2185\u20132186,3625\u20133636 and Float.java:75\u2013173,619,921,1338. Lazy shared generator and prerequisite constants. Android assertions are disabled.",
+  "classes": [
+    {
+      "name": "java/lang/Float",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Float.java",
+      "source_sha256": "2bd656b1d02d7671f89f150890341ad1a82bfca0f4713104b4954d2853774da7",
+      "parent": "java/lang/Number",
+      "interfaces": [
+        "java/lang/Comparable",
+        "java/lang/constant/Constable",
+        "java/lang/constant/ConstantDesc"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "$assertionsDisabled",
+          "descriptor": "Z",
+          "flags": 4120
+        },
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 25
+        },
+        {
+          "name": "value",
+          "descriptor": "F",
+          "flags": 18
+        },
+        {
+          "name": "POSITIVE_INFINITY",
+          "descriptor": "F",
+          "flags": 25,
+          "seed": 2139095040
+        },
+        {
+          "name": "NEGATIVE_INFINITY",
+          "descriptor": "F",
+          "flags": 25,
+          "seed": 4286578688
+        },
+        {
+          "name": "NaN",
+          "descriptor": "F",
+          "flags": 25,
+          "seed": 2143289344
+        },
+        {
+          "name": "MAX_VALUE",
+          "descriptor": "F",
+          "flags": 25,
+          "seed": 2139095039
+        },
+        {
+          "name": "MIN_NORMAL",
+          "descriptor": "F",
+          "flags": 25,
+          "seed": 8388608
+        },
+        {
+          "name": "MIN_VALUE",
+          "descriptor": "F",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "SIZE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "PRECISION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 24
+        },
+        {
+          "name": "MAX_EXPONENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 127
+        },
+        {
+          "name": "MIN_EXPONENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -126
+        },
+        {
+          "name": "BYTES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -2671257302660747028
+        }
+      ],
+      "initializer": "math_random"
+    },
+    {
+      "name": "java/lang/Math",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Math.java",
+      "source_sha256": "3ed2eacea132ac037d00ef0d7a5b0d38ece9c1a8e26adfbf56b909c73adbf0e2",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "$assertionsDisabled",
+          "descriptor": "Z",
+          "flags": 4120
+        },
+        {
+          "name": "E",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 4613303445314885481
+        },
+        {
+          "name": "PI",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 4614256656552045848
+        },
+        {
+          "name": "TAU",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 4618760256179416344
+        },
+        {
+          "name": "DEGREES_TO_RADIANS",
+          "descriptor": "D",
+          "flags": 26,
+          "seed": 4580687790476533049
+        },
+        {
+          "name": "RADIANS_TO_DEGREES",
+          "descriptor": "D",
+          "flags": 26,
+          "seed": 4633260481411531256
+        },
+        {
+          "name": "negativeZeroFloatBits",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "negativeZeroDoubleBits",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "twoToTheDoubleScaleUp",
+          "descriptor": "D",
+          "flags": 8
+        },
+        {
+          "name": "twoToTheDoubleScaleDown",
+          "descriptor": "D",
+          "flags": 8
+        }
+      ],
+      "initializer": "math_random"
+    },
+    {
+      "name": "java/lang/Math$RandomNumberGeneratorHolder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Math.java",
+      "source_sha256": "3ed2eacea132ac037d00ef0d7a5b0d38ece9c1a8e26adfbf56b909c73adbf0e2",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "randomNumberGenerator",
+          "descriptor": "Ljava/util/Random;",
+          "flags": 24
+        }
+      ],
+      "initializer": "math_random"
+    }
+  ]
+}

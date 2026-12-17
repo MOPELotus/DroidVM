@@ -27,7 +27,7 @@ pub(super) fn store(
     let kind = match descriptor {
         "Z" => 3,
         "I" | "F" => 0,
-        "J" => 1,
+        "J" | "D" => 1,
         _ => 2,
     };
     fields::write(e, owner, "<clinit>", &target, kind, value)

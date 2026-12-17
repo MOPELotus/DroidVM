@@ -90,7 +90,7 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 三条随机源必须**互相独立**，各用各的算法，不得共用一个全局 RNG：
 
-- Java `java.util.Random`：48 位 LCG
+- Java `java.util.Random`：48 位 LCG。`Math.random()` 首次调用时才初始化内部类的静态 Random 生成器，后续复用并取 nextDouble。
 - libc `rand`：bionic NetBSD TYPE_3，seed-1
 - `/dev/urandom`：宿主 OS 熵源
 

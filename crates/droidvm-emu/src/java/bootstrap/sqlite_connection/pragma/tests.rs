@@ -243,3 +243,68 @@ fn disk_applies_framework_defaults_and_guest_page_size_before_locale() {
     }
     e.close_sqlite_file(ptr).unwrap();
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn ordinary_close_evicts_all_idle_statements_and_records_one_close() {
+    use crate::java::constructors::lru_cache::OWNER as LRU;
+    let (mut e, conn, _) = opened(":memory:", 0x1000_0000);
+    for sql in ["SELECT 1", "SELECT 2"] {
+        let sql = e.new_string(sql).unwrap();
+        statement::execute_for_long(&mut e, conn, sql).unwrap();
+    }
+    let reference = |name: &str, ty: &str| {
+        let Value::Reference(id) =
+            e.java_instances.values[&conn].fields[&(OWNER.into(), name.into(), ty.into())]
+        else {
+            panic!()
+        };
+        id
+    };
+    let cache = reference("mPreparedStatementCache", super::super::CACHE);
+    let log = reference("mRecentOperations", LOG);
+    let guard = statement::guard(&e, conn).unwrap();
+    for _ in 0..2 {
+        super::super::close(&mut e, conn).unwrap();
+        assert_eq!(statement::db(&e, conn).unwrap(), 0);
+        for (id, owner, name, ty, result) in [
+            (cache, LRU, "size", "I", Value::Int(0)),
+            (cache, LRU, "evictionCount", "I", Value::Int(2)),
+            (
+                log,
+                "android/database/sqlite/SQLiteConnection$OperationLog",
+                "mIndex",
+                "I",
+                Value::Int(3),
+            ),
+            (
+                guard,
+                "dalvik/system/CloseGuard",
+                "closerNameOrAllocationInfo",
+                "Ljava/lang/Object;",
+                Value::Reference(0),
+            ),
+        ] {
+            assert_eq!(
+                e.java_instances.values[&id].fields[&(owner.into(), name.into(), ty.into())],
+                result
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn only_vm_abort_of_an_unpublished_connection_reclaims_unreleased_statements() {
+    let (mut e, conn, db) = opened(":memory:", 0x1000_0000);
+    let stmt = e
+        .sqlite_prepare(db, &"SELECT 17".encode_utf16().collect::<Vec<_>>())
+        .unwrap();
+    assert!(
+        matches!(super::super::close(&mut e,conn),Err(Error::Elf(message)) if message.contains("returned 5"))
+    );
+    assert_eq!(statement::db(&e, conn).unwrap(), db);
+    assert_eq!(e.sqlite_long(db, stmt.ptr).unwrap(), 17);
+    super::super::abort_open(&mut e, conn, db).unwrap();
+    assert_eq!(statement::db(&e, conn).unwrap(), 0);
+}

@@ -201,7 +201,7 @@ pub(in crate::java) fn open(
         } else {
             // A VM interruption is not a Java return. Reclaim the unpublished
             // handle without calling Java finally blocks or masking that error.
-            let _ = dispose_handle(e, connection, ptr);
+            let _ = abort_open(e, connection, ptr);
         }
     }
     opened
@@ -224,6 +224,15 @@ pub(super) fn close(e: &mut Engine, connection: u64) -> Result<(), Error> {
         sqlite_operation::end(e, connection, cookie)?;
     }
     result
+}
+
+fn abort_open(e: &mut Engine, connection: u64, ptr: u64) -> Result<(), Error> {
+    // Drop idle Java cache entries first. A VM failure can interrupt a
+    // statement before caching or releasing it, or while holding a lock.
+    // In every case the native abort owns any remaining statements.
+    let _ = statement::evict_all(e, connection);
+    e.abort_sqlite_open(ptr)?;
+    assign(e, connection, OWNER, "mConnectionPtr", "J", Value::Long(0))
 }
 
 fn dispose_handle(e: &mut Engine, connection: u64, ptr: u64) -> Result<(), Error> {

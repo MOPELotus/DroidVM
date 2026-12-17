@@ -8,6 +8,7 @@ pub(crate) use statement::Statement;
 pub(super) struct Library {
     open: u64,
     close: u64,
+    abort_open: u64,
     statement: u64,
 }
 
@@ -31,6 +32,7 @@ impl Engine {
         self.sqlite = Some(Library {
             open: entry("droidvm_sqlite_open_v1")?,
             close: entry("droidvm_sqlite_close_v1")?,
+            abort_open: entry("droidvm_sqlite_abort_open_v1")?,
             statement: entry("droidvm_sqlite_statement_v1")?,
         });
         Ok(())
@@ -92,6 +94,18 @@ impl Engine {
         })();
         heap::release(self, slot)?;
         result
+    }
+
+    // Used exclusively for an unpublished connection abandoned by the VM.
+    pub(crate) fn abort_sqlite_open(&mut self, ptr: u64) -> Result<(), Error> {
+        let api = self
+            .sqlite
+            .ok_or_else(|| Error::Elf("missing guest SQLite library".into()))?;
+        let rc = self.sqlite_call(api.abort_open, &[ptr])?;
+        if rc != 0 {
+            return Err(Error::Elf(format!("SQLite abort open returned {rc}")));
+        }
+        Ok(())
     }
 
     pub(crate) fn close_sqlite_file(&mut self, ptr: u64) -> Result<(), Error> {

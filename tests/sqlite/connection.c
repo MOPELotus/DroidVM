@@ -31,3 +31,14 @@ PUBLIC int droidvm_sqlite_open_v1(const char *path, unsigned flags,
 PUBLIC int droidvm_sqlite_close_v1(sqlite3 *db) {
     return sqlite3_close(db);
 }
+
+// VM failure during open: the unpublished connection has no clients.
+// Normal SQLiteConnection.close always calls droidvm_sqlite_close_v1.
+PUBLIC int droidvm_sqlite_abort_open_v1(sqlite3 *db) {
+    sqlite3_stmt *stmt;
+    while ((stmt = sqlite3_next_stmt(db, NULL)) != NULL) {
+        // Even if the preceding step failed, finalize destroys this statement.
+        sqlite3_finalize(stmt);
+    }
+    return sqlite3_close(db);
+}

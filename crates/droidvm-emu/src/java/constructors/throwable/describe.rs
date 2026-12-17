@@ -85,6 +85,9 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
         class.as_str(),
         THROWABLE
             | super::IO
+            | super::SQL
+            | super::SQLITE
+            | super::SQLITE_CANT_OPEN
             | super::NOT_FOUND
             | FIELD_ERROR
             | METHOD_ERROR

@@ -442,6 +442,7 @@ fn sqlite_open_errors_keep_their_exact_type_message_and_sql_exception_ancestry()
     ] {
         for message in [0, text] {
             let id = from_reference(&mut e, leaf, message).unwrap();
+            assert_eq!(super::message(&mut e, id).unwrap(), message);
             let obj = &e.java_instances.values[&id];
             assert_eq!(obj.class, leaf);
             assert_eq!(obj.construction, Construction::Complete);

@@ -176,6 +176,28 @@ impl Archive {
         Ok((refs, table))
     }
 
+    pub(super) fn xml_resource(
+        &self,
+        table: &Arc<Directory>,
+        id: u32,
+        density: u16,
+        locale: Option<droidvm_apk::resources::ResourceLocale>,
+    ) -> Result<Vec<droidvm_apk::resources::XmlElement>, Error> {
+        let mut contents = self.contents.lock();
+        if !contents
+            .resources
+            .as_ref()
+            .is_some_and(|(_, cached)| Arc::ptr_eq(cached, table))
+        {
+            return Err(invalid(
+                "XML resource table does not belong to installed APK",
+            ));
+        }
+        table
+            .read_xml(&mut contents.zip, id, density, 36, locale)
+            .map_err(|error| Error::DeviceProfile(error.to_string()))
+    }
+
     pub(super) fn application_version(&self) -> Result<droidvm_apk::ApplicationVersion, Error> {
         droidvm_apk::application_version(&mut self.contents.lock().zip)
             .map_err(|error| Error::DeviceProfile(error.to_string()))

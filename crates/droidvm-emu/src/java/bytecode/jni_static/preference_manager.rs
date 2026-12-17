@@ -8,8 +8,9 @@ use crate::java::{
 };
 use droidvm_apk::dex::{MemberReference, Method};
 
+mod defaults;
 const OWNER: &str = "android/preference/PreferenceManager";
-const METHODS: [(&str, &str); 2] = [
+const METHODS: [(&str, &str); 4] = [
     (
         "getDefaultSharedPreferencesName",
         "(Landroid/content/Context;)Ljava/lang/String;",
@@ -17,6 +18,11 @@ const METHODS: [(&str, &str); 2] = [
     (
         "getDefaultSharedPreferences",
         "(Landroid/content/Context;)Landroid/content/SharedPreferences;",
+    ),
+    ("setDefaultValues", "(Landroid/content/Context;IZ)V"),
+    (
+        "setDefaultValues",
+        "(Landroid/content/Context;Ljava/lang/String;IIZ)V",
     ),
 ];
 
@@ -62,6 +68,18 @@ fn call(
     }
 }
 
+fn default_name(e: &mut Engine, context: u64) -> Result<u64, Error> {
+    let package = call(e, context, "getPackageName", "()Ljava/lang/String;", &[])?;
+    // JLS 5.1.11: concatenating a null reference uses the literal "null".
+    let mut units = if package == 0 {
+        "null".encode_utf16().collect::<Vec<_>>()
+    } else {
+        crate::strings::contents(e, package)?.to_vec()
+    };
+    units.extend("_preferences".encode_utf16());
+    e.new_utf16_string(&units)
+}
+
 pub(super) fn invoke(
     e: &mut Engine,
     class: &str,
@@ -86,20 +104,15 @@ pub(super) fn invoke(
     {
         return Err(invalid("unverified PreferenceManager declaration"));
     }
+    if method.name == "setDefaultValues" {
+        return defaults::set(e, &method.descriptor, args).map(Some);
+    }
     let context = match args {
         [Register::Reference(id)] => *id,
         [Register::Word(0)] => 0,
         _ => return Err(invalid("PreferenceManager requires one Context argument")),
     };
-    let package = call(e, context, "getPackageName", "()Ljava/lang/String;", &[])?;
-    // JLS 5.1.11: concatenating a null reference uses the literal "null".
-    let mut units = if package == 0 {
-        "null".encode_utf16().collect::<Vec<_>>()
-    } else {
-        crate::strings::contents(e, package)?.to_vec()
-    };
-    units.extend("_preferences".encode_utf16());
-    let name = e.new_utf16_string(&units)?;
+    let name = default_name(e, context)?;
     let result = if method.name == "getDefaultSharedPreferencesName" {
         name
     } else {
@@ -128,23 +141,12 @@ mod tests {
         }
     }
 
-    #[test]
-    fn context_name_and_private_store_follow_the_attached_application() {
+    pub(super) fn context() -> (Engine, u64, u64) {
         let (mut e, _, pkg, _, _, ctx) = application::context_fixture();
         let tid = e.current_tid;
         classes::initialize_engine(&mut e, OWNER, tid).unwrap();
         let app = bootstrap::new_default(&mut e, OWNER, "Landroid/app/Application;").unwrap();
         e.attach_application_context(app, ctx).unwrap();
-        let name = run(&mut e, app, 0).unwrap();
-        assert_eq!(
-            crate::strings::contents(&e, name).unwrap().as_ref(),
-            "example.app_preferences".encode_utf16().collect::<Vec<_>>()
-        );
-        assert_ne!(name, run(&mut e, ctx, 0).unwrap());
-        assert!(matches!(
-            run(&mut e, 0, 0),
-            Err(Error::UncaughtJavaException { .. })
-        ));
         let data = e.new_string("/data/user/0/example.app").unwrap();
         let dir = instances::allocate(&mut e, OWNER, "Ljava/io/File;").unwrap();
         file::initialize(&mut e, dir, data).unwrap();
@@ -167,6 +169,22 @@ mod tests {
         )
         .unwrap();
         e.configure_guest_user_unlocking_or_unlocked(true).unwrap();
+        (e, app, ctx)
+    }
+
+    #[test]
+    fn context_name_and_private_store_follow_the_attached_application() {
+        let (mut e, app, ctx) = context();
+        let name = run(&mut e, app, 0).unwrap();
+        assert_eq!(
+            crate::strings::contents(&e, name).unwrap().as_ref(),
+            "example.app_preferences".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_ne!(name, run(&mut e, ctx, 0).unwrap());
+        assert!(matches!(
+            run(&mut e, 0, 0),
+            Err(Error::UncaughtJavaException { .. })
+        ));
         assert!(run(&mut e, app, 1).is_err());
         let xml = br#"<map><string name="key">from guest</string></map>"#;
         e.mount_read_only(

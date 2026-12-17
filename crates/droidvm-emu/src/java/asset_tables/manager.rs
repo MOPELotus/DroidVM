@@ -189,9 +189,7 @@ impl Engine {
         })
     }
 
-    /// Resources.java:464 and AssetManager.java:684. Plain pooled strings only.
-    /// Use the configured density when no explicit override is requested.
-    pub fn static_resource_text(&mut self, wrapper: u64, resource: u32) -> Result<u64, Error> {
+    fn configured_manager(&self, wrapper: u64) -> Result<(u64, u16), Error> {
         let implementation = reference(
             self,
             wrapper,
@@ -228,6 +226,34 @@ impl Engine {
             .ok()
             .filter(|d| (1..65534).contains(d))
             .ok_or_else(invalid)?;
+        Ok((manager, density))
+    }
+
+    pub(in crate::java) fn primary_xml_resource(
+        &mut self,
+        wrapper: u64,
+        resource: u32,
+    ) -> Result<Vec<droidvm_apk::resources::XmlElement>, Error> {
+        self.resource_metrics(wrapper)?;
+        let (manager, density) = self.configured_manager(wrapper)?;
+        monitor::synchronized(self, manager, |e| {
+            let m = record(e, manager)?;
+            checked_size(e, m)?;
+            let &[_, app] = m.assets.as_slice() else {
+                return Err(invalid());
+            };
+            let Table::Application(table) = &live(e, app)?.table else {
+                return Err(invalid());
+            };
+            let archive = e.java_methods.archive.as_ref().ok_or_else(invalid)?;
+            archive.xml_resource(table, resource, density, m.locale)
+        })
+    }
+
+    /// Resources.java:464 and AssetManager.java:684. Plain pooled strings only.
+    /// Use the configured density when no explicit override is requested.
+    pub fn static_resource_text(&mut self, wrapper: u64, resource: u32) -> Result<u64, Error> {
+        let (manager, density) = self.configured_manager(wrapper)?;
         monitor::synchronized(self, manager, |e| {
             let target = reference(e, manager, OWNER, "mValue", TYPED)?;
             let m = record(e, manager)?;

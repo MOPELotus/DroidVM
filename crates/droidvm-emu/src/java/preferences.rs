@@ -396,6 +396,12 @@ fn key(e: &Engine, reg: &Register) -> Result<Option<Vec<u16>>, Error> {
     }
 }
 
+pub(super) fn contains(e: &Engine, store: u64, name: u64) -> Result<bool, Error> {
+    Ok(loaded(e, store)?
+        .values
+        .contains_key(&key(e, &Register::Reference(name))?))
+}
+
 pub(super) fn invoke(
     e: &mut Engine,
     id: u64,

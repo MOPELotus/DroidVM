@@ -67,6 +67,7 @@ pub(in crate::java) mod native_paint;
 mod native_registry;
 pub(super) mod paint;
 mod parcelling;
+pub(in crate::java) mod perfetto;
 mod pools;
 pub(super) mod process;
 pub(super) mod process_name;

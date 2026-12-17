@@ -631,6 +631,8 @@ ResourcesImpl 初始化主题原生分配注册表。小额 malloc 分配只累�
 
 `Engine::adjusted_default_locale_list` 从客体系统属性建立默认语言列表，独立于格式化语言。支持单个内建语言标签。register_minikin_locale_list 在当前虚拟机按补全后的语言、文字和地区分配 ID，空列表对应零。
 
+`Color.pack(int)` 将 sRGB 的 ARGB 位模式写入颜色长整数的高 32 位。类初始化装入命名颜色。
+
 `Paint` 和 `TextPaint` 的静态形状包含 Style、Cap、Join、Align 枚举及独立查找数组。静态初始化只建立锁和语言缓存，不初始化原生分配注册表。
 
 `StaticAssets::style` 从已选配置的静态样式读取父链，子项覆盖继承值，并保留定义样式、所属资源表和配置标志。支持主题属性别名。缺失父样式时返回空，动态包映射暂未实现。

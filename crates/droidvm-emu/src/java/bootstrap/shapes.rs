@@ -168,6 +168,7 @@ pub(in crate::java) enum ResourceInit {
     DisplayAdjustments,
     DisplayMetrics,
     Paint,
+    Color,
     TypedValue,
     CompatibilityInfo,
 }
@@ -184,6 +185,7 @@ fn resource_dispatch(
         ResourceInit::Configuration => super::configuration::initialize(engine),
         ResourceInit::LocaleList => super::locale_list::initialize(engine),
         ResourceInit::DisplayAdjustments => super::display_adjustments::initialize(engine),
+        ResourceInit::Color => super::color::initialize(engine),
         ResourceInit::Paint => super::paint::initialize(engine, name),
         ResourceInit::DisplayMetrics => super::display_metrics::initialize(engine),
         ResourceInit::TypedValue => super::typed_value::initialize(engine),
@@ -311,6 +313,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/transaction-executor.json"),
     include_str!("../../../../../profiles/android-36/handler.json"),
     include_str!("../../../../../profiles/android-36/paint.json"),
+    include_str!("../../../../../profiles/android-36/color.json"),
     include_str!("../../../../../profiles/android-36/thread-local-map.json"),
     include_str!("../../../../../profiles/android-36/content-resolver.json"),
     include_str!("process.json"),
@@ -1851,6 +1854,7 @@ mod tests {
             .chain(crate::java::arrays::copy_of::definitions(name))
             .chain(crate::java::bootstrap::unmodifiable_map::definition(name))
             .chain(crate::java::bootstrap::readers::definitions(name))
+            .chain(crate::java::bootstrap::color::definition(name))
             .chain(crate::java::bootstrap::character::definitions(name))
             .chain(crate::java::bootstrap::provider::definitions(name))
             .chain(crate::java::bootstrap::binder::definitions(name))
@@ -2214,7 +2218,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 496);
+        assert_eq!(count, 497);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

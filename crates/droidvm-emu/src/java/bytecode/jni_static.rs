@@ -345,6 +345,12 @@ fn primitive_method(
     method: &droidvm_apk::dex::Method,
     arguments: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
+    if crate::java::bootstrap::color::declared(e, class, &method.name, &method.descriptor)? {
+        let [super::Register::Word(color)] = arguments else {
+            return Err(invalid("Color.pack expects one int"));
+        };
+        return crate::java::bootstrap::color::pack(e, *color).map(|v| Some(Returned::Wide(v)));
+    }
     if crate::java::bootstrap::character::declared(e, class, &method.name, &method.descriptor)? {
         return crate::java::bootstrap::character::invoke(&method.name, arguments).map(Some);
     }
@@ -493,6 +499,29 @@ pub(in crate::java) mod string_value;
 mod text_tests;
 #[cfg(test)]
 mod trace_tests;
+
+#[cfg(test)]
+#[test]
+fn pack_srgb_preserves_argb_bits_across_jni_entry_forms() {
+    use super::file_jni_tests::{argument, call};
+    let mut e = Engine::new().unwrap();
+    crate::jni::install_jvm(&mut e).unwrap();
+    let class = e.intern_class("android/graphics/Color").unwrap();
+    let [name, signature] = ["pack", "(I)J"].map(|s| {
+        let addr = e.alloc_data(s.len() as u64 + 1, 8).unwrap();
+        e.write(addr, format!("{s}\0").as_bytes()).unwrap();
+        addr
+    });
+    let method = call(&mut e, 113, &[class, name, signature]);
+    assert_ne!(method, 0);
+    for (variant, color) in [(0, 0x00ab_cdef), (1, 0xffff_ffff), (2, 0x8000_0012)] {
+        let arg = argument(&mut e, variant, color);
+        assert_eq!(
+            call(&mut e, 132 + variant, &[class, method, arg]),
+            color << 32
+        );
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

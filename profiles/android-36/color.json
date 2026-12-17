@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Color.java:296\u2013314,984\u2013986,1481\u20131508. Named sRGB colors and integer packing. No color space conversion.",
+  "classes": [
+    {
+      "name": "android/graphics/Color",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Color.java",
+      "source_sha256": "72c5a24f74b36f87b6d00436b401b0f8d045a917a9540cda469ba8f51c35201f",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "BLACK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -16777216
+        },
+        {
+          "name": "DKGRAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -12303292
+        },
+        {
+          "name": "GRAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -7829368
+        },
+        {
+          "name": "LTGRAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -3355444
+        },
+        {
+          "name": "WHITE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "RED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -65536
+        },
+        {
+          "name": "GREEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -16711936
+        },
+        {
+          "name": "BLUE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -16776961
+        },
+        {
+          "name": "YELLOW",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -256
+        },
+        {
+          "name": "CYAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -16711681
+        },
+        {
+          "name": "MAGENTA",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -65281
+        },
+        {
+          "name": "TRANSPARENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "mComponents",
+          "descriptor": "[F",
+          "flags": 18
+        },
+        {
+          "name": "mColorSpace",
+          "descriptor": "Landroid/graphics/ColorSpace;",
+          "flags": 18
+        },
+        {
+          "name": "sColorNameMap",
+          "descriptor": "Ljava/util/HashMap;",
+          "flags": 26
+        }
+      ],
+      "initializer": "color"
+    }
+  ]
+}

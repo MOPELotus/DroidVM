@@ -24,6 +24,7 @@ pub(super) mod build;
 mod build_version;
 pub(super) mod bundle;
 mod cleaner;
+pub(super) mod color;
 mod combined_queue;
 mod compatibility;
 pub(super) mod concurrent_map;

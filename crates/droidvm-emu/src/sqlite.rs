@@ -47,8 +47,8 @@ impl Engine {
         Ok(result)
     }
 
-    // Android 16 android_database_SQLiteConnection.cpp:115–186. Stop before
-    // register_android_functions until ICU and Android SQL functions exist.
+    // Android 16 android_database_SQLiteConnection.cpp:115–190. The Java
+    // caller validates the locale before enabling Android SQL functions.
     pub(crate) fn open_sqlite_file(
         &mut self,
         name: &[u8],

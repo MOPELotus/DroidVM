@@ -6,7 +6,7 @@ From the repository root on Linux, set ANDROID_HOME to an SDK with NDK
 ```sh
 tests/sqlite/build.sh
 cargo test --locked -p droidvm-emu --test sqlite --test sqlite_files -- --ignored
-cargo test --locked -p droidvm-emu --lib -- --ignored sqlite::tests::
+cargo test --locked -p droidvm-emu --lib -- --ignored sqlite::tests:: registered_guest_open
 ```
 
 The script downloads the Android 16 r1 SQLite 3.44.3 amalgamation into

@@ -191,3 +191,35 @@ fn cannot_open_wraps_the_native_exception_before_cleanup() {
     );
     assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 1);
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn registered_guest_open_finishes_and_releases_an_unpublished_handle() {
+    use sha2::{Digest, Sha256};
+    let (mut e, pool, _, _) = paused(4);
+    let bytes = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/sqlite/libdroidvm_sqlite.so"),
+    )
+    .unwrap();
+    e.install_sqlite_library(&bytes, &Sha256::digest(&bytes).into())
+        .unwrap();
+    let path = e.new_string(":memory:").unwrap();
+    let source = e.new_sqlite_configuration(path, 0x1000_0000).unwrap();
+    let err = open(&mut e, pool, source, 1, true).unwrap_err();
+    assert!(
+        matches!(err,Error::JavaLinkingUnavailable(ref s) if s=="SQLiteConnection.open after nativeOpen"),
+        "{err:?}"
+    );
+    assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 1);
+    for (&id, obj) in &e.java_instances.values {
+        if obj.class == OWNER {
+            assert_eq!(field(&e, id, "mConnectionPtr"), Value::Long(0));
+        }
+    }
+    let mut args = parameters(&mut e, source, path).unwrap();
+    args.enable_trace = true;
+    assert!(
+        matches!(native_open(&mut e,&args),Err(Error::JavaLinkingUnavailable(s)) if s.contains("trace/profile"))
+    );
+}

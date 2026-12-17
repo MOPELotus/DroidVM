@@ -73,20 +73,31 @@ fn native_open(e: &mut Engine, args: &NativeOpen) -> Result<u64, Error> {
     use crate::java::constructors::throwable;
     let name = crate::strings::encode_art_utf8(&crate::strings::contents(e, args.path)?);
     crate::strings::contents(e, args.label)?;
+    if e.sqlite.is_some() {
+        let list = e.adjusted_default_locale_list()?;
+        let tags = super::locale_list::language_tags(e, list)?;
+        let tags = crate::strings::contents(e, tags)?;
+        if !tags.iter().copied().eq("en".encode_utf16())
+            && !tags.iter().copied().eq("en-US".encode_utf16())
+        {
+            return Err(Error::JavaLinkingUnavailable(
+                "SQLite UNICODE requires en or en-US".into(),
+            ));
+        }
+    }
     match e.open_sqlite_file(
         &name,
         args.open_flags,
         args.lookaside_slot_size,
         args.lookaside_slot_count,
     )? {
-        Ok(ptr) => {
-            // android_database_SQLiteConnection.cpp:185–190. Opening SQLite
-            // does not by itself register Android functions and ICU collators.
+        Ok(ptr) if args.enable_trace || args.enable_profile => {
             e.close_sqlite_file(ptr)?;
             Err(Error::JavaLinkingUnavailable(
-                "SQLiteConnection.nativeOpen requires register_android_functions".into(),
+                "SQLite trace/profile callbacks".into(),
             ))
         }
+        Ok(ptr) => Ok(ptr),
         Err(code) => {
             let class = if code & 255 == 14 {
                 throwable::SQLITE_CANT_OPEN
@@ -173,7 +184,19 @@ pub(in crate::java) fn open(
     let cookie = begin_open(e, log)?;
     let args = parameters(e, config, path)?;
     let result = native_open(e, &args);
-    finish_native_open(e, connection, log, cookie, result)?;
+    let handle = result.as_ref().ok().copied();
+    let opened = finish_native_open(e, connection, log, cookie, result)
+        .and_then(|()| configure(e, connection));
+    if opened.is_err() {
+        if let Some(ptr) = handle {
+            e.close_sqlite_file(ptr)?;
+            assign(e, connection, OWNER, "mConnectionPtr", "J", Value::Long(0))?;
+        }
+    }
+    opened
+}
+
+fn configure(_e: &mut Engine, _connection: u64) -> Result<u64, Error> {
     Err(Error::JavaLinkingUnavailable(
         "SQLiteConnection.open after nativeOpen".into(),
     ))

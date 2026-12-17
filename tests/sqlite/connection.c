@@ -1,9 +1,10 @@
 // Android 16 android_database_SQLiteConnection.cpp:54,69–75,115–186.
-// The returned handle is a guest sqlite3*. It has not registered Android
-// collations or functions yet and must not be published as a Java connection.
+// The returned handle is a guest sqlite3* with Android SQL functions.
 #include <stddef.h>
 #include "sqlite3.h"
 #define PUBLIC __attribute__((visibility("default")))
+
+int guest_register_android(sqlite3 *);
 
 PUBLIC int droidvm_sqlite_open_v1(const char *path, unsigned flags,
                                  int size, int count, sqlite3 **out) {
@@ -21,6 +22,7 @@ PUBLIC int droidvm_sqlite_open_v1(const char *path, unsigned flags,
     if (rc == SQLITE_OK && (mode & SQLITE_OPEN_READWRITE) && sqlite3_db_readonly(db, NULL))
         rc = SQLITE_READONLY;
     if (rc == SQLITE_OK) rc = sqlite3_busy_timeout(db, 2500);
+    if (rc == SQLITE_OK) rc = guest_register_android(db);
     if (rc == SQLITE_OK) *out = db;
     else sqlite3_close(db);
     return rc;

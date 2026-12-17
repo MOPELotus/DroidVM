@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+SQLiteConnection 在英语客体中完成 Android SQL 函数注册和 nativeOpen 计时，未实现的跟踪回调或后续配置失败会释放未发布句柄。
+
 可选差分检查使用经 SHA-256 校验的 ICU4J 76.1，验证英语可打印 ASCII 权重和短字符串排序。
 
 Android 电话号码比较、逆序和 UNICODE 排序通过客体 SQL 实际执行。排序限定 en、en-US 的可打印 ASCII，其他字节触发缺失实现错误。
@@ -559,7 +561,7 @@ nativeOpen 返回或抛出 Java 异常后，按客体时钟结束操作，更新
 
 launch_apk 允许在可选框架资源参数后指定 --sqlite-library PATH SHA256，库大小上限 16 MiB，未传时不自动搜索系统库。
 
-Engine::install_sqlite_library 校验摘要、库名和入口地址。客体连接处理打开标志、lookaside、DQS 和忙超时。尚未注册 Android 排序和函数时关闭句柄并明确停止。
+Engine::install_sqlite_library 校验摘要、库名和入口地址。客体连接处理打开标志、lookaside、DQS 和忙超时。
 
 tests/sqlite/build.sh 验证 Android 16 SQLite 源码摘要，分别构建 ARM64 事务探针和连接库。两者复用客体 VFS，无宿主 SQLite 依赖。
 

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLException.java:23–33, SQLiteException.java:25–35 and SQLiteCantOpenDatabaseException.java:19–29. The no-argument and message constructors delegate to the runtime exception chain.",
+  "classes": [
+    {
+      "name": "android/database/SQLException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/SQLException.java",
+      "source_sha256": "1f22d27dfe16c8aca83570e424201e9307ca2d27863692d930a8658d77d27ecd",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteException.java",
+      "source_sha256": "884ea86e993130e2b6bbf5a631ebbf8bbee145f6ee089a63794f814557112565",
+      "parent": "android/database/SQLException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteCantOpenDatabaseException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteCantOpenDatabaseException.java",
+      "source_sha256": "45edc71499491c3ab0dbf73257a5a776e14590e30426939063b3f6d61814e732",
+      "parent": "android/database/sqlite/SQLiteException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

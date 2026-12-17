@@ -428,3 +428,41 @@ fn receiver_registration_location_is_an_unraised_android_exception_with_a_trace(
         .contains("android/util/AndroidRuntimeException"));
     assert!(obj.constructed_owners.contains(super::RECEIVER_LEAK));
 }
+
+#[test]
+fn sqlite_open_errors_keep_their_exact_type_message_and_sql_exception_ancestry() {
+    use super::{from_reference, SQL, SQLITE, SQLITE_CANT_OPEN};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let text = e.new_string("cannot open file").unwrap();
+    for (leaf, ancestors) in [
+        (SQL, &[SQL][..]),
+        (SQLITE, &[SQL, SQLITE][..]),
+        (SQLITE_CANT_OPEN, &[SQL, SQLITE, SQLITE_CANT_OPEN][..]),
+    ] {
+        for message in [0, text] {
+            let id = from_reference(&mut e, leaf, message).unwrap();
+            let obj = &e.java_instances.values[&id];
+            assert_eq!(obj.class, leaf);
+            assert_eq!(obj.construction, Construction::Complete);
+            assert_eq!(
+                field(&e, id, "detailMessage", "Ljava/lang/String;"),
+                message
+            );
+            assert_eq!(field(&e, id, "cause", "Ljava/lang/Throwable;"), id);
+            assert_ne!(field(&e, id, "backtrace", "Ljava/lang/Object;"), 0);
+            for &class in ancestors {
+                assert!(e.java_instances.values[&id]
+                    .constructed_owners
+                    .contains(class));
+                assert!(assignability::reference(&mut e, id, &format!("L{class};")).unwrap());
+            }
+            assert!(assignability::reference(&mut e, id, "Ljava/lang/RuntimeException;").unwrap());
+            assert!(!assignability::reference(&mut e, id, "Ljava/io/IOException;").unwrap());
+            assert_eq!(
+                assignability::reference(&mut e, id, &format!("L{SQLITE_CANT_OPEN};")).unwrap(),
+                leaf == SQLITE_CANT_OPEN
+            );
+        }
+    }
+}

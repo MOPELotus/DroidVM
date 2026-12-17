@@ -10,6 +10,10 @@ use crate::java::{
 use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
 
+const SQL: &str = "android/database/SQLException";
+pub(in crate::java) const SQLITE: &str = "android/database/sqlite/SQLiteException";
+pub(in crate::java) const SQLITE_CANT_OPEN: &str =
+    "android/database/sqlite/SQLiteCantOpenDatabaseException";
 const IO: &str = "java/io/IOException";
 const NOT_FOUND: &str = "java/io/FileNotFoundException";
 const ERRNO: &str = "android/system/ErrnoException";
@@ -252,6 +256,17 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         THROWABLE => &[OBJECT, THROWABLE],
         ERROR => &[OBJECT, THROWABLE, ERROR],
         RUNTIME => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME],
+        SQL => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL],
+        SQLITE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL, SQLITE],
+        SQLITE_CANT_OPEN => &[
+            OBJECT,
+            THROWABLE,
+            EXCEPTION,
+            RUNTIME,
+            SQL,
+            SQLITE,
+            SQLITE_CANT_OPEN,
+        ],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
         "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],

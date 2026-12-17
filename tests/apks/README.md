@@ -101,3 +101,7 @@ own `onCreate()`. It queries its component and both authorities, checks
 the metadata flag and verifies that the disabled provider stays hidden.
 Only the first authority of a syncable provider retains syncability.
 The second lookup uses an explicit guest user ID of zero.
+
+The provider reads a compiled XML resource by metadata key and by resource
+ID. Two independent parsers share the cached tag name. Closing one must
+leave the other able to read attributes, end tags and document boundaries.

@@ -412,6 +412,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 按 authority 调用 `resolveContentProvider(String, int)` 时，在当前用户的已安装主包中查询，支持同一 Provider 的多个名称。仅首个名称保留同步能力。未知名称或不匹配的组件返回 null，跨用户请求和未实现的标志显式报错。
 
+`ProviderInfo.loadXmlMetaData` 通过元数据整数和当前包的 PackageManager.getXml 打开编译 XML。无 Bundle、缺键或值为零时返回 null。捕获资源缺失异常时记录 PackageManager 警告并返回 null。
+
 `Engine::instantiate_package_provider` 使用当前 LoadedApk 的类加载器与 AppComponentFactory，支持 DEX 重写 instantiateProvider 并委托父类。传入完整二进制类名，返回已构造且类型匹配的实例。
 
 客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。

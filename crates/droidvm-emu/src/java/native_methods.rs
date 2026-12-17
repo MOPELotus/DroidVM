@@ -89,8 +89,19 @@ pub(super) fn string_flags(name: &str, descriptor: &str) -> Option<u32> {
 pub(super) const PACKAGE_INFO_SIG: &str = "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;";
 pub(super) const PROVIDER_INFO_SIG: &str =
     "(Landroid/content/ComponentName;I)Landroid/content/pm/ProviderInfo;";
+pub(super) const ITEM: &str = "android/content/pm/PackageItemInfo";
+pub(super) const LOAD_XML: &str = "(Landroid/content/pm/PackageManager;Ljava/lang/String;)Landroid/content/res/XmlResourceParser;";
+pub(super) fn metadata_method(class: &str) -> Option<Method> {
+    (class == ITEM).then(|| Method {
+        name: "loadXmlMetaData".into(),
+        descriptor: LOAD_XML.into(),
+        access_flags: 1,
+        code: None,
+    })
+}
 pub(super) const PACKAGE_METHODS: &[(&str, &str)] = &[
     ("getPackageInfo", PACKAGE_INFO_SIG),
+    ("getXml","(Ljava/lang/String;ILandroid/content/pm/ApplicationInfo;)Landroid/content/res/XmlResourceParser;"),
     ("getProviderInfo", PROVIDER_INFO_SIG),
     (
         "resolveContentProvider",
@@ -254,6 +265,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
         .chain(super::preferences::definitions(class))
         .chain(super::bytecode::jni_static::preference_manager::definitions(class))
         .chain(package_method(class))
+        .chain(metadata_method(class))
         .chain(super::thread_current::definitions(class))
         .chain(super::bootstrap::executors::definition(class))
         .collect()

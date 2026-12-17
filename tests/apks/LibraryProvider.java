@@ -4,6 +4,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
+import android.content.res.XmlResourceParser;
+
+import java.io.IOException;
+
+import org.xmlpull.v1.XmlPullParserException;
 
 import org.droidvm.lifecycle.ProbeProvider;
 
@@ -33,6 +38,11 @@ public final class LibraryProvider extends ProbeProvider {
                 || !"example.Start".equals(info.metaData.keySet().iterator().next())) {
             throw new IllegalStateException("provider metadata");
         }
+        try {
+            checkPaths(pm, info, resource);
+        } catch (IOException | XmlPullParserException e) {
+            throw new IllegalStateException(e);
+        }
         ProviderInfo other = pm.resolveContentProvider("0@" + OTHER, 0);
         if (other == null || other.metaData != null
                 || !(FIRST + ";" + OTHER).equals(other.authority)
@@ -51,5 +61,33 @@ public final class LibraryProvider extends ProbeProvider {
             throw new IllegalStateException(e);
         }
         return true;
+    }
+
+    private static void checkPaths(PackageManager pm, ProviderInfo info, int resource)
+            throws IOException, XmlPullParserException {
+        XmlResourceParser paths = info.loadXmlMetaData(pm, "example.Resource");
+        XmlResourceParser second = pm.getXml(info.packageName, resource, info.applicationInfo);
+        if (paths == null || second == null || paths == second
+                || info.loadXmlMetaData(pm, "missing") != null
+                || paths.next() != XmlResourceParser.START_DOCUMENT
+                || paths.next() != XmlResourceParser.START_TAG
+                || paths.getDepth() != 1 || !"paths".equals(paths.getName())
+                || second.next() != XmlResourceParser.START_DOCUMENT
+                || second.next() != XmlResourceParser.START_TAG
+                || paths.getName() != second.getName()) {
+            throw new IllegalStateException("XML parser identity");
+        }
+        second.close();
+        if (paths.next() != XmlResourceParser.START_TAG || paths.getDepth() != 2
+                || !"cache-path".equals(paths.getName())
+                || !"reports".equals(paths.getAttributeValue(null, "name"))
+                || !"reports/".equals(paths.getAttributeValue(null, "path"))
+                || paths.getAttributeValue(null, "missing") != null
+                || paths.next() != XmlResourceParser.END_TAG || paths.getDepth() != 2
+                || paths.next() != XmlResourceParser.END_TAG || paths.getDepth() != 1
+                || paths.next() != XmlResourceParser.END_DOCUMENT) {
+            throw new IllegalStateException("XML paths");
+        }
+        paths.close();
     }
 }

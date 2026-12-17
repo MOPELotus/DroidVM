@@ -1,6 +1,7 @@
 use super::{read_ref, throwable, Construction, Engine, Error, Register, Returned, IMPL};
 use crate::java::{constructors::assign, instances, values::Value};
 
+pub(super) mod xml;
 pub(super) const MANAGER: &str = "android/app/ApplicationPackageManager";
 const INFO: &str = "android/content/pm/PackageInfo";
 const PM: &str = "Landroid/content/pm/PackageManager;";
@@ -52,6 +53,7 @@ pub(super) fn query(
     }
     match target.name.as_str() {
         "getPackageInfo" => info(e, args),
+        "getXml" => xml::get(e, id, args),
         "getProviderInfo" => provider(e, id, args),
         "resolveContentProvider" => resolve(e, id, args),
         _ => Err(Error::InvalidJavaMethod(

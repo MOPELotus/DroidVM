@@ -159,6 +159,8 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         return true;
     }
     if (target.name == "getString" && target.descriptor == "(I)Ljava/lang/String;")
+        || (target.name == "loadXmlMetaData"
+            && target.descriptor == crate::java::native_methods::LOAD_XML)
         || (target.name == "getContext"
             && target.descriptor == crate::java::bootstrap::provider::GET)
         || (target.name == "getApplicationContext"
@@ -297,6 +299,10 @@ pub(super) fn resolve_query(
             *pending = Some(Returned::Reference(ctx));
             return Ok(None);
         }
+        if owner == crate::java::native_methods::ITEM && target.name == "loadXmlMetaData" {
+            *pending = Some(packages::xml::load(e, id, args)?);
+            return Ok(None);
+        }
         if owner == packages::MANAGER {
             *pending = Some(packages::query(e, id, target, args)?);
             return Ok(None);
@@ -389,6 +395,17 @@ pub(in crate::java::bytecode) fn jni_query(
     args: &[Register],
 ) -> Result<Returned, Error> {
     use crate::java::linking::{virtual_method, Dispatch};
+    if target.name == "loadXmlMetaData"
+        && target.descriptor == crate::java::native_methods::LOAD_XML
+    {
+        let (owner, _) = virtual_method(e, WRAPPER, target, id, Dispatch::Virtual)?;
+        if owner != crate::java::native_methods::ITEM {
+            return Err(Error::JavaLinkingUnavailable(
+                "unsupported loadXmlMetaData override".into(),
+            ));
+        }
+        return packages::xml::load(e, id, args);
+    }
     if target.owner == BASE
         && target.name == "getString"
         && target.descriptor == "(I)Ljava/lang/String;"

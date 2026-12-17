@@ -9,7 +9,7 @@
             android:authorities="org.droidvm.lifecycle.probe;org.droidvm.lifecycle.other"
             android:syncable="true" android:exported="false">
             <meta-data android:name="example.Start" android:value="androidx.startup" />
-            <meta-data android:name="example.Resource" android:resource="@string/app_name" />
+            <meta-data android:name="example.Resource" android:resource="@xml/paths" />
         </provider>
         <provider android:name=".ProbeProvider"
             android:authorities="org.droidvm.lifecycle.disabled"

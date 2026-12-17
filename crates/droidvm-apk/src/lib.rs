@@ -63,10 +63,24 @@ pub enum ProviderValue {
 /// A provider declared directly inside the application. Authorities are
 /// separated by semicolons. Process names preserve manifest spelling.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Independent Android ProviderInfo fields"
+)]
 pub struct ProviderEntry {
     pub name: String,
     pub authorities: String,
     pub enabled: bool,
+    /// Effective value, including the pre-API-17 target default.
+    pub exported: bool,
+    pub direct_boot_aware: bool,
+    /// Effective permissions after provider and application inheritance.
+    pub read_permission: Option<String>,
+    pub write_permission: Option<String>,
+    pub grant_uri_permissions: bool,
+    pub force_uri_permissions: bool,
+    pub syncable: bool,
+    pub visible_to_instant_apps: bool,
     pub multiprocess: bool,
     pub process: Option<String>,
     pub init_order: i32,

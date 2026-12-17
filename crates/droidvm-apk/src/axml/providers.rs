@@ -24,6 +24,15 @@ const IDS: &[(&str, u32)] = &[
     ("cantSaveState", 0x0101_056e),
     ("featureFlag", 0x0101_068c),
     ("systemUserOnly", 0x0101_068d),
+    ("permission", 0x0101_0006),
+    ("readPermission", 0x0101_0007),
+    ("writePermission", 0x0101_0008),
+    ("grantUriPermissions", 0x0101_001b),
+    ("forceUriPermissions", 0x0101_059f),
+    ("syncable", 0x0101_0019),
+    ("visibleToInstantApps", 0x0101_0531),
+    ("minSdkVersion", 0x0101_020c),
+    ("targetSdkVersion", 0x0101_0270),
 ];
 
 struct Fields<'a> {
@@ -77,7 +86,10 @@ impl<'a> Fields<'a> {
             return Err(invalid(&format!("expected literal string android:{key}")));
         };
         let value = string(self.pool, index)?;
-        if (key != "value" && value.is_empty())
+        if (!matches!(
+            key,
+            "value" | "permission" | "readPermission" | "writePermission"
+        ) && value.is_empty())
             || value.contains('\0')
             || (raw != u32::MAX && string(self.pool, raw)? != value)
         {
@@ -107,9 +119,48 @@ impl<'a> Fields<'a> {
         }
     }
 
-    fn provider(&self, budget: &mut usize) -> Result<ProviderEntry, ApkError> {
-        self.boolean("exported", false)?;
-        self.boolean("directBootAware", false)?;
+    // ParsingPackageUtils.java:1657–1690. The absent target falls back
+    // to the minimum (default 1), not the build or device SDK.
+    fn target_sdk(&self) -> Result<u32, ApkError> {
+        let level = |name: &str| match self.values.get(name) {
+            None => Ok(None),
+            Some(&(0x10 | 0x11, value, _)) if (1..=i32::MAX as u32).contains(&value) => {
+                Ok(Some(value))
+            }
+            _ => Err(invalid(&format!("unsupported android:{name}"))),
+        };
+        Ok(level("targetSdkVersion")?
+            .or(level("minSdkVersion")?)
+            .unwrap_or(1))
+    }
+
+    // ParsedProviderUtils.java:96–117 and ParsedProviderImpl.java:82–93.
+    // An explicit empty string clears the permission *after* inheritance.
+    fn permission(
+        &self,
+        key: &str,
+        fallback: Option<&str>,
+        budget: &mut usize,
+    ) -> Result<Option<String>, ApkError> {
+        let permission = if self.values.contains_key(key) {
+            self.text(key, budget)?
+        } else if let Some(inherited) = fallback {
+            *budget = budget
+                .checked_sub(inherited.len())
+                .ok_or_else(|| invalid("provider strings exceed limit"))?;
+            inherited.to_owned()
+        } else {
+            return Ok(None);
+        };
+        Ok((!permission.is_empty()).then_some(permission))
+    }
+
+    fn provider(
+        &self,
+        target_sdk: u32,
+        app_permission: Option<&str>,
+        budget: &mut usize,
+    ) -> Result<ProviderEntry, ApkError> {
         for key in ["singleUser", "systemUserOnly"] {
             if self.boolean(key, false)? {
                 return Err(invalid(&format!("unsupported provider android:{key}")));
@@ -151,10 +202,21 @@ impl<'a> Fields<'a> {
         {
             return Err(invalid("invalid provider class name"));
         }
+        let permission = self.permission("permission", app_permission, budget)?;
         Ok(ProviderEntry {
             name,
             authorities: self.text("authorities", budget)?,
             enabled: self.boolean("enabled", true)?,
+            exported: self.boolean("exported", target_sdk < 17)?,
+            // Only system scans promote the application-wide flag
+            // (Android 16 ScanPackageUtils.java:925–946).
+            direct_boot_aware: self.boolean("directBootAware", false)?,
+            read_permission: self.permission("readPermission", permission.as_deref(), budget)?,
+            write_permission: self.permission("writePermission", permission.as_deref(), budget)?,
+            grant_uri_permissions: self.boolean("grantUriPermissions", false)?,
+            force_uri_permissions: self.boolean("forceUriPermissions", false)?,
+            syncable: self.boolean("syncable", false)?,
+            visible_to_instant_apps: self.boolean("visibleToInstantApps", false)?,
             multiprocess: self.boolean("multiprocess", false)?,
             process,
             init_order,
@@ -171,6 +233,8 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
     let mut providers = Vec::new();
     let mut authorities = BTreeSet::new();
     let mut seen = false;
+    let mut target_sdk = None;
+    let mut app_permission = None;
     let mut app = false;
     let mut provider = false;
     let mut metadata = false;
@@ -193,6 +257,12 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
                     attrs.each(|_, _, _| Ok(()))?;
                 }
             }
+            1 if element == "uses-sdk" => {
+                if seen || target_sdk.is_some() {
+                    return Err(invalid("late or duplicate uses-sdk"));
+                }
+                target_sdk = Some(Fields::read(&attrs)?.target_sdk()?);
+            }
             1 if app => {
                 let fields = Fields::read(&attrs)?;
                 if let Some(package) = package {
@@ -208,13 +278,19 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
                 {
                     return Err(invalid("duplicate, disabled or heavy-weight application"));
                 }
+                app_permission = fields.permission("permission", None, &mut budget)?;
                 seen = true;
             }
             2 if app && element == "sdk-library" && package.is_some() => {
                 return Err(invalid("unsupported SDK library startup"))
             }
             2 if provider => {
-                let entry = Fields::read(&attrs)?.provider(&mut budget)?;
+                // ParsingUtils.DEFAULT_TARGET_SDK_VERSION is 0 without uses-sdk.
+                let entry = Fields::read(&attrs)?.provider(
+                    target_sdk.unwrap_or(0),
+                    app_permission.as_deref(),
+                    &mut budget,
+                )?;
                 for authority in entry.authorities.split(';') {
                     if authority.is_empty()
                         || authority.contains(char::is_whitespace)
@@ -235,6 +311,11 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
                 if entry.meta_data.insert(name, value).is_some() {
                     return Err(invalid("duplicate provider meta-data key"));
                 }
+            }
+            // A nested grant can turn grantUriPermissions on even if the
+            // attribute says false. Do not discard the path restrictions.
+            3 if provider && matches!(element, "grant-uri-permission" | "path-permission") => {
+                return Err(invalid("unsupported provider URI or path permission"))
             }
             3 if provider && element == "intent-filter" => {
                 return Err(invalid("unsupported provider intent-filter ordering"))
@@ -265,6 +346,43 @@ mod tests {
     const KEY: Attr = [15, 0, NONE, STR, 22];
     const VALUE: Attr = [15, 7, NONE, STR, 23];
 
+    const ORIGINAL_IDS: usize = 15;
+    const WORDS: &[&str] = &[
+        ANDROID,
+        "manifest",
+        "application",
+        "provider",
+        "meta-data",
+        ".P",
+        "a;b",
+        "example.Key",
+        "example.Value",
+        ":worker",
+        "c",
+        "Other",
+        "activity",
+        "intent-filter",
+        "package",
+        "example.app",
+        "sharedUserId",
+        "Aa",
+        ".BB",
+        "example.app.P",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j",
+        "A",
+        "Z",
+        "uses-sdk",
+        "",
+        "grant-uri-permission",
+        "path-permission",
+    ];
+
     fn start(xml: &mut Vec<u32>, tag: u32, attrs: &[Attr]) {
         let n = attrs.len() as u32;
         xml.extend([
@@ -287,40 +405,24 @@ mod tests {
         with_headers(&[[NONE, 29, NONE, STR, 30]], &[], body)
     }
     fn with_headers(root: &[Attr], app: &[Attr], body: impl FnOnce(&mut Vec<u32>)) -> Vec<u8> {
+        with_sdk(root, app, None, body)
+    }
+    fn with_sdk(
+        root: &[Attr],
+        app: &[Attr],
+        sdk: Option<&[Attr]>,
+        body: impl FnOnce(&mut Vec<u32>),
+    ) -> Vec<u8> {
         let mut offsets = Vec::new();
         let mut data = Vec::new();
-        let words = [
-            ANDROID,
-            "manifest",
-            "application",
-            "provider",
-            "meta-data",
-            ".P",
-            "a;b",
-            "example.Key",
-            "example.Value",
-            ":worker",
-            "c",
-            "Other",
-            "activity",
-            "intent-filter",
-            "package",
-            "example.app",
-            "sharedUserId",
-            "Aa",
-            ".BB",
-            "example.app.P",
-            "d",
-            "e",
-            "f",
-            "g",
-            "h",
-            "i",
-            "j",
-            "A",
-            "Z",
-        ];
-        for s in IDS.iter().map(|&(s, _)| s).chain(words) {
+        // Keep the original string indexes stable for the malformed AXML fixtures.
+        let (base, extra) = IDS.split_at(ORIGINAL_IDS);
+        for s in base
+            .iter()
+            .map(|&(s, _)| s)
+            .chain(WORDS.iter().copied())
+            .chain(extra.iter().map(|&(s, _)| s))
+        {
             offsets.push(data.len() as u32);
             data.extend([s.len() as u8; 2]);
             data.extend(s.as_bytes());
@@ -329,9 +431,15 @@ mod tests {
         data.resize(data.len().next_multiple_of(4), 0);
         let mut out = vec![3, 0, 8, 0, 0, 0, 0, 0];
         out.extend(pool(0x100, &offsets, &data, false));
-        let mut xml = vec![0x0008_0180, 8 + 4 * IDS.len() as u32];
-        xml.extend(IDS.iter().map(|&(_, id)| id));
+        let mut xml = vec![0x0008_0180, 8 + 4 * (IDS.len() + WORDS.len()) as u32];
+        xml.extend(base.iter().map(|&(_, id)| id));
+        xml.resize(xml.len() + WORDS.len(), 0);
+        xml.extend(extra.iter().map(|&(_, id)| id));
         start(&mut xml, 16, root);
+        if let Some(sdk) = sdk {
+            start(&mut xml, 44, sdk);
+            end(&mut xml, 44);
+        }
         start(&mut xml, 17, app);
         body(&mut xml);
         end(&mut xml, 17);
@@ -477,6 +585,14 @@ mod tests {
                 name: ".P".into(),
                 authorities: "a;b".into(),
                 enabled: false,
+                exported: true,
+                direct_boot_aware: false,
+                read_permission: None,
+                write_permission: None,
+                grant_uri_permissions: false,
+                force_uri_permissions: false,
+                syncable: false,
+                visible_to_instant_apps: false,
                 multiprocess: true,
                 process: Some(":worker".into()),
                 init_order: -4,
@@ -593,6 +709,126 @@ mod tests {
                 end(xml, 18);
             });
             assert!(parse(&bytes).is_err());
+        }
+    }
+
+    fn attr(key: &str, ty: u32, value: u32) -> Attr {
+        let i = IDS.iter().position(|&(k, _)| k == key).unwrap() as u32;
+        [
+            15,
+            if i < ORIGINAL_IDS as u32 {
+                i
+            } else {
+                i + WORDS.len() as u32
+            },
+            NONE,
+            ty,
+            value,
+        ]
+    }
+
+    fn single(
+        sdk: Option<&[Attr]>,
+        app: &[Attr],
+        provider: &[Attr],
+    ) -> Result<ProviderEntry, ApkError> {
+        let xml = with_sdk(&[[NONE, 29, NONE, STR, 30]], app, sdk, |xml| {
+            start(xml, 18, &[&[NAME, AUTH][..], provider].concat());
+            end(xml, 18);
+        });
+        Ok(crate::default_process_providers(&mut archive(&xml), "example.app")?.remove(0))
+    }
+
+    #[test]
+    fn export_defaults_follow_target_then_minimum_and_explicit_override() {
+        for (api, expected) in [(16, true), (17, false), (36, false)] {
+            let sdk = [
+                attr("minSdkVersion", INT, 1),
+                attr("targetSdkVersion", INT, api),
+            ];
+            assert_eq!(single(Some(&sdk), &[], &[]).unwrap().exported, expected);
+            assert_eq!(
+                single(Some(&[attr("minSdkVersion", INT, api)]), &[], &[])
+                    .unwrap()
+                    .exported,
+                expected
+            );
+            let explicit = attr("exported", BOOL, u32::from(!expected));
+            assert_ne!(
+                single(Some(&sdk), &[], &[explicit]).unwrap().exported,
+                expected
+            );
+        }
+        assert!(single(None, &[], &[]).unwrap().exported);
+        assert!(single(Some(&[]), &[], &[]).unwrap().exported);
+    }
+
+    #[test]
+    fn permissions_inherit_independently_and_empty_clears_the_fallback() {
+        let app = [
+            attr("permission", STR, 22),
+            attr("directBootAware", BOOL, NONE),
+        ];
+        let inherited = single(None, &app, &[]).unwrap();
+        assert_eq!(inherited.read_permission.as_deref(), Some("example.Key"));
+        assert_eq!(inherited.write_permission.as_deref(), Some("example.Key"));
+        assert!(!inherited.direct_boot_aware);
+        let own = single(
+            None,
+            &app,
+            &[attr("permission", STR, 23), attr("readPermission", STR, 45)],
+        )
+        .unwrap();
+        assert_eq!(own.read_permission, None);
+        assert_eq!(own.write_permission.as_deref(), Some("example.Value"));
+        let clear = single(
+            None,
+            &app,
+            &[
+                attr("permission", STR, 45),
+                attr("writePermission", STR, 23),
+            ],
+        )
+        .unwrap();
+        assert_eq!(clear.read_permission, None);
+        assert_eq!(clear.write_permission.as_deref(), Some("example.Value"));
+    }
+
+    #[test]
+    fn provider_flags_require_exact_types_and_path_permissions_fail_closed() {
+        let flags = [
+            "directBootAware",
+            "grantUriPermissions",
+            "forceUriPermissions",
+            "syncable",
+            "visibleToInstantApps",
+        ];
+        let entry = single(None, &[], &flags.map(|k| attr(k, BOOL, NONE))).unwrap();
+        assert!(
+            entry.direct_boot_aware && entry.grant_uri_permissions && entry.force_uri_permissions
+        );
+        assert!(entry.syncable && entry.visible_to_instant_apps);
+        for flag in flags {
+            assert!(single(None, &[], &[attr(flag, INT, 1)]).is_err());
+        }
+        for key in ["permission", "readPermission", "writePermission"] {
+            assert!(single(None, &[], &[attr(key, 0x0100_0008, 0x7f01_0001)]).is_err());
+        }
+        for sdk in [
+            vec![attr("targetSdkVersion", STR, 23)],
+            vec![attr("minSdkVersion", INT, 0)],
+            vec![attr("targetSdkVersion", INT, 16); 2],
+        ] {
+            assert!(single(Some(&sdk), &[], &[]).is_err());
+        }
+        for child in [46, 47] {
+            let xml = manifest(|xml| {
+                start(xml, 18, &[NAME, AUTH]);
+                start(xml, child, &[]);
+                end(xml, child);
+                end(xml, 18);
+            });
+            assert!(parse(&xml).is_err());
         }
     }
 }

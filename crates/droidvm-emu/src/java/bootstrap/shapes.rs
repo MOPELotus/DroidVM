@@ -67,6 +67,8 @@ pub(in crate::java) enum Initializer {
     ContextParams,
     NativeRegistry,
     Cleaner,
+    CleanerAccess,
+    SystemCleaner,
     BinderHolder,
     Binder,
     Attribution,
@@ -314,6 +316,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/binder.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
     include_str!("../../../../../profiles/android-36/cleaner.json"),
+    include_str!("../../../../../profiles/android-36/system-cleaner.json"),
     include_str!("../../../../../profiles/android-36/native-registry.json"),
     include_str!("../../../../../profiles/android-36/typed-value.json"),
     include_str!("../../../../../profiles/android-36/resources-manager.json"),
@@ -545,6 +548,8 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::ContextParams => super::context_params::initialize(engine),
         Initializer::NativeRegistry => super::native_registry::initialize(engine),
         Initializer::Cleaner => super::cleaner::initialize(engine),
+        Initializer::CleanerAccess => super::system_cleaner::install_access(engine),
+        Initializer::SystemCleaner => super::system_cleaner::initialize(engine),
         Initializer::BinderHolder => super::binder_holder::initialize(engine),
         Initializer::Binder => super::binder::initialize(engine),
         Initializer::Attribution => super::attribution::initialize(engine, name),
@@ -2123,7 +2128,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 448);
+        assert_eq!(count, 456);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

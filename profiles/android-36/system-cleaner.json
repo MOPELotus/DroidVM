@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "coverage": "Android system cleaner initialization and phantom registration only. No GC, finalizer daemon execution, or Cleanable.clean dispatch.",
+  "classes": [
+    {
+      "name": "java/util/function/Function",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/function/Function.java",
+      "source_sha256": "e571de19d29164230773b9d1e532179c0dd5b41250e461999c0fe34d529b99e6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default <V> Function<V, R> compose(Function<? super V, ? extends T> before)",
+        "default <V> Function<T, V> andThen(Function<? super R, ? extends V> after)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ref/Cleaner",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/Cleaner.java",
+      "source_sha256": "bc7642d4dae1f8a047d70b3fdaebb9335719c24a7dc3008f6123c2d63be7b870",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "impl",
+          "descriptor": "Ljdk/internal/ref/CleanerImpl;",
+          "flags": 16
+        }
+      ],
+      "initializer": "cleaner_access"
+    },
+    {
+      "name": "java/lang/ref/Cleaner$1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/Cleaner.java",
+      "source_sha256": "bc7642d4dae1f8a047d70b3fdaebb9335719c24a7dc3008f6123c2d63be7b870",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Function"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ref/Cleaner$Cleanable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/Cleaner.java",
+      "source_sha256": "bc7642d4dae1f8a047d70b3fdaebb9335719c24a7dc3008f6123c2d63be7b870",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "jdk/internal/ref/CleanerImpl",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/ref/CleanerImpl.java",
+      "source_sha256": "be330d8d6a20cf1d3bf58fc9742913ec849bf8355b3d5a86ade89f09120ac8cc",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Runnable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "cleanerImplAccess",
+          "descriptor": "Ljava/util/function/Function;",
+          "flags": 10
+        },
+        {
+          "name": "phantomCleanableList",
+          "descriptor": "Ljdk/internal/ref/PhantomCleanable;",
+          "flags": 16
+        },
+        {
+          "name": "queue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "jdk/internal/ref/PhantomCleanable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/ref/PhantomCleanable.java",
+      "source_sha256": "72874480686932d376c07e664c5ab1f6f747ffe12acc3ab64b88d89c04ae3176",
+      "parent": "java/lang/ref/PhantomReference",
+      "interfaces": [
+        "java/lang/ref/Cleaner$Cleanable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "prev",
+          "descriptor": "Ljdk/internal/ref/PhantomCleanable;",
+          "flags": 0
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljdk/internal/ref/PhantomCleanable;",
+          "flags": 0
+        },
+        {
+          "name": "list",
+          "descriptor": "Ljdk/internal/ref/PhantomCleanable;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "jdk/internal/ref/CleanerImpl$PhantomCleanableRef",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/ref/CleanerImpl.java",
+      "source_sha256": "be330d8d6a20cf1d3bf58fc9742913ec849bf8355b3d5a86ade89f09120ac8cc",
+      "parent": "jdk/internal/ref/PhantomCleanable",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "action",
+          "descriptor": "Ljava/lang/Runnable;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "jdk/internal/ref/CleanerFactory",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/ref/CleanerFactory.java",
+      "source_sha256": "600ba5e73c55f01e204593b5a2a9b42f2f5d8e4b1e26830c0142fe67ef4bed3c",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "commonCleaner",
+          "descriptor": "Ljava/lang/ref/Cleaner;",
+          "flags": 26
+        }
+      ],
+      "initializer": "system_cleaner"
+    }
+  ]
+}

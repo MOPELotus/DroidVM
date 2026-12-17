@@ -32,6 +32,8 @@ struct BuildFields {
     build_tags: String,
     cpu: Cpu,
     memory: Option<Memory>,
+    config_low_ram: Option<bool>,
+    debug_force_low_ram: Option<bool>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -424,6 +426,14 @@ impl Store {
             (Some(min), Some(max)) => store.bind_frequencies(min, max)?,
             (None, None) => (),
             _ => return Err(invalid("expected both CPU frequency limits")),
+        }
+        for (key, value) in [
+            ("ro.config.low_ram", d.config_low_ram),
+            ("debug.force_low_ram", d.debug_force_low_ram),
+        ] {
+            if let Some(value) = value {
+                store.insert(key, value.to_string())?;
+            }
         }
         if let Some(memory) = d.memory {
             store.bind_memory(memory)?;

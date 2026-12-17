@@ -131,6 +131,34 @@ fn holder(e: &mut Engine) -> Result<u64, Error> {
 }
 
 impl Engine {
+    /// Android 16 ActivityManager.java:1759–1763, RoSystemProperties.java:48–49.
+    /// The read-only property short-circuits the debuggable build check.
+    pub fn is_low_ram_device(&mut self) -> Result<bool, Error> {
+        classes::initialize_engine(self, OWNER, self.current_tid)?;
+        if crate::java::bytecode::system_properties::boolean(
+            self.properties.text("ro.config.low_ram"),
+            0,
+        ) != 0
+        {
+            return Ok(true);
+        }
+        if !self
+            .build_debuggable
+            .ok_or_else(|| Error::DeviceProfile("missing Build.IS_DEBUGGABLE".into()))?
+        {
+            return Ok(false);
+        }
+        let field = MemberReference {
+            owner: format!("L{OWNER};"),
+            name: "DEVELOPMENT_FORCE_LOW_RAM".into(),
+            descriptor: "Z".into(),
+        };
+        match fields::read(self, OWNER, &field, 3)? {
+            Operand::Word(value) => Ok(value != 0),
+            _ => Err(Error::InvalidJavaField(field.name)),
+        }
+    }
+
     /// Run the guest framework's activity service lookup through its singleton.
     /// A cached Binder still requires the AIDL interface before it can serve calls.
     pub fn activity_manager_service(&mut self) -> Result<u64, Error> {

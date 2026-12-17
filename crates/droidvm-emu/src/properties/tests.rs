@@ -233,3 +233,43 @@ fn hardware_timeout_snapshot_distinguishes_unknown_absent_and_explicit() {
         assert_errno_unchanged(&e);
     }
 }
+
+#[test]
+fn low_ram_build_inputs_gate_the_activity_manager_override() {
+    for (low, force, debug, expected) in [
+        (Some(true), None, None, Some(true)),
+        (Some(false), Some(true), Some(false), Some(false)),
+        (None, Some(true), Some(true), Some(true)),
+        (None, None, Some(true), Some(false)),
+        (None, None, None, None),
+    ] {
+        let mut e = Engine::new().unwrap();
+        let mut device: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../device/device.json")).unwrap();
+        device["configLowRam"] = low.into();
+        device["debugForceLowRam"] = force.into();
+        e.properties = Store::from_device(&serde_json::to_vec(&device).unwrap()).unwrap();
+        assert_eq!(
+            e.properties.text("ro.config.low_ram"),
+            low.map(|v| if v { "true" } else { "false" })
+        );
+        crate::jni::start_main(&mut e).unwrap();
+        e.configure_application_uid(10_000).unwrap();
+        e.configure_ipc_cache_flags(crate::IpcCacheFlags {
+            application_shared_memory_enabled: Some(false),
+            pic_isolate_cache_by_uid: Some(false),
+            pic_isolated_cache_statistics: Some(false),
+            ..Default::default()
+        })
+        .unwrap();
+        if let Some(debug) = debug {
+            e.configure_build_debuggable(debug).unwrap();
+        }
+        match expected {
+            Some(value) => assert_eq!(e.is_low_ram_device().unwrap(), value),
+            None => assert!(
+                matches!(e.is_low_ram_device(), Err(Error::DeviceProfile(msg)) if msg.contains("IS_DEBUGGABLE"))
+            ),
+        }
+    }
+}

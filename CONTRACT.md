@@ -459,6 +459,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Engine::activity_manager_service` 初始化 ActivityManager 的限流缓存和用户缓存，在客体单例锁内查询 activity 服务。查询异常时保留重试机会，未解析接口的 Binder 不作为服务返回。 仅当本地 Binder 的接口描述符匹配且所有者实现 IActivityManager 时缓存该实例，远程代理未实现。
 
+`Engine::is_low_ram_device` 读取设备配置的可选布尔值 configLowRam 和 debugForceLowRam。前者为真时直接判定低内存，后者仅在客体 Build.IS_DEBUGGABLE 为真时生效。缺省属性遵循 Android 的 false 默认值。
+
 客体本地 Binder 支持 attachInterface、queryLocalInterface、getInterfaceDescriptor、pingBinder 和 isBinderAlive。无远程事务或驱动连接。
 
 客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。

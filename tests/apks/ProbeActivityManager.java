@@ -201,6 +201,17 @@ public final class ProbeActivityManager implements IActivityManager {
         }
     }
 
+    public static boolean deniedByAppOps(Context context) {
+        try {
+            context.startForegroundService(new Intent(context, ProbeService.class));
+            return false;
+        } catch (SecurityException denial) {
+            String message = "Unable to start service Intent { xflg=0x4"
+                    + " cmp=org.droidvm.lifecycle/.ProbeService }: foreground not allowed as per app op";
+            return message.equals(((Throwable) denial).getMessage());
+        }
+    }
+
     public static int startBackground(Context context) {
         background = true;
         expected = new Intent(context, ProbeService.class);

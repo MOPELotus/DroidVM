@@ -824,6 +824,136 @@ fn local_service_checks_user_and_component_before_start_policy() -> Result<()> {
     Ok(())
 }
 
+fn start_policy(
+    op: droidvm_emu::service_start::StartOp,
+) -> droidvm_emu::service_start::StartPolicy {
+    use droidvm_emu::service_start::{CallerState, StartPolicy};
+    StartPolicy {
+        caller: CallerState {
+            uid: 10000,
+            package: PACKAGE.into(),
+            process_state: 2,
+            uid_state: 2,
+            uid_active: true,
+            background_sched_group: false,
+            user_exists: true,
+        },
+        service: format!("{PACKAGE}.ProbeService"),
+        alias_count: 0,
+        intent_firewall_service_rules: 0,
+        start_foreground_op: op,
+        package_frozen: false,
+        permissions_review_required: false,
+    }
+}
+
+fn start_probe(e: &mut Engine, app: u64) -> std::result::Result<NativeReturn, droidvm_emu::Error> {
+    e.call_static_java(
+        MANAGER,
+        "request",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn local_service_start_is_pending_without_delivery_or_a_success_reply() -> Result<()> {
+    use droidvm_emu::{service_start::StartOp, Error};
+    for op in [StartOp::Allowed, StartOp::Default] {
+        let (mut e, app) = service_fixture()?;
+        e.configure_guest_user_unlocking_or_unlocked(true)?;
+        let mut wrong = start_policy(op);
+        wrong.caller.uid += 1;
+        assert!(e.configure_local_service_start(wrong).is_err());
+        e.configure_local_service_start(start_policy(op))?;
+        assert!(e.configure_local_service_start(start_policy(op)).is_err());
+        assert!(e.pending_service_start().is_none());
+        let result = start_probe(&mut e, app);
+        assert!(
+            matches!(&result,Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("after pendingStarts")),
+            "{result:?}"
+        );
+        let pending = e.pending_service_start().unwrap();
+        assert!(pending.start_requested && pending.foreground_required && !pending.delayed_stop);
+        assert_eq!(pending.service, start_policy(op).service);
+        assert_ne!(pending.service_info, 0);
+        assert_eq!(pending.item.id, 1);
+        assert_ne!(pending.item.intent, 0);
+        assert_eq!(
+            pending.item.caller,
+            *e.local_broadcast_registry().unwrap().process()
+        );
+        assert_eq!(pending.item.calling_process_state, 2);
+        assert!(!pending.item.task_removed);
+        assert_eq!(pending.item.delivery_count, 0);
+        assert_eq!(pending.item.done_executing_count, 0);
+        assert_eq!(pending.item.delivered_time, 0);
+        let first = pending.item.intent;
+        let again = start_probe(&mut e, app);
+        assert!(
+            matches!(&again,Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("previous pending start")),
+            "{again:?}"
+        );
+        assert_eq!(e.pending_service_start().unwrap().item.intent, first);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn local_service_policy_never_queues_an_unchecked_start() -> Result<()> {
+    use droidvm_emu::{service_start::StartOp, Error};
+    let allowed = start_policy(StartOp::Allowed);
+    let mut other = allowed.clone();
+    other.service.push_str("$Other");
+    let mut background = allowed.clone();
+    background.caller.uid_state = 10;
+    let mut frozen = allowed.clone();
+    frozen.package_frozen = true;
+    let mut review = allowed.clone();
+    review.permissions_review_required = true;
+    let mut aliases = allowed.clone();
+    aliases.alias_count = 1;
+    let mut firewall = allowed.clone();
+    firewall.intent_firewall_service_rules = 1;
+    for policy in [
+        other,
+        background,
+        frozen,
+        review,
+        aliases,
+        firewall,
+        start_policy(StartOp::Ignored),
+        start_policy(StartOp::Errored),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        e.configure_guest_user_unlocking_or_unlocked(true)?;
+        let op = policy.start_foreground_op;
+        e.configure_local_service_start(policy)?;
+        if matches!(op, StartOp::Errored) {
+            let result = e.call_static_java(
+                MANAGER,
+                "deniedByAppOps",
+                "(Landroid/content/Context;)Z",
+                &[droidvm_emu::NativeArgument::Reference(app)],
+            )?;
+            assert!(matches!(result, NativeReturn::Boolean(true)));
+        } else {
+            let result = start_probe(&mut e, app);
+            assert!(
+                matches!(
+                    &result,
+                    Err(Error::JavaLinkingUnavailable(_) | Error::DeviceProfile(_))
+                ),
+                "{result:?}"
+            );
+        }
+        assert!(e.pending_service_start().is_none());
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result<()> {

@@ -1,5 +1,6 @@
 //! A VM-private local Binder for an explicitly requested, uncached broadcast
 //! registry. It never connects to a driver or loads code from another APK.
+mod policy;
 mod registration;
 mod start;
 use super::{binder, process_name};
@@ -22,6 +23,8 @@ const DESCRIPTOR: &str = "android.app.IActivityManager";
 pub(in crate::java) struct Service {
     binder: u64,
     registry: Registry,
+    policy: Option<crate::service_start::StartPolicy>,
+    pending: Option<crate::service_start::PendingStart>,
 }
 
 fn invalid() -> Error {
@@ -190,6 +193,8 @@ impl Engine {
                 self.java_methods.local_activity = Some(Service {
                     binder: id,
                     registry,
+                    policy: None,
+                    pending: None,
                 });
                 Ok(id)
             }

@@ -3,7 +3,7 @@
 //! only. A manifest match alone cannot authorize or start a service.
 use super::{bound_process, field, invalid, strings, Engine, Error, Register};
 
-fn unsupported(reason: &str) -> Error {
+pub(super) fn unsupported(reason: &str) -> Error {
     Error::JavaLinkingUnavailable(format!("local startService requires {reason}"))
 }
 
@@ -39,7 +39,7 @@ pub(super) fn request(e: &mut Engine, args: &[Register]) -> Result<u64, Error> {
     }
     let name = field(e, component, COMPONENT, "mClass", STRING)?;
     let class = String::from_utf16(&strings::contents(e, name)?).map_err(|_| invalid())?;
-    let Some((_info, entry)) = e.resolve_local_service(app, &class)? else {
+    let Some((info, entry)) = e.resolve_local_service(app, &class)? else {
         return Err(unsupported("unresolved service handling"));
     };
     let process = field(
@@ -69,7 +69,5 @@ pub(super) fn request(e: &mut Engine, args: &[Register]) -> Result<u64, Error> {
             "an ordinary same-process service without a component permission",
         ));
     }
-    Err(Error::DeviceProfile(format!(
-        "missing guest service launch policy for {class}"
-    )))
+    super::policy::queue(e, caller, app, class, info, intent)
 }

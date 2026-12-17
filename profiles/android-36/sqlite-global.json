@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteGlobal.java lines 39–55,87–90,104–127,143–157. Lock and static fields, journal and sync modes, WAL pool size and idle timeout using the installed SDK 36 framework table.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteGlobal",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteGlobal.java",
+      "source_sha256": "300f587903c743da6f93bfe9cec9e73b01c254c95f80d74a52ccef67bc2a0572",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "SQLiteGlobal" },
+        { "name": "SYNC_MODE_FULL", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "FULL" },
+        { "name": "WIPE_CHECK_FILE_SUFFIX", "descriptor": "Ljava/lang/String;", "flags": 24, "seed": "-wipecheck" },
+        { "name": "sLock", "descriptor": "Ljava/lang/Object;", "flags": 26 },
+        { "name": "sDefaultPageSize", "descriptor": "I", "flags": 10 },
+        { "name": "sDefaultSyncMode", "descriptor": "Ljava/lang/String;", "flags": 73 }
+      ],
+      "initializer": "sqlite_global"
+    }
+  ]
+}

@@ -186,6 +186,16 @@ impl Engine {
         Ok(())
     }
 
+    pub(super) fn active_apk_loader(&self) -> Result<u64, Error> {
+        let store = &self.java_methods.dex_files;
+        store
+            .active
+            .and_then(|id| store.files.get(&id))
+            .filter(|file| file.published)
+            .and_then(OpenFile::loader)
+            .ok_or_else(|| invalid("missing published application loader"))
+    }
+
     pub(super) fn framework_resources(
         &self,
         loader: u64,

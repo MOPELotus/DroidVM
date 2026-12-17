@@ -42,6 +42,8 @@ fn call(
             "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
         }
         "getString" => "(Ljava/lang/String;)Ljava/lang/String;",
+        "getInt" if args.len() == 2 => "(Ljava/lang/String;I)I",
+        "getInt" => "(Ljava/lang/String;)I",
         "keySet" => "()Ljava/util/Set;",
         "iterator" => "()Ljava/util/Iterator;",
         "hasNext" => "()Z",
@@ -161,4 +163,47 @@ fn empty_metadata_is_absent_and_unsupported_data_fails() {
         call(&mut e, it, "java/util/Iterator", "hasNext", &[]).unwrap(),
         Returned::Word(0)
     );
+}
+
+#[test]
+fn integer_reads_keep_resource_ids_and_warn_only_on_type_mismatch() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let mut entry = provider();
+    entry
+        .meta_data
+        .insert("Aa".into(), ProviderValue::Resource(0x7f0f_0001));
+    let id = e.new_metadata_bundle(Some(&entry)).unwrap();
+    for (name, expected) in [
+        ("Aa", Some(0x7f0f_0001)),
+        ("first!", Some(42)),
+        ("missing", None),
+    ] {
+        let key = Register::Reference(e.new_string(name).unwrap());
+        assert_eq!(
+            call(&mut e, id, BASE, "getInt", &[key]).unwrap(),
+            Returned::Word(expected.unwrap_or(0))
+        );
+        assert_eq!(
+            call(
+                &mut e,
+                id,
+                OWNER,
+                "getInt",
+                &[key, Register::Word(u32::MAX)]
+            )
+            .unwrap(),
+            Returned::Word(expected.unwrap_or(u32::MAX))
+        );
+    }
+    assert_eq!(get_int(&mut e, id, 0, -17).unwrap(), -17);
+    assert!(e.main_log.records().is_empty());
+    for (key, class) in [("BB", "String"), ("Z", "Boolean")] {
+        let k = e.new_string(key).unwrap();
+        let start = e.main_log.records().len();
+        assert_eq!(get_int(&mut e, id, k, -17).unwrap(), -17);
+        assert_eq!(&e.main_log.records()[start], format!("\x05Bundle\0Key {key} expected Integer but value was a java.lang.{class}.  The default value -17 was returned.\0").as_bytes());
+        assert!(e.main_log.records()[start + 1]
+            .starts_with(b"\x05Bundle\0Attempt to cast generated internal exception:"));
+    }
 }

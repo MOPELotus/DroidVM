@@ -1,4 +1,4 @@
-//! Android 16 BaseBundle.java:810–812, 1147–1173, 1444–1469.
+//! Android 16 BaseBundle.java:810–812, 1147–1173, 1306–1331, 1444–1469.
 use super::{array_map, backing, keys, Value, BASE, OWNER};
 use crate::java::{
     bootstrap::log,
@@ -13,6 +13,8 @@ use droidvm_apk::dex::{MemberReference, Method};
 
 const GET: &str = "(Ljava/lang/String;)Ljava/lang/String;";
 const DEFAULT: &str = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;";
+const INT: &str = "(Ljava/lang/String;)I";
+const INT_DEFAULT: &str = "(Ljava/lang/String;I)I";
 const KEY_SET: &str = "()Ljava/util/Set;";
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
@@ -20,6 +22,8 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
         BASE => &[
             ("getString", GET),
             ("getString", DEFAULT),
+            ("getInt", INT),
+            ("getInt", INT_DEFAULT),
             ("keySet", KEY_SET),
         ],
         keys::KEYS => &[("iterator", "()Ljava/util/Iterator;")],
@@ -46,18 +50,27 @@ fn string(e: &Engine, arg: Register) -> Result<u64, Error> {
     }
 }
 
-fn type_warning(e: &mut Engine, key: u64, value: u64) -> Result<(), Error> {
-    let name = e
-        .java_instances
-        .values
-        .get(&value)
-        .ok_or_else(invalid)?
-        .class
-        .replace('/', ".");
+fn type_warning(
+    e: &mut Engine,
+    key: u64,
+    value: u64,
+    expected: &str,
+    default: &str,
+) -> Result<(), Error> {
+    let name = if strings::is_string(e, value) {
+        "java.lang.String".to_owned()
+    } else {
+        e.java_instances
+            .values
+            .get(&value)
+            .ok_or_else(invalid)?
+            .class
+            .replace('/', ".")
+    };
     let exception = throwable::construct_native(
         e,
         "java/lang/ClassCastException",
-        throwable::Message::Text(&format!("{name} cannot be cast to java.lang.String")),
+        throwable::Message::Text(&format!("{name} cannot be cast to java.lang.{expected}")),
     )?;
     classes::initialize_engine(e, log::OWNER, e.current_tid)?;
     let tag = e.intern_utf16_string(&"Bundle".encode_utf16().collect::<Vec<_>>())?;
@@ -68,7 +81,7 @@ fn type_warning(e: &mut Engine, key: u64, value: u64) -> Result<(), Error> {
         msg.extend_from_slice(&strings::contents(e, key)?);
     }
     msg.extend(
-        format!(" expected String but value was a {name}.  The default value <null> was returned.")
+        format!(" expected {expected} but value was a {name}.  The default value {default} was returned.")
             .encode_utf16(),
     );
     let text = strings::create(e, &msg)?;
@@ -78,7 +91,14 @@ fn type_warning(e: &mut Engine, key: u64, value: u64) -> Result<(), Error> {
     Ok(())
 }
 
-fn query(e: &mut Engine, id: u64, descriptor: &str, args: &[Register]) -> Result<u64, Error> {
+fn materialized_map(e: &Engine, id: u64) -> Result<u64, Error> {
+    if e.java_instances
+        .values
+        .get(&id)
+        .is_none_or(|v| v.class != OWNER)
+    {
+        return Err(invalid());
+    }
     if keys::field(e, id, BASE, "mParcelledData", "Landroid/os/Parcel;")? != Value::Reference(0)
         || keys::field(e, id, BASE, "mLazyValues", "I")? != Value::Int(0)
     {
@@ -86,7 +106,33 @@ fn query(e: &mut Engine, id: u64, descriptor: &str, args: &[Register]) -> Result
             "parcelled or lazy Bundle values".into(),
         ));
     }
-    let map = backing(e, id)?;
+    backing(e, id)
+}
+
+pub(in crate::java) fn get_int(
+    e: &mut Engine,
+    id: u64,
+    key: u64,
+    default: i32,
+) -> Result<i32, Error> {
+    let map = materialized_map(e, id)?;
+    let value = array_map::lookup_string(e, map, key)?;
+    if value == 0 {
+        return Ok(default);
+    }
+    if e.java_instances
+        .values
+        .get(&value)
+        .is_some_and(|v| v.class == "java/lang/Integer")
+    {
+        return Ok(crate::java::boxed::unbox_primitive(e, value, b'I')? as i32);
+    }
+    type_warning(e, key, value, "Integer", &default.to_string())?;
+    Ok(default)
+}
+
+fn query(e: &mut Engine, id: u64, descriptor: &str, args: &[Register]) -> Result<u64, Error> {
+    let map = materialized_map(e, id)?;
     let (key, default) = match (descriptor, args) {
         (KEY_SET, []) => return keys::view(e, map),
         (GET, [key]) => (string(e, *key)?, 0),
@@ -98,7 +144,7 @@ fn query(e: &mut Engine, id: u64, descriptor: &str, args: &[Register]) -> Result
         if strings::is_string(e, value) {
             return Ok(value);
         }
-        type_warning(e, key, value)?;
+        type_warning(e, key, value, "String", "<null>")?;
     }
     Ok(default)
 }
@@ -157,9 +203,13 @@ pub(in crate::java) fn invoke(
         return Err(invalid());
     }
     let result = match (implementation, target.name.as_str(), args) {
-        (BASE, _, _) if e.java_instances.values[&id].class == OWNER => {
-            Returned::Reference(query(e, id, &target.descriptor, args)?)
+        (BASE, "getInt", [key]) => {
+            Returned::Word(super::get_int(e, id, string(e, *key)?, 0)? as u32)
         }
+        (BASE, "getInt", [key, Register::Word(default)]) => {
+            Returned::Word(super::get_int(e, id, string(e, *key)?, *default as i32)? as u32)
+        }
+        (BASE, _, _) => Returned::Reference(query(e, id, &target.descriptor, args)?),
         (keys::KEYS, "iterator", []) => Returned::Reference(keys::iterator(e, id)?),
         (keys::ITER, "hasNext", []) => Returned::Word(u32::from(keys::cursor(e, id)?.is_some())),
         (keys::ITER, "next", []) => Returned::Reference(keys::next(e, id)?),

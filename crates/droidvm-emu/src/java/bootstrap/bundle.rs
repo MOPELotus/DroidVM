@@ -8,7 +8,7 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
-pub(in crate::java) use methods::{definitions, invoke};
+pub(in crate::java) use methods::{definitions, get_int, invoke};
 
 const BASE: &str = "android/os/BaseBundle";
 const OWNER: &str = "android/os/Bundle";

@@ -23,6 +23,12 @@ public final class LibraryProvider extends ProbeProvider {
                 || !FIRST.equals(info.authority)) {
             throw new IllegalStateException("provider identity");
         }
+        int resource = info.metaData.getInt("example.Resource");
+        if (resource == 0 || info.metaData.getInt("example.Resource", -1) != resource
+                || info.metaData.getInt("example.Start", -2) != -2
+                || info.metaData.getInt("missing", -3) != -3) {
+            throw new IllegalStateException("metadata resource");
+        }
         if (!"androidx.startup".equals(info.metaData.getString("example.Start", ""))
                 || !"example.Start".equals(info.metaData.keySet().iterator().next())) {
             throw new IllegalStateException("provider metadata");

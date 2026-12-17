@@ -199,6 +199,7 @@ pub(in crate::java) enum ResourceInit {
     DisplayAdjustments,
     DisplayMetrics,
     Paint,
+    PatternNative,
     Color,
     TypedValue,
     CompatibilityInfo,
@@ -218,6 +219,7 @@ fn resource_dispatch(
         ResourceInit::DisplayAdjustments => super::display_adjustments::initialize(engine),
         ResourceInit::Color => super::color::initialize(engine),
         ResourceInit::Paint => super::paint::initialize(engine, name),
+        ResourceInit::PatternNative => super::regex_pattern::initialize(engine),
         ResourceInit::DisplayMetrics => super::display_metrics::initialize(engine),
         ResourceInit::TypedValue => super::typed_value::initialize(engine),
         ResourceInit::CompatibilityInfo => super::compatibility::initialize(engine),
@@ -388,6 +390,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/cleaner.json"),
     include_str!("../../../../../profiles/android-36/system-cleaner.json"),
     include_str!("../../../../../profiles/android-36/native-registry.json"),
+    include_str!("../../../../../profiles/android-36/regex-pattern.json"),
     include_str!("../../../../../profiles/android-36/typed-value.json"),
     include_str!("../../../../../profiles/android-36/resources-manager.json"),
     include_str!("../../../../../profiles/android-36/resource-collections.json"),
@@ -2264,7 +2267,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 539);
+        assert_eq!(count, 541);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

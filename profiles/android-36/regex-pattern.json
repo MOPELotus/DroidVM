@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Pattern.java:743\u2013908,1173,1376\u20131420,3520\u20133534 and PatternNative.java:26\u201353. Internal ASCII subset with zero flags and guest-owned compiled programs.",
+  "classes": [
+    {
+      "name": "java/util/regex/Pattern",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/regex/Pattern.java",
+      "source_sha256": "54cbc90ba12c8d273e9d7f8c0b516bb9a8271d9b44c3368f3af589bc40cc43f9",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "UNIX_LINES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CASE_INSENSITIVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "COMMENTS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "MULTILINE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "LITERAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "DOTALL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "UNICODE_CASE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 64
+        },
+        {
+          "name": "CANON_EQ",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 128
+        },
+        {
+          "name": "UNICODE_CHARACTER_CLASS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 256
+        },
+        {
+          "name": "ALL_FLAGS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 127
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 5073258162644648461
+        },
+        {
+          "name": "pattern",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "flags",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "nativePattern",
+          "descriptor": "Lcom/android/icu/util/regex/PatternNative;",
+          "flags": 128
+        },
+        {
+          "name": "FASTSPLIT_METACHARACTERS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "\\?*+[](){}^$.|"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/icu/util/regex/PatternNative",
+      "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/android_icu4j/libcore_bridge/src/java/com/android/icu/util/regex/PatternNative.java",
+      "source_sha256": "79a59f9599af0168b1813dede0013be840b360aaf3c5a2edf72f4852ace0ecd3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "REGISTRY",
+          "descriptor": "Llibcore/util/NativeAllocationRegistry;",
+          "flags": 26
+        },
+        {
+          "name": "address",
+          "descriptor": "J",
+          "flags": 18
+        }
+      ],
+      "initializer": "pattern_native"
+    }
+  ]
+}

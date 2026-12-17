@@ -76,6 +76,7 @@ pub(super) mod read_write_lock;
 pub(super) mod reentrant_lock;
 pub(super) mod reference;
 pub(super) mod reference_updater;
+pub(in crate::java) mod regex_pattern;
 pub(super) mod resource_collections;
 mod resources;
 mod resources_impl;

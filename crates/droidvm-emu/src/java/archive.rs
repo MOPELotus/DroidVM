@@ -150,17 +150,30 @@ impl Archive {
         &self,
         package: &str,
     ) -> Result<(ApplicationResources, Arc<Directory>), Error> {
+        let (refs, table) = self.application_metadata(package)?;
+        let table =
+            table.ok_or_else(|| Error::DeviceProfile("APK has no resource package".into()))?;
+        Ok((refs, table))
+    }
+
+    pub(super) fn application_metadata(
+        &self,
+        package: &str,
+    ) -> Result<(ApplicationResources, Option<Arc<Directory>>), Error> {
         let mut contents = self.contents.lock();
         if let Some((refs, table)) = &contents.resources {
             if table.package != package {
                 return Err(Error::DeviceProfile("APK resource package mismatch".into()));
             }
-            return Ok((*refs, Arc::clone(table)));
+            return Ok((*refs, Some(Arc::clone(table))));
         }
-        let (refs, table) = droidvm_apk::resources::application(&mut contents.zip, package)
-            .map_err(|error| Error::DeviceProfile(error.to_string()))?;
-        let table = Arc::new(table);
-        contents.resources = Some((refs, Arc::clone(&table)));
+        let (refs, table) =
+            droidvm_apk::resources::application_metadata(&mut contents.zip, package)
+                .map_err(|error| Error::DeviceProfile(error.to_string()))?;
+        let table = table.map(Arc::new);
+        if let Some(table) = &table {
+            contents.resources = Some((refs, Arc::clone(table)));
+        }
         Ok((refs, table))
     }
 

@@ -25,3 +25,6 @@ cargo test --locked -p droidvm-emu --test lifecycle -- --ignored
 
 The test generates a temporary contract pinned to the APK and DEX digests
 and binds the repository's generic device. No device or emulator is required.
+
+The same build also produces `nores.apk`. Its manifest omits the label
+and AAPT2 emits an empty table. Both APKs must publish the same process name.

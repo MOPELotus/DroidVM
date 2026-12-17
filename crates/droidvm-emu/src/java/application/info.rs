@@ -56,7 +56,7 @@ impl Engine {
             .as_ref()
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
         let version = archive.application_version()?;
-        let (resources, _) = archive.application_resources(&package)?;
+        let (resources, _) = archive.application_metadata(&package)?;
         if resources.round_icon != 0 && resources.round_icon != resources.icon {
             return Err(Error::DeviceProfile(
                 "round icon selection policy unavailable".into(),

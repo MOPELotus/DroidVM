@@ -150,10 +150,27 @@ pub fn application<R: Read + Seek>(
     zip: &mut ZipArchive<R>,
     package: &str,
 ) -> Result<(ApplicationResources, Directory), ApkError> {
+    let (refs, table) = application_metadata(zip, package)?;
+    Ok((refs, table.ok_or_else(|| invalid("需要单包资源表"))?))
+}
+
+/// Read manifest references even for aapt2's zero-package table. An absent
+/// directory means no resource IDs can be resolved against this APK.
+pub fn application_metadata<R: Read + Seek>(
+    zip: &mut ZipArchive<R>,
+    package: &str,
+) -> Result<(ApplicationResources, Option<Directory>), ApkError> {
     let xml = metadata_read::read(zip, "AndroidManifest.xml", crate::MAX_MANIFEST)?;
     let refs = axml::resources::parse(&xml)?;
-    let table = directory(zip)?;
-    if package != table.package || axml::parse_application(&xml)?.0.package != package {
+    if package.is_empty() || axml::parse_application(&xml)?.0.package != package {
+        return Err(invalid("清单和加载器包名不一致"));
+    }
+    let bytes = metadata_read::read(zip, "resources.arsc", 64 * 1024 * 1024)?;
+    let Some(table) = parse_table(&bytes)? else {
+        axml::resources::require_no_local_references(&xml, package)?;
+        return Ok((refs, None));
+    };
+    if package != table.package {
         return Err(invalid("清单、资源包和加载器包名不一致"));
     }
     for (id, kinds) in [
@@ -175,7 +192,7 @@ pub fn application<R: Read + Seek>(
             return Err(invalid("清单引用的资源缺失或类型不符"));
         }
     }
-    Ok((refs, table))
+    Ok((refs, Some(table)))
 }
 
 /// Read from the same bounded ZIP snapshot as the application manifest.
@@ -184,14 +201,30 @@ pub fn directory<R: Read + Seek>(zip: &mut ZipArchive<R>) -> Result<Directory, A
     parse(&bytes)
 }
 
-fn parse(mut data: &[u8]) -> Result<Directory, ApkError> {
+fn parse(data: &[u8]) -> Result<Directory, ApkError> {
+    parse_table(data)?.ok_or_else(|| invalid("需要单包资源表"))
+}
+
+fn parse_table(mut data: &[u8]) -> Result<Option<Directory>, ApkError> {
     let root = take(&mut data)?;
-    if !data.is_empty() || root.kind != 2 || root.header != 12 || word(root.data, 8)? != 1 {
+    if !data.is_empty() || root.kind != 2 || root.header != 12 || word(root.data, 8)? > 1 {
         return Err(invalid("需要单包资源表"));
     }
     let mut budget = 64 * 1024 * 1024;
     let mut chunks = &root.data[root.header..];
     let global = take(&mut chunks)?;
+    // Android 16 ResourceTypes.h:472–501,906–912 (pool and package count).
+    // AAPT2 36 emits only the empty global pool when there are no resources.
+    if word(root.data, 8)? == 0 {
+        if !chunks.is_empty()
+            || global.data.len() != 28
+            || word(global.data, 16)? & !0x101 != 0
+            || !global.pool(&mut budget)?.is_empty()
+        {
+            return Err(invalid("零包资源表必须仅含空字符串池"));
+        }
+        return Ok(None);
+    }
     let strings = global.pool(&mut budget)?;
     let styled = style_flags(&global, &strings)?;
     let pkg = take(&mut chunks)?;
@@ -219,7 +252,7 @@ fn parse(mut data: &[u8]) -> Result<Directory, ApkError> {
     let keys = pool(276)?;
     let index = index::Index::read(children, types.len(), keys.len(), strings.len())?;
     let (type_specs, type_blocks) = index.counts();
-    Ok(Directory {
+    Ok(Some(Directory {
         package,
         id,
         strings,
@@ -229,5 +262,42 @@ fn parse(mut data: &[u8]) -> Result<Directory, ApkError> {
         type_specs,
         type_blocks,
         index,
-    })
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_package_is_metadata_only_and_requires_exactly_one_empty_pool() {
+        // Build Tools 36.0.0, aapt2 link with just AndroidManifest.xml.
+        let empty: Vec<u8> = [0x000c_0002_u32, 40, 0, 0x001c_0001, 28, 0, 0, 0x100, 28, 0]
+            .into_iter()
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        assert!(parse_table(&empty).unwrap().is_none());
+        assert!(parse(&empty).is_err());
+        for pos in 0..empty.len() {
+            assert!(parse_table(&empty[..pos]).is_err());
+        }
+        for (offset, bad) in [
+            (8, 1),
+            (12, 2),
+            (20, 1),
+            (24, 1),
+            (28, 2),
+            (32, 24),
+            (36, 4),
+        ] {
+            let mut bytes = empty.clone();
+            bytes[offset] = bad;
+            assert!(parse_table(&bytes).is_err(), "offset {offset}");
+        }
+        let mut extra = empty.clone();
+        extra.extend_from_slice(&empty[12..]);
+        assert!(parse_table(&extra).is_err());
+        extra[4] = extra.len() as u8;
+        assert!(parse_table(&extra).is_err());
+    }
 }

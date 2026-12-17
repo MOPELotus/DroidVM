@@ -9,9 +9,9 @@ const APK: &str = "/data/app/org.droidvm.lifecycle/base.apk";
 const DATA: &str = "/data/user/0/org.droidvm.lifecycle";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn engine() -> Result<Engine> {
+fn engine(filename: &str) -> Result<Engine> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let apk = root.join("target/apks/lifecycle.apk");
+    let apk = root.join("target/apks").join(filename);
     let device = root.join("device/device.json");
     let dir = tempfile::tempdir()?;
     let contract = dir.path().join("contract.json");
@@ -76,7 +76,17 @@ fn engine() -> Result<Engine> {
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn guest_publishes_reflected_process_name_only_in_on_create() -> Result<()> {
-    let mut e = engine()?;
+    verify_publication("lifecycle.apk")
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn empty_resource_table_still_allows_application_startup() -> Result<()> {
+    verify_publication("nores.apk")
+}
+
+fn verify_publication(filename: &str) -> Result<()> {
+    let mut e = engine(filename)?;
     e.prepare_main_looper()?;
     let at = e.new_detached_activity_thread()?;
     e.attach_activity_thread(at)?;

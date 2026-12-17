@@ -338,6 +338,7 @@ fn apply_body(
             super::bytecode::hash_set::linked::initialize(engine, object, argument.as_ref())?;
         }
         "java/util/HashSet" => hash_set(engine, object, &declaration.class)?,
+        "android/util/ArrayMap" => super::bootstrap::array_map::initialize_storage(engine, object, 0)?,
         "java/util/WeakHashMap" | "android/util/ArraySet" => {
             super::bootstrap::resource_collections::empty(engine, object, &declaration.class)?;
         }

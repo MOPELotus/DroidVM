@@ -176,6 +176,8 @@ pub enum Construction {
 
 HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记录的插入顺序，后者读取双向链。next 检查结构版本，已修改时抛出 ConcurrentModificationException，正常耗尽时抛出 NoSuchElementException。
 
+`ArrayMap()` 在调用方分配的对象上初始化可变空映射，复用 EmptyArray.INT 和 EmptyArray.OBJECT，与不可变空映射的键数组分开。
+
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
 
 `JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。

@@ -552,6 +552,17 @@
       ]
     },
     {
+      "class": "android/util/ArrayMap",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/ArrayMap.java",
+      "source_sha256": "22dd6e76e92414b4e11961f97d47c833ced7d5dde8afdcfb33803e4c7eabbfeb",
+      "effects": [
+        "ArrayMap.java:327-353. Delegate to (0, false) and use EmptyArray.INT and EmptyArray.OBJECT with size zero."
+      ]
+    },
+    {
       "class": "android/util/ArraySet",
       "descriptor": "()V",
       "access_flags": 1,

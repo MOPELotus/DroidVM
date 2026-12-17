@@ -1,5 +1,5 @@
 //! Android 16 ArrayMap.java:89–125,218–280,327–353.
-//! Internal construction and class keys used during package initialization.
+//! Empty map construction and class keys used during package initialization.
 mod class_keys;
 use super::{class_value::store, new_default};
 use crate::java::{
@@ -46,30 +46,29 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 }
 
 pub(in crate::java) fn create(e: &mut Engine, capacity: i32) -> Result<u64, Error> {
-    construct(e, &[MAP], |e, id, owner| {
-        assign(
-            e,
-            id,
-            owner,
-            "mIdentityHashCode",
-            "Z",
-            Value::Boolean(false),
-        )?;
-        let (hashes, objects) = if capacity <= 0 {
-            classes::initialize_engine(e, EMPTY, e.current_tid)?;
-            let hashes = if capacity < 0 {
-                reference(e, MAP, "EMPTY_IMMUTABLE_INTS", "[I")?
-            } else {
-                reference(e, EMPTY, "INT", "[I")?
-            };
-            (hashes, reference(e, EMPTY, "OBJECT", OBJECTS)?)
+    construct(e, &[MAP], |e, id, _| initialize_storage(e, id, capacity))
+}
+
+pub(in crate::java) fn initialize_storage(
+    e: &mut Engine,
+    id: u64,
+    capacity: i32,
+) -> Result<(), Error> {
+    assign(e, id, MAP, "mIdentityHashCode", "Z", Value::Boolean(false))?;
+    let (hashes, objects) = if capacity <= 0 {
+        classes::initialize_engine(e, EMPTY, e.current_tid)?;
+        let hashes = if capacity < 0 {
+            reference(e, MAP, "EMPTY_IMMUTABLE_INTS", "[I")?
         } else {
-            allocate_storage(e, capacity)?
+            reference(e, EMPTY, "INT", "[I")?
         };
-        assign(e, id, owner, "mHashes", "[I", Value::Reference(hashes))?;
-        assign(e, id, owner, "mArray", OBJECTS, Value::Reference(objects))?;
-        assign(e, id, owner, "mSize", "I", Value::Int(0))
-    })
+        (hashes, reference(e, EMPTY, "OBJECT", OBJECTS)?)
+    } else {
+        allocate_storage(e, capacity)?
+    };
+    assign(e, id, MAP, "mHashes", "[I", Value::Reference(hashes))?;
+    assign(e, id, MAP, "mArray", OBJECTS, Value::Reference(objects))?;
+    assign(e, id, MAP, "mSize", "I", Value::Int(0))
 }
 
 fn allocate_storage(e: &mut Engine, capacity: i32) -> Result<(u64, u64), Error> {
@@ -154,6 +153,35 @@ mod tests {
             e.java_methods.classes[PACKAGE].fields[&("sApplications".into(), TYPE.into())],
             Value::Reference(0)
         );
+    }
+
+    #[test]
+    fn no_arg_constructor_initializes_the_allocated_receiver_once() {
+        use crate::java::{
+            constructors,
+            instances::{self, Construction},
+        };
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let id = instances::allocate(&mut e, MAP, TYPE).unwrap();
+        let ctor = droidvm_apk::dex::MemberReference {
+            owner: TYPE.into(),
+            name: "<init>".into(),
+            descriptor: "()V".into(),
+        };
+        assert!(constructors::invoke(&mut e, &ctor, id).unwrap());
+        let instance = &e.java_instances.values[&id];
+        assert_eq!(instance.construction, Construction::Complete);
+        assert!(instance.constructed_owners.contains("java/lang/Object"));
+        assert!(instance.constructed_owners.contains(MAP));
+        let (hashes, objects) = backing(&e, id);
+        assert_eq!(hashes, reference(&e, EMPTY, "INT", "[I").unwrap());
+        assert_eq!(objects, reference(&e, EMPTY, "OBJECT", OBJECTS).unwrap());
+        assert_ne!(
+            hashes,
+            reference(&e, MAP, "EMPTY_IMMUTABLE_INTS", "[I").unwrap()
+        );
+        assert!(constructors::invoke(&mut e, &ctor, id).is_err());
     }
 
     #[test]

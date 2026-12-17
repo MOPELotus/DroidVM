@@ -155,6 +155,9 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
+    if theme::matches_query(target) {
+        return true;
+    }
     if target.name == "getCacheDir" && target.descriptor == "()Ljava/io/File;" {
         return true;
     }
@@ -290,6 +293,10 @@ pub(super) fn resolve_query(
             ));
         }
         let (owner, index) = virtual_method(e, caller, method, id, kind)?;
+        if owner == crate::java::native_methods::THEME {
+            *pending = Some(theme::resolve(e, id, target, args)?);
+            return Ok(None);
+        }
         if owner == "android/content/Context" && target.name == "getString" {
             *pending = Some(text::get(e, id, args)?);
             return Ok(None);
@@ -406,6 +413,9 @@ pub(in crate::java::bytecode) fn jni_query(
         }
         return packages::xml::load(e, id, args);
     }
+    if target.owner == "Landroid/content/res/Resources$Theme;" {
+        return theme::resolve(e, id, target, args);
+    }
     if target.owner == BASE
         && target.name == "getString"
         && target.descriptor == "(I)Ljava/lang/String;"
@@ -467,6 +477,7 @@ pub(in crate::java::bytecode) fn jni_query(
 }
 mod packages;
 mod text;
+mod theme;
 fn impl_query(
     e: &mut Engine,
     id: u64,
@@ -478,6 +489,9 @@ fn impl_query(
     }
     if target.name == "getSystemService" {
         return Ok(Returned::Reference(cached_service(e, id, args)?));
+    }
+    if target.name == "getTheme" {
+        return theme::get(e, id, args).map(Returned::Reference);
     }
     if target.name == "getResources" {
         return e.context_resources(id).map(Returned::Reference);

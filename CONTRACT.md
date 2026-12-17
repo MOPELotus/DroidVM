@@ -585,6 +585,8 @@ ResourcesImpl 初始化主题原生分配注册表。小额 malloc 分配只累�
 
 `apply_initial_resource_style` 只支持为新主题首次强制应用样式。`resolve_resource_attribute` 在原资源管理器中查询，按参数决定是否跟踪资源引用。未找到时返回 false 并保留输出。
 
+`Context.getTheme()` 在主题锁内缓存首次创建的主题，未选定资源时按目标 SDK 选择系统样式。`Resources.Theme.resolveAttribute` 可从 DEX 和 JNI 写入 TypedValue。
+
 `StaticAssets::style` 从已选配置的静态样式读取父链，子项覆盖继承值，并保留定义样式、所属资源表和配置标志。支持主题属性别名。缺失父样式时返回空，动态包映射暂未实现。
 
 `AssetConfig` 区分未提供 uiMode 与显式零值。静态样式支持按界面类型和夜间模式筛选，`resolve_attribute` 跟踪属性指向的资源并合并配置标志。

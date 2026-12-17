@@ -35,7 +35,7 @@ pub(super) fn get(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned
     .map(Returned::Reference)
 }
 
-fn call(
+pub(super) fn call(
     e: &mut Engine,
     id: u64,
     owner: &str,

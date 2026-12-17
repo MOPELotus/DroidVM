@@ -1730,6 +1730,10 @@ mod tests {
         assert_eq!(files.descriptor, "()Ljava/io/File;");
         assert_eq!(files.access_flags, expected_flags);
         assert!(files.code.is_none());
+        let theme = find("getTheme");
+        assert_eq!(theme.descriptor, "()Landroid/content/res/Resources$Theme;");
+        assert_eq!(theme.access_flags, expected_flags);
+        assert!(theme.code.is_none());
         let resources = find("getResources");
         assert_eq!(resources.descriptor, "()Landroid/content/res/Resources;");
         assert_eq!(resources.access_flags, expected_flags);
@@ -1762,6 +1766,7 @@ mod tests {
             "getFilesDir",
             "getCacheDir",
             "getResources",
+            "getTheme",
             "getPackageName",
             "getPackageManager",
             "getContentResolver",
@@ -1812,6 +1817,7 @@ mod tests {
             .chain(crate::java::preferences::definitions(name))
             .chain(crate::java::bytecode::jni_static::preference_manager::definitions(name))
             .chain(crate::java::bootstrap::trace::definitions(name))
+            .chain(crate::java::native_methods::theme_method(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::executors::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))

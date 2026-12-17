@@ -141,6 +141,7 @@ const CONTEXT_METHODS: &[(&str, &str)] = &[
     // Context.java:1805, ContextWrapper.java:327–329, ContextImpl.java:920–927.
     ("getCacheDir", "()Ljava/io/File;"),
     ("getResources", "()Landroid/content/res/Resources;"),
+    ("getTheme", "()Landroid/content/res/Resources$Theme;"),
     ("getPackageManager", "()Landroid/content/pm/PackageManager;"),
     // Android 16 Context.java:911, ContextWrapper.java:151 and ContextImpl.java:475.
     ("getApplicationContext", "()Landroid/content/Context;"),
@@ -279,6 +280,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
         .chain(super::object_equals::definition(class))
         .chain(super::bootstrap::enum_access::definitions(class))
         .chain(context_methods(class))
+        .chain(theme_method(class))
         .chain(super::preferences::definitions(class))
         .chain(super::bytecode::jni_static::preference_manager::definitions(class))
         .chain(package_method(class))
@@ -380,6 +382,17 @@ pub(super) fn check_string_declaration(
     Ok(true)
 }
 
+pub(in crate::java) const THEME: &str = "android/content/res/Resources$Theme";
+pub(in crate::java) const RESOLVE_ATTRIBUTE: &str = "(ILandroid/util/TypedValue;Z)Z";
+pub(in crate::java) fn theme_method(class: &str) -> Option<Method> {
+    (class == THEME).then(|| Method {
+        name: "resolveAttribute".into(),
+        descriptor: RESOLVE_ATTRIBUTE.into(),
+        access_flags: 1,
+        code: None,
+    })
+}
+
 pub(in crate::java) const RESOURCE_METHODS: [(&str, &str); 3] = [
     ("getXml", "(I)Landroid/content/res/XmlResourceParser;"),
     ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;"),
@@ -397,6 +410,7 @@ pub(super) fn check_context_declaration(
 ) -> Result<bool, Error> {
     let flags = match (class, name, descriptor) {
         ("android/content/Context", "getString", "(I)Ljava/lang/String;") => 17,
+        (THEME, "resolveAttribute", RESOLVE_ATTRIBUTE) => 1,
         (_, name, descriptor) if PACKAGE_METHODS.contains(&(name, descriptor)) => {
             package_flags(class)
         }

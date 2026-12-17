@@ -28,6 +28,26 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    private static final class ProbeFrame implements android.view.Choreographer.FrameCallback {
+        int calls;
+        @Override public void doFrame(long time) { calls++; }
+    }
+
+    public static int postFrames() {
+        android.view.Choreographer c = android.view.Choreographer.getInstance();
+        if (c != android.view.Choreographer.getInstance()) return -1;
+        ProbeFrame cb = new ProbeFrame();
+        try {
+            c.postFrameCallback(null);
+            return -2;
+        } catch (IllegalArgumentException expected) {
+            c.postFrameCallbackDelayed(cb, 17L);
+            c.postFrameCallback(cb);
+            c.postFrameCallback(cb);
+        }
+        return cb.calls;
+    }
+
     public static int lockState() {
         ReentrantReadWriteLock concrete = new ReentrantReadWriteLock();
         ReadWriteLock both = concrete;

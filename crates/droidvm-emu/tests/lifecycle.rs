@@ -482,3 +482,19 @@ fn sqlite_database_path_sets_permissions_only_on_new_directories() -> Result<()>
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_posts_immediate_and_delayed_callbacks_without_running_a_frame() -> Result<()> {
+    use std::time::Duration;
+    let (mut e, _) = attached("lifecycle.apk")?;
+    e.configure_clock(Duration::from_secs(123), Duration::from_millis(42))?;
+    e.configure_choreographer_properties(Some(false), None, None)?;
+    e.configure_choreographer_timing(60.0, 1)?;
+    e.configure_perfetto_sdk_tracing_v2(false)?;
+    e.configure_message_queue_tail_tracking(true)?;
+    let result = e.call_static_java(CLASS, "postFrames", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    assert_eq!(e.next_perfetto_flow_id()?, 3);
+    Ok(())
+}

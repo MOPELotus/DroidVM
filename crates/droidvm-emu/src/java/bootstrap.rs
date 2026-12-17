@@ -102,6 +102,7 @@ pub(super) mod settings;
 pub(super) mod shapes;
 pub(super) mod sqlite_configuration;
 pub(super) mod sqlite_connection;
+pub(super) mod sqlite_connection_pool;
 pub(super) mod sqlite_database;
 pub(crate) mod sqlite_debug;
 pub(super) mod sqlite_global;

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteConnectionPool.java lines 84–200,1077–1087. Construct with a private configuration copy. Finite idle timeouts require the background looper and are unavailable.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteConnectionPool",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnectionPool.java",
+      "source_sha256": "31af86d87160cd79adcfda04c40682d131972638cb851dc47db40f485ff0f34d",
+      "parent": "java/lang/Object",
+      "interfaces": ["java/io/Closeable"],
+      "flags": 17,
+      "declares_finalizer": true,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "SQLiteConnectionPool" },
+        { "name": "CONNECTION_POOL_BUSY_MILLIS", "descriptor": "J", "flags": 26, "seed": 30000 },
+        { "name": "mCloseGuard", "descriptor": "Ldalvik/system/CloseGuard;", "flags": 18 },
+        { "name": "mLock", "descriptor": "Ljava/lang/Object;", "flags": 18 },
+        { "name": "mConnectionLeaked", "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;", "flags": 18 },
+        { "name": "mConfiguration", "descriptor": "Landroid/database/sqlite/SQLiteDatabaseConfiguration;", "flags": 18 },
+        { "name": "mMaxConnectionPoolSize", "descriptor": "I", "flags": 2 },
+        { "name": "mIsOpen", "descriptor": "Z", "flags": 2 },
+        { "name": "mNextConnectionId", "descriptor": "I", "flags": 2 },
+        { "name": "mClosedBy", "descriptor": "Ljava/lang/Throwable;", "flags": 2 },
+        { "name": "mConnectionWaiterPool", "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool$ConnectionWaiter;", "flags": 2 },
+        { "name": "mConnectionWaiterQueue", "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool$ConnectionWaiter;", "flags": 2 },
+        { "name": "mAvailableNonPrimaryConnections", "descriptor": "Ljava/util/ArrayList;", "flags": 18 },
+        { "name": "mAvailablePrimaryConnection", "descriptor": "Landroid/database/sqlite/SQLiteConnection;", "flags": 2 },
+        { "name": "mTotalPrepareStatementCacheMiss", "descriptor": "I", "flags": 1 },
+        { "name": "mTotalPrepareStatements", "descriptor": "I", "flags": 1 },
+        { "name": "mIdleConnectionHandler", "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool$IdleConnectionHandler;", "flags": 2 },
+        { "name": "mDatabaseSeqNum", "descriptor": "J", "flags": 2 },
+        { "name": "mTotalStatementsTime", "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;", "flags": 18 },
+        { "name": "mTotalStatementsCount", "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;", "flags": 18 },
+        { "name": "mAcquiredConnections", "descriptor": "Ljava/util/WeakHashMap;", "flags": 18 },
+        { "name": "CONNECTION_FLAG_READ_ONLY", "descriptor": "I", "flags": 25, "seed": 1 },
+        { "name": "CONNECTION_FLAG_PRIMARY_CONNECTION_AFFINITY", "descriptor": "I", "flags": 25, "seed": 2 },
+        { "name": "CONNECTION_FLAG_INTERACTIVE", "descriptor": "I", "flags": 25, "seed": 4 }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

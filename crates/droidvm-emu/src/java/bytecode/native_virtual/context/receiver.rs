@@ -51,8 +51,9 @@ pub(super) fn register(e: &mut Engine, ctx: u64, args: &[Register]) -> Result<Re
         ));
     }
     e.primary_receiver_dispatcher(ctx, receiver, 0)?;
+    // ContextImpl.java:1934–1938 looks up AMS after publishing the dispatcher.
+    let _service = e.activity_manager_service()?;
     Err(Error::JavaLinkingUnavailable(
-        "ActivityManager.getService() unavailable for IActivityManager.registerReceiverWithFeature"
-            .into(),
+        "IActivityManager.registerReceiverWithFeature".into(),
     ))
 }

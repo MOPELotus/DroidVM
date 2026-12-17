@@ -8,8 +8,6 @@ use crate::java::{constructors::assign, values::Value};
 const INTENT: &str = "android/content/Intent";
 const COMPONENT: &str = "Landroid/content/ComponentName;";
 const STRING: &str = "Ljava/lang/String;";
-const AMS: &str =
-    "ActivityManager.getService() unavailable for IActivityManager.startService (foreground)";
 
 fn int(e: &mut Engine, id: u64, owner: &str, name: &str) -> Result<i32, Error> {
     let field = MemberReference {
@@ -171,7 +169,10 @@ pub(super) fn start(e: &mut Engine, package: u64, args: &[Register]) -> Result<R
     )?;
     // ActivityManager.java:5779–5796 resolves the binder before evaluating
     // arguments to startService. Do not fabricate a ComponentName.
-    Err(Error::JavaLinkingUnavailable(AMS.into()))
+    let _service = e.activity_manager_service()?;
+    Err(Error::JavaLinkingUnavailable(
+        "IActivityManager.startService (foreground)".into(),
+    ))
 }
 
 #[cfg(test)]

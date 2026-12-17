@@ -506,7 +506,7 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Engine::primary_receiver_dispatcher` 在主包双层 ArrayMap 中按外层上下文和接收器的对象身份登记，使用已绑定的 Instrumentation 和指定或默认 Handler。重复请求复用本地 Binder。仅处理继承 Object 比较方法且每层不超过四个键的情况。
 
-`Context.registerReceiver(receiver, filter)` 对非空接收器完成本地登记后停在系统服务调用前。空接收器所需的黏性广播缓存查询未实现。
+`Context.registerReceiver(receiver, filter)` 对非空接收器完成本地登记后查询 ActivityManager，尚未提交远端登记。空接收器所需的黏性广播缓存查询未实现。
 
 `Engine::intent_filter_actions` 按当前集合的迭代顺序返回独立的 UTF-16 动作快照。
 
@@ -516,7 +516,7 @@ DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻�
 
 显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。 ComponentName 也接受包名或上下文与类名字符串，保留原字符串，空引用按重载的检查顺序抛出异常。
 
-`Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求在进入 ActivityManager 前设置防重定向检查标志，系统服务调用尚未实现。
+`Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求设置防重定向检查标志后查询 ActivityManager，尚未提交启动请求。
 
 **启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 

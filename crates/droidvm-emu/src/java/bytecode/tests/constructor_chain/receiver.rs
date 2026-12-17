@@ -131,6 +131,14 @@ fn wrapper_registers_locally_before_attempting_ams_and_never_returns_a_fake_stic
         native_methods::REGISTER_RECEIVER,
     };
     let (mut e, _, pkg, _, app, receiver) = published();
+    e.properties = crate::java::bootstrap::concurrent_map::tests::fixture().properties;
+    e.configure_ipc_cache_flags(crate::IpcCacheFlags {
+        application_shared_memory_enabled: Some(false),
+        pic_isolate_cache_by_uid: Some(false),
+        pic_isolated_cache_statistics: Some(false),
+        ..Default::default()
+    })
+    .unwrap();
     let filter = new_default(&mut e, CHILD, "Landroid/content/IntentFilter;").unwrap();
     let target = droidvm_apk::dex::MemberReference {
         owner: "Landroid/content/Context;".into(),
@@ -151,7 +159,7 @@ fn wrapper_registers_locally_before_attempting_ams_and_never_returns_a_fake_stic
     assert_eq!(field(&e, maps, "mSize"), Value::Int(0));
     for _ in 0..2 {
         assert!(
-            matches!(query(&mut e,Register::Reference(receiver),filter), Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("IActivityManager.registerReceiverWithFeature"))
+            matches!(query(&mut e,Register::Reference(receiver),filter), Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("BinderInternal.getContextObject()"))
         );
         assert_eq!(field(&e, maps, "mSize"), Value::Int(1));
         assert_eq!(

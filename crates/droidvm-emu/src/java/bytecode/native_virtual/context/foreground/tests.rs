@@ -77,6 +77,14 @@ fn wrapper_rejects_implicit_service_before_preparing_the_intent() {
 #[test]
 fn explicit_component_and_package_only_intents_are_prepared_before_service_lookup() {
     let (mut e, _, _, _, _, ctx) = application::context_fixture();
+    e.properties = crate::java::bootstrap::concurrent_map::tests::fixture().properties;
+    e.configure_ipc_cache_flags(crate::IpcCacheFlags {
+        application_shared_memory_enabled: Some(true),
+        pic_uses_shared_memory: Some(true),
+        pic_isolate_cache_by_uid: Some(true),
+        pic_isolated_cache_statistics: Some(true),
+    })
+    .unwrap();
     let explicit = instances::allocate(&mut e, INTENT, "Landroid/content/Intent;").unwrap();
     let mirror = e.intern_class("android/app/Application").unwrap();
     explicit_intent::initialize(
@@ -102,7 +110,7 @@ fn explicit_component_and_package_only_intents_are_prepared_before_service_looku
         assign(&mut e, id, INTENT, "mExtendedFlags", "I", Value::Int(1)).unwrap();
         for _ in 0..2 {
             assert!(
-                matches!(call(&mut e,ctx,Register::Reference(id)),Err(Error::JavaLinkingUnavailable(reason)) if reason==AMS)
+                matches!(call(&mut e,ctx,Register::Reference(id)),Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("BinderInternal.getContextObject()"))
             );
             assert_eq!(int(&mut e, id, INTENT, "mExtendedFlags").unwrap(), 5);
         }

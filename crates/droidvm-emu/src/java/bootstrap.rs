@@ -33,6 +33,7 @@ mod ddm_stage;
 pub(super) mod display_adjustments;
 mod display_metrics;
 mod empty_collections;
+pub(super) mod enum_access;
 #[cfg(test)]
 mod enum_tests;
 pub(super) mod environment;

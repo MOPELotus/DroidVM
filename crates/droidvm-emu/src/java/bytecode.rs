@@ -1556,6 +1556,7 @@ mod tests {
     mod builder;
     mod constructor_chain;
     mod dex_file_calls;
+    mod enum_access;
     mod file;
     mod file_exists;
     mod fill_array;

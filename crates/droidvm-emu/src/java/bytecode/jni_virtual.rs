@@ -35,6 +35,12 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
     }
     let pinned =
         crate::java::bootstrap::class_query_declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::enum_access::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || crate::java::constructors::throwable::declares_string_method(
                 e,
                 &key.class,
@@ -857,6 +863,17 @@ pub(super) fn invoke(
 ) -> Result<Option<Returned>, Error> {
     if target.name == "<init>" {
         return Err(invalid("virtual call to constructor"));
+    }
+    if target.owner == "Ljava/lang/Enum;"
+        && crate::java::bootstrap::enum_access::declared(
+            e,
+            "java/lang/Enum",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        return crate::java::bootstrap::enum_access::invoke(e, receiver, &target.name, args)
+            .map(Some);
     }
     if let Some(result) = reflection_call(e, target, receiver, args)? {
         return Ok(Some(result));

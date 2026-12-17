@@ -62,7 +62,7 @@ impl Engine {
         self.code_package(info, 0)
     }
 
-    fn code_package(&mut self, info: u64, thread: u64) -> Result<u64, Error> {
+    pub(in crate::java) fn code_package(&mut self, info: u64, thread: u64) -> Result<u64, Error> {
         use crate::java::{
             bootstrap::{array_map, display_adjustments, new_default},
             constructors::{assign, class_value::construct},

@@ -316,10 +316,17 @@ Engine::attach_application_context(app: u64, context: u64) -> Result<(), Error>
 Engine::open_installed_path_class_loader_without_oat(apk, lib_dir, data_dir) -> Result<(u64, u64), Error>
 Engine::bind_apk_class_loader(loader: u64, dex: u64) -> Result<(), Error>
 Engine::new_detached_activity_thread() -> Result<u64, Error>
+Engine::attach_activity_thread(thread: u64) -> Result<(), Error>
+Engine::bind_primary_application(thread: u64, loader: u64) -> Result<u64, Error>
 Engine::new_detached_primary_package(loader: u64) -> Result<u64, Error>
 Engine::new_detached_context(thread: u64, package: u64, override_name: u64) -> Result<u64, Error>
 Engine::prepare_main_looper() -> Result<u64, Error>
 ```
+
+主 Looper 上的 `attach_activity_thread` 发布唯一的主线程。`bind_primary_application`
+要求该线程和已绑定的单 APK 加载器，返回主包 `LoadedApk`。在工厂运行前先发布
+`mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
+此入口只处理默认进程，不连接系统的 ActivityManager。
 
 **需要补完的真实启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 

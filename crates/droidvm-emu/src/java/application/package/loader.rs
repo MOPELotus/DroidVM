@@ -91,23 +91,23 @@ impl Engine {
     /// library namespace, resources or an application context.
     pub fn new_detached_primary_package(&mut self, loader: u64) -> Result<u64, Error> {
         let info = self.new_primary_application_info(loader)?;
-        self.primary_package_for_thread(loader, info, 0)
+        let pkg = self.code_package(info, 0)?;
+        self.install_primary_loader(pkg, loader, info)?;
+        Ok(pkg)
     }
 
-    pub(in crate::java) fn primary_package_for_thread(
+    pub(in crate::java) fn install_primary_loader(
         &mut self,
+        pkg: u64,
         loader: u64,
         info: u64,
-        thread: u64,
-    ) -> Result<u64, Error> {
-        let pkg = self.code_package(info, thread)?;
+    ) -> Result<(), Error> {
         write(self, pkg, "mDefaultClassLoader", LOADER, loader)?;
         let factory = factory(self, pkg, info, loader)?;
         write(self, pkg, "mAppComponentFactory", FACTORY, factory)?;
         let selected = select(self, factory, loader, info)?;
         dex_file::check_bound_loader(self, selected)?;
-        write(self, pkg, "mClassLoader", LOADER, selected)?;
-        Ok(pkg)
+        write(self, pkg, "mClassLoader", LOADER, selected)
     }
 
     /// Instantiate the application with the package's selected loader and

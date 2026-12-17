@@ -15,7 +15,7 @@ use crate::java::{
 };
 use crate::{Engine, Error};
 pub(super) use defaults::initialize_default;
-pub(in crate::java) use defaults::{adjusted_default, language_tags};
+pub(in crate::java) use defaults::{adjusted_default, default_locale, language_tags};
 pub(in crate::java) use minikin::paint_locale_id;
 
 const LIST: &str = "android/os/LocaleList";

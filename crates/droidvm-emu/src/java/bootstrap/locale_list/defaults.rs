@@ -100,10 +100,20 @@ pub(in crate::java) fn language_tags(e: &Engine, list: u64) -> Result<u64, Error
     }
 }
 
+pub(in crate::java) fn default_locale(e: &mut Engine) -> Result<u64, Error> {
+    classes::initialize_engine(e, HOLDER, e.current_tid)?;
+    let id = reference(e, HOLDER, "defaultLocale", LOCALE)?;
+    e.java_instances
+        .values
+        .get(&id)
+        .filter(|v| v.class == "java/util/Locale" && v.construction == Construction::Complete)
+        .map(|_| id)
+        .ok_or_else(unsupported)
+}
+
 pub(in crate::java) fn adjusted_default(e: &mut Engine) -> Result<u64, Error> {
     classes::initialize_engine(e, LIST, e.current_tid)?;
-    classes::initialize_engine(e, HOLDER, e.current_tid)?;
-    let locale = reference(e, HOLDER, "defaultLocale", LOCALE)?;
+    let locale = default_locale(e)?;
     let lock = reference(e, LIST, "sLock", "Ljava/lang/Object;")?;
     monitor::synchronized(e, lock, |e| {
         // Only the built-in constants can be selected here, so equal

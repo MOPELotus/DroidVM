@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteDatabaseConfiguration.java:43\u2013165,218\u2013220,231\u2013236. Initial configuration, ASCII email redaction and in-memory name check.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteDatabaseConfiguration",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDatabaseConfiguration.java",
+      "source_sha256": "96a7fcb31d204735e6c1a0b729f5eba2d767605d49b7837de9cbee42bcde3ce3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "EMAIL_IN_DB_PATTERN",
+          "descriptor": "Ljava/util/regex/Pattern;",
+          "flags": 26
+        },
+        {
+          "name": "MEMORY_DB_PATH",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": ":memory:"
+        },
+        {
+          "name": "path",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "label",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "openFlags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "maxSqlCacheSize",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "locale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 1
+        },
+        {
+          "name": "foreignKeyConstraintsEnabled",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "customScalarFunctions",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 17
+        },
+        {
+          "name": "customAggregateFunctions",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 17
+        },
+        {
+          "name": "perConnectionSql",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 17
+        },
+        {
+          "name": "lookasideSlotSize",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "lookasideSlotCount",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "idleConnectionTimeoutMs",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "journalMode",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "syncMode",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "shouldTruncateWalFile",
+          "descriptor": "Z",
+          "flags": 1
+        }
+      ],
+      "initializer": "sqlite_configuration"
+    }
+  ]
+}

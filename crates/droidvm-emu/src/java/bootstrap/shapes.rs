@@ -147,6 +147,7 @@ pub(in crate::java) enum ApplicationInit {
     Intent,
     IntentFilter,
     IpcCache,
+    SqliteConfiguration,
     ContentResolver,
     ActivityThread,
     Instrumentation,
@@ -168,6 +169,7 @@ fn application_dispatch(
         ApplicationInit::Bundle => super::bundle::initialize(engine),
         ApplicationInit::SqliteDatabase => super::sqlite_database::initialize(engine),
         ApplicationInit::Intent => super::intent::initialize(engine),
+        ApplicationInit::SqliteConfiguration => super::sqlite_configuration::initialize(engine),
         ApplicationInit::IpcCache => super::ipc_cache::initialize(engine),
         ApplicationInit::IntentFilter => super::intent_filter::initialize(engine),
         ApplicationInit::ContentResolver => super::content_resolver::initialize(engine),
@@ -372,6 +374,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/sqlite-database.json"),
     include_str!("../../../../../profiles/android-36/sqlite-open-helper.json"),
+    include_str!("../../../../../profiles/android-36/sqlite-configuration.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
     include_str!("../../../../../profiles/android-36/character.json"),
     include_str!("../../../../../profiles/android-36/atomic-long.json"),
@@ -2267,7 +2270,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 541);
+        assert_eq!(count, 542);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

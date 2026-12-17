@@ -91,6 +91,7 @@ pub(in crate::java) enum Initializer {
     ChunkHandler,
     DdmStage,
     Locale,
+    DefaultLocale,
     BaseLocale,
     TextUtils,
     Environment,
@@ -596,6 +597,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
             super::ddm_stage::initialize(engine, name)
         }
         Initializer::Locale => super::locale::initialize(engine),
+        Initializer::DefaultLocale => super::locale_list::initialize_default(engine),
         Initializer::BaseLocale => super::base_locale::initialize(engine),
         Initializer::Trace => super::trace::initialize(engine),
         Initializer::Log => super::log::initialize(engine),
@@ -2212,7 +2214,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 495);
+        assert_eq!(count, 496);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

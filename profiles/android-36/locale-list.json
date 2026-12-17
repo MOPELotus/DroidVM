@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "LocaleList bootstrap state and the fixed, normalized static locales only. Anonymous numbering is inferred. No dynamic locale lookup, soft-reference caches or default locale selection.",
+  "coverage": "LocaleList bootstrap state, fixed static locales and one built-in guest default. Anonymous numbering is inferred. No dynamic locale lookup, soft-reference caches or explicit locale list overrides.",
   "classes": [
     {
       "name": "android/os/LocaleList",

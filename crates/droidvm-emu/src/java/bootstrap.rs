@@ -52,7 +52,7 @@ mod integer;
 mod intent;
 pub(super) mod intent_filter;
 mod locale;
-mod locale_list;
+pub(super) mod locale_list;
 pub(crate) mod log;
 mod long_sparse_array;
 pub(super) mod looper;

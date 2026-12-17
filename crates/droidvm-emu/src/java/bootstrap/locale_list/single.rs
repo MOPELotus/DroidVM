@@ -11,46 +11,62 @@ fn invalid() -> Error {
     Error::InvalidJavaObject("unsupported built-in locale".into())
 }
 
-fn constant(e: &Engine, tag: &str) -> Result<(u64, u64, i32), Error> {
+fn describe(e: &Engine, id: u64) -> Result<(String, u64, i32), Error> {
+    let object = &e
+        .java_instances
+        .values
+        .get(&id)
+        .filter(|o| {
+            o.class == OWNER && o.construction == crate::java::instances::Construction::Complete
+        })
+        .ok_or_else(invalid)?
+        .fields;
+    let Value::Reference(base) = object[&(
+        OWNER.into(),
+        "baseLocale".into(),
+        "Lsun/util/locale/BaseLocale;".into(),
+    )] else {
+        return Err(invalid());
+    };
+    let fields = &e
+        .java_instances
+        .values
+        .get(&base)
+        .filter(|o| {
+            o.class == BASE && o.construction == crate::java::instances::Construction::Complete
+        })
+        .ok_or_else(invalid)?
+        .fields;
+    let read = |name: &str| {
+        let Value::Reference(text) = fields[&(BASE.into(), name.into(), TEXT.into())] else {
+            return Err(invalid());
+        };
+        String::from_utf16(&crate::strings::contents(e, text)?).map_err(|_| invalid())
+    };
+    let mut canonical = read("language")?;
+    if canonical.is_empty() {
+        canonical.push_str("und");
+    }
+    let region = read("region")?;
+    if !region.is_empty() {
+        canonical.push('-');
+        canonical.push_str(&region);
+    }
+    let Value::Int(hash) = fields[&(BASE.into(), "hash".into(), "I".into())] else {
+        return Err(invalid());
+    };
+    Ok((canonical, base, hash))
+}
+
+pub(super) fn constant(e: &Engine, tag: &str) -> Result<(u64, u64, i32), Error> {
     for name in locale::NAMES {
         let Value::Reference(id) =
             e.java_methods.classes[OWNER].fields[&(name.into(), LOCALE.into())]
         else {
             return Err(invalid());
         };
-        let object = &e.java_instances.values.get(&id).ok_or_else(invalid)?.fields;
-        let Value::Reference(base) = object[&(
-            OWNER.into(),
-            "baseLocale".into(),
-            "Lsun/util/locale/BaseLocale;".into(),
-        )] else {
-            return Err(invalid());
-        };
-        let fields = &e
-            .java_instances
-            .values
-            .get(&base)
-            .ok_or_else(invalid)?
-            .fields;
-        let read = |name: &str| {
-            let Value::Reference(text) = fields[&(BASE.into(), name.into(), TEXT.into())] else {
-                return Err(invalid());
-            };
-            String::from_utf16(&crate::strings::contents(e, text)?).map_err(|_| invalid())
-        };
-        let mut canonical = read("language")?;
-        if canonical.is_empty() {
-            canonical.push_str("und");
-        }
-        let region = read("region")?;
-        if !region.is_empty() {
-            canonical.push('-');
-            canonical.push_str(&region);
-        }
+        let (canonical, base, hash) = describe(e, id)?;
         if tag == canonical {
-            let Value::Int(hash) = fields[&(BASE.into(), "hash".into(), "I".into())] else {
-                return Err(invalid());
-            };
             return Ok((id, base, hash));
         }
     }
@@ -120,45 +136,63 @@ impl Engine {
     pub fn new_builtin_locale_list(&mut self, tag: &str) -> Result<u64, Error> {
         classes::initialize_engine(self, LIST, self.current_tid)?;
         let (original, base, hash) = constant(self, tag)?;
-        let language_key = (OWNER.into(), "languageTag".into(), TEXT.into());
-        let Value::Reference(cached) = self.java_instances.values[&original].fields[&language_key]
-        else {
-            return Err(invalid());
-        };
-        construct(self, &[LIST], |e, id, c| {
-            let item = locale::from_base(e, base)?;
-            let text = if cached == 0 {
-                let text = e.new_string(tag)?;
-                monitor::synchronized(e, item, |e| {
-                    assign(e, item, OWNER, "languageTag", TEXT, Value::Reference(text))
-                })?;
-                text
-            } else {
-                assign(
-                    e,
-                    item,
-                    OWNER,
-                    "languageTag",
-                    TEXT,
-                    Value::Reference(cached),
-                )?;
-                cached
-            };
-            assign(e, item, OWNER, "hashCodeValue", "I", Value::Int(hash))?;
-            let array = arrays::allocate(e, LIST, ARRAY, 1)?;
-            arrays::put_reference(e, array, 0, item)?;
-            assign(e, id, c, "mList", ARRAY, Value::Reference(array))?;
-            let repr = e.new_utf16_string(&crate::strings::contents(e, text)?)?;
+        make(self, tag, original, base, hash)
+    }
+}
+
+// LocaleList.java:218–258 clones the top locale without the varargs
+// constructor's HashSet.add(). Preserve its current cached hash.
+pub(super) fn from_default(e: &mut Engine, original: u64) -> Result<u64, Error> {
+    let (tag, base, _) = describe(e, original)?;
+    if constant(e, &tag)?.0 != original {
+        return Err(invalid());
+    }
+    let Value::Int(hash) = e.java_instances.values[&original].fields
+        [&(OWNER.into(), "hashCodeValue".into(), "I".into())]
+    else {
+        return Err(invalid());
+    };
+    make(e, &tag, original, base, hash)
+}
+
+fn make(e: &mut Engine, tag: &str, original: u64, base: u64, hash: i32) -> Result<u64, Error> {
+    let language_key = (OWNER.into(), "languageTag".into(), TEXT.into());
+    let Value::Reference(cached) = e.java_instances.values[&original].fields[&language_key] else {
+        return Err(invalid());
+    };
+    construct(e, &[LIST], |e, id, c| {
+        let item = locale::from_base(e, base)?;
+        let text = if cached == 0 {
+            let text = e.new_string(tag)?;
+            monitor::synchronized(e, item, |e| {
+                assign(e, item, OWNER, "languageTag", TEXT, Value::Reference(text))
+            })?;
+            text
+        } else {
             assign(
                 e,
-                id,
-                c,
-                "mStringRepresentation",
+                item,
+                OWNER,
+                "languageTag",
                 TEXT,
-                Value::Reference(repr),
-            )
-        })
-    }
+                Value::Reference(cached),
+            )?;
+            cached
+        };
+        assign(e, item, OWNER, "hashCodeValue", "I", Value::Int(hash))?;
+        let array = arrays::allocate(e, LIST, ARRAY, 1)?;
+        arrays::put_reference(e, array, 0, item)?;
+        assign(e, id, c, "mList", ARRAY, Value::Reference(array))?;
+        let repr = e.new_utf16_string(&crate::strings::contents(e, text)?)?;
+        assign(
+            e,
+            id,
+            c,
+            "mStringRepresentation",
+            TEXT,
+            Value::Reference(repr),
+        )
+    })
 }
 
 #[test]

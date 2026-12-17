@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Locale static initialization and constant identities. No default language selection, dynamic cache, deserialization or extension support.",
+  "coverage": "Android 16 Locale constants and lazy default selection for built-in guest locales. No dynamic locale cache, deserialization or extensions.",
   "classes": [
     {
       "name": "java/util/Locale",
@@ -166,6 +166,23 @@
         }
       ],
       "initializer": "locale"
+    },
+    {
+      "name": "java/util/Locale$NoImagePreloadHolder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Locale.java",
+      "source_sha256": "8bfbe54129e0e9ed4ec13ef290bf1460e7da6d459e6c122818f0cff89ae713fc",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "defaultLocale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 73
+        }
+      ],
+      "initializer": "default_locale"
     }
   ]
 }

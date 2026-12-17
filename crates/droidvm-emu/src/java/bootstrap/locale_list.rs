@@ -1,4 +1,6 @@
 //! Android 16 LocaleList.java:42–50,183–186,261–274,312–315,385,501–510.
+mod defaults;
+mod minikin;
 pub(super) mod single;
 use super::{
     base_locale,
@@ -12,6 +14,9 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
+pub(super) use defaults::initialize_default;
+pub(in crate::java) use defaults::{adjusted_default, language_tags};
+pub(in crate::java) use minikin::paint_locale_id;
 
 const LIST: &str = "android/os/LocaleList";
 const LIST_TYPE: &str = "Landroid/os/LocaleList;";
@@ -109,3 +114,6 @@ mod tests {
         assert_eq!(field("sLastDefaultLocale", LOCALE), 0);
     }
 }
+
+#[cfg(test)]
+mod adjusted_tests;

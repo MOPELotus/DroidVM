@@ -1,6 +1,6 @@
-// Single-connection VFS shared by the probe and guest library. The writable
-// mount is volatile. Only main files are allowed, with an in-memory journal
-// and explicit synchronous=OFF. No host file or locking APIs are involved.
+// One guest main database and its rollback journal. The mount is volatile:
+// writes, truncation and unlink publish to the same guest store immediately.
+// xSync does not provide host storage or power-loss durability.
 // SQLite 3.44.3 sqlite3.h: sqlite3_io_methods, xRead and sqlite3_vfs.
 #include <errno.h>
 #include <fcntl.h>
@@ -16,10 +16,25 @@ typedef struct {
 } GuestFile;
 
 static GuestFile *active;
+static GuestFile *journal;
+// sqlite3.h:1338–1344 guarantees this name is valid until main xClose.
+static const char *main_path;
+
+static int is_journal(const char *path) {
+    if (!main_path || !path) return 0;
+    size_t n = strlen(main_path);
+    return strncmp(path, main_path, n) == 0 && strcmp(path + n, "-journal") == 0;
+}
 
 static int release(sqlite3_file *file) {
-    int result = close(((GuestFile *)file)->fd);
-    active = NULL;
+    GuestFile *f = (GuestFile *)file;
+    if (f == journal) journal = NULL;
+    else if (f == active) {
+        active = NULL;
+        main_path = NULL;
+    } else return SQLITE_IOERR_CLOSE;
+    int result = close(f->fd);
+    file->pMethods = NULL;
     return result == 0 ? SQLITE_OK : SQLITE_IOERR_CLOSE;
 }
 
@@ -47,8 +62,39 @@ static int length(sqlite3_file *file, sqlite3_int64 *n) {
     return *n < 0 ? SQLITE_IOERR_FSTAT : SQLITE_OK;
 }
 
-static int sync_file(sqlite3_file *file, int flags) { return SQLITE_IOERR_FSYNC; }
-static int control(sqlite3_file *file, int op, void *arg) { return SQLITE_NOTFOUND; }
+// sqlite3.h:694–715, sqlite3.c:60067–60104,60840–60855. The pager
+// chooses the sync points. The DATAONLY bit selects the descriptor API.
+static int sync_file(sqlite3_file *file, int flags) {
+    GuestFile *f = (GuestFile *)file;
+    int mode = flags & ~SQLITE_SYNC_DATAONLY;
+    if ((f != active && f != journal) ||
+        (mode != SQLITE_SYNC_NORMAL && mode != SQLITE_SYNC_FULL))
+        return SQLITE_IOERR_FSYNC;
+    int result = flags & SQLITE_SYNC_DATAONLY ? fdatasync(f->fd) : fsync(f->fd);
+    return result == 0 ? SQLITE_OK : SQLITE_IOERR_FSYNC;
+}
+
+// sqlite3.c:137866–137899. Let SQLite handle supported PRAGMAs itself.
+// Reject unsupported requests before SQLite can silently retain another mode.
+static int control(sqlite3_file *file, int op, void *arg) {
+    if (op != SQLITE_FCNTL_PRAGMA) return SQLITE_NOTFOUND;
+    char **args = arg;
+    const char *name = args[1], *mode = args[2];
+    if (!mode) return SQLITE_NOTFOUND;
+    if (!sqlite3_stricmp(name, "journal_mode")) {
+        if (!sqlite3_stricmp(mode, "delete") || !sqlite3_stricmp(mode, "memory"))
+            return SQLITE_NOTFOUND;
+    } else if (!sqlite3_stricmp(name, "synchronous")) {
+        if (!sqlite3_stricmp(mode, "off") || !sqlite3_stricmp(mode, "normal") ||
+            !sqlite3_stricmp(mode, "full") ||
+            (mode[0] >= '0' && mode[0] <= '2' && !mode[1])) return SQLITE_NOTFOUND;
+    } else if (!sqlite3_stricmp(name, "locking_mode")) {
+        if (!sqlite3_stricmp(mode, "normal")) return SQLITE_NOTFOUND;
+    } else return SQLITE_NOTFOUND;
+    args[0] = sqlite3_mprintf("unsupported guest %s mode: %s", name, mode);
+    return args[0] ? SQLITE_ERROR : SQLITE_NOMEM;
+}
+
 static int sector(sqlite3_file *file) { return 4096; }
 static int capabilities(sqlite3_file *file) { return 0; }
 
@@ -79,9 +125,19 @@ static const sqlite3_io_methods methods = {
 static int guest_open(sqlite3_vfs *vfs, const char *path, sqlite3_file *file, int flags, int *out) {
     GuestFile *f = (GuestFile *)file;
     file->pMethods = NULL;
-    if (!path || path[0] != '/' || !(flags & SQLITE_OPEN_MAIN_DB)
-        || flags & (SQLITE_OPEN_DELETEONCLOSE | SQLITE_OPEN_EXCLUSIVE)) return SQLITE_CANTOPEN;
-    if (active) return SQLITE_BUSY;
+    // sqlite3.c:61674,61814,62332–62346. Recovery opens the same
+    // journal read-only for inspection, then read/write without O_CREAT.
+    const int main = !!(flags & SQLITE_OPEN_MAIN_DB);
+    const int log = !!(flags & SQLITE_OPEN_MAIN_JOURNAL);
+    const int allowed = SQLITE_OPEN_MAIN_DB | SQLITE_OPEN_MAIN_JOURNAL |
+                        SQLITE_OPEN_READONLY | SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE;
+    if (!path || path[0] != '/' || main == log || (flags & ~allowed) ||
+        !!(flags & SQLITE_OPEN_READONLY) == !!(flags & SQLITE_OPEN_READWRITE) ||
+        ((flags & SQLITE_OPEN_READONLY) && (flags & SQLITE_OPEN_CREATE)))
+        return SQLITE_CANTOPEN;
+    if (main && (active || journal)) return SQLITE_BUSY;
+    if (log && !is_journal(path)) return SQLITE_CANTOPEN;
+    if (log && journal) return SQLITE_BUSY;
     int mode = (flags & SQLITE_OPEN_READONLY) ? O_RDONLY : O_RDWR;
     if (flags & SQLITE_OPEN_CREATE) mode |= O_CREAT;
     f->fd = open(path, mode, 0600);
@@ -89,7 +145,10 @@ static int guest_open(sqlite3_vfs *vfs, const char *path, sqlite3_file *file, in
     if (out) *out = flags;
     f->lock = SQLITE_LOCK_NONE;
     file->pMethods = &methods;
-    active = f;
+    if (main) {
+        active = f;
+        main_path = path;
+    } else journal = f;
     return SQLITE_OK;
 }
 
@@ -108,8 +167,12 @@ static int guest_access(sqlite3_vfs *vfs, const char *path, int kind, int *out) 
     return SQLITE_IOERR_ACCESS;
 }
 
+// sqlite3.c:44306–44343,58604–58611. EXTRA requires directory sync.
 static int guest_delete(sqlite3_vfs *vfs, const char *path, int sync) {
-    return SQLITE_IOERR_DELETE;
+    if (sync) return SQLITE_IOERR_DIR_FSYNC;
+    if (journal || !is_journal(path)) return SQLITE_IOERR_DELETE;
+    if (unlink(path) == 0) return SQLITE_OK;
+    return errno == ENOENT ? SQLITE_IOERR_DELETE_NOENT : SQLITE_IOERR_DELETE;
 }
 
 static int random_bytes(sqlite3_vfs *vfs, int n, char *out) {

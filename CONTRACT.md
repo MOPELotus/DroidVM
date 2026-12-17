@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+单连接客体 VFS 支持 DELETE 回滚日志、NORMAL 和 FULL 同步。恢复测试使用真实刷出的未提交页和热日志。
+
 fsync 与 fdatasync 检查客体已打开的文件和可写挂载，遵循易失文件系统语义，不保证宿主持久化。
 
 SQLiteConnection 在英语客体中完成 Android SQL 函数注册和 nativeOpen 计时，未实现的跟踪回调或后续配置失败会释放未发布句柄。

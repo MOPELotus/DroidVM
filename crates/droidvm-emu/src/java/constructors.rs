@@ -7,6 +7,7 @@ pub(super) mod class_value;
 pub(super) mod file;
 pub(super) mod filter_streams;
 pub(super) mod loader;
+pub(in crate::java) mod lru_cache;
 pub(super) mod path_element;
 pub(super) mod thread_peer;
 pub(super) mod throwable;
@@ -361,7 +362,8 @@ fn apply_body(
             super::bootstrap::resource_collections::empty(engine, object, &declaration.class)?;
         }
         "java/util/HashMap" => hash_map(engine, object, argument.as_ref())?,
-        "java/util/LinkedHashMap" => linked_hash_map(engine, object, &declaration.class)?,
+        lru_cache::OWNER => lru_cache::initialize(engine, object, argument.as_ref())?,
+        "java/util/LinkedHashMap" => linked_hash_map(engine, object, &declaration.class, false)?,
         "java/lang/Boolean" => {
             let Some(value @ Value::Boolean(_)) = argument else {
                 return Err(invalid("Boolean constructor requires a boolean"));
@@ -484,7 +486,12 @@ fn hash_map(e: &mut Engine, id: u64, arg: Option<&Value>) -> Result<(), Error> {
 }
 
 // LinkedHashMap.java:472–475,484–487.
-fn linked_hash_map(engine: &mut Engine, object: u64, owner: &str) -> Result<(), Error> {
+fn linked_hash_map(
+    engine: &mut Engine,
+    object: u64,
+    owner: &str,
+    access_order: bool,
+) -> Result<(), Error> {
     assign(engine, object, owner, "putMode", "I", Value::Int(0))?;
     assign(
         engine,
@@ -492,7 +499,7 @@ fn linked_hash_map(engine: &mut Engine, object: u64, owner: &str) -> Result<(), 
         owner,
         "accessOrder",
         "Z",
-        Value::Boolean(false),
+        Value::Boolean(access_order),
     )
 }
 

@@ -210,6 +210,8 @@ DEX 虚调用数组 `clone()` 保留运行时数组类型和长度。基本类�
 
 `HashMap(int)` 和 `LinkedHashMap(int)` 拒绝负容量，按二的幂计算初始阈值，延迟到首次写入时分配桶数组。 LinkedHashMap 继承的 put 与通过 Map 接口的写入共享同一份有序条目。 containsKey 能区分缺失键与空值，Class 键按客体镜像身份哈希。
 
+LruCache(int) 校验正容量，建立按访问次序链接的空 LinkedHashMap。
+
 ArrayList.remove(int) 返回指定位置的元素，移动后续引用、清空旧尾槽并更新修改计数。支持 List 入口。
 
 Collections 的 EmptyList 支持 size 和 isEmpty，调用时检查实例与方法声明。

@@ -373,6 +373,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/math-random.json"),
     include_str!("../../../../../profiles/android-36/random.json"),
     include_str!("../../../../../profiles/android-36/rate-limiting-cache.json"),
+    include_str!("../../../../../profiles/android-36/lru-cache.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/sqlite-connection.json"),
     include_str!("../../../../../profiles/android-36/sqlite-database.json"),
@@ -2273,7 +2274,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 544);
+        assert_eq!(count, 545);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

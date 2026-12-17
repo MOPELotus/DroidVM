@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 LruCache.java:65–90. A positive capacity creates an empty access-ordered LinkedHashMap with lazy buckets.",
+  "classes": [
+    {
+      "name": "android/util/LruCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/LruCache.java",
+      "source_sha256": "4318da15eced9016291148753bcc8672b8585ba8086a867d1135848055c07cdc",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "map", "descriptor": "Ljava/util/LinkedHashMap;", "flags": 18 },
+        { "name": "size", "descriptor": "I", "flags": 2 },
+        { "name": "maxSize", "descriptor": "I", "flags": 2 },
+        { "name": "putCount", "descriptor": "I", "flags": 2 },
+        { "name": "createCount", "descriptor": "I", "flags": 2 },
+        { "name": "evictionCount", "descriptor": "I", "flags": 2 },
+        { "name": "hitCount", "descriptor": "I", "flags": 2 },
+        { "name": "missCount", "descriptor": "I", "flags": 2 }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

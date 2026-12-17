@@ -3,6 +3,17 @@
   "coverage": "Selected source-backed DEX constructor bodies, including both AtomicBoolean overloads and the Integer(int) superclass chain. Active class initialization remains a prerequisite. JNI NewObject is separate.",
   "constructors": [
     {
+      "class": "android/util/LruCache",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/LruCache.java",
+      "source_sha256": "4318da15eced9016291148753bcc8672b8585ba8086a867d1135848055c07cdc",
+      "effects": [
+        "LruCache.java:84–90. Require a positive maxSize and create LinkedHashMap(0, 0.75f, true)."
+      ]
+    },
+    {
       "class": "android/database/sqlite/SQLiteClosable",
       "descriptor": "()V",
       "access_flags": 1,

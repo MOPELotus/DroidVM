@@ -107,6 +107,8 @@ fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
             "()Landroid/content/pm/ApplicationInfo;",
         ),
         ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"),
+        // Context.java:1278, ContextWrapper.java:222–224, ContextImpl.java:587–610.
+        ("getSharedPreferences", super::preferences::OPEN),
         // Context.java:1454. The concrete body is ContextImpl.getFilesDir.
         ("getFilesDir", "()Ljava/io/File;"),
         ("getResources", "()Landroid/content/res/Resources;"),
@@ -166,11 +168,6 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
                     "onReceive",
                     "(Landroid/content/Context;Landroid/content/Intent;)V",
                 )),
-                // Context.java:1278. The concrete implementation belongs to ContextImpl.
-                "android/content/Context" => Some((
-                    "getSharedPreferences",
-                    "(Ljava/lang/String;I)Landroid/content/SharedPreferences;",
-                )),
                 "java/lang/CharSequence" => Some(("length", "()I")),
                 "java/lang/Runnable" => Some(("run", "()V")),
                 "java/lang/Thread$UncaughtExceptionHandler" => Some((
@@ -217,6 +214,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         .chain(super::bytecode::factory::definitions(class))
         .chain(super::object_equals::definition(class))
         .chain(context_methods(class))
+        .chain(super::preferences::definition(class))
         .chain(package_method(class))
         .chain(super::thread_current::definitions(class))
         .chain(super::access_controller::definition(class))

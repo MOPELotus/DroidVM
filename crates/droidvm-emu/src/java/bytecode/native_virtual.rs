@@ -126,13 +126,22 @@ impl<'a> Frame<'a> {
             )?);
             return Ok(None);
         }
-        if target.owner != "Ljava/util/Map;"
-            || !hash_map::definitions(MAP)
-                .any(|m| m.name == target.name && m.descriptor == target.descriptor)
-        {
-            return managed(e, &self.class, target, args, Dispatch::Interface).map(Some);
-        }
-        if !e.java_methods.classes.get(MAP).is_some_and(|c| {
+        let interface = match target.owner.as_str() {
+            "Ljava/util/Map;"
+                if hash_map::definitions(MAP)
+                    .any(|m| m.name == target.name && m.descriptor == target.descriptor) =>
+            {
+                MAP
+            }
+            "Landroid/content/SharedPreferences;"
+                if target.name == "getString"
+                    && target.descriptor == crate::java::preferences::GET =>
+            {
+                crate::java::preferences::INTERFACE
+            }
+            _ => return managed(e, &self.class, target, args, Dispatch::Interface).map(Some),
+        };
+        if !e.java_methods.classes.get(interface).is_some_and(|c| {
             c.source.is_none()
                 && c.bootstrap_shape.is_some()
                 && c.definition.methods.iter().any(|m| {
@@ -142,7 +151,9 @@ impl<'a> Frame<'a> {
                         && m.code.is_none()
                 })
         }) {
-            return Err(Error::InvalidJavaMethod("invalid Map declaration".into()));
+            return Err(Error::InvalidJavaMethod(format!(
+                "invalid {interface} declaration"
+            )));
         }
         if receiver == 0 {
             let method = types::pretty_method(target)?;
@@ -156,6 +167,11 @@ impl<'a> Frame<'a> {
             linking::virtual_method(e, &self.class, target, receiver, Dispatch::Interface)?;
         if e.java_methods.classes[&owner].source.is_some() {
             return resolved_frame(e, owner, index, args).map(Some);
+        }
+        if interface == crate::java::preferences::INTERFACE {
+            let value = crate::java::preferences::get_string(e, receiver, &args[1..])?;
+            self.pending_result = Some(super::Returned::Reference(value));
+            return Ok(None);
         }
         let implementation = droidvm_apk::dex::MemberReference {
             owner: format!("L{owner};"),

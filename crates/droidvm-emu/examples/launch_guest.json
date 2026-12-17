@@ -1,7 +1,8 @@
 {
   "apk_path": "/data/app/{package}/base.apk",
   "data_dir": "/data/user/0/{package}",
-  "empty_directories": ["/system/lib64"],
+  "empty_directories": ["/system/lib64", "/data/user/0/{package}/shared_prefs"],
+  "user_unlocking_or_unlocked": true,
   "application_uid": 10000,
   "debug_store_enabled": false,
   "use_round_icon": false,

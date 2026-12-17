@@ -155,7 +155,10 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
-    if target.name == "getApplicationContext" && target.descriptor == "()Landroid/content/Context;"
+    if (target.name == "getApplicationContext"
+        && target.descriptor == "()Landroid/content/Context;")
+        || (target.name == "getSharedPreferences"
+            && target.descriptor == crate::java::preferences::OPEN)
     {
         return true;
     }
@@ -401,6 +404,9 @@ fn impl_query(
         return content_resolver(e, id);
     }
     let package = read_ref(e, id, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
+    if target.name == "getSharedPreferences" {
+        return crate::java::preferences::open(e, id, package, args).map(Returned::Reference);
+    }
     if target.name == "getApplicationContext" {
         // ContextImpl.java:475–477, LoadedApk.java:176–177 and
         // ActivityThread.java:3232–3233. A package may exist before its

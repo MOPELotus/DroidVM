@@ -22,6 +22,7 @@ struct Guest {
     application_uid: u32,
     debug_store_enabled: bool,
     use_round_icon: Option<bool>,
+    user_unlocking_or_unlocked: Option<bool>,
     panel_density: Option<i32>,
     emulator_density: Option<i32>,
     hardware_timeout: Option<i32>,
@@ -113,6 +114,9 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
     }
     e.configure_application_uid(g.application_uid)
         .context("configure_application_uid")?;
+    if let Some(unlocked) = g.user_unlocking_or_unlocked {
+        e.configure_guest_user_unlocking_or_unlocked(unlocked)?;
+    }
     e.configure_debug_store_enabled(g.debug_store_enabled)
         .context("configure_debug_store_enabled")?;
     if let Some(enabled) = g.use_round_icon {

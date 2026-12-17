@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+roxmltree = "0.20"
 droidvm-apk = { path = "../droidvm-apk" }
 droidvm-fs = { path = "../droidvm-fs" }
 thiserror.workspace = true

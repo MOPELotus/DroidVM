@@ -151,6 +151,7 @@ mod native_call;
 pub use native_call::{NativeArgument, NativeReturn};
 mod native_methods;
 mod object_equals;
+mod preferences;
 pub(crate) mod registration;
 pub(crate) use arrays::{
     copy_region as array_region, elements_call as array_elements, length as array_length,
@@ -214,6 +215,7 @@ pub(crate) struct Methods {
     archive: Option<Arc<archive::Archive>>,
     dex_files: dex_file::Store,
     asset_tables: asset_tables::Store,
+    preferences: preferences::Store,
     file_properties: Option<file::Properties>,
     primary_storage: Option<(i32, String)>,
     debug_store_enabled: Option<bool>,
@@ -296,6 +298,7 @@ impl Default for Methods {
             archive: None,
             dex_files: dex_file::Store::default(),
             asset_tables: asset_tables::Store::default(),
+            preferences: preferences::Store::default(),
             file_properties: None,
             primary_storage: None,
             debug_store_enabled: None,

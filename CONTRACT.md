@@ -415,6 +415,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 要求该线程和已绑定的单 APK 加载器，返回主包 `LoadedApk`。在工厂运行前先发布
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
 此入口只处理默认进程，不连接系统的 ActivityManager。
+
+`ActivityManager.MemoryInfo` 与 `RunningAppProcessInfo` 支持空构造和各自的 CREATOR 初始化。实例只包含构造默认值，不查询系统进程或内存。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
 清单工厂的 `instantiateClassLoader` 和 `instantiateApplication` 按虚方法分派，可继承或调用父类实现。单加载器模式拒绝返回空值或未绑定加载器。
 

@@ -8,6 +8,8 @@ use crate::java::bootstrap::{configuration, display_adjustments};
 const WINDOW: &str = "android/app/WindowConfiguration";
 const RECT: &str = "android/graphics/Rect";
 const RECT_TYPE: &str = "Landroid/graphics/Rect;";
+const MEMORY: &str = "android/app/ActivityManager$MemoryInfo";
+const PROCESS: &str = "android/app/ActivityManager$RunningAppProcessInfo";
 const SERVICE: &str = "android/content/pm/ServiceInfo";
 const PROVIDER: &str = "android/content/pm/ProviderInfo";
 const COMPONENT: &str = "android/content/pm/ComponentInfo";
@@ -32,6 +34,8 @@ pub(super) fn handles(owner: &str) -> bool {
             | ITEM
             | PROVIDER
             | SERVICE
+            | MEMORY
+            | PROCESS
             | COMPONENT
             | INFO
             | WINDOW
@@ -57,10 +61,24 @@ pub(super) fn initialize(
         (INFO, None) => initialize_info(e, id),
         (display_adjustments::OWNER, None) => display_adjustments::construct_default(e, id),
         (configuration::OWNER, None) => configuration::unset(e, id),
+        // ActivityManager.java:4115–4121. The process state at lines 787–788
+        // comes from android/app/ProcessStateEnum.aidl:48.
+        (PROCESS, None) => {
+            for (name, value) in [
+                ("importance", 100),
+                ("importanceReasonCode", 0),
+                ("processState", 6),
+            ] {
+                assign(e, id, owner, name, "I", Value::Int(value))?;
+            }
+            assign(e, id, owner, "isFocused", "Z", Value::Boolean(false))?;
+            assign(e, id, owner, "lastActivityTime", "J", Value::Long(0))
+        }
         // ComponentInfo.java:91–109, ProviderInfo.java:35–123.
         (COMPONENT, None) => assign(e, id, owner, "enabled", "Z", Value::Boolean(true)),
         // ServiceInfo.java:640–643 explicitly initializes the foreground type to zero.
-        (CONTEXT | RECT | PROVIDER | SERVICE, None) => Ok(()),
+        // ActivityManager.java:3438–3439 leaves the Java defaults intact.
+        (CONTEXT | RECT | PROVIDER | SERVICE | MEMORY, None) => Ok(()),
         // WindowConfiguration.java:67–100,213–215,442–456. Both new
         // rectangles are empty and all undefined modes are zero.
         (WINDOW, None) => {
@@ -281,3 +299,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod process_info;

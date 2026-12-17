@@ -291,6 +291,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("package_manager.json"),
     include_str!("../../../../../profiles/android-36/package-info.json"),
     include_str!("../../../../../profiles/android-36/provider-info.json"),
+    include_str!("../../../../../profiles/android-36/activity-manager-info.json"),
     include_str!("../../../../../profiles/android-36/service-info.json"),
     include_str!("../../../../../profiles/android-36/window.json"),
     include_str!("../../../../../profiles/android-36/base-locale.json"),
@@ -2222,7 +2223,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 498);
+        assert_eq!(count, 502);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

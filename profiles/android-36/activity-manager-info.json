@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ActivityManager.java lines 3387–3495 and 3734–4202. The two Parcelable information classes initialize their own Creator objects and expose their default constructors. Parcel I/O and system service queries are outside this profile.",
+  "classes": [
+    {
+      "name": "android/app/ActivityManager$MemoryInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "advertisedMem", "descriptor": "J", "flags": 1 },
+        { "name": "availMem", "descriptor": "J", "flags": 1 },
+        { "name": "totalMem", "descriptor": "J", "flags": 1 },
+        { "name": "threshold", "descriptor": "J", "flags": 1 },
+        { "name": "lowMemory", "descriptor": "Z", "flags": 1 },
+        { "name": "hiddenAppThreshold", "descriptor": "J", "flags": 1 },
+        { "name": "secondaryServerThreshold", "descriptor": "J", "flags": 1 },
+        { "name": "visibleAppThreshold", "descriptor": "J", "flags": 1 },
+        { "name": "foregroundAppThreshold", "descriptor": "J", "flags": 1 },
+        { "name": "CREATOR", "descriptor": "Landroid/os/Parcelable$Creator;", "flags": 25 }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/app/ActivityManager$MemoryInfo$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityManager$RunningAppProcessInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "processName", "descriptor": "Ljava/lang/String;", "flags": 1 },
+        { "name": "pid", "descriptor": "I", "flags": 1 },
+        { "name": "uid", "descriptor": "I", "flags": 1 },
+        { "name": "pkgList", "descriptor": "[Ljava/lang/String;", "flags": 1 },
+        { "name": "pkgDeps", "descriptor": "[Ljava/lang/String;", "flags": 1 },
+        { "name": "FLAG_CANT_SAVE_STATE", "descriptor": "I", "flags": 25, "seed": 1 },
+        { "name": "FLAG_PERSISTENT", "descriptor": "I", "flags": 25, "seed": 2 },
+        { "name": "FLAG_HAS_ACTIVITIES", "descriptor": "I", "flags": 25, "seed": 4 },
+        { "name": "flags", "descriptor": "I", "flags": 1 },
+        { "name": "lastTrimLevel", "descriptor": "I", "flags": 1 },
+        { "name": "IMPORTANCE_FOREGROUND", "descriptor": "I", "flags": 25, "seed": 100 },
+        { "name": "IMPORTANCE_FOREGROUND_SERVICE", "descriptor": "I", "flags": 25, "seed": 125 },
+        { "name": "IMPORTANCE_TOP_SLEEPING_PRE_28", "descriptor": "I", "flags": 25, "seed": 150 },
+        { "name": "IMPORTANCE_VISIBLE", "descriptor": "I", "flags": 25, "seed": 200 },
+        { "name": "IMPORTANCE_PERCEPTIBLE_PRE_26", "descriptor": "I", "flags": 25, "seed": 130 },
+        { "name": "IMPORTANCE_PERCEPTIBLE", "descriptor": "I", "flags": 25, "seed": 230 },
+        { "name": "IMPORTANCE_CANT_SAVE_STATE_PRE_26", "descriptor": "I", "flags": 25, "seed": 170 },
+        { "name": "IMPORTANCE_SERVICE", "descriptor": "I", "flags": 25, "seed": 300 },
+        { "name": "IMPORTANCE_TOP_SLEEPING", "descriptor": "I", "flags": 25, "seed": 325 },
+        { "name": "IMPORTANCE_CANT_SAVE_STATE", "descriptor": "I", "flags": 25, "seed": 350 },
+        { "name": "IMPORTANCE_CACHED", "descriptor": "I", "flags": 25, "seed": 400 },
+        { "name": "IMPORTANCE_BACKGROUND", "descriptor": "I", "flags": 25, "seed": 400 },
+        { "name": "IMPORTANCE_EMPTY", "descriptor": "I", "flags": 25, "seed": 500 },
+        { "name": "IMPORTANCE_GONE", "descriptor": "I", "flags": 25, "seed": 1000 },
+        { "name": "importance", "descriptor": "I", "flags": 1 },
+        { "name": "lru", "descriptor": "I", "flags": 1 },
+        { "name": "REASON_UNKNOWN", "descriptor": "I", "flags": 25, "seed": 0 },
+        { "name": "REASON_PROVIDER_IN_USE", "descriptor": "I", "flags": 25, "seed": 1 },
+        { "name": "REASON_SERVICE_IN_USE", "descriptor": "I", "flags": 25, "seed": 2 },
+        { "name": "importanceReasonCode", "descriptor": "I", "flags": 1 },
+        { "name": "importanceReasonPid", "descriptor": "I", "flags": 1 },
+        { "name": "importanceReasonComponent", "descriptor": "Landroid/content/ComponentName;", "flags": 1 },
+        { "name": "importanceReasonImportance", "descriptor": "I", "flags": 1 },
+        { "name": "processState", "descriptor": "I", "flags": 1 },
+        { "name": "isFocused", "descriptor": "Z", "flags": 1 },
+        { "name": "lastActivityTime", "descriptor": "J", "flags": 1 },
+        { "name": "CREATOR", "descriptor": "Landroid/os/Parcelable$Creator;", "flags": 25 }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/app/ActivityManager$RunningAppProcessInfo$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

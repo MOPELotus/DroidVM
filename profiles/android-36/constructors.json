@@ -792,6 +792,29 @@
       ]
     },
     {
+      "class": "android/app/ActivityManager$MemoryInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "effects": [
+        "ActivityManager.java:3438–3439. Leave instance fields at their Java defaults."
+      ]
+    },
+    {
+      "class": "android/app/ActivityManager$RunningAppProcessInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "effects": [
+        "ActivityManager.java:4115–4121 sets foreground importance, unknown reason, important foreground process state, no focus and zero last activity time.",
+        "ActivityManager.java:787–788 references ProcessStateEnum.aidl:48 for IMPORTANT_FOREGROUND (6)."
+      ]
+    },
+    {
       "class": "android/content/pm/ProviderInfo",
       "descriptor": "()V",
       "access_flags": 1,

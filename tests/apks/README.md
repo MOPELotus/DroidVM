@@ -39,3 +39,22 @@ The probe records class initialization, construction, attachment and
 expect 123 before the callback and 1234 after it. In `default.apk` the
 manifest omits both the application class and the debuggable flag. The
 framework application runs and the probe stays unconstructed.
+
+## SDK 36 framework resources
+
+With Android SDK Platform 36 revision 2 installed, run
+`tests/apks/check-sdk36.sh` to extract `resources.arsc` from the installed
+`android.jar` using Info-ZIP `unzip`. The script runs the ignored
+`sdk36_public_table` test and saves the validated table at
+`target/android36-public-resources.arsc`. A different existing file is
+preserved and the script reports a conflict. Keep SDK files out of Git.
+
+The test pins the original fixture (14,628 entries) and the table from
+[Google's Platform 36 revision 2 archive](https://dl.google.com/android/repository/platform-36_r02.zip)
+(14,778 entries) by SHA-256. Both must resolve the same staged alias and
+localized OK strings. To test a separate file without installing it, run
+
+```sh
+DROIDVM_TEST_SDK36_ARSC=/absolute/path/to/resources.arsc \
+    cargo test --locked -p droidvm-apk --lib resources::framework::sdk36_public_table -- --ignored --exact
+```

@@ -127,18 +127,24 @@ pub fn framework(data: &[u8]) -> Result<FrameworkTable, ApkError> {
 }
 
 #[test]
-#[ignore = "Android 16 public SDK android.jar resources.arsc"]
+#[ignore = "run tests/apks/check-sdk36.sh with Android SDK Platform 36"]
 fn sdk36_public_table() {
     use sha2::{Digest, Sha256};
-    let bytes = std::fs::read(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../target/android36-public-resources.arsc"
-    ))
-    .unwrap();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(&bytes)),
-        "333331ec583e9c16cc2a7c3e70d6be40b414ecace056923780fce1233e464f6b"
-    );
+    let fixture = std::env::var_os("DROIDVM_TEST_SDK36_ARSC").unwrap_or_else(|| {
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/android36-public-resources.arsc"
+        )
+        .into()
+    });
+    let bytes = std::fs::read(fixture).unwrap();
+    let expected_entries = match format!("{:x}", Sha256::digest(&bytes)).as_str() {
+        // Original project fixture.
+        "333331ec583e9c16cc2a7c3e70d6be40b414ecace056923780fce1233e464f6b" => 14_628,
+        // Google platform-36_r02.zip, android.jar, resources.arsc.
+        "760f96db566cca5237fb126a2559cebe7455b07e47c15eeed050c4a73fea2d54" => 14_778,
+        digest => panic!("unrecognized SDK 36 resources.arsc SHA-256 {digest}"),
+    };
     assert!(super::parse(&bytes).is_err());
     let table = framework(&bytes).unwrap();
     let ok = table.directory.entry(0x0104_000a).unwrap();
@@ -159,7 +165,7 @@ fn sdk36_public_table() {
             .unwrap();
         assert_eq!(value.table.plain_string(value.value.data).unwrap(), label);
     }
-    assert_eq!(table.directory.entry_count(), 14628);
+    assert_eq!(table.directory.entry_count(), expected_entries);
 }
 
 #[test]

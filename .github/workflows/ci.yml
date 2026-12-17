@@ -42,5 +42,6 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
             "$sdkmanager" "platforms;android-36" "build-tools;36.0.0"
           fi
+          tests/apks/check-sdk36.sh
           tests/apks/build.sh
           cargo test --locked -p droidvm-emu --test lifecycle -- --ignored

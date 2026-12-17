@@ -134,6 +134,11 @@ fn assert_sequence(e: &mut Engine, expected: i32) -> Result<()> {
 }
 
 fn attached(filename: &str) -> Result<(Engine, u64)> {
+    let (e, app, _) = published(filename)?;
+    Ok((e, app))
+}
+
+fn published(filename: &str) -> Result<(Engine, u64, u64)> {
     let mut e = engine(filename)?;
     e.prepare_main_looper()?;
     let at = e.new_detached_activity_thread()?;
@@ -145,7 +150,7 @@ fn attached(filename: &str) -> Result<(Engine, u64)> {
     let app = e.instantiate_package_application(pkg)?;
     e.attach_application_context(app, context)?;
     e.publish_primary_application(at, pkg, context, app)?;
-    Ok((e, app))
+    Ok((e, app, pkg))
 }
 
 fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
@@ -241,5 +246,26 @@ fn detached_provider_has_one_local_transport_and_no_context() -> Result<()> {
     let result = e.call_instance_java(CLASS, "detachedProvider", "()Z", app, &[])?;
     assert!(matches!(result, NativeReturn::Boolean(true)));
     assert_eq!(e.registered_native_bytes(), before + 500);
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn selected_factory_constructs_providers_through_the_package_loader() -> Result<()> {
+    for (file, expected) in [("lifecycle.apk", 0), ("factory.apk", 2)] {
+        let (mut e, _, pkg) = published(file)?;
+        let name = "org.droidvm.lifecycle.ProbeProvider";
+        let a = e.instantiate_package_provider(pkg, name)?;
+        let b = e.instantiate_package_provider(pkg, name)?;
+        assert_ne!(a, b);
+        let calls = e.call_static_java(
+            "org/droidvm/lifecycle/ProbeFactory",
+            "providers",
+            "()I",
+            &[],
+        )?;
+        assert!(matches!(calls, NativeReturn::Int(n) if n == expected));
+        assert_sequence(&mut e, 123)?;
+    }
     Ok(())
 }

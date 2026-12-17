@@ -80,3 +80,8 @@ inspect the XML and backup paths through the guest filesystem.
 that it has no context and has not received `onCreate()`. The test checks
 the native allocation for its local Binder. The manifest does not register
 this provider.
+
+The factory fixture counts calls to `instantiateProvider` separately from
+loader selection. The integration test requests two provider instances
+through each package factory and checks that construction leaves the
+application callback pending.

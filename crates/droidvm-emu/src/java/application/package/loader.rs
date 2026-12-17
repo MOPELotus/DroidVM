@@ -66,6 +66,18 @@ impl Engine {
         write(self, pkg, "mClassLoader", LOADER, selected)
     }
 
+    /// ActivityThread.java:8627–8632. The caller supplies the selected
+    /// ProviderInfo.name in binary notation. This step does not attach it.
+    pub fn instantiate_package_provider(
+        &mut self,
+        pkg: u64,
+        class_name: &str,
+    ) -> Result<u64, Error> {
+        let loader = reference(self, pkg, PKG, "mClassLoader", LOADER)?;
+        let factory = reference(self, pkg, PKG, "mAppComponentFactory", FACTORY)?;
+        self.instantiate_provider(factory, loader, class_name)
+    }
+
     /// Instantiate the application with the package's selected loader and
     /// factory. This stops before attach and package-cache publication.
     pub fn instantiate_package_application(&mut self, pkg: u64) -> Result<u64, Error> {

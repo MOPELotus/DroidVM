@@ -1,4 +1,4 @@
-//! Android 16 AppComponentFactory.java:56–59,73–76. Construction precedes attach.
+//! Android 16 AppComponentFactory.java:56–59,73–76,144–148. Construction precedes attach.
 use super::{execute_entry, native_virtual, new_public_instance, Register, Returned};
 use crate::java::{
     assignability, class_queries, classes, dex_file, instances::Construction, linking::Dispatch,
@@ -11,28 +11,36 @@ const METHOD: &str = "instantiateApplication";
 const SIGNATURE: &str = "(Ljava/lang/ClassLoader;Ljava/lang/String;)Landroid/app/Application;";
 const APP: &str = "Landroid/app/Application;";
 
+const PROVIDER: &str = "Landroid/content/ContentProvider;";
+const PROVIDER_METHOD: &str = "instantiateProvider";
+const PROVIDER_SIGNATURE: &str =
+    "(Ljava/lang/ClassLoader;Ljava/lang/String;)Landroid/content/ContentProvider;";
 const FACTORY_TYPE: &str = "Landroid/app/AppComponentFactory;";
 const LOADER_METHOD: &str = "instantiateClassLoader";
 const LOADER_SIGNATURE: &str =
     "(Ljava/lang/ClassLoader;Landroid/content/pm/ApplicationInfo;)Ljava/lang/ClassLoader;";
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
-    [(LOADER_METHOD, LOADER_SIGNATURE), (METHOD, SIGNATURE)]
-        .into_iter()
-        .filter(move |_| owner == FACTORY)
-        .map(|(name, descriptor)| Method {
-            name: name.into(),
-            descriptor: descriptor.into(),
-            access_flags: 1,
-            code: None,
-        })
+    [
+        (LOADER_METHOD, LOADER_SIGNATURE),
+        (METHOD, SIGNATURE),
+        (PROVIDER_METHOD, PROVIDER_SIGNATURE),
+    ]
+    .into_iter()
+    .filter(move |_| owner == FACTORY)
+    .map(|(name, descriptor)| Method {
+        name: name.into(),
+        descriptor: descriptor.into(),
+        access_flags: 1,
+        code: None,
+    })
 }
 
 fn unavailable(reason: &str) -> Error {
     Error::JavaLinkingUnavailable(reason.into())
 }
 
-fn framework(e: &mut Engine, loader: u64, name: u64) -> Result<u64, Error> {
+fn framework(e: &mut Engine, loader: u64, name: u64, expected: &str) -> Result<u64, Error> {
     let mirror = class_queries::load_class(e, loader, name)?;
     let owner = classes::name(&class_queries::descriptor(e, mirror)?)?;
     // AppComponentFactory.java:73–76 uses Class.newInstance. The default
@@ -43,7 +51,7 @@ fn framework(e: &mut Engine, loader: u64, name: u64) -> Result<u64, Error> {
     } else {
         new_public_instance(e, &owner)?
     };
-    if !assignability::reference(e, instance, APP)? {
+    if !assignability::reference(e, instance, expected)? {
         return Err(unavailable("factory result requires ClassCastException"));
     }
     Ok(instance)
@@ -57,7 +65,9 @@ pub(super) enum Invocation {
 pub(super) fn matches_target(target: &MemberReference) -> bool {
     matches!(
         (target.name.as_str(), target.descriptor.as_str()),
-        (METHOD, SIGNATURE) | (LOADER_METHOD, LOADER_SIGNATURE)
+        (METHOD, SIGNATURE)
+            | (LOADER_METHOD, LOADER_SIGNATURE)
+            | (PROVIDER_METHOD, PROVIDER_SIGNATURE)
     )
 }
 
@@ -94,7 +104,8 @@ pub(super) fn dispatch(
         return Err(unavailable("unexpected application factory declaration"));
     }
     let result = match (target.name.as_str(), target.descriptor.as_str()) {
-        (METHOD, SIGNATURE) => framework(e, loader, argument)?,
+        (METHOD, SIGNATURE) => framework(e, loader, argument, APP)?,
+        (PROVIDER_METHOD, PROVIDER_SIGNATURE) => framework(e, loader, argument, PROVIDER)?,
         (LOADER_METHOD, LOADER_SIGNATURE) => {
             if !assignability::reference(e, loader, "Ljava/lang/ClassLoader;")?
                 || !assignability::reference(e, argument, "Landroid/content/pm/ApplicationInfo;")?
@@ -158,6 +169,37 @@ pub(in crate::java) fn select_loader(
 }
 
 impl Engine {
+    pub(in crate::java) fn instantiate_provider(
+        &mut self,
+        factory: u64,
+        loader: u64,
+        binary: &str,
+    ) -> Result<u64, Error> {
+        dex_file::check_bound_loader(self, loader)?;
+        let name = self.new_string(binary)?;
+        let id = call(
+            self,
+            factory,
+            PROVIDER_METHOD,
+            PROVIDER_SIGNATURE,
+            loader,
+            name,
+        )?;
+        if id == 0
+            || !assignability::reference(self, id, PROVIDER)?
+            || !self
+                .java_instances
+                .values
+                .get(&id)
+                .is_some_and(|o| o.construction == Construction::Complete)
+        {
+            return Err(unavailable(
+                "factory did not return a constructed ContentProvider",
+            ));
+        }
+        Ok(id)
+    }
+
     /// Invoke a constructed manifest factory on the bound primary APK.
     /// The returned instance has not been attached to a Context or published.
     pub fn instantiate_manifest_application(
@@ -211,15 +253,15 @@ fn framework_factory_constructs_default_application_through_bound_loader() {
         .unwrap();
     e.bind_apk_class_loader(loader, dex).unwrap();
     let name = e.new_string("android.app.Application").unwrap();
-    let app = framework(&mut e, loader, name).unwrap();
+    let app = framework(&mut e, loader, name, APP).unwrap();
     let instance = &e.java_instances.values[&app];
     assert_eq!(instance.class, "android/app/Application");
     assert_eq!(instance.construction, Construction::Complete);
     assert!(instance
         .constructed_owners
         .contains("android/content/ContextWrapper"));
-    assert_ne!(app, framework(&mut e, loader, name).unwrap());
+    assert_ne!(app, framework(&mut e, loader, name, APP).unwrap());
     let unrelated = e.new_string("java.lang.Object").unwrap();
-    assert!(framework(&mut e, loader, unrelated).is_err());
+    assert!(framework(&mut e, loader, unrelated, APP).is_err());
     e.close_apk_dex(dex).unwrap();
 }

@@ -72,6 +72,7 @@ pub(in crate::java) enum Initializer {
     LongCache,
     MathRandom,
     TimeStyles,
+    DateTimeFormatter,
     Random,
     SqliteOpenHelper,
     Message,
@@ -383,6 +384,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/lru-cache.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/time-styles.json"),
+    include_str!("../../../../../profiles/android-36/date-time-formatter.json"),
     include_str!("../../../../../profiles/android-36/sqlite-connection.json"),
     include_str!("../../../../../profiles/android-36/sqlite-database.json"),
     include_str!("../../../../../profiles/android-36/sqlite-global.json"),
@@ -651,6 +653,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Character => super::character::initialize(engine, name),
         Initializer::MathRandom => super::math_random::initialize(engine, name),
         Initializer::TimeStyles => super::time_styles::initialize(engine, name),
+        Initializer::DateTimeFormatter => super::date_time::initialize(engine),
         Initializer::Random => super::random::initialize(engine),
         Initializer::SqliteOpenHelper => super::sqlite_open_helper::initialize(engine, name),
         Initializer::Message => super::message::initialize(engine),
@@ -2287,7 +2290,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 553);
+        assert_eq!(count, 556);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

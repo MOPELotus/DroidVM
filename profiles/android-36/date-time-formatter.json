@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 DateTimeFormatter.java:513–535,590–592,742–1314,1421–1434,2176–2179 and DateTimeFormatterBuilder.java:1780–1819,1952–2115,2306–2336,2365–2414. Guest formatter, resolver, locale and standard decimal symbols. Composite printer/parser instructions are immutable VM state. No public parse, chronology lookup or calendar formatting.",
+  "classes": [
+    {
+      "name": "java/time/format/DateTimeFormatter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/time/format/DateTimeFormatter.java",
+      "source_sha256": "e06fa7cfa93cd6c030cf8017b41ddf4d8d36a6d396fa1d8adbe3377a7b7c11fe",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ISO_LOCAL_DATE",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_OFFSET_DATE",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_DATE",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_LOCAL_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_OFFSET_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_LOCAL_DATE_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_OFFSET_DATE_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_ZONED_DATE_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_DATE_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_ORDINAL_DATE",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_WEEK_DATE",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "ISO_INSTANT",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "BASIC_ISO_DATE",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "RFC_1123_DATE_TIME",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 25
+        },
+        {
+          "name": "printerParser",
+          "descriptor": "Ljava/time/format/DateTimeFormatterBuilder$CompositePrinterParser;",
+          "flags": 18
+        },
+        {
+          "name": "locale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 18
+        },
+        {
+          "name": "decimalStyle",
+          "descriptor": "Ljava/time/format/DecimalStyle;",
+          "flags": 18
+        },
+        {
+          "name": "resolverStyle",
+          "descriptor": "Ljava/time/format/ResolverStyle;",
+          "flags": 18
+        }
+      ],
+      "initializer": "date_time_formatter"
+    },
+    {
+      "name": "java/time/format/DateTimeFormatterBuilder$DateTimePrinterParser",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/time/format/DateTimeFormatterBuilder.java",
+      "source_sha256": "47cba344fc51f1cb90d8228f60bf823f6bcfeb8dbd2c931f6190d4a65ff65020",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1536,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/time/format/DateTimeFormatterBuilder$CompositePrinterParser",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/time/format/DateTimeFormatterBuilder.java",
+      "source_sha256": "47cba344fc51f1cb90d8228f60bf823f6bcfeb8dbd2c931f6190d4a65ff65020",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/time/format/DateTimeFormatterBuilder$DateTimePrinterParser"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "optional",
+          "descriptor": "Z",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

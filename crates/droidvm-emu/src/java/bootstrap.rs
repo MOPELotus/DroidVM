@@ -33,6 +33,7 @@ pub(super) mod concurrent_map;
 pub(super) mod configuration;
 mod content_resolver;
 mod context_params;
+pub(super) mod date_time;
 mod ddm_stage;
 pub(super) mod display_adjustments;
 mod display_metrics;

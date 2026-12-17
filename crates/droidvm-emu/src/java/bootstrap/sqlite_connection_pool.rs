@@ -365,6 +365,33 @@ mod tests {
                 field(&e, pool, "mMaxConnectionPoolSize", "I"),
                 Value::Int(size)
             );
+            // A property can select WAL for the journal and pool without
+            // enabling the explicit WAL branch in resolveSyncMode().
+            if flags == 0 {
+                assert_eq!(
+                    e.sqlite_resolve_sync_mode(copy).unwrap(),
+                    e.sqlite_default_sync_mode().unwrap()
+                );
+                let wal = e.new_string("wAl").unwrap();
+                assign(
+                    &mut e,
+                    copy,
+                    config::OWNER,
+                    "journalMode",
+                    "Ljava/lang/String;",
+                    Value::Reference(wal),
+                )
+                .unwrap();
+                assert_eq!(
+                    e.sqlite_resolve_sync_mode(copy).unwrap(),
+                    e.sqlite_wal_sync_mode().unwrap()
+                );
+            } else if flags == 0x2000_0000 {
+                assert_eq!(
+                    e.sqlite_resolve_sync_mode(copy).unwrap(),
+                    e.sqlite_wal_sync_mode().unwrap()
+                );
+            }
             for (id, expected) in [(source, false), (copy, truncate)] {
                 assert_eq!(
                     e.java_instances.values[&id].fields[&(

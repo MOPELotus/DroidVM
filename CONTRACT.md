@@ -51,6 +51,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 客体文件描述符的 fdsan 所有权标签属于描述符槽。交换时必须匹配原标签，关闭或被 dup2 替换后不沿用旧标签。dup 共享文件偏移量，拥有独立的标签。
 
+启动样例接受 `writable_directories`，只在客体内存中创建可写目录。只读挂载和可写目录不得重合或互相包含，无论安装顺序如何。
+
 文件读取使用客体 IOException 和 FileNotFoundException 的受检异常继承链。ErrnoException 保留系统调用名与 errno 的字段声明，不提供无参或仅字符串的构造器。
 
 `FileInputStream(String)` 从客体文件系统打开路径，支持 read(byte[], int, int) 和 close。已知缺失与未建模路径分开处理，流仅关闭自身拥有的描述符，拒绝误用已复用的槽位。

@@ -1,5 +1,5 @@
 //! Launch one pinned APK through the default process lifecycle.
-//! `apk_path`, `data_dir`, `empty_directories` and Java `class_path` in
+//! `apk_path`, `data_dir`, `empty_directories`, `writable_directories` and Java `class_path` in
 //! `launch_guest.json` accept `{package}` for the verified manifest package.
 use anyhow::{ensure, Context, Result};
 use droidvm_emu::{Engine, JavaStartupInputs, QueueBuild};
@@ -19,6 +19,8 @@ struct Guest {
     apk_path: String,
     data_dir: String,
     empty_directories: Vec<String>,
+    #[serde(default)]
+    writable_directories: Vec<String>,
     application_uid: u32,
     proc_version: Option<String>,
     debug_store_enabled: bool,
@@ -155,6 +157,10 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
     for path in g.empty_directories {
         e.mount_read_only(expand(&path).as_bytes(), [])
             .context("mount_read_only")?;
+    }
+    for path in g.writable_directories {
+        e.mount_writable(expand(&path).as_bytes())
+            .context("mount_writable")?;
     }
     e.mount_apk_snapshot(&apk).context("mount_apk_snapshot")?;
     e.prepare_main_looper().context("prepare_main_looper")?;

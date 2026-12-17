@@ -95,6 +95,7 @@ impl Engine {
             .archive
             .clone()
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
+        self.check_read_only_mount(path.as_bytes())?;
         self.mounts
             .install_lazy_file(path.as_bytes(), archive)
             .map_err(|e| Error::DeviceProfile(e.into()))
@@ -182,6 +183,7 @@ impl Engine {
             return Err(Error::DeviceProfile("empty ARM64 library inventory".into()));
         }
         drop(contents);
+        self.check_read_only_mount(directory)?;
         self.mounts
             .install_lazy(directory, files)
             .map_err(|e| Error::DeviceProfile(e.into()))?;

@@ -573,7 +573,28 @@ fn write_fault(engine: &mut Engine, completed: u64, abi: Abi) -> Result<(), Erro
         engine.set_ret(completed)
     }
 }
+fn overlaps_writable(root: &droidvm_fs::Writable, path: &[u8]) -> bool {
+    root.contains(path)
+        || root
+            .root()
+            .strip_prefix(path)
+            .is_some_and(|suffix| suffix.starts_with(b"/"))
+}
+
 impl Engine {
+    pub(crate) fn check_read_only_mount(&self, path: &[u8]) -> Result<(), Error> {
+        if self
+            .writable
+            .iter()
+            .any(|root| overlaps_writable(root, path))
+        {
+            return Err(Error::DeviceProfile(
+                "read-only mount overlaps writable directory".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Install a complete flat guest directory of immutable files. Each name is
     /// a single relative component. No guest path is ever opened on the host.
     pub fn mount_read_only(
@@ -581,6 +602,7 @@ impl Engine {
         directory: &[u8],
         files: impl IntoIterator<Item = (Vec<u8>, std::sync::Arc<[u8]>)>,
     ) -> Result<(), Error> {
+        self.check_read_only_mount(directory)?;
         self.mounts
             .install(directory, files)
             .map_err(|reason| Error::DeviceProfile(reason.into()))
@@ -624,11 +646,15 @@ impl Engine {
     pub fn mount_writable(&mut self, directory: &[u8]) -> Result<(), Error> {
         let writable = droidvm_fs::Writable::new(directory)
             .map_err(|reason| Error::DeviceProfile(reason.into()))?;
-        if self.writable.iter().any(|existing| {
-            existing.root() == directory
-                || existing.contains(directory)
-                || writable.contains(existing.root())
-        }) {
+        if self
+            .writable
+            .iter()
+            .any(|existing| overlaps_writable(existing, directory))
+            || self
+                .mounts
+                .roots()
+                .any(|path| overlaps_writable(&writable, path))
+        {
             return Err(Error::DeviceProfile(
                 "overlapping writable guest directory".into(),
             ));
@@ -1321,6 +1347,21 @@ mod writable_tests {
                 "accepted {path:?}"
             );
         }
+    }
+
+    #[test]
+    fn writable_and_read_only_mounts_reject_overlaps_in_either_order() {
+        let mut e = Engine::new().unwrap();
+        e.mount_read_only(b"/data/app", []).unwrap();
+        e.mount_writable(b"/data/apps").unwrap();
+        for path in [b"/data".as_slice(), b"/data/app", b"/data/app/base.apk"] {
+            assert!(e.mount_writable(path).is_err());
+        }
+        for path in [b"/data".as_slice(), b"/data/apps", b"/data/apps/sub"] {
+            assert!(e.mount_read_only(path, []).is_err());
+        }
+        e.mount_writable(b"/data/temp").unwrap();
+        e.mount_read_only(b"/data/other", []).unwrap();
     }
 
     #[test]

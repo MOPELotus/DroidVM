@@ -118,3 +118,22 @@ and append `--sqlite-library target/sqlite/libdroidvm_sqlite.so SHA256` to
 the launch command after any `--framework-arsc` option. Replace `SHA256`
 with the expected digest of the guest library. To check a local build, run
 `sha256sum target/sqlite/libdroidvm_sqlite.so`.
+
+To model guest storage, add `filesystem_statistics` to the guest JSON.
+Each absolute mount path takes a complete set of
+[statfs values](crates/droidvm-emu/src/syscall/statfs.rs). SQLite reads
+`fragment_size` for `/data` when configuring a writable file database.
+For example, a simulated 4 GiB volume with 4 KiB fragments can use
+
+```json
+{
+  "filesystem_statistics": {
+    "/data": {
+      "magic": 61267, "block_size": 4096, "blocks": 1048576,
+      "free_blocks": 524288, "available_blocks": 500000,
+      "files": 262144, "free_files": 196608, "name_length": 255,
+      "fragment_size": 4096, "flags": 0
+    }
+  }
+}
+```

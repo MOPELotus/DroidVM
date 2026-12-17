@@ -36,6 +36,8 @@ struct Guest {
     empty_directories: Vec<String>,
     #[serde(default)]
     writable_directories: Vec<String>,
+    #[serde(default)]
+    filesystem_statistics: std::collections::BTreeMap<String, droidvm_emu::FilesystemStatistics>,
     application_uid: u32,
     proc_version: Option<String>,
     ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
@@ -134,6 +136,10 @@ fn load(apk: &Path, expected: &str, package: &str, device: &Path) -> Result<Engi
 }
 
 fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
+    for (path, stats) in &g.filesystem_statistics {
+        e.configure_filesystem_statistics(path, *stats)
+            .context("configure_filesystem_statistics")?;
+    }
     if let Some(line) = &g.proc_version {
         e.configure_proc_version(line)?;
     }
@@ -398,4 +404,35 @@ mod tests {
         sample[field] = json!(false);
         assert!(read(&sample).is_err());
     }
+}
+
+#[test]
+fn filesystem_statistics_are_optional_complete_and_bound_to_absolute_paths() -> Result<()> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    config
+        .as_object_mut()
+        .unwrap()
+        .remove("filesystem_statistics");
+    assert!(serde_json::from_value::<Guest>(config.clone())?
+        .filesystem_statistics
+        .is_empty());
+    let stats = json!({
+        "magic":61267, "block_size":65536, "blocks":1048576, "free_blocks":524288,
+        "available_blocks":500000, "files":262144, "free_files":196608,
+        "name_length":255, "fragment_size":4096, "flags":0
+    });
+    config["filesystem_statistics"] = json!({"data":stats});
+    let guest: Guest = serde_json::from_value(config.clone())?;
+    let mut e = Engine::new()?;
+    assert!(configure_guest(&mut e, &guest, "org.example.storage").is_err());
+    config["filesystem_statistics"] = json!({"/data":stats});
+    let guest: Guest = serde_json::from_value(config.clone())?;
+    configure_guest(&mut e, &guest, "org.example.storage")?;
+    assert_eq!(guest.filesystem_statistics["/data"].fragment_size, 4096);
+    config["filesystem_statistics"]["/data"]
+        .as_object_mut()
+        .unwrap()
+        .remove("fragment_size");
+    assert!(serde_json::from_value::<Guest>(config).is_err());
+    Ok(())
 }

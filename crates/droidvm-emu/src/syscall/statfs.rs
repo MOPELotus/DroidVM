@@ -13,7 +13,8 @@
 use crate::{Engine, Error};
 
 /// Guest-visible filesystem statistics for one mounted path.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FilesystemStatistics {
     /// `f_type`, a `linux/magic.h` superblock magic.
     pub magic: u64,

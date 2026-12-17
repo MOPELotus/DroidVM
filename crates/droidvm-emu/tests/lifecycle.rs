@@ -1,0 +1,102 @@
+//! Exercise a real javac/D8 application through the public host interface.
+use droidvm_emu::{Engine, JavaStartupInputs, NativeReturn, QueueBuild};
+use sha2::{Digest, Sha256};
+use std::{fs, io::Read, path::Path};
+
+const PACKAGE: &str = "org.droidvm.lifecycle";
+const CLASS: &str = "org/droidvm/lifecycle/ProbeApp";
+const APK: &str = "/data/app/org.droidvm.lifecycle/base.apk";
+const DATA: &str = "/data/user/0/org.droidvm.lifecycle";
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn engine() -> Result<Engine> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let apk = root.join("target/apks/lifecycle.apk");
+    let device = root.join("device/device.json");
+    let dir = tempfile::tempdir()?;
+    let contract = dir.path().join("contract.json");
+    let apk_hash = format!("{:x}", Sha256::digest(fs::read(&apk)?));
+    let mut dex = Vec::new();
+    zip::ZipArchive::new(fs::File::open(&apk)?)?
+        .by_name("classes.dex")?
+        .read_to_end(&mut dex)?;
+    fs::write(
+        &contract,
+        serde_json::to_vec(&serde_json::json!({
+            "schema":1,"coverage":"lifecycle","apk_sha256":apk_hash,
+            "dex":"classes.dex","dex_sha256": format!("{:x}", Sha256::digest(dex)),
+            "classes":[{"name":CLASS,"methods":[{"name":"publishedName",
+                "descriptor":"()Ljava/lang/String;","access_flags":9,"is_static":true,"has_code":true}]}]
+        }))?,
+    )?;
+    fs::write(
+        dir.path().join("profile.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "schema":1,"package":PACKAGE,"apk_sha256":apk_hash,
+            "device_sha256":format!("{:x}", Sha256::digest(fs::read(&device)?))
+        }))?,
+    )?;
+    let mut e = Engine::from_profile(&contract, &apk, &device)?;
+    e.configure_application_uid(10_000)?;
+    e.configure_debug_store_enabled(false)?;
+    e.configure_display_properties(Some(420), None)?;
+    e.configure_hardware_timeout(None)?;
+    e.configure_service_cache_slots(3)?;
+    e.configure_queue_mode(
+        QueueBuild::Combined {
+            force_legacy: Some(true),
+            force_concurrent: None,
+            robolectric_present: None,
+        },
+        None,
+    )?;
+    e.bind_java_startup(&JavaStartupInputs {
+        boot_class_path: vec!["/system/framework/framework.jar".into()],
+        class_path: vec![APK.into()],
+        art_root: None,
+        vm_version: "2.1.0".into(),
+        user_name: Some("u0_a0".into()),
+        os_arch: "aarch64".into(),
+        os_name: "Linux".into(),
+        os_version: "6.12".into(),
+        icu_library_version: "76".into(),
+        icu_unicode_version: "16".into(),
+        icu_cldr_version: "46".into(),
+        user_dir: "/".into(),
+        zlib_version: "1.3".into(),
+        openssl_version: "BoringSSL".into(),
+        library_path: Some("/system/lib64".into()),
+        runtime_properties: Some(vec!["user.language=en".into()]),
+    })?;
+    e.mount_read_only(b"/system/lib64", [])?;
+    e.mount_apk_snapshot(APK)?;
+    Ok(e)
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_publishes_reflected_process_name_only_in_on_create() -> Result<()> {
+    let mut e = engine()?;
+    e.prepare_main_looper()?;
+    let at = e.new_detached_activity_thread()?;
+    e.attach_activity_thread(at)?;
+    let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, None, DATA)?;
+    e.bind_apk_class_loader(loader, dex)?;
+    let pkg = e.bind_primary_application(at, loader)?;
+    let context = e.new_detached_context(at, pkg, 0)?;
+    let app = e.instantiate_package_application(pkg)?;
+    e.attach_application_context(app, context)?;
+    let read =
+        |e: &mut Engine| e.call_static_java(CLASS, "publishedName", "()Ljava/lang/String;", &[]);
+    assert!(matches!(read(&mut e)?, NativeReturn::Reference(0)));
+    e.call_application_on_create(app)?;
+    let NativeReturn::Reference(name) = read(&mut e)? else {
+        panic!("expected Java String")
+    };
+    assert_ne!(name, 0);
+    assert_eq!(
+        e.intern_string_object(name)?,
+        e.intern_utf16_string(&PACKAGE.encode_utf16().collect::<Vec<_>>())?
+    );
+    Ok(())
+}

@@ -16,3 +16,12 @@ Call `ProbeApp.publishedName()` with descriptor `()Ljava/lang/String;`
 after attachment and again after `onCreate()` returns. Expect null on the
 first call and `org.droidvm.lifecycle` on the second. Only the guest
 `onCreate()` writes the static field.
+
+Run the host-side assertions after building the APK.
+
+```sh
+cargo test --locked -p droidvm-emu --test lifecycle -- --ignored
+```
+
+The test generates a temporary contract pinned to the APK and DEX digests
+and binds the repository's generic device. No device or emulator is required.

@@ -14,7 +14,8 @@ trap 'rm -r "$tmp"' EXIT
 javac --release 11 -g:none -classpath "$android" -d "$tmp" "$src/ProbeApp.java"
 "$tools/d8" --release --min-api 28 --lib "$android" --output "$tmp" \
     "$tmp/org/droidvm/lifecycle/ProbeApp.class"
-"$tools/aapt2" link -I "$android" --manifest "$src/AndroidManifest.xml" -o "$tmp/base.apk"
+"$tools/aapt2" compile --dir "$src/res" -o "$tmp/resources.zip"
+"$tools/aapt2" link -I "$android" --manifest "$src/AndroidManifest.xml" -o "$tmp/base.apk" "$tmp/resources.zip"
 # Keep the DEX entry independent of the wall clock and umask.
 (
     cd "$tmp"

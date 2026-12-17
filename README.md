@@ -29,8 +29,11 @@ over application classes, and roughly 360 framework classes including
 `Locale`, `SimpleDateFormat` construction, `java.util.Random`, the collections
 family and `java.time`-adjacent helpers.
 
-**The biggest gap is the Application lifecycle.** `attachBaseContext` reaches the
-application's own code, but the run stops inside it. See CONTRACT.md §3.6.
+The lifecycle fixture reaches the application's own `attachBaseContext`,
+reflects on `ActivityThread.currentProcessName()`, and publishes that name in
+`onCreate()`. It uses the default process and instrumentation. Broader
+third-party APK validation and component lifecycles remain open. See
+[the fixture instructions](tests/apks/README.md) and CONTRACT.md §3.6.
 
 Other known gaps are listed in CONTRACT.md §8.
 

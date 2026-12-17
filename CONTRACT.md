@@ -329,9 +329,10 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
 此入口只处理默认进程，不连接系统的 ActivityManager。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
-n完成上下文挂接后，宿主可调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
-**需要补完的真实启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
+完成上下文挂接后，宿主可调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
+
+**启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 
 ```
 1. ActivityThread.attach()            -> 发布 sCurrentActivityThread
@@ -425,6 +426,8 @@ UncaughtJavaException { object: u64 }
 带 `AppComponentFactory`、带 `androidx.startup` Initializer、带静态初始化块）+
 公开 AOSP 源码。
 
+在仓库根目录执行 `tests/apks/build.sh`，随后执行 `cargo test --locked -p droidvm-emu --test lifecycle -- --ignored`。测试比较挂接后与 onCreate 返回后的静态字段，要求由 DEX 发布反射取得的进程名。
+
 **不设置「覆盖率」指标。** 覆盖率会诱导为了数字而放宽容错。
 以「真实 APK 能跑通到哪一步、卡点原文是什么」为交付物。
 
@@ -445,7 +448,7 @@ UncaughtJavaException { object: u64 }
 
 | 缺口 | 说明 |
 | --- | --- |
-| **Application 生命周期** | §3.6。真实 `onCreate` 未跑通 |
+| **Application 生命周期** | §3.6。自建 APK 已跑通，仍需多种第三方 APK 验收 |
 | 引导类反射 | 未支持的实例方法、构造器及无实现的静态方法仍显式失败 |
 | `java/text/DateFormatSymbols` | 符号数据未实现，存储槽已移除（不是 null 占位） |
 | `java/text/NumberFormat` | 整数格式器未实现，存储槽已移除 |

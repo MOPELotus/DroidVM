@@ -250,6 +250,7 @@ fn recursive_open_preserves_the_outer_initialization_and_releases_the_monitor() 
 fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
     use crate::java::monitor;
     let mut e = engine(Some(true));
+    crate::java::bootstrap::sqlite_open_helper::open::configure_test(&mut e);
     let name = e.new_string("named.db").unwrap();
     for key in [0, name] {
         let id = allocate(&mut e);
@@ -261,7 +262,7 @@ fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
             let error = writable(&mut e, id, range).unwrap_err();
             if key == 0 {
                 assert!(
-                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("SQLiteDatabaseConfiguration.<init>")),
+                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("SQLiteConnectionPool.open")),
                     "{error:?}"
                 );
             } else {

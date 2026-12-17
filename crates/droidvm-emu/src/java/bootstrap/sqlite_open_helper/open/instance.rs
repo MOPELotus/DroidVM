@@ -1,4 +1,4 @@
-//! Android 16 SQLiteDatabase.java:108–146,487–494,623–634. The supplier
+//! Android 16 SQLiteDatabase.java:108–146,487–523,623–634. The supplier
 //! captures this database but a session is not created during construction.
 use super::{assign, construct, invalid, Engine, Error, Value, DATABASE, OPEN};
 use crate::java::{
@@ -28,16 +28,79 @@ fn param(e: &Engine, params: u64, name: &str, ty: &str) -> Result<Value, Error> 
         .ok_or_else(invalid)
 }
 
-pub(super) fn new(e: &mut Engine, _path: u64, params: u64) -> Result<u64, Error> {
+pub(super) fn new(e: &mut Engine, path: u64, params: u64) -> Result<u64, Error> {
     construct(e, &[CLOSABLE, DATABASE], |e, id, owner| {
         if owner == CLOSABLE {
             return initialize_closable(e, id);
         }
         init_fields(e, id, params)?;
-        Err(Error::JavaLinkingUnavailable(
-            "SQLiteDatabaseConfiguration.<init>".into(),
-        ))
+        configure(e, id, path, params)
     })
+}
+
+// SQLiteDatabase.java:494–523. Keep in-memory connections alive and disable
+// the lookaside allocator on low-RAM devices, irrespective of the builder.
+fn configure(e: &mut Engine, id: u64, path: u64, params: u64) -> Result<(), Error> {
+    const CONFIG: &str = "android/database/sqlite/SQLiteDatabaseConfiguration";
+    let Value::Int(mut flags) = param(e, params, "mOpenFlags", "I")? else {
+        return Err(invalid());
+    };
+    let config = e.new_sqlite_configuration(path, flags)?;
+    assign(
+        e,
+        id,
+        DATABASE,
+        "mConfigurationLocked",
+        "Landroid/database/sqlite/SQLiteDatabaseConfiguration;",
+        Value::Reference(config),
+    )?;
+    for (name, member) in [
+        ("lookasideSlotSize", "mLookasideSlotSize"),
+        ("lookasideSlotCount", "mLookasideSlotCount"),
+    ] {
+        let value = param(e, params, member, "I")?;
+        assign(e, config, CONFIG, name, "I", value)?;
+    }
+    if e.is_low_ram_device()? {
+        for name in ["lookasideSlotCount", "lookasideSlotSize"] {
+            assign(e, config, CONFIG, name, "I", Value::Int(0))?;
+        }
+    }
+    let mut timeout = i64::MAX;
+    if !e.sqlite_is_in_memory(config)? {
+        let Value::Long(requested) = param(e, params, "mIdleConnectionTimeout", "J")? else {
+            return Err(invalid());
+        };
+        if requested >= 0 {
+            timeout = requested;
+        } else if e.java_methods.classes[DATABASE].fields
+            [&("DEBUG_CLOSE_IDLE_CONNECTIONS".into(), "Z".into())]
+            == Value::Boolean(true)
+        {
+            timeout = i64::from(e.sqlite_idle_connection_timeout()?);
+        }
+    }
+    assign(
+        e,
+        config,
+        CONFIG,
+        "idleConnectionTimeoutMs",
+        "J",
+        Value::Long(timeout),
+    )?;
+    if e.sqlite_legacy_compatibility_wal_enabled()? {
+        flags |= i32::MIN;
+        assign(e, config, CONFIG, "openFlags", "I", Value::Int(flags))?;
+    }
+    if e.sqlite_debug_flags()?.no_double_quoted_strs {
+        flags |= 0x20;
+        assign(e, config, CONFIG, "openFlags", "I", Value::Int(flags))?;
+    }
+    for (name, member) in [("journalMode", "mJournalMode"), ("syncMode", "mSyncMode")] {
+        let value = param(e, params, member, "Ljava/lang/String;")?;
+        assign(e, config, CONFIG, name, "Ljava/lang/String;", value)?;
+    }
+    Ok(())
 }
 
 fn init_fields(e: &mut Engine, id: u64, params: u64) -> Result<(), Error> {
@@ -165,6 +228,69 @@ mod tests {
                 "android/database/DefaultDatabaseErrorHandler"
             );
             handler = chosen;
+        }
+    }
+
+    #[test]
+    fn configuration_applies_memory_low_ram_and_quoted_string_flags_per_guest() {
+        const CONFIG: &str = "android/database/sqlite/SQLiteDatabaseConfiguration";
+        const STRING: &str = "Ljava/lang/String;";
+        for low in [false, true] {
+            let mut e = fixture();
+            crate::jni::start_main(&mut e).unwrap();
+            super::super::configure_test(&mut e);
+            if low {
+                e.properties
+                    .test_property("ro.config.low_ram", "true")
+                    .unwrap();
+                e.properties
+                    .test_property("debug.sqlite.no_double_quoted_strs", "1")
+                    .unwrap();
+            }
+            let mode = e.new_string("WAL").unwrap();
+            let params = construct(&mut e, &[OPEN], |e, id, owner| {
+                assign(e, id, owner, "mOpenFlags", "I", Value::Int(16))?;
+                assign(e, id, owner, "mLookasideSlotSize", "I", Value::Int(64))?;
+                assign(e, id, owner, "mLookasideSlotCount", "I", Value::Int(7))?;
+                assign(e, id, owner, "mJournalMode", STRING, Value::Reference(mode))?;
+                assign(
+                    e,
+                    id,
+                    owner,
+                    "mIdleConnectionTimeout",
+                    "J",
+                    Value::Long(1234),
+                )
+            })
+            .unwrap();
+            for (path, timeout) in [("/guest/store.db", 1234), (":MeMoRy:", i64::MAX)] {
+                let name = e.new_string(path).unwrap();
+                let db = new(&mut e, name, params).unwrap();
+                let config = reference(
+                    &e,
+                    db,
+                    DATABASE,
+                    "mConfigurationLocked",
+                    "Landroid/database/sqlite/SQLiteDatabaseConfiguration;",
+                );
+                assert_eq!(
+                    read(&e, config, CONFIG, "idleConnectionTimeoutMs", "J"),
+                    Value::Long(timeout)
+                );
+                assert_eq!(
+                    read(&e, config, CONFIG, "openFlags", "I"),
+                    Value::Int(if low { 48 } else { 16 })
+                );
+                assert_eq!(
+                    read(&e, config, CONFIG, "lookasideSlotSize", "I"),
+                    Value::Int(if low { 0 } else { 64 })
+                );
+                assert_eq!(
+                    read(&e, config, CONFIG, "lookasideSlotCount", "I"),
+                    Value::Int(if low { 0 } else { 7 })
+                );
+                assert_eq!(reference(&e, config, CONFIG, "journalMode", STRING), mode);
+            }
         }
     }
 }

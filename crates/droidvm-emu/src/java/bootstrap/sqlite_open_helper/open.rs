@@ -16,7 +16,19 @@ pub(in crate::java) fn database(
     params: u64,
 ) -> Result<u64, Error> {
     let (path, params) = prepare(e, file, params)?;
-    instance::new(e, path, params)
+    let db = instance::new(e, path, params)?;
+    // SQLiteDatabase.java:1168–1197. A database is neither guarded nor
+    // registered in sActiveDatabases until the connection pool opens.
+    let Value::Reference(lock) = e.java_instances.values[&db].fields
+        [&(DATABASE.into(), "mLock".into(), "Ljava/lang/Object;".into())]
+    else {
+        return Err(invalid());
+    };
+    crate::java::monitor::synchronized(e, lock, |_e| {
+        Err(Error::JavaLinkingUnavailable(
+            "SQLiteConnectionPool.open(SQLiteDatabaseConfiguration)".into(),
+        ))
+    })
 }
 
 fn prepare(e: &mut Engine, file: Option<u64>, params: u64) -> Result<(u64, u64), Error> {
@@ -60,6 +72,25 @@ fn prepare(e: &mut Engine, file: Option<u64>, params: u64) -> Result<(u64, u64),
             Ok((path, build(e, builder)?))
         }
     }
+}
+
+#[cfg(test)]
+pub(in crate::java) fn configure_test(e: &mut Engine) {
+    e.configure_hardware_timeout(None).unwrap();
+    e.configure_debug_store_enabled(false).unwrap();
+    e.configure_application_uid(10_000).unwrap();
+    e.configure_build_debuggable(false).unwrap();
+    e.configure_java_properties(crate::java_properties::fixture_plan(&[
+        "user.language=en".into()
+    ]))
+    .unwrap();
+    e.configure_ipc_cache_flags(crate::IpcCacheFlags {
+        application_shared_memory_enabled: Some(true),
+        pic_uses_shared_memory: Some(true),
+        pic_isolate_cache_by_uid: Some(true),
+        pic_isolated_cache_statistics: Some(true),
+    })
+    .unwrap();
 }
 
 #[cfg(test)]

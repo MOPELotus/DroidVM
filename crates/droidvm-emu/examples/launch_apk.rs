@@ -30,7 +30,19 @@ enum WalSetting {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ChoreographerInputs {
+    vsync: Option<bool>,
+    frame_time: Option<bool>,
+    skip_warning: Option<i32>,
+    refresh_rate_hz: f32,
+    fps_divisor: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Guest {
+    choreographer: Option<ChoreographerInputs>,
+    message_queue_tail_tracking: Option<bool>,
     apk_path: String,
     data_dir: String,
     empty_directories: Vec<String>,
@@ -170,6 +182,13 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
         .context("configure_hardware_timeout")?;
     e.configure_service_cache_slots(g.service_cache_slots)
         .context("configure_service_cache_slots")?;
+    if let Some(c) = &g.choreographer {
+        e.configure_choreographer_properties(c.vsync, c.frame_time, c.skip_warning)?;
+        e.configure_choreographer_timing(c.refresh_rate_hz, c.fps_divisor)?;
+    }
+    if let Some(enabled) = g.message_queue_tail_tracking {
+        e.configure_message_queue_tail_tracking(enabled)?;
+    }
     if let Some(enabled) = g.app_trace_enabled {
         e.configure_app_trace_enabled(enabled)?;
     }
@@ -364,6 +383,30 @@ fn main() -> Result<()> {
     }
     run(e, g, package, framework)?;
     println!("{package} {sha} Application.onCreate returned");
+    Ok(())
+}
+
+#[test]
+fn frame_inputs_require_a_rate_and_divisor_and_bind_only_when_provided() -> Result<()> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    let mut e = Engine::new()?;
+    let guest: Guest = serde_json::from_value(config.clone())?;
+    configure_guest(&mut e, &guest, "org.example.frames")?;
+    e.configure_choreographer_properties(None, None, None)?;
+    e.configure_choreographer_timing(60.0, 1)?;
+    e.configure_message_queue_tail_tracking(false)?;
+    config["choreographer"] = json!({"vsync": false, "refresh_rate_hz": 120.0});
+    assert!(serde_json::from_value::<Guest>(config.clone()).is_err());
+    config["choreographer"]["fps_divisor"] = json!(2);
+    config["message_queue_tail_tracking"] = json!(true);
+    let guest = serde_json::from_value(config)?;
+    let mut e = Engine::new()?;
+    configure_guest(&mut e, &guest, "org.example.frames")?;
+    assert!(e
+        .configure_choreographer_properties(None, None, None)
+        .is_err());
+    assert!(e.configure_choreographer_timing(60.0, 1).is_err());
+    assert!(e.configure_message_queue_tail_tracking(false).is_err());
     Ok(())
 }
 

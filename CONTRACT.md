@@ -433,6 +433,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Handler()` 使用调用线程已准备的 Looper 与消息队列。尚未准备时抛出包含实际线程名、优先级和线程组的 RuntimeException。 Looper.getThread 返回该 Looper 记录的线程镜像，包括跨线程读取。
 
+启动示例成对读取刷新率与帧间隔除数，并单独处理消息队列尾部跟踪开关。
+
 SDK 探针验证 DEX 即时与延迟投递后队列状态及回调未提前执行。
 
 postFrameCallback 和延迟版本将操作按到期时间加入动画队列，合并即时帧请求。入队不会自动执行回调或生成显示事件。

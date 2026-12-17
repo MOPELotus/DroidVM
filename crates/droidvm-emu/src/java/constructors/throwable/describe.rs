@@ -87,7 +87,6 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | super::IO
             | super::SQL
             | super::SQLITE
-            | super::SQLITE_CANT_OPEN
             | super::NOT_FOUND
             | FIELD_ERROR
             | METHOD_ERROR
@@ -111,7 +110,8 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | THREAD_STATE
             | INTERRUPTED
             | MONITOR_STATE
-    ) || e.java_methods.classes[class].source.is_some()
+    ) && super::sqlite::hierarchy(class).is_none()
+        || e.java_methods.classes[class].source.is_some()
     {
         return Err(unsupported());
     }

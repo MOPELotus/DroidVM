@@ -1,6 +1,7 @@
 // Android 16 libcore Throwable(String) and Throwable(String, Throwable)
 // constructors. ART runtime/thread.cc, Thread::CreateInternalStackTrace,
 // runtime/class_linker.cc, ClassLinker::AllocPointerArray on AArch64.
+mod sqlite;
 use crate::java::{
     arrays, bootstrap,
     classes::State,
@@ -294,24 +295,6 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         RUNTIME => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME],
         SQL => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL],
         SQLITE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL, SQLITE],
-        SQLITE_BIND => &[
-            OBJECT,
-            THROWABLE,
-            EXCEPTION,
-            RUNTIME,
-            SQL,
-            SQLITE,
-            SQLITE_BIND,
-        ],
-        SQLITE_CANT_OPEN => &[
-            OBJECT,
-            THROWABLE,
-            EXCEPTION,
-            RUNTIME,
-            SQL,
-            SQLITE,
-            SQLITE_CANT_OPEN,
-        ],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
         "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],
@@ -385,7 +368,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         ARRAY_STORE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ARRAY_STORE],
         ARRAY_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, ARRAY_BOUNDS],
         STRING_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, STRING_BOUNDS],
-        _ => return None,
+        _ => return sqlite::hierarchy(leaf),
     })
 }
 
@@ -549,6 +532,11 @@ pub(in crate::java) fn construct_native(
     }
     let text = match message {
         Message::Text(text) => e.new_string(text)?,
+        Message::Reference(0) if leaf == sqlite::CANCELED => e.intern_utf16_string(
+            &"The operation has been canceled."
+                .encode_utf16()
+                .collect::<Vec<_>>(),
+        )?,
         Message::Reference(id) => id,
     };
     finish(e, object, leaf, text, chain)?;

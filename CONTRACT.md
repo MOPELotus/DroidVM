@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+客体 SQLite 异常细分约束、只读、忙、完成和存储等类型。中断对应 OperationCanceledException。
+
 显式 BEGIN、COMMIT、END 和 ROLLBACK 与 Java 事务复用会话栈及外层连接，遵循 SQLiteSession.executeSpecial 的命令分类。
 
 双线程测试校验每线程会话、同一数据库池以及仅主 Looper 使用交互标志。

@@ -66,7 +66,7 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 | `configure_filesystem_statistics(path, stat)` | `statfs` 结果 |
 | `configure_display_properties(density, ...)` | 显示密度 |
 | `configure_service_cache_slots(n)` | `ContextImpl` 服务缓存长度 |
-| `configure_debug_store_enabled(bool)` | `LoadedApk.DEBUG_STORE_ENABLED` |
+| `configure_debug_store_enabled(bool)` | `LoadedApk` 和 `BroadcastReceiver` 的 `DEBUG_STORE_ENABLED`，在两者初始化前提供 |
 | `configure_hardware_timeout(Option<i32>)` | 超时倍率 |
 | `configure_queue_mode(build, ...)` | 消息队列构造方式 |
 | `configure_java_properties(plan)` / `bind_java_startup(inputs)` | Java 启动属性 |
@@ -339,6 +339,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 首个应用按顺序写入外层上下文、应用列表、包实例、包名缓存和主线程的初始应用字段。重复发布会报错。
 
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
+
+`BroadcastReceiver` 支持子类委托基类构造及抽象 `onReceive` 声明，尚未模拟系统广播投递。
 
 **启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 

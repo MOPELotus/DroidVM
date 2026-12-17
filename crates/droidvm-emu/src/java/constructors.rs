@@ -275,6 +275,7 @@ fn apply_body(
         | "java/util/concurrent/atomic/AtomicReferenceFieldUpdater"
         | loader::BOOT
         | "android/app/AppComponentFactory"
+        | "android/content/BroadcastReceiver" // BroadcastReceiver.java:366–367.
         | "android/util/DisplayMetrics"
         | "java/util/AbstractMap" => {} // Their source bodies have no assignments.
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,

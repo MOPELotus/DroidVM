@@ -819,3 +819,53 @@ fn factory_loader_override_may_delegate_but_cannot_replace_the_bound_loader() {
         e.close_apk_dex(dex).unwrap();
     }
 }
+
+#[test]
+fn broadcast_receiver_subclass_runs_the_base_constructor_with_explicit_debug_flag() {
+    use crate::java::values::Value;
+    const RECEIVER: &str = "android/content/BroadcastReceiver";
+    for enabled in [false, true] {
+        let mut e = Engine::new().unwrap();
+        e.configure_debug_store_enabled(enabled).unwrap();
+        install_boot_parent(&mut e, RECEIVER, "V", 0);
+        let id = new_child(&mut e).unwrap();
+        let instance = &e.java_instances.values[&id];
+        assert_eq!(instance.construction, Construction::Complete);
+        for owner in [OBJECT, RECEIVER, CHILD] {
+            assert!(instance.constructed_owners.contains(owner));
+        }
+        assert_eq!(
+            instance.fields[&(
+                RECEIVER.into(),
+                "mPendingResult".into(),
+                "Landroid/content/BroadcastReceiver$PendingResult;".into()
+            )],
+            Value::Reference(0)
+        );
+        assert_eq!(
+            instance.fields[&(RECEIVER.into(), "mDebugUnregister".into(), "Z".into())],
+            Value::Boolean(false)
+        );
+        assert_eq!(
+            e.java_methods.classes[RECEIVER].fields[&("DEBUG_STORE_ENABLED".into(), "Z".into())],
+            Value::Boolean(enabled)
+        );
+        assert_eq!(
+            e.java_methods.classes["android/app/LoadedApk"].state,
+            State::Uninitialized
+        );
+        assert!(
+            crate::java::bootstrap::new_default(&mut e, RECEIVER, &format!("L{RECEIVER};"))
+                .is_err()
+        );
+    }
+    let mut e = Engine::new().unwrap();
+    install_boot_parent(&mut e, RECEIVER, "V", 0);
+    assert!(
+        matches!(new_child(&mut e), Err(Error::JavaClassInitializationUnavailable(name)) if name == RECEIVER)
+    );
+    assert_eq!(e.java_methods.classes[RECEIVER].state, State::Uninitialized);
+    e.configure_debug_store_enabled(false).unwrap();
+    new_child(&mut e).unwrap();
+    assert!(e.configure_debug_store_enabled(true).is_err());
+}

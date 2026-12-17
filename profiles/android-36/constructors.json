@@ -517,6 +517,15 @@
       ]
     },
     {
+      "class": "android/content/BroadcastReceiver",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/BroadcastReceiver.java",
+      "source_sha256": "07721087955277093e68caaef29ab9267861e61a40571a85c7bbf5246863d25b",
+      "effects": []
+    },
+    {
       "class": "android/app/AppComponentFactory",
       "descriptor": "()V",
       "access_flags": 1,

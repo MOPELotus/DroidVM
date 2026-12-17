@@ -159,6 +159,11 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         )
         .chain(
             match class {
+                // BroadcastReceiver.java:405.
+                "android/content/BroadcastReceiver" => Some((
+                    "onReceive",
+                    "(Landroid/content/Context;Landroid/content/Intent;)V",
+                )),
                 // Context.java:1278. The concrete implementation belongs to ContextImpl.
                 "android/content/Context" => Some((
                     "getSharedPreferences",

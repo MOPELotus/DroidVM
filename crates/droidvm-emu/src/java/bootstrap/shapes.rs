@@ -59,6 +59,7 @@ pub(in crate::java) enum Initializer {
     SharedSecrets,
     BaseDexLoader,
     AppComponentFactory,
+    BroadcastReceiver,
     ArrayMap,
     LoadedApk,
     UserHandle,
@@ -258,6 +259,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("time_unit.json"),
     include_str!("uuid.json"),
     include_str!("settings.json"),
+    include_str!("../../../../../profiles/android-36/broadcast-receiver.json"),
     include_str!("../../../../../profiles/android-36/intent.json"),
     include_str!("../../../../../profiles/android-36/bundle.json"),
     include_str!("../../../../../profiles/android-36/random.json"),
@@ -452,6 +454,7 @@ pub(super) fn initialize(engine: &mut Engine, name: &str) -> Result<bool, Error>
 }
 
 fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result<(), Error> {
+    use super::class_value::initialize_enum_constants;
     match initializer {
         Initializer::AndroidResource(resource) => resource_dispatch(engine, name, resource),
         Initializer::LocaleCategory => super::date_format::initialize_category(engine),
@@ -463,9 +466,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::FinalizerReference => super::finalizers::initialize(engine),
         Initializer::ReferenceUpdater => super::reference_updater::initialize(engine),
         Initializer::CloseGuard => super::streams::initialize_guard(engine),
-        Initializer::IoMode => {
-            super::class_value::initialize_enum_constants(engine, name, ["READ", "WRITE"])
-        }
+        Initializer::IoMode => initialize_enum_constants(engine, name, ["READ", "WRITE"]),
         Initializer::BufferedWriter => super::streams::initialize_writer(engine, name),
         Initializer::BufferedInput => super::reference_updater::buffered(engine),
         Initializer::FileDescriptor => super::file_descriptor::initialize(engine),
@@ -480,9 +481,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Empty | Initializer::Base64 => Ok(()),
         Initializer::Reference => super::class_value::reference(engine),
         Initializer::Enum => super::class_value::initialize_enum(engine),
-        Initializer::PathStatus => {
-            super::class_value::initialize_enum_constants(engine, name, ["INVALID", "CHECKED"])
-        }
+        Initializer::PathStatus => initialize_enum_constants(engine, name, ["INVALID", "CHECKED"]),
         Initializer::ClassValueEntry => super::class_value::initialize_entry(engine),
         Initializer::HashSet => super::charset::initialize_hash_set(engine),
         Initializer::Charset => super::charset::initialize(engine),
@@ -523,6 +522,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::ParcelCreator => super::parcelling::creator(engine, name),
         Initializer::ParcellingCache => super::parcelling::cache(engine),
         Initializer::ApplicationInfo => super::parcelling::application_info(engine),
+        Initializer::BroadcastReceiver => super::application::initialize_debug_store(engine, name),
         Initializer::LoadedApk => super::application::initialize_package(engine),
         Initializer::AppComponentFactory => super::application::initialize_factory(engine, name),
         Initializer::Context => super::application::initialize_context(engine, name),
@@ -1855,7 +1855,13 @@ mod tests {
                 .methods
                 .iter()
                 .all(|method| method.code.is_none()));
-        } else if matches!(name, "android/text/InputFilter" | "android/text/Spanned") {
+        } else {
+            check_interface_or_empty(name, class);
+        }
+    }
+
+    fn check_interface_or_empty(name: &str, class: &RuntimeClass) {
+        if matches!(name, "android/text/InputFilter" | "android/text/Spanned") {
             let methods = &class.definition.methods;
             assert_eq!(
                 methods.len(),
@@ -1887,7 +1893,18 @@ mod tests {
     }
 
     fn check_class_or_empty(name: &str, class: &RuntimeClass) {
-        if name == super::super::random::OWNER {
+        if name == "android/content/BroadcastReceiver" {
+            let [method] = class.definition.methods.as_slice() else {
+                panic!("expected onReceive declaration");
+            };
+            assert_eq!(method.name, "onReceive");
+            assert_eq!(
+                method.descriptor,
+                "(Landroid/content/Context;Landroid/content/Intent;)V"
+            );
+            assert_eq!(method.access_flags, 0x401);
+            assert!(method.code.is_none());
+        } else if name == super::super::random::OWNER {
             let expected: Vec<_> = super::super::random::definitions(name).collect();
             assert_eq!(class.definition.methods.len(), expected.len());
             for (actual, wanted) in class.definition.methods.iter().zip(expected) {
@@ -2028,7 +2045,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 392);
+        assert_eq!(count, 393);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

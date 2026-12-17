@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "coverage": "BroadcastReceiver.java lines 57\u201363, 366\u2013367 and 405. Abstract base class, fields, default constructor and onReceive declaration. Broadcast delivery is not modeled.",
+  "classes": [
+    {
+      "name": "android/content/BroadcastReceiver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/BroadcastReceiver.java",
+      "source_sha256": "07721087955277093e68caaef29ab9267861e61a40571a85c7bbf5246863d25b",
+      "source_declaration": "public abstract class BroadcastReceiver",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mPendingResult",
+          "descriptor": "Landroid/content/BroadcastReceiver$PendingResult;",
+          "flags": 2
+        },
+        {
+          "name": "mDebugUnregister",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "DEBUG_STORE_ENABLED",
+          "descriptor": "Z",
+          "flags": 26
+        }
+      ],
+      "initializer": "broadcast_receiver"
+    }
+  ]
+}

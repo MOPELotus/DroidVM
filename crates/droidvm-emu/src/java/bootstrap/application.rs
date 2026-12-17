@@ -28,6 +28,7 @@ pub(super) fn initialize_factory(e: &mut Engine, owner: &str) -> Result<(), Erro
     super::class_value::store(e, owner, "DEFAULT", FACTORY_TYPE, Operand::Reference(id))
 }
 
+const RECEIVER_TYPE: &str = "android/content/BroadcastReceiver";
 const PACKAGE_TYPE: &str = "android/app/LoadedApk";
 
 impl Engine {
@@ -35,8 +36,10 @@ impl Engine {
     /// value cannot be inferred from a different device or a host property.
     pub fn configure_debug_store_enabled(&mut self, enabled: bool) -> Result<(), Error> {
         if self.java_methods.debug_store_enabled.is_some()
-            || self.java_methods.classes[PACKAGE_TYPE].state
-                != crate::java::classes::State::Uninitialized
+            || [PACKAGE_TYPE, RECEIVER_TYPE].iter().any(|owner| {
+                self.java_methods.classes[*owner].state
+                    != crate::java::classes::State::Uninitialized
+            })
         {
             return Err(Error::DeviceProfile(
                 "debug store flag already bound or in use".into(),
@@ -47,19 +50,25 @@ impl Engine {
     }
 }
 
-// LoadedApk.java:111–112,173. Only class initialization, no package instance.
-pub(super) fn initialize_package(e: &mut Engine) -> Result<(), Error> {
+// BroadcastReceiver.java:62–63 and LoadedApk.java:111–112 read the
+// same build flag independently when their respective classes initialize.
+pub(super) fn initialize_debug_store(e: &mut Engine, owner: &str) -> Result<(), Error> {
     let enabled = e
         .java_methods
         .debug_store_enabled
-        .ok_or_else(|| Error::JavaClassInitializationUnavailable(PACKAGE_TYPE.into()))?;
+        .ok_or_else(|| Error::JavaClassInitializationUnavailable(owner.into()))?;
     super::class_value::store(
         e,
-        PACKAGE_TYPE,
+        owner,
         "DEBUG_STORE_ENABLED",
         "Z",
         Operand::Word(u32::from(enabled)),
-    )?;
+    )
+}
+
+// LoadedApk.java:111–112,173. Only class initialization, no package instance.
+pub(super) fn initialize_package(e: &mut Engine) -> Result<(), Error> {
+    initialize_debug_store(e, PACKAGE_TYPE)?;
     let map = super::array_map::create(e, 4)?;
     super::class_value::store(
         e,

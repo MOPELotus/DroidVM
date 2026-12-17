@@ -770,6 +770,8 @@ DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻�
 
 `Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求设置防重定向检查标志后查询 ActivityManager，尚未提交启动请求。
 
+受保护广播按客体进程记录接收器快照和 action 索引，登记前检查身份、重复项、容量与 sticky 输入。
+
 重复注册时校验调度器，冲突消息使用客体接收器文本并保留初次注册的 Handler。
 
 通过 Object 的公开方法调用非公开 DEX 类实例时，虚分派保留该类的覆盖实现。

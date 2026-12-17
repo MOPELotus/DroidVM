@@ -1,5 +1,6 @@
-//! Android 16 BroadcastController.java:376–472. Ordinary app callers after
-//! process and user checks. No receiver registration or sticky lookup here.
+//! Android 16 BroadcastController.java:296–614. Process-local registration
+//! for protected actions and standalone export flag validation.
+pub mod registry;
 use serde::Deserialize;
 use std::sync::{Arc, LazyLock};
 

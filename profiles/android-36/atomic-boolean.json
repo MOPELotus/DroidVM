@@ -1,5 +1,5 @@
 {
-  "coverage": "Boot class initialization, private volatile value slot and both constructors. Volatile get and set use the same int field. Source-backed direct caller lookup and field binding use VM identities.",
+  "coverage": "Boot class initialization, private volatile value slot and both constructors. Volatile get, set and the bound VALUE.getAndSet exchange use the same int field. Source-backed direct caller lookup and field binding use VM identities.",
   "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicBoolean.java",
   "source_sha256": "96e03342774bdc5ab196416f1986a56c905a4693c9a1818ee0df390b17626de2",
   "parent": "java/lang/Object",
@@ -34,7 +34,7 @@
     "()V": "Body empty after Object super; class initialization is still required."
   },
   "gaps": [
-    "General guest Lookup calls, Java exception delivery, compound atomic operations remain unsupported.",
+    "General guest Lookup calls, Java exception delivery, other compound atomic operations remain unsupported.",
     "The field binding has no physical ART field address."
   ],
   "class": "java/util/concurrent/atomic/AtomicBoolean",

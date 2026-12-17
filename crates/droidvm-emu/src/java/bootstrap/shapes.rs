@@ -1805,6 +1805,7 @@ mod tests {
     }
     fn pinned_method_count(name: &str) -> usize {
         crate::java::bytecode::cow::definitions(name)
+            .chain(crate::java::atomic::definitions(name))
             .chain(crate::java::bytecode::factory::definitions(name))
             .chain(crate::java::bytecode::activity_callbacks::definitions(name))
             .chain(crate::java::preferences::definitions(name))
@@ -1947,10 +1948,7 @@ mod tests {
                 | "android/provider/Settings$System"
         ) {
             assert_eq!(class.definition.methods.len(), 1);
-        } else if matches!(
-            name,
-            crate::java::atomic::BOOLEAN | crate::java::atomic::INTEGER | "java/lang/Throwable"
-        ) {
+        } else if name == "java/lang/Throwable" {
             assert_eq!(class.definition.methods.len(), 2);
         } else if name == "java/lang/StringBuilder" {
             assert_eq!(class.definition.methods.len(), 9);

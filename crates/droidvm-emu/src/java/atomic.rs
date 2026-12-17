@@ -1,4 +1,4 @@
-//! Android 16 `AtomicBoolean` and `AtomicInteger` volatile get/set.
+//! Android 16 `AtomicBoolean` and `AtomicInteger` volatile access and bound int updates.
 use super::{
     fields::{self, Operand},
     instances::Construction,
@@ -11,7 +11,7 @@ pub(super) const INTEGER: &str = "java/util/concurrent/atomic/AtomicInteger";
 
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
     let methods: &[(&str, &str)] = match owner {
-        BOOLEAN => &[("get", "()Z"), ("set", "(Z)V")],
+        BOOLEAN => &[("get", "()Z"), ("set", "(Z)V"), ("getAndSet", "(Z)Z")],
         INTEGER => &[("get", "()I"), ("set", "(I)V")],
         _ => &[],
     };
@@ -97,6 +97,31 @@ pub(super) fn add_bound_int(
     counter: u64,
     increment: i32,
 ) -> Result<i32, Error> {
+    update_bound_int(e, owner, handle_name, field, counter, |old| {
+        old.wrapping_add(increment)
+    })
+}
+
+// AtomicBoolean.java:174–175. The VarHandle targets an int, even though
+// callers supply a boolean. Any nonzero previous int represents true.
+pub(super) fn get_and_set_boolean(e: &mut Engine, id: u64, input: u32) -> Result<u32, Error> {
+    if input > 1 {
+        return Err(invalid());
+    }
+    let old = update_bound_int(e, BOOLEAN, "VALUE", "value", id, |_| input as i32)?;
+    Ok(u32::from(old != 0))
+}
+
+// No guest callback or scheduler yield occurs between the volatile load
+// and store. Both use the same backing slot as DEX and JNI field access.
+fn update_bound_int(
+    e: &mut Engine,
+    owner: &str,
+    handle_name: &str,
+    field: &str,
+    counter: u64,
+    update: impl FnOnce(i32) -> i32,
+) -> Result<i32, Error> {
     use super::values::Value;
     let Some(Value::Reference(handle)) = e.java_methods.classes.get(owner).and_then(|class| {
         class
@@ -110,7 +135,11 @@ pub(super) fn add_bound_int(
         .field_handles
         .get(handle)
         .filter(|f| {
-            f.owner == owner && f.name == field && f.descriptor == "I" && f.access_flags == 0x42
+            f.owner == owner
+                && f.name == field
+                && f.descriptor == "I"
+                && f.access_flags == 0x42
+                && f.access_modes == 0x7fff_ffff
         })
         .ok_or_else(invalid)?;
     let slot = e
@@ -125,11 +154,11 @@ pub(super) fn add_bound_int(
                 binding.descriptor.clone(),
             ))
         });
-    let Some(Value::Int(value)) = slot else {
+    let slot = slot.ok_or_else(invalid)?;
+    let Value::Int(old) = fields::load_slot(slot, binding.access_flags) else {
         return Err(invalid());
     };
-    let old = *value;
-    *value = old.wrapping_add(increment);
+    fields::store_slot(slot, binding.access_flags, Value::Int(update(old)));
     Ok(old)
 }
 
@@ -137,6 +166,23 @@ pub(super) fn add_bound_int(
 mod tests {
     use super::*;
     use crate::java::{constructors, instances};
+    #[test]
+    fn boolean_exchange_requires_a_valid_receiver_input_and_handle() {
+        let mut e = Engine::new().unwrap();
+        let target = MemberReference {
+            owner: format!("L{BOOLEAN};"),
+            name: "<init>".into(),
+            descriptor: "()V".into(),
+        };
+        let id = instances::allocate(&mut e, BOOLEAN, &target.owner).unwrap();
+        assert!(get_and_set_boolean(&mut e, id, 1).is_err());
+        assert!(constructors::invoke(&mut e, &target, id).unwrap());
+        assert!(get_and_set_boolean(&mut e, id, 2).is_err());
+        assert_eq!(get_and_set_boolean(&mut e, id, 1).unwrap(), 0);
+        e.java_methods.field_handles.clear();
+        assert!(get_and_set_boolean(&mut e, id, 0).is_err());
+        assert_eq!(access(&mut e, BOOLEAN, id, None).unwrap(), Some(1));
+    }
     #[test]
     fn counter_wraps_and_requires_a_live_field_binding() {
         let mut e = Engine::new().unwrap();

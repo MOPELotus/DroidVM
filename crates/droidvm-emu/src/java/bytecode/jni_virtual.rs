@@ -348,6 +348,25 @@ fn file_method(
     Ok(Some(Returned::Reference(value)))
 }
 
+fn atomic_method(
+    e: &mut Engine,
+    owner: &str,
+    name: &str,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    use crate::java::atomic;
+    let input = match (name, args) {
+        ("get", []) => None,
+        ("set", [Word(value)]) => Some(*value),
+        ("getAndSet", [Word(value)]) => {
+            return atomic::get_and_set_boolean(e, receiver, *value).map(Returned::Word)
+        }
+        _ => return Err(invalid("invalid atomic method arguments")),
+    };
+    Ok(atomic::access(e, owner, receiver, input)?.map_or(Returned::Void, Returned::Word))
+}
+
 fn platform_method(
     e: &mut Engine,
     target: &MemberReference,
@@ -442,14 +461,7 @@ fn platform_method(
             return crate::java::bootstrap::uuid::instance(e, receiver, &target.name).map(Some);
         }
         if atomic::declared(e, owner, &target.name, &target.descriptor)? {
-            let input = match (target.name.as_str(), args) {
-                ("get", []) => None,
-                ("set", [Word(value)]) => Some(*value),
-                _ => return Err(invalid("invalid atomic method arguments")),
-            };
-            return Ok(Some(
-                atomic::access(e, owner, receiver, input)?.map_or(Returned::Void, Returned::Word),
-            ));
+            return atomic_method(e, owner, &target.name, receiver, args).map(Some);
         }
     }
     Ok(None)

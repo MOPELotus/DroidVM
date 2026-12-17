@@ -116,6 +116,27 @@ fn atomic_boolean_get_and_set_share_the_integer_value_field() {
 }
 
 #[test]
+fn atomic_boolean_exchange_returns_the_previous_value_through_all_jni_forms() {
+    use crate::java::atomic::BOOLEAN;
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(BOOLEAN).unwrap();
+    let init = lookup(&mut e, class, "<init>", "(Z)V").unwrap();
+    let exchange = lookup(&mut e, class, "getAndSet", "(Z)Z").unwrap();
+    let get = lookup(&mut e, class, "get", "()Z").unwrap();
+    let id = dispatch(&mut e, 28, class, init, 0).unwrap();
+    assert_ne!(exchange, 0);
+    for (variant, (new, old)) in [(1, 0), (1, 1), (0, 1)].into_iter().enumerate() {
+        let arg = argument_forms(&mut e, new)[variant];
+        assert_eq!(
+            dispatch(&mut e, 37 + variant as u32, id, exchange, arg).unwrap(),
+            old
+        );
+        assert_eq!(dispatch(&mut e, 37, id, get, 0).unwrap(), new);
+    }
+    assert!(jni::pending(&e).is_none());
+}
+
+#[test]
 fn atomic_integer_get_and_set_preserve_signed_jint_bits() {
     atomic_accessors(
         "java/util/concurrent/atomic/AtomicInteger",

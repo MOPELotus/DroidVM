@@ -1,6 +1,7 @@
 //! Android 16 SQLiteConnection.java:105–110,200–211.
 mod cache;
 mod diagnose;
+mod sql_type;
 use super::{
     shapes::set_array,
     sqlite_operation::{begin_open, end_open, new_log},

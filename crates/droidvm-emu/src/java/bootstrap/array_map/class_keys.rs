@@ -1,5 +1,5 @@
 //! ArrayMap.indexOf and put for the initially empty Parcelling.Cache.
-//! Class keys and the first string entry in a fresh bundle or application map.
+//! Class keys, identity keys and signed String hashes in framework maps.
 use super::{allocate_storage, reference, MAP, OBJECTS};
 use crate::java::{arrays, constructors::assign, instances::Construction, values::Value};
 use crate::{Engine, Error};
@@ -267,6 +267,16 @@ pub(in crate::java::bootstrap) fn lookup_string(
     } else {
         crate::strings::hash_code(e, key)? as i32
     };
+    let index = string_index(e, &table, key, hash)?;
+    if index < 0 {
+        return Ok(0);
+    }
+    arrays::get_reference(e, table.entries, index * 2 + 1)
+}
+
+// ArrayMap.java:150–190. A miss returns the complement of the insertion
+// index, after all colliding keys. Keep the existing key when replacing.
+fn string_index(e: &Engine, table: &Table, key: u64, hash: i32) -> Result<i32, Error> {
     let (mut low, mut high) = (0, table.size);
     while low < high {
         let mid = low + (high - low) / 2;
@@ -283,11 +293,43 @@ pub(in crate::java::bootstrap) fn lookup_string(
                 && key != 0
                 && crate::strings::contents(e, candidate)? == crate::strings::contents(e, key)?)
         {
-            return arrays::get_reference(e, table.entries, low * 2 + 1);
+            return Ok(low);
         }
         low += 1;
     }
-    Ok(0)
+    Ok(!low)
+}
+
+// ArrayMap.java:576–634. The static service trace map uses String keys.
+pub(in crate::java::bootstrap) fn put_string(
+    e: &mut Engine,
+    id: u64,
+    key: u64,
+    value: u64,
+) -> Result<(), Error> {
+    let table = Table::read(e, id)?;
+    if table.size == 0 {
+        return first_string_entry(e, id, key, value);
+    }
+    let hash = crate::strings::hash_code(e, key)?;
+    let index = string_index(e, &table, key, hash as i32)?;
+    if index >= 0 {
+        return arrays::put_reference(e, table.entries, index * 2 + 1, value);
+    }
+    if table.size == table.capacity {
+        return Err(Error::JavaLinkingUnavailable(
+            "growing a populated String-key ArrayMap".into(),
+        ));
+    }
+    let at = !index;
+    for i in (at..table.size).rev() {
+        let h = table.hash(e, i)?;
+        let k = arrays::get_reference(e, table.entries, i * 2)?;
+        let v = arrays::get_reference(e, table.entries, i * 2 + 1)?;
+        table.write(e, i + 1, h, k, v)?;
+    }
+    table.write(e, at, hash, key, value)?;
+    assign(e, id, MAP, "mSize", "I", Value::Int(table.size + 1))
 }
 
 // ArrayMap.java:405–420,707–716. The destination is a fresh mutable

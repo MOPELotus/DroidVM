@@ -11,7 +11,7 @@ use crate::java::{
 };
 use crate::{Engine, Error};
 pub(super) use class_keys::{
-    check_identity_key, first_string_entry, get_or_insert, identity_entry,
+    check_identity_key, first_string_entry, get_or_insert, identity_entry, put_string,
 };
 pub(in crate::java::bootstrap) use class_keys::{
     copy_into_fresh, key_at, lookup_string, size, string_entries,

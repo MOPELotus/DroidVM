@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Service.java:318–484,1035–1057,1095–1104, StackTrace.java:23–26 and ContentCaptureManager.java:525–531. Static foreground-start traces only. No Service construction or lifecycle.",
+  "classes": [
+    {
+      "name": "android/view/contentcapture/ContentCaptureManager$ContentCaptureClient",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/contentcapture/ContentCaptureManager.java",
+      "source_sha256": "9b6823e2ebb7bb289e7fe4212491dd2194bec29504fca77090851b351481ff99",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/Service",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Service.java",
+      "source_sha256": "dc090e0785d02d1fb58548c19f5da9d0baf170e3f8fecfdf98432e5dfe5123dc",
+      "parent": "android/content/ContextWrapper",
+      "interfaces": [
+        "android/content/ComponentCallbacks2",
+        "android/view/contentcapture/ContentCaptureManager$ContentCaptureClient"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Service"
+        },
+        {
+          "name": "STOP_FOREGROUND_LEGACY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "STOP_FOREGROUND_REMOVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "STOP_FOREGROUND_DETACH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "START_CONTINUATION_MASK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "START_STICKY_COMPATIBILITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "START_STICKY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "START_NOT_STICKY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "START_REDELIVER_INTENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "START_TASK_REMOVED_COMPLETE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1000
+        },
+        {
+          "name": "START_FLAG_REDELIVERY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "START_FLAG_RETRY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "mThread",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 2
+        },
+        {
+          "name": "mClassName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mToken",
+          "descriptor": "Landroid/os/IBinder;",
+          "flags": 2
+        },
+        {
+          "name": "mApplication",
+          "descriptor": "Landroid/app/Application;",
+          "flags": 2
+        },
+        {
+          "name": "mActivityManager",
+          "descriptor": "Landroid/app/IActivityManager;",
+          "flags": 2
+        },
+        {
+          "name": "mStartCompatibility",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mForegroundServiceTraceTitle",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mForegroundServiceTraceTitleLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "TRACE_TRACK_NAME_FOREGROUND_SERVICE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "FGS"
+        },
+        {
+          "name": "sStartForegroundServiceStackTraces",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 26
+        }
+      ],
+      "initializer": "service"
+    },
+    {
+      "name": "android/app/StackTrace",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/StackTrace.java",
+      "source_sha256": "ecdf687a3351d8648591ebab50d1a3450f4d0686f4b2f129d6b84708c42c2eb9",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

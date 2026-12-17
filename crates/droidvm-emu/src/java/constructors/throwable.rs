@@ -298,6 +298,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         SQLITE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL, SQLITE],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
+        "android/app/StackTrace" => &[OBJECT, THROWABLE, EXCEPTION, "android/app/StackTrace"],
         "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],
         NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, IO, NOT_FOUND],
         ERRNO => &[OBJECT, THROWABLE, EXCEPTION, ERRNO],

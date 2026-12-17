@@ -113,9 +113,8 @@ pub(super) fn start(
             ));
         }
         if name == strings::contents(e, package)? {
-            return Err(Error::JavaLinkingUnavailable(
-                "Service.setStartForegroundServiceStackTrace".into(),
-            ));
+            let class = read_ref(e, result, "android/content/ComponentName", "mClass", STRING)?;
+            crate::java::bootstrap::service::record_start(e, class)?;
         }
     }
     Ok(Returned::Reference(result))

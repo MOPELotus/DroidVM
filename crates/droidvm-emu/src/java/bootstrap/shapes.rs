@@ -168,6 +168,7 @@ pub(in crate::java) enum ApplicationInit {
     BroadcastReceiver,
     LoadedApk,
     AppComponentFactory,
+    Service,
     Context,
 }
 
@@ -212,6 +213,7 @@ fn application_dispatch(
         ApplicationInit::AppComponentFactory => {
             super::application::initialize_factory(engine, name)
         }
+        ApplicationInit::Service => super::service::initialize(engine),
         ApplicationInit::Context => super::application::initialize_context(engine, name),
     }
 }
@@ -429,6 +431,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/binder-internal.json"),
     include_str!("../../../../../profiles/android-36/activity-manager.json"),
     include_str!("../../../../../profiles/android-36/activity-service.json"),
+    include_str!("../../../../../profiles/android-36/service.json"),
     include_str!("../../../../../profiles/android-36/service-manager.json"),
     include_str!("../../../../../profiles/android-36/service-manager-native.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
@@ -2321,7 +2324,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 609);
+        assert_eq!(count, 612);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

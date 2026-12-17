@@ -535,7 +535,7 @@ fn foreground_launch_calls_the_bound_dex_activity_manager() -> Result<()> {
 
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
-fn foreground_service_results_needing_additional_framework_actions_stop_explicitly() -> Result<()> {
+fn foreground_service_records_same_package_starts_and_rejects_denials() -> Result<()> {
     use droidvm_emu::NativeArgument::Reference;
     for name in ["!", "!!", "?", PACKAGE] {
         let (mut e, app) = with_local_activity_manager("lifecycle.apk")?;
@@ -546,15 +546,14 @@ fn foreground_service_results_needing_additional_framework_actions_stop_explicit
             "(Landroid/content/Context;Ljava/lang/String;)V",
             &[Reference(app), Reference(package)],
         );
-        let expected = if name == PACKAGE {
-            "Service.setStartForegroundServiceStackTrace"
+        if name == PACKAGE {
+            assert!(matches!(result?, NativeReturn::Void));
         } else {
-            "denial exception"
-        };
-        assert!(
-            matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains(expected)),
-            "{result:?}"
-        );
+            assert!(
+                matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("denial exception")),
+                "{result:?}"
+            );
+        }
     }
     Ok(())
 }

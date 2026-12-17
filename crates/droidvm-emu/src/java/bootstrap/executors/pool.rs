@@ -5,12 +5,14 @@ use super::{
     Value,
 };
 use crate::java::{
+    assignability,
     bootstrap::{
         class_value::store,
         new_default,
         time_unit::{self, UNIT},
     },
     classes,
+    instances::Construction,
 };
 
 pub(super) const OWNER: &str = "java/util/concurrent/ThreadPoolExecutor";
@@ -81,6 +83,22 @@ fn initialize_members(e: &mut Engine, id: u64) -> Result<(), Error> {
 // Executors.java:98–102,162–165. The five-argument overload creates the
 // default factory after evaluating the queue argument and before validation.
 pub(super) fn fixed(e: &mut Engine, size: i32, factory: Option<u64>) -> Result<u64, Error> {
+    // Null is a valid reference argument. The Java constructor checks the
+    // size first, then throws NullPointerException for an explicit null factory.
+    if let Some(factory) = factory {
+        if factory != 0
+            && (!assignability::reference(e, factory, FACTORY)?
+                || !e
+                    .java_instances
+                    .values
+                    .get(&factory)
+                    .is_some_and(|v| v.construction == Construction::Complete))
+        {
+            return Err(Error::InvalidJavaObject(
+                "expected a constructed ThreadFactory".into(),
+            ));
+        }
+    }
     classes::initialize_engine(e, OWNER, e.current_tid)?;
     classes::initialize_engine(e, UNIT, e.current_tid)?;
     let unit = static_reference(e, UNIT, "MILLISECONDS", "Ljava/util/concurrent/TimeUnit;")?;
@@ -124,14 +142,18 @@ pub(super) fn fixed(e: &mut Engine, size: i32, factory: Option<u64>) -> Result<u
 mod tests {
     use super::*;
     use crate::{
-        java::{atomic, classes::State, instances::Construction},
+        java::{atomic, classes::State},
         jni, RegisterARM64,
     };
 
-    fn pool_method(e: &mut Engine) -> (u64, u64) {
+    fn pool_method(e: &mut Engine, supplied: bool) -> (u64, u64) {
         jni::start_main(e).unwrap();
         let owner = e.intern_class(super::super::OWNER).unwrap();
-        let text = b"newFixedThreadPool\0(I)Ljava/util/concurrent/ExecutorService;\0";
+        let text: &[u8] = if supplied {
+            b"newFixedThreadPool\0(ILjava/util/concurrent/ThreadFactory;)Ljava/util/concurrent/ExecutorService;\0"
+        } else {
+            b"newFixedThreadPool\0(I)Ljava/util/concurrent/ExecutorService;\0"
+        };
         let ptr = e.alloc_data(text.len() as u64, 8).unwrap();
         e.write(ptr, text).unwrap();
         e.uc.reg_write(RegisterARM64::X1, owner).unwrap();
@@ -157,9 +179,65 @@ mod tests {
     }
 
     #[test]
+    fn supplied_factory_is_retained_without_allocating_another_factory() {
+        let mut e = Engine::new().unwrap();
+        let method = pool_method(&mut e, true);
+        let factory = super::super::default_factory(&mut e).unwrap();
+        e.uc.reg_write(RegisterARM64::X4, factory).unwrap();
+        let id = call(&mut e, method, 7);
+        assert_eq!(jni::pending(&e), None);
+        let pool = &e.java_instances.values[&id];
+        assert_eq!(pool.class, OWNER);
+        assert_eq!(
+            pool.fields[&(OWNER.into(), "threadFactory".into(), FACTORY.into())],
+            Value::Reference(factory)
+        );
+        for key in ["corePoolSize", "maximumPoolSize"] {
+            assert_eq!(
+                pool.fields[&(OWNER.into(), key.into(), "I".into())],
+                Value::Int(7)
+            );
+        }
+        assert_eq!(
+            e.java_instances
+                .values
+                .values()
+                .filter(|o| o.class == super::super::FACTORY)
+                .count(),
+            1
+        );
+        let invalid = e.new_string("not a factory").unwrap();
+        assert!(matches!(
+            fixed(&mut e, 1, Some(invalid)),
+            Err(Error::InvalidJavaObject(_))
+        ));
+    }
+
+    #[test]
+    fn explicit_null_factory_respects_constructor_validation_order() {
+        let mut e = Engine::new().unwrap();
+        let method = pool_method(&mut e, true);
+        for (size, expected) in [
+            (0, "java/lang/IllegalArgumentException"),
+            (3, "java/lang/NullPointerException"),
+        ] {
+            e.uc.reg_write(RegisterARM64::X4, 0).unwrap();
+            assert_eq!(call(&mut e, method, size), 0);
+            let exception = jni::pending(&e).unwrap();
+            assert_eq!(e.java_instances.values[&exception].class, expected);
+            jni::call(&mut e, 17).unwrap();
+        }
+        assert!(!e
+            .java_instances
+            .values
+            .values()
+            .any(|o| matches!(o.class.as_str(), OWNER | super::super::FACTORY)));
+    }
+
+    #[test]
     fn fixed_pool_is_running_and_empty_and_has_no_prestarted_workers() {
         let mut e = Engine::new().unwrap();
-        let method = pool_method(&mut e);
+        let method = pool_method(&mut e, false);
         let id = call(&mut e, method, 3);
         assert_eq!(jni::pending(&e), None);
         let handler = static_reference(&mut e, OWNER, "defaultHandler", HANDLER).unwrap();
@@ -222,7 +300,7 @@ mod tests {
     #[test]
     fn nonpositive_pool_sizes_raise_java_exceptions_without_returning_a_pool() {
         let mut e = Engine::new().unwrap();
-        let method = pool_method(&mut e);
+        let method = pool_method(&mut e, false);
         for size in [0, -1, i32::MIN] {
             assert_eq!(call(&mut e, method, size), 0);
             let exception = jni::pending(&e).unwrap();

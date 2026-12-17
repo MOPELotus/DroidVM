@@ -208,7 +208,7 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `LinkedBlockingQueue()` 初始化容量为 Integer.MAX_VALUE 的空队列，首尾共用初始哑节点，读写两侧有独立的锁和条件队列。
 
-`Executors.newFixedThreadPool(int)` 创建具有固定核心和最大线程数、真实工作队列与同步状态的线程池。数量非正时抛出 IllegalArgumentException。构造时不预启动工作线程，尚未支持提交任务。
+`Executors.newFixedThreadPool(int)` 创建具有固定核心和最大线程数、真实工作队列与同步状态的线程池。数量非正时抛出 IllegalArgumentException。构造时不预启动工作线程，尚未支持提交任务。 双参数重载保留传入的 ThreadFactory 引用，在校验线程数后拒绝空工厂。
 
 `Executors.newSingleThreadExecutor` 的无参与指定工厂重载构造单线程池，返回委托包装对象，并为该对象注册引用底层池的清理动作。
 

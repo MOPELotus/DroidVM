@@ -1,4 +1,4 @@
-//! Android 16 libcore Executors.java:396–398,630–644.
+//! Android 16 libcore Executors.java:161–166,396–398,630–644.
 //! Factories have one VM-wide pool counter and independent thread counters.
 use crate::java::{
     atomic,
@@ -27,6 +27,10 @@ pub(in crate::java) fn definition(owner: &str) -> impl Iterator<Item = Method> +
         (
             "newFixedThreadPool",
             "(I)Ljava/util/concurrent/ExecutorService;",
+        ),
+        (
+            "newFixedThreadPool",
+            "(ILjava/util/concurrent/ThreadFactory;)Ljava/util/concurrent/ExecutorService;",
         ),
         (
             "newSingleThreadExecutor",
@@ -62,6 +66,10 @@ pub(in crate::java) fn invoke(
         ("newSingleThreadExecutor", [Reference(id)]) => single::create(e, *id),
         ("newSingleThreadExecutor", [Word(0)]) => single::create(e, 0),
         ("newFixedThreadPool", [Word(size)]) => pool::fixed(e, *size as i32, None),
+        ("newFixedThreadPool", [Word(size), Reference(id)]) => {
+            pool::fixed(e, *size as i32, Some(*id))
+        }
+        ("newFixedThreadPool", [Word(size), Word(0)]) => pool::fixed(e, *size as i32, Some(0)),
         _ => Err(Error::InvalidJavaMethod(
             "invalid Executors arguments".into(),
         )),

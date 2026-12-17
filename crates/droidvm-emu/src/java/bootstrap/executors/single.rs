@@ -1,7 +1,7 @@
 //! Android 16 Executors.java:181–203,706–712,791–803. The cleaner captures
 //! the underlying pool so that its action does not retain the wrapper.
 use super::{assign, construct, pool, Engine, Error, Value};
-use crate::java::{assignability, classes, instances::Construction};
+use crate::java::classes;
 
 const BASE: &str = "java/util/concurrent/Executors$DelegatedExecutorService";
 const WRAPPER: &str = "java/util/concurrent/Executors$AutoShutdownDelegatedExecutorService";
@@ -10,18 +10,6 @@ const SERVICE: &str = "Ljava/util/concurrent/ExecutorService;";
 const CLEANABLE: &str = "Ljava/lang/ref/Cleaner$Cleanable;";
 
 pub(super) fn create(e: &mut Engine, factory: u64) -> Result<u64, Error> {
-    if factory != 0
-        && (!assignability::reference(e, factory, "Ljava/util/concurrent/ThreadFactory;")?
-            || !e
-                .java_instances
-                .values
-                .get(&factory)
-                .is_some_and(|v| v.construction == Construction::Complete))
-    {
-        return Err(Error::InvalidJavaObject(
-            "expected a constructed ThreadFactory".into(),
-        ));
-    }
     classes::initialize_engine(e, WRAPPER, e.current_tid)?;
     let pool = pool::fixed(e, 1, Some(factory))?;
     construct(e, &[BASE, WRAPPER], |e, id, owner| {
@@ -47,7 +35,9 @@ pub(super) fn create(e: &mut Engine, factory: u64) -> Result<u64, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::java::{bytecode::Register, constructors::throwable};
+    use crate::java::{
+        assignability, bytecode::Register, constructors::throwable, instances::Construction,
+    };
     const METHOD: &str = "newSingleThreadExecutor";
     const REF: &str = "java/lang/ref/Reference";
     const ENTRY: &str = "jdk/internal/ref/CleanerImpl$PhantomCleanableRef";

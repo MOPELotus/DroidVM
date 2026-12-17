@@ -24,6 +24,7 @@ mod message_queue;
 pub use message_queue::{QueueBuild, QueueMode};
 mod atexit;
 mod auxv;
+pub mod broadcast;
 mod clocks;
 mod cond_deadline;
 mod condvar;

@@ -484,6 +484,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Engine::intent_filter_actions` 按当前集合的迭代顺序返回独立的 UTF-16 动作快照。
 
+`broadcast::receiver_flags` 对已校验调用方按框架受保护动作、系统包补充声明、兼容性变更和接收器状态计算注册标志。缺少动作保护信息时指出对应索引。此函数不注册接收器。
+
 DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻留的动作名。
 
 显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。 ComponentName 也接受包名或上下文与类名字符串，保留原字符串，空引用按重载的检查顺序抛出异常。

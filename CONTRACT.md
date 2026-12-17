@@ -200,7 +200,7 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
 
-`JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。
+`JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串、仅含引号键值的扁平对象及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。 opt 按下标返回对象原引用，越界或省略项返回 null。
 
 `JSONArray(Collection)` 复制精确 ArrayList 中已支持的元素。空集合引用生成空数组，集合内的 Java null 包装成 JSONObject.NULL。`put(Object)` 保留字符串、JSONObject、JSONObject.NULL 或 Java null 的原引用，getString 与紧凑输出读取对象的当前内容。解析产生的省略项输出 null。
 

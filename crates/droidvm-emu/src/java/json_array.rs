@@ -1,5 +1,5 @@
-//! Android 16 JSONArray.java:53–110,130–131,286–296,463–470.
-//! The parser accepts quoted strings and omissions. put also accepts objects.
+//! Android 16 JSONArray.java:53–110,130–131,286–308,463–470.
+//! The parser supports quoted strings, flat string-valued objects and omissions.
 //! JSONObject.NULL is distinct from the Java null created by a separator.
 use super::{
     array_list, arrays,
@@ -17,11 +17,12 @@ mod object;
 
 pub(super) const OWNER: &str = "org/json/JSONArray";
 const EXCEPTION: &str = "org/json/JSONException";
-const METHODS: [(&str, &str); 4] = [
+const METHODS: [(&str, &str); 5] = [
     ("length", "()I"),
     ("getString", "(I)Ljava/lang/String;"),
     ("toString", "()Ljava/lang/String;"),
     ("put", "(Ljava/lang/Object;)Lorg/json/JSONArray;"),
+    ("opt", "(I)Ljava/lang/Object;"),
 ];
 
 fn methods(class: &str) -> &'static [(&'static str, &'static str)] {
@@ -148,6 +149,15 @@ pub(super) fn invoke(
             Ok(Some(Returned::Reference(id)))
         }
         ("length", []) => Ok(Some(Returned::Word(size as u32))),
+        ("opt", [Register::Word(word)]) => {
+            let index = *word as i32;
+            let value = if (0..size).contains(&index) {
+                arrays::get_reference(e, data, index)?
+            } else {
+                0
+            };
+            Ok(Some(Returned::Reference(value)))
+        }
         ("getString", [Register::Word(word)]) => {
             let index = *word as i32;
             if !(0..size).contains(&index) {
@@ -181,9 +191,10 @@ struct Reader<'a> {
 }
 impl Reader<'_> {
     fn syntax<T>(&self, e: &mut Engine, message: &str) -> Result<T, Error> {
-        let mut text: Vec<_> = format!("{message} at character {} of ", self.pos)
-            .encode_utf16()
-            .collect();
+        self.syntax_units(e, message.encode_utf16().collect())
+    }
+    fn syntax_units<T>(&self, e: &mut Engine, mut text: Vec<u16>) -> Result<T, Error> {
+        text.extend(format!(" at character {} of ", self.pos).encode_utf16());
         text.extend_from_slice(self.units);
         let message = e.new_utf16_string(&text)?;
         Err(Error::UncaughtJavaException {
@@ -267,6 +278,52 @@ impl Reader<'_> {
         }
         self.syntax(e, "Unterminated string")
     }
+    // JSONTokener.java:97–116,293–298,366–415. Keep unsupported
+    // literals distinct from malformed input in the modeled string subset.
+    fn object_string(&mut self, e: &mut Engine) -> Result<u64, Error> {
+        match self.clean(e)? {
+            Some(quote @ ('"' | '\'')) => self.quoted(e, quote as u16),
+            None => self.syntax(e, "End of input"),
+            Some(c) if "}]/\\:,=;#\x0c".contains(c) => {
+                self.pos -= 1;
+                self.syntax(e, "Expected literal value")
+            }
+            _ => Err(Error::JavaLinkingUnavailable(
+                "JSONTokener non-string object member".into(),
+            )),
+        }
+    }
+    fn object(&mut self, e: &mut Engine) -> Result<u64, Error> {
+        let id = super::bootstrap::new_default(e, object::OWNER, "Lorg/json/JSONObject;")?;
+        match self.clean(e)? {
+            Some('}') => return Ok(id),
+            Some(_) => self.pos -= 1,
+            None => return self.syntax(e, "End of input"),
+        }
+        loop {
+            let key = self.object_string(e)?;
+            if !matches!(self.clean(e)?, Some(':' | '=')) {
+                let mut text: Vec<_> = "Expected ':' after ".encode_utf16().collect();
+                text.extend_from_slice(&crate::strings::contents(e, key)?);
+                return self.syntax_units(e, text);
+            }
+            if self.units.get(self.pos) == Some(&u16::from(b'>')) {
+                self.pos += 1;
+            }
+            let value = self.object_string(e)?;
+            object::invoke(
+                e,
+                id,
+                "put",
+                &[Register::Reference(key), Register::Reference(value)],
+            )?;
+            match self.clean(e)? {
+                Some('}') => return Ok(id),
+                Some(',' | ';') => (),
+                _ => return self.syntax(e, "Unterminated object"),
+            }
+        }
+    }
     fn array(&mut self, e: &mut Engine) -> Result<u64, Error> {
         match self.clean(e)? {
             Some('[') => (),
@@ -289,8 +346,12 @@ impl Reader<'_> {
                     return Ok(list);
                 }
                 Some(',' | ';') => array_list::append(e, list, 0)?,
-                Some(quote @ ('"' | '\'')) => {
-                    let item = self.quoted(e, quote as u16)?;
+                Some(start @ ('"' | '\'' | '{')) => {
+                    let item = if start == '{' {
+                        self.object(e)?
+                    } else {
+                        self.quoted(e, start as u16)?
+                    };
                     array_list::append(e, list, item)?;
                     match self.clean(e)? {
                         Some(']') => return Ok(list),
@@ -442,10 +503,64 @@ mod tests {
     }
 
     #[test]
+    fn array_objects_keep_insertion_order_and_use_json_tokener_separators() {
+        let mut e = Engine::new().unwrap();
+        let (id, result) = new(
+            &mut e,
+            r#"[{ /* empty */ },{'b'=>'old';'a':'a\/b', "b"="\u0062"}]"#,
+        );
+        result.unwrap();
+        for (index, expected) in [(0, "{}"), (1, r#"{"b":"b","a":"a\/b"}"#)] {
+            let Returned::Reference(output) = call(&mut e, id, Some(index)).unwrap() else {
+                panic!()
+            };
+            assert_eq!(
+                crate::strings::contents(&e, output).unwrap(),
+                expected.encode_utf16().collect::<Vec<_>>().into()
+            );
+        }
+    }
+    #[test]
+    fn opt_preserves_object_identity_and_returns_null_for_holes_or_missing_indices() {
+        let mut e = Engine::new().unwrap();
+        let (id, result) = new(&mut e, "[{},,{}]");
+        result.unwrap();
+        let target = MemberReference {
+            owner: "Lorg/json/JSONArray;".into(),
+            name: "opt".into(),
+            descriptor: "(I)Ljava/lang/Object;".into(),
+        };
+        let mut opt = |index| {
+            invoke(&mut e, OWNER, &target, id, &[Register::Word(index)])
+                .unwrap()
+                .unwrap()
+        };
+        let first = opt(0);
+        assert_eq!(opt(0), first);
+        assert_ne!(first, Returned::Reference(0));
+        assert_ne!(first, opt(2));
+        for index in [u32::MAX, 1, 3] {
+            assert_eq!(opt(index), Returned::Reference(0));
+        }
+    }
+
+    #[test]
     fn syntax_failures_and_unsupported_values_do_not_publish_an_empty_array() {
         let mut e = Engine::new().unwrap();
         for (input, message) in [
             ("\u{feff}['😂", "Unterminated string at character 4 of ['😂"),
+            (
+                "[{'x' 'y'}]",
+                "Expected ':' after x at character 7 of [{'x' 'y'}]",
+            ),
+            (
+                "[{'x':}]",
+                "Expected literal value at character 6 of [{'x':}]",
+            ),
+            (
+                "[{'x':'y']",
+                "Unterminated object at character 10 of [{'x':'y']",
+            ),
             ("[/*", "Unterminated comment at character 3 of [/*"),
             (
                 "['\\u00xz']",
@@ -459,7 +574,7 @@ mod tests {
                 Construction::Failed
             );
         }
-        for text in ["[true]", "[null]", "[42]", "[{}]", "[[]]", "[bare]"] {
+        for text in ["[true]", "[null]", "[42]", "[{'k':42}]", "[[]]", "[bare]"] {
             let (id, result) = new(&mut e, text);
             assert!(matches!(result, Err(Error::JavaLinkingUnavailable(_))));
             assert_eq!(

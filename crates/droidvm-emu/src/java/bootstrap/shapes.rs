@@ -34,7 +34,7 @@ pub(in crate::java) enum Initializer {
     UnixFileSystem,
     AtomicBoolean,
     AtomicInteger,
-    DefaultThreadFactory,
+    Executors,
     Reference,
     ClassValue,
     Charset,
@@ -309,6 +309,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/wide-number.json"),
     include_str!("../../../../../profiles/android-36/atomic-long.json"),
     include_str!("../../../../../profiles/android-36/executors.json"),
+    include_str!("../../../../../profiles/android-36/thread-pool.json"),
     include_str!("../../../../../profiles/android-36/attribution.json"),
     include_str!("../../../../../profiles/android-36/binder.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
@@ -548,7 +549,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Binder => super::binder::initialize(engine),
         Initializer::Attribution => super::attribution::initialize(engine, name),
         Initializer::AtomicLong => super::atomic_long::initialize(engine),
-        Initializer::DefaultThreadFactory => super::executors::initialize(engine),
+        Initializer::Executors => super::executors::initialize(engine, name),
         Initializer::LongCache => super::wide_number::initialize_cache(engine, name),
         Initializer::WideNumber => super::wide_number::initialize(engine, name),
         Initializer::Random => super::random::initialize(engine),
@@ -2122,7 +2123,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 443);
+        assert_eq!(count, 448);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

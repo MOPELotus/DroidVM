@@ -230,10 +230,7 @@ fn collection_or_path(
         return Ok(Some(result));
     }
     if crate::java::bootstrap::executors::declared(e, class, &method.name, &method.descriptor)? {
-        if !arguments.is_empty() {
-            return Err(invalid("defaultThreadFactory takes no arguments"));
-        }
-        return crate::java::bootstrap::executors::default_factory(e)
+        return crate::java::bootstrap::executors::invoke(e, &method.name, arguments)
             .map(|id| Some(Returned::Reference(id)));
     }
     if let Some(result) = preference_manager::invoke(e, class, method, arguments)? {

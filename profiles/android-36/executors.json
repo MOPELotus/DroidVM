@@ -56,7 +56,7 @@
           "flags": 18
         }
       ],
-      "initializer": "default_thread_factory"
+      "initializer": "executors"
     }
   ]
 }

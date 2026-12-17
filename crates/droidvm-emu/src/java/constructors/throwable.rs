@@ -430,7 +430,7 @@ pub(in crate::java) fn divide_by_zero(e: &mut Engine) -> Result<u64, Error> {
     construct_native(e, ARITHMETIC, Message::Text("divide by zero"))
 }
 
-pub(super) fn argument_without_message(e: &mut Engine) -> Result<u64, Error> {
+pub(in crate::java) fn argument_without_message(e: &mut Engine) -> Result<u64, Error> {
     construct_native(e, ARGUMENT, Message::Reference(0))
 }
 

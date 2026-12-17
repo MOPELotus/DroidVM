@@ -1,0 +1,194 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ThreadPoolExecutor class initialization and idle fixed-size pools. No worker creation or command execution.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/ExecutorService",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ExecutorService.java",
+      "source_sha256": "7157bdcae41cc44dc93451ea5051e692e3de2356363afd671ddddb3238e039fe",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/Executor",
+        "java/lang/AutoCloseable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void close()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/AbstractExecutorService",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/AbstractExecutorService.java",
+      "source_sha256": "e478cc6c8cd5befcca790b07453c79edd26a0dc249a3bd7c159e882f961681a9",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/ExecutorService"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/RejectedExecutionHandler",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/RejectedExecutionHandler.java",
+      "source_sha256": "4373c3dbc2de3c8b2a21347ef07755efb0ef0cd650787bc2a85dd96d72d31296",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ThreadPoolExecutor$AbortPolicy",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ThreadPoolExecutor.java",
+      "source_sha256": "666038ca8d183b1f159ec98d6ba6e8c4fe7aff8c1910bc4e253ddb4f9b130b94",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/RejectedExecutionHandler"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ThreadPoolExecutor",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ThreadPoolExecutor.java",
+      "source_sha256": "666038ca8d183b1f159ec98d6ba6e8c4fe7aff8c1910bc4e253ddb4f9b130b94",
+      "parent": "java/util/concurrent/AbstractExecutorService",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ctl",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 18
+        },
+        {
+          "name": "COUNT_BITS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 29
+        },
+        {
+          "name": "COUNT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 536870911
+        },
+        {
+          "name": "RUNNING",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -536870912
+        },
+        {
+          "name": "SHUTDOWN",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "STOP",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 536870912
+        },
+        {
+          "name": "TIDYING",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1073741824
+        },
+        {
+          "name": "TERMINATED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1610612736
+        },
+        {
+          "name": "workQueue",
+          "descriptor": "Ljava/util/concurrent/BlockingQueue;",
+          "flags": 18
+        },
+        {
+          "name": "mainLock",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantLock;",
+          "flags": 18
+        },
+        {
+          "name": "workers",
+          "descriptor": "Ljava/util/HashSet;",
+          "flags": 18
+        },
+        {
+          "name": "termination",
+          "descriptor": "Ljava/util/concurrent/locks/Condition;",
+          "flags": 18
+        },
+        {
+          "name": "largestPoolSize",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "completedTaskCount",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "threadFactory",
+          "descriptor": "Ljava/util/concurrent/ThreadFactory;",
+          "flags": 66
+        },
+        {
+          "name": "handler",
+          "descriptor": "Ljava/util/concurrent/RejectedExecutionHandler;",
+          "flags": 66
+        },
+        {
+          "name": "keepAliveTime",
+          "descriptor": "J",
+          "flags": 66
+        },
+        {
+          "name": "allowCoreThreadTimeOut",
+          "descriptor": "Z",
+          "flags": 66
+        },
+        {
+          "name": "corePoolSize",
+          "descriptor": "I",
+          "flags": 66
+        },
+        {
+          "name": "maximumPoolSize",
+          "descriptor": "I",
+          "flags": 66
+        },
+        {
+          "name": "defaultHandler",
+          "descriptor": "Ljava/util/concurrent/RejectedExecutionHandler;",
+          "flags": 26
+        },
+        {
+          "name": "shutdownPerm",
+          "descriptor": "Ljava/lang/RuntimePermission;",
+          "flags": 26
+        },
+        {
+          "name": "ONLY_ONE",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": true
+        }
+      ],
+      "initializer": "executors"
+    }
+  ]
+}

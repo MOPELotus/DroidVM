@@ -10,18 +10,47 @@ use crate::java::{
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 
+mod pool;
+
 const OWNER: &str = "java/util/concurrent/Executors";
 const FACTORY: &str = "java/util/concurrent/Executors$DefaultThreadFactory";
 const ATOMIC: &str = "Ljava/util/concurrent/atomic/AtomicInteger;";
 const GROUP: &str = "Ljava/lang/ThreadGroup;";
 
-pub(in crate::java) fn definition(owner: &str) -> Option<Method> {
-    (owner == OWNER).then(|| Method {
-        name: "defaultThreadFactory".into(),
-        descriptor: "()Ljava/util/concurrent/ThreadFactory;".into(),
+pub(in crate::java) fn definition(owner: &str) -> impl Iterator<Item = Method> + '_ {
+    [
+        (
+            "defaultThreadFactory",
+            "()Ljava/util/concurrent/ThreadFactory;",
+        ),
+        (
+            "newFixedThreadPool",
+            "(I)Ljava/util/concurrent/ExecutorService;",
+        ),
+    ]
+    .into_iter()
+    .filter(move |_| owner == OWNER)
+    .map(|(name, desc)| Method {
+        name: name.into(),
+        descriptor: desc.into(),
         access_flags: 9,
         code: None,
     })
+}
+
+pub(in crate::java) fn invoke(
+    e: &mut Engine,
+    name: &str,
+    args: &[crate::java::bytecode::Register],
+) -> Result<u64, Error> {
+    use crate::java::bytecode::Register::Word;
+    match (name, args) {
+        ("defaultThreadFactory", []) => default_factory(e),
+        ("newFixedThreadPool", [Word(size)]) => pool::fixed(e, *size as i32, None),
+        _ => Err(Error::InvalidJavaMethod(
+            "invalid Executors arguments".into(),
+        )),
+    }
 }
 
 pub(in crate::java) fn declared(
@@ -30,7 +59,7 @@ pub(in crate::java) fn declared(
     name: &str,
     desc: &str,
 ) -> Result<bool, Error> {
-    if !definition(owner).is_some_and(|m| m.name == name && m.descriptor == desc) {
+    if !definition(owner).any(|m| m.name == name && m.descriptor == desc) {
         return Ok(false);
     }
     if !e.java_methods.classes.get(owner).is_some_and(|c| {
@@ -47,8 +76,8 @@ pub(in crate::java) fn declared(
     Ok(true)
 }
 
-fn counter(e: &mut Engine, initial: i32) -> Result<u64, Error> {
-    let id = instances::allocate(e, FACTORY, ATOMIC)?;
+fn counter(e: &mut Engine, owner: &str, initial: i32) -> Result<u64, Error> {
+    let id = instances::allocate(e, owner, ATOMIC)?;
     let ctor = MemberReference {
         owner: ATOMIC.into(),
         name: "<init>".into(),
@@ -60,8 +89,14 @@ fn counter(e: &mut Engine, initial: i32) -> Result<u64, Error> {
     Ok(id)
 }
 
-pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
-    let id = counter(e, 1)?;
+pub(super) fn initialize(e: &mut Engine, name: &str) -> Result<(), Error> {
+    if name == pool::OWNER {
+        return pool::initialize(e);
+    }
+    if name != FACTORY {
+        return Err(Error::JavaClassInitializationUnavailable(name.into()));
+    }
+    let id = counter(e, FACTORY, 1)?;
     super::class_value::store(e, FACTORY, "poolNumber", ATOMIC, Operand::Reference(id))
 }
 
@@ -87,9 +122,9 @@ fn group(e: &mut Engine) -> Result<u64, Error> {
     Ok(id)
 }
 
-pub(in crate::java) fn default_factory(e: &mut Engine) -> Result<u64, Error> {
+fn default_factory(e: &mut Engine) -> Result<u64, Error> {
     construct(e, &[FACTORY], |e, id, owner| {
-        let threads = counter(e, 1)?;
+        let threads = counter(e, FACTORY, 1)?;
         assign(
             e,
             id,

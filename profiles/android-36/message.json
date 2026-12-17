@@ -14,6 +14,11 @@
       "default_method_headers": [],
       "fields": [
         {
+          "name": "mEventId",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;",
+          "flags": 17
+        },
+        {
           "name": "what",
           "descriptor": "I",
           "flags": 1

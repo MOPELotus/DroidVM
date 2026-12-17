@@ -1,4 +1,4 @@
-//! Android 16 Message.java:97–172, 554 and 634–644.
+//! Android 16 Message.java:46,97–172, 554 and 634–644.
 use super::{class_value::store, parcelling};
 use crate::java::{
     assignability,
@@ -36,6 +36,15 @@ pub(in crate::java) const WITH_OBJECT: &str =
     "(Landroid/os/Handler;ILjava/lang/Object;)Landroid/os/Message;";
 
 pub(in crate::java) fn construct(e: &mut Engine, id: u64) -> Result<(), Error> {
+    let event = e.new_atomic_long(0)?;
+    assign(
+        e,
+        id,
+        OWNER,
+        "mEventId",
+        "Ljava/util/concurrent/atomic/AtomicLong;",
+        Value::Reference(event),
+    )?;
     for field in ["sendingUid", "workSourceUid"] {
         assign(e, id, OWNER, field, "I", Value::Int(-1))?;
     }
@@ -295,10 +304,23 @@ mod tests {
         store(&mut e, OWNER, "gCheckRecycle", "Z", Operand::Word(0)).unwrap();
         recycle(&mut e, id).unwrap();
         assert_eq!(obtain(&mut e, None).unwrap(), id);
-        assert_eq!(
-            e.java_instances.values[&fresh].fields,
-            e.java_instances.values[&id].fields
-        );
+        let fields = |value| {
+            let mut fields = e.java_instances.values[&value].fields.clone();
+            let Some(Value::Reference(event)) = fields.remove(&(
+                OWNER.into(),
+                "mEventId".into(),
+                "Ljava/util/concurrent/atomic/AtomicLong;".into(),
+            )) else {
+                panic!()
+            };
+            (fields, event)
+        };
+        let (base, first) = fields(fresh);
+        let (reset, reused) = fields(id);
+        assert_eq!(base, reset);
+        assert_ne!(first, reused);
+        assert_eq!(e.atomic_long_value(first).unwrap(), 0);
+        assert_eq!(e.atomic_long_value(reused).unwrap(), 0);
         assert_ne!(obtain(&mut e, None).unwrap(), id);
     }
 

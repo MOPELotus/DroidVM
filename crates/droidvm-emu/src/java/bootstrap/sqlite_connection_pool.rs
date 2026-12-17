@@ -299,4 +299,54 @@ mod tests {
             Value::Reference(0)
         );
     }
+
+    #[test]
+    #[ignore = "requires Android 36 resources.arsc"]
+    fn wal_pool_sizes_follow_resources_and_only_the_copy_tracks_explicit_truncation() {
+        let (mut e, _) = setup();
+        e.java_methods.archive = crate::java::dex_file::sample_engine().java_methods.archive;
+        e.mount_apk_snapshot("/guest/base.apk").unwrap();
+        e.mount_read_only(b"/lib", []).unwrap();
+        let (loader, dex) = e
+            .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+            .unwrap();
+        e.bind_apk_class_loader(loader, dex).unwrap();
+        let file = std::env::var_os("DROIDVM_TEST_SDK36_ARSC").unwrap_or_else(|| {
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../target/android36-public-resources.arsc"
+            )
+            .into()
+        });
+        e.install_framework_resources(loader, &std::fs::read(file).unwrap())
+            .unwrap();
+        let path = e.new_string("/db").unwrap();
+        e.properties
+            .test_property("debug.sqlite.journalmode", "wAL")
+            .unwrap();
+        for (flags, size, truncate) in [
+            (0, 4, false),
+            (0x2000_0000, 4, true),
+            (i32::MIN, 4, true),
+            (1, 1, false),
+        ] {
+            let source = e.new_sqlite_configuration(path, flags).unwrap();
+            let pool = e.new_sqlite_connection_pool(source).unwrap();
+            let copy = reference(&e, pool, "mConfiguration", CONFIG);
+            assert_eq!(
+                field(&e, pool, "mMaxConnectionPoolSize", "I"),
+                Value::Int(size)
+            );
+            for (id, expected) in [(source, false), (copy, truncate)] {
+                assert_eq!(
+                    e.java_instances.values[&id].fields[&(
+                        config::OWNER.into(),
+                        "shouldTruncateWalFile".into(),
+                        "Z".into()
+                    )],
+                    Value::Boolean(expected)
+                );
+            }
+        }
+    }
 }

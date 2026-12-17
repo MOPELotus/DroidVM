@@ -106,7 +106,7 @@ impl Engine {
         Ok(())
     }
 
-    fn libc_time(&self, id: i32) -> Result<(i64, i64), Error> {
+    pub(crate) fn libc_time(&self, id: i32) -> Result<(i64, i64), Error> {
         let (wall, mono) = self
             .guest_clock
             .ok_or_else(|| Error::Clock("libc requires Engine::configure_clock".into()))?;

@@ -88,7 +88,36 @@ pub(crate) fn absolute(engine: &Engine, clock: i32, pointer: u64) -> Result<Prep
     }))
 }
 
+pub(crate) struct Timer {
+    pub(crate) before_boot: bool,
+    remaining: i128,
+}
+
+impl Timer {
+    pub(crate) fn arm(self, engine: &mut Engine) -> Result<(), Error> {
+        engine
+            .scheduler
+            .arm(engine.current_tid, now()? + self.remaining);
+        Ok(())
+    }
+}
+
 impl Deadline {
+    // Bionic bionic_futex.cpp:49–68, bionic_time_conversions.cpp:55–78.
+    // Convert clocks entirely in guest time. Only the remaining interval
+    // crosses to the scheduler, whose monotonic origin is unrelated.
+    pub(crate) fn for_scheduler(self, engine: &Engine) -> Result<Option<Timer>, Error> {
+        let Some(absolute) = self.into_monotonic(|id| engine.libc_time(id))? else {
+            return Ok(None);
+        };
+        let (seconds, nanos) = engine.libc_time(MONOTONIC)?;
+        let remaining = absolute - nanoseconds(seconds, nanos);
+        Ok(Some(Timer {
+            before_boot: absolute < 0,
+            remaining,
+        }))
+    }
+
     pub(crate) fn into_monotonic(
         self,
         mut sample: impl FnMut(i32) -> Result<(i64, i64), Error>,

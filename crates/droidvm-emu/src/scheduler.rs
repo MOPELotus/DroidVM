@@ -662,16 +662,20 @@ mod tests {
     #[cfg(target_os = "linux")]
     fn guest_timeout_with_idle_or_spinning_peer(condition: bool) {
         use crate::{clocks, cond_deadline};
-        for spin in [false, true] {
+        for (spin, realtime) in [(false, false), (false, true), (true, false), (true, true)] {
             let mut e = Engine::new().unwrap();
+            let wall = Duration::from_millis(1_600_000_000_998);
+            let mono = Duration::from_millis(1_998);
+            e.configure_clock(wall, mono).unwrap();
             let cond = e.alloc_data(48, 8).unwrap();
             let mutex = e.alloc_data(40, 8).unwrap();
             let ts = e.alloc_data(16, 8).unwrap();
             e.write_u32(mutex, 1).unwrap();
-            let (import, first, second) = if condition {
-                ("pthread_cond_timedwait_monotonic_np", cond, mutex)
-            } else {
-                ("pthread_mutex_timedlock_monotonic_np", mutex, ts)
+            let (import, first, second) = match (condition, realtime) {
+                (true, true) => ("pthread_cond_timedwait", cond, mutex),
+                (true, false) => ("pthread_cond_timedwait_monotonic_np", cond, mutex),
+                (false, true) => ("pthread_mutex_timedlock", mutex, ts),
+                (false, false) => ("pthread_mutex_timedlock_monotonic_np", mutex, ts),
             };
             let wait = e.import_stub(import).unwrap();
             for (reg, value) in [
@@ -709,8 +713,10 @@ mod tests {
             };
             clocks::set_errno(&mut e, 77).unwrap();
             let end = cond_deadline::now().unwrap() + 5_000_000;
-            e.write_u64(ts, (end / 1_000_000_000) as u64).unwrap();
-            e.write_u64(ts + 8, (end % 1_000_000_000) as u64).unwrap();
+            let absolute = if realtime { wall } else { mono } + Duration::from_millis(5);
+            e.write_u64(ts, absolute.as_secs()).unwrap();
+            e.write_u64(ts + 8, u64::from(absolute.subsec_nanos()))
+                .unwrap();
             e.run_onload(&module).unwrap();
             assert!(cond_deadline::now().unwrap() >= end);
             assert_eq!(e.current_tid, 1);
@@ -1038,6 +1044,7 @@ mod tests {
         let import = if timed {
             // A distant absolute monotonic deadline at shared+72. Both
             // wakeups should cancel their timers before the deadline.
+            e.configure_clock(Duration::ZERO, Duration::ZERO).unwrap();
             e.write_u64(shared + 72, i64::MAX as u64).unwrap();
             "pthread_mutex_timedlock_monotonic_np"
         } else {

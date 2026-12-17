@@ -77,8 +77,8 @@ fn contend(
             "cannot wait on malformed LP64 mutex futex at {address:#x}"
         )));
     }
-    if let Some(end) = deadline.into_monotonic(crate::clocks::read_clock)? {
-        engine.scheduler.arm(engine.current_tid, end);
+    if let Some(timer) = deadline.for_scheduler(engine)? {
+        timer.arm(engine)?;
     }
     Err(Error::ThreadBlocked(address))
 }

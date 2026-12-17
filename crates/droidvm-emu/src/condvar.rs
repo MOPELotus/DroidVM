@@ -80,16 +80,20 @@ fn wait(engine: &mut Engine, name: &str, cond: u64, mutex: u64) -> Result<u64, E
             let expected = word(engine, cond)?;
             let count = waiter_address(cond)?;
             let registered = word(engine, count)?.wrapping_add(1);
+            // Validate the frozen snapshot before registering the waiter
+            // or releasing its mutex. No guest code runs until the wait.
+            let timer = deadline.for_scheduler(engine)?;
             engine.write_u32(count, registered)?;
             mutex_call(engine, cond, mutex, "pthread_mutex_unlock")?;
-            let end = deadline.into_monotonic(crate::clocks::read_clock)?;
             // Release, comparison and park occur without a guest context switch.
             // A changed sequence is the immediate EAGAIN path of FUTEX_WAIT.
             // A negative converted realtime deadline times out in Bionic
             // before it even enters the kernel to compare the futex.
-            if end.is_some_and(|ns| ns < 0) || word(engine, cond)? == expected {
-                if let Some(end) = end {
-                    engine.scheduler.arm(engine.current_tid, end);
+            if timer.as_ref().is_some_and(|value| value.before_boot)
+                || word(engine, cond)? == expected
+            {
+                if let Some(timer) = timer {
+                    timer.arm(engine)?;
                 }
                 return Err(Error::CondBlocked(cond));
             }
@@ -225,6 +229,9 @@ mod tests {
 
     fn exercise_reacquisition(name: &str, timeout: bool) {
         let mut engine = Engine::new().unwrap();
+        engine
+            .configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let cond = engine.alloc_data(48, 8).unwrap();
         let mutex = engine.alloc_data(40, 8).unwrap();
         let ts = engine.alloc_data(16, 8).unwrap();
@@ -307,6 +314,64 @@ mod tests {
     fn signal_or_timeout_survives_reacquisition_without_rereading_deadline() {
         exercise_reacquisition("pthread_cond_clockwait", false);
         exercise_reacquisition("pthread_cond_clockwait", true);
+    }
+
+    #[test]
+    fn valid_past_deadlines_unlock_and_relock_without_resampling_on_retry() {
+        use std::time::Duration;
+        let mut engine = Engine::new().unwrap();
+        let cond = engine.alloc_data(48, 8).unwrap();
+        let mutex = engine.alloc_data(40, 8).unwrap();
+        let ts = engine.alloc_data(16, 8).unwrap();
+        let gate = crate::scheduler::ResumeGate::default();
+        for (clock, seconds) in [(0, 0), (0, 1_599_999_999), (2, 99)] {
+            engine
+                .configure_clock(Duration::from_secs(1_600_000_000), Duration::from_secs(100))
+                .unwrap();
+            engine.write_u32(cond, clock).unwrap();
+            engine.write_u32(mutex, 1).unwrap();
+            engine.write_u64(ts, seconds).unwrap();
+            engine.uc.reg_write(RegisterARM64::X2, ts).unwrap();
+            let name = "pthread_cond_timedwait";
+            assert!(
+                matches!(invoke(&mut engine, name, cond, mutex),Err(Error::CondBlocked(p)) if p == cond)
+            );
+            assert_eq!(engine.read_u64(mutex).unwrap(), 0);
+            assert_eq!(
+                gate.park(&mut engine, Wait::Cond(cond), 0x4000).unwrap(),
+                0x4000
+            );
+            engine
+                .configure_clock(Duration::ZERO, Duration::from_secs(100))
+                .unwrap();
+            engine.uc.reg_write(RegisterARM64::X2, u64::MAX).unwrap();
+            assert_eq!(invoke(&mut engine, name, cond, mutex).unwrap(), 110);
+            assert_eq!(engine.read_u64(cond).unwrap(), u64::from(clock));
+            assert_eq!(engine.read_u64(mutex).unwrap(), 1);
+            assert!(!engine.scheduler.has_timers());
+        }
+    }
+
+    #[test]
+    fn unconfigured_absolute_wait_neither_registers_nor_unlocks() {
+        let mut engine = Engine::new().unwrap();
+        let cond = engine.alloc_data(48, 8).unwrap();
+        let mutex = engine.alloc_data(40, 8).unwrap();
+        let ts = engine.alloc_data(16, 8).unwrap();
+        engine.write_u32(mutex, 2).unwrap();
+        engine.uc.reg_write(RegisterARM64::X2, ts).unwrap();
+        for name in [
+            "pthread_cond_timedwait",
+            "pthread_cond_timedwait_monotonic_np",
+        ] {
+            assert!(matches!(
+                invoke(&mut engine, name, cond, mutex),
+                Err(Error::Clock(_))
+            ));
+            assert_eq!(engine.read_u64(cond).unwrap(), 0);
+            assert_eq!(engine.read_u64(mutex).unwrap(), 2);
+            assert!(!engine.scheduler.has_timers());
+        }
     }
 
     #[test]

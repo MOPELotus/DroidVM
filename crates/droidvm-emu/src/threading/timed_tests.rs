@@ -123,3 +123,13 @@ fn null_timespec_on_a_busy_lock_waits_without_arming_a_timer() {
         assert!(!e.scheduler.has_timers());
     }
 }
+
+#[test]
+fn contended_absolute_wait_requires_guest_clocks() {
+    let (mut e, m, ts) = fixture();
+    for entry in CALLS {
+        write_state(&mut e, m, 1).unwrap();
+        assert!(matches!(invoke(&mut e, m, entry, ts), Err(Error::Clock(_))));
+        assert!(!e.scheduler.has_timers());
+    }
+}

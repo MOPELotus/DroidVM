@@ -1,5 +1,5 @@
 //! Read-only DEX survey: locate classes across every top-level DEX of an APK.
-//! Usage: survey_dex APK class-descriptor...
+//! Usage: `survey_dex` APK class-descriptor...
 use droidvm_apk::dex::Dex;
 use std::{fs::File, io::Read};
 
@@ -45,7 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut archive = droidvm_apk::open_unique(input)?;
     let names: Vec<String> = archive
         .file_names()
-        .filter(|n| n.ends_with(".dex") && !n.contains('/'))
+        .filter(|n| n.as_bytes().ends_with(b".dex") && !n.contains('/'))
         .map(str::to_owned)
         .collect();
     let mut found: Vec<Option<(String, droidvm_apk::dex::Class)>> = vec![None; targets.len()];

@@ -20,7 +20,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Check Clippy warnings
-        run: cargo clippy --workspace --locked --lib --tests -- -D warnings
+        run: cargo clippy --workspace --locked --all-targets -- -D warnings
 
       - name: Test the workspace
         run: cargo test --workspace --locked

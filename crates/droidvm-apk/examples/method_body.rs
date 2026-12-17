@@ -1,5 +1,5 @@
 //! Dump one DEX method body as raw code units plus resolved references.
-//! Usage: method_body APK DEX-entry class-descriptor method-name descriptor
+//! Usage: `method_body` APK DEX-entry class-descriptor method-name descriptor
 use droidvm_apk::dex::Dex;
 use std::{fs::File, io::Read};
 
@@ -40,7 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     for (pc, unit) in code.units.iter().enumerate() {
         let op = unit & 0xff;
-        print!("  {:04x}: {:04x}  op=0x{:02x}", pc, unit, op);
+        print!("  {pc:04x}: {unit:04x}  op=0x{op:02x}");
         // 21c / 22c / 31i / 35c / 3rc carry a 16-bit index in the next unit
         if matches!(op, 0x60..=0x6d | 0x6e..=0x72 | 0x52..=0x6d | 0x1a..=0x1b | 0x1f | 0x20 | 0x22 | 0x23)
             && pc + 1 < code.units.len()

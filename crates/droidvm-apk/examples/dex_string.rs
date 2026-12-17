@@ -1,5 +1,5 @@
 //! Print the string constant a DEX method loads by index.
-//! Usage: dex_string APK DEX string-index
+//! Usage: `dex_string` APK DEX string-index
 use droidvm_apk::dex::Dex;
 use std::{fs::File, io::Read};
 

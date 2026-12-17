@@ -1,6 +1,16 @@
 {
   "schema": 1,
-  "coverage": "Android 16 boot registries, fresh keys, non-malloc accounting and explicit cleaner dispatch. No automatic garbage collection.",
+  "coverage": "Android 16 boot registries, fresh keys, non-malloc accounting, small malloc notifications up to the first ART pressure check and explicit cleaner dispatch. No automatic garbage collection.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/dalvik/system/VMRuntime.java",
+      "sha256": "72d8ad5628a372b56e080b9c33f52c0b0209547eb0f9e7bcd06fa14943e58af3"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/gc/heap.h",
+      "sha256": "ef4d0bd6567b73bce77e41501309924b8dd23365bd77d15393d5367dfa9ce094"
+    }
+  ],
   "classes": [
     {
       "name": "libcore/util/NativeAllocationRegistry",

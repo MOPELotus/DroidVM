@@ -1,6 +1,12 @@
 {
   "schema": 1,
   "coverage": "Android 16 ResourcesImpl cache fields and static preloads under the small-object TLAB allocation model. No XML inflation. LookupStack uses a VM-private name for its stateless supplier.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/jni/android_util_AssetManager.cpp",
+      "sha256": "7eb595e938137946a358dd5bb431a3e3dbacdbcff36cc2b7898f98ab6a9b8f16"
+    }
+  ],
   "classes": [
     {
       "name": "android/content/res/ResourcesImpl",
@@ -11,6 +17,11 @@
       "flags": 1,
       "default_method_headers": [],
       "fields": [
+        {
+          "name": "sThemeRegistry",
+          "descriptor": "Llibcore/util/NativeAllocationRegistry;",
+          "flags": 26
+        },
         {
           "name": "TAG",
           "descriptor": "Ljava/lang/String;",

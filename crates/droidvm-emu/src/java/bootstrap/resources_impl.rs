@@ -5,6 +5,10 @@ use super::{class_value::store, new_default};
 use crate::java::{arrays, fields::Operand};
 use crate::{Engine, Error};
 const OWNER: &str = "android/content/res/ResourcesImpl";
+// ResourcesImpl.java:1431–1433, android_util_AssetManager.cpp:1374–1380.
+// VM-local deallocator identity, never invoked as a host function.
+const DESTROY_THEME: u64 = 0x001a_0000_0000_0000;
+const REGISTRY: &str = "Llibcore/util/NativeAllocationRegistry;";
 const OBJ: &str = "Ljava/lang/Object;";
 const LONG_MAP: &str = "Landroid/util/LongSparseArray;";
 const MAPS: &str = "[Landroid/util/LongSparseArray;";
@@ -28,13 +32,21 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
         let map = e.new_tlab_long_sparse_array()?;
         arrays::put_reference(e, array, i, map)?;
     }
-    Ok(())
+    let registry = e.new_malloced_registry(DESTROY_THEME)?;
+    store(
+        e,
+        OWNER,
+        "sThemeRegistry",
+        REGISTRY,
+        Operand::Reference(registry),
+    )
 }
 
 #[test]
 fn color_and_layout_direction_caches_have_distinct_long_maps() {
     use crate::java::{classes::initialize_engine, values::Value};
     let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
     let tid = e.current_tid;
     initialize_engine(&mut e, OWNER, tid).unwrap();
     let fields = &e.java_methods.classes[OWNER].fields;
@@ -47,6 +59,17 @@ fn color_and_layout_direction_caches_have_distinct_long_maps() {
     assert_eq!(
         fields[&("sPreloaded".into(), "Z".into())],
         Value::Boolean(false)
+    );
+    let registry = get("sThemeRegistry", REGISTRY);
+    let r = &e.java_instances.values[&registry];
+    assert_eq!(r.class, "libcore/util/NativeAllocationRegistry");
+    assert_eq!(
+        r.fields[&(r.class.clone(), "freeFunction".into(), "J".into())],
+        Value::Long(DESTROY_THEME as i64)
+    );
+    assert_eq!(
+        r.fields[&(r.class.clone(), "size".into(), "J".into())],
+        Value::Long(99)
     );
     let array = get("sPreloadedDrawables", MAPS);
     assert_eq!(arrays::length(&e, array).unwrap(), 2);

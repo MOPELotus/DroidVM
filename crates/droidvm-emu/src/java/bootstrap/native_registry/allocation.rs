@@ -1,5 +1,5 @@
 //! Android 16 NativeAllocationRegistry.java:504–546,565–598.
-//! Explicit cleanup for non-malloc registrations. The caller supplies the
+//! Explicit cleanup for registered allocations. The caller supplies the
 //! release operation. Guest identifiers are never called as host pointers.
 use super::OWNER;
 use crate::java::{
@@ -38,9 +38,9 @@ fn metadata(e: &mut Engine, registry: u64) -> Result<(u64, u64), Error> {
     if size < 0 || free == 0 {
         return Err(invalid());
     }
-    if size & 1 != 0 {
+    if size & 1 != 0 && size >= 300_000 {
         return Err(Error::JavaLinkingUnavailable(
-            "malloc allocation notification".into(),
+            "immediate malloc allocation notification".into(),
         ));
     }
     add_bound_int(e, OWNER, "COUNTER", "counter", registry, 0)?;
@@ -53,7 +53,7 @@ impl Engine {
         self.java_methods.registered_native_bytes
     }
 
-    /// Attach an explicit cleaner to a non-malloc registry. Ownership of
+    /// Attach an explicit cleaner to a registry. Ownership of
     /// the native allocation transfers only on success. Errors leave the
     /// caller responsible for releasing the allocation.
     pub fn track_native_allocation(
@@ -66,9 +66,21 @@ impl Engine {
             return Err(invalid());
         }
         let (size, _) = metadata(self, registry)?;
+        // VMRuntime.java:749–765, ART runtime/gc/heap.h:176–177. Model
+        // the Android counter only up to the first native GC pressure check.
+        let malloc = size & 1 != 0;
+        let count = self
+            .java_methods
+            .malloc_allocation_count
+            .wrapping_add(i32::from(malloc));
+        if malloc && count % 64 == 0 {
+            return Err(Error::JavaLinkingUnavailable(
+                "ART malloc pressure check".into(),
+            ));
+        }
         let total = self
             .registered_native_bytes()
-            .checked_add(size)
+            .checked_add(if malloc { 0 } else { size })
             .ok_or_else(invalid)?;
         let thunk = construct(self, &[THUNK], |e, id, _| {
             assign(e, id, THUNK, "this$0", REG, Value::Reference(registry))
@@ -93,6 +105,7 @@ impl Engine {
             Value::Long(ptr as i64),
         )?;
         add_bound_int(self, OWNER, "COUNTER", "counter", registry, 1)?;
+        self.java_methods.malloc_allocation_count = count;
         self.java_methods.registered_native_bytes = total;
         Ok(runner)
     }
@@ -122,7 +135,7 @@ impl Engine {
         let (size, free) = metadata(self, registry)?;
         let remaining = self
             .registered_native_bytes()
-            .checked_sub(size)
+            .checked_sub(if size & 1 != 0 { 0 } else { size })
             .ok_or_else(invalid)?;
         release(free, ptr as u64)?;
         add_bound_int(self, OWNER, "COUNTER", "counter", registry, -1)?;
@@ -165,15 +178,45 @@ mod tests {
     }
 
     #[test]
+    fn malloc_notifications_leave_native_bytes_unchanged() {
+        let (mut e, reg, obj) = setup();
+        e.track_native_allocation(reg, obj, 123).unwrap();
+        let malloc = e.new_malloced_registry(4321).unwrap();
+        assert_eq!(
+            get(&e, malloc, OWNER, "size", "J").unwrap(),
+            Value::Long(99)
+        );
+        let runner = e.track_native_allocation(malloc, obj, 456).unwrap();
+        assert_eq!(e.java_methods.malloc_allocation_count, 1);
+        assert_eq!(e.registered_native_bytes(), 500);
+        assert!(e
+            .release_native_allocation(runner, |free, ptr| {
+                assert_eq!((free, ptr), (4321, 456));
+                Ok(())
+            })
+            .unwrap());
+        assert!(!e
+            .release_native_allocation(runner, |_, _| panic!())
+            .unwrap());
+        assert_eq!(e.registered_native_bytes(), 500);
+        assert_eq!(e.java_methods.malloc_allocation_count, 1);
+        e.java_methods.malloc_allocation_count = 63;
+        assert!(matches!(
+            e.track_native_allocation(malloc, obj, 789),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+        assert_eq!(e.java_methods.malloc_allocation_count, 63);
+        assert_eq!(
+            get(&e, malloc, OWNER, "counter", "I").unwrap(),
+            Value::Int(0)
+        );
+    }
+
+    #[test]
     fn failed_release_is_never_retried_or_reported_as_freed() {
         let (mut e, reg, obj) = setup();
-        let malloc = e.new_boot_native_registry(123, 0).unwrap();
-        for args in [
-            (reg, 0, 123),
-            (reg, obj, 0),
-            (obj, obj, 123),
-            (malloc, obj, 123),
-        ] {
+
+        for args in [(reg, 0, 123), (reg, obj, 0), (obj, obj, 123)] {
             assert!(e.track_native_allocation(args.0, args.1, args.2).is_err());
         }
         assert_eq!(e.registered_native_bytes(), 0);

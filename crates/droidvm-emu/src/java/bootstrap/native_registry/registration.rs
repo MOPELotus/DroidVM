@@ -28,6 +28,20 @@ impl Engine {
         free_function: u64,
         size: i64,
     ) -> Result<u64, Error> {
+        self.new_encoded_registry(free_function, if size == 0 { 1 } else { size & !1 })
+    }
+
+    // NativeAllocationRegistry.java:82–85,204–207,302. The two-argument
+    // createMalloced overload uses DEFAULT_SIZE, unlike the legacy constructor.
+    pub(in crate::java) fn new_malloced_registry(
+        &mut self,
+        free_function: u64,
+    ) -> Result<u64, Error> {
+        const DEFAULT_SIZE: i64 = 98;
+        self.new_encoded_registry(free_function, DEFAULT_SIZE | 1)
+    }
+
+    fn new_encoded_registry(&mut self, free_function: u64, size: i64) -> Result<u64, Error> {
         classes::initialize_engine(self, OWNER, self.current_tid)?;
         if size < 0 {
             return Err(Error::InvalidJavaObject(
@@ -36,7 +50,6 @@ impl Engine {
         }
         let mirror = self.intern_class(OWNER)?;
         let loader = self.boot_class_loader()?;
-        let encoded = if size == 0 { 1 } else { size & !1 };
         construct(self, &[OWNER], |e, id, _| {
             assign(
                 e,
@@ -62,7 +75,7 @@ impl Engine {
                 "J",
                 Value::Long(free_function as i64),
             )?;
-            assign(e, id, OWNER, "size", "J", Value::Long(encoded))?;
+            assign(e, id, OWNER, "size", "J", Value::Long(size))?;
             monitor::synchronized(e, mirror, |e| track(e, id))
         })
     }

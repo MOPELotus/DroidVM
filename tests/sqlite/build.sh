@@ -43,6 +43,7 @@ link_guest() {
         "$source" "$@" tests/sqlite/guest.c "$work/sqlite3.o" -o "$work/$name"
     mv "$work/$name" "$out/$name"
 }
-link_guest sqlprobe.so tests/sqlite/probe.c
+android=(tests/sqlite/{android,files,phone,unicode}.c)
+link_guest sqlprobe.so tests/sqlite/probe.c "${android[@]}" tests/sqlite/{phone,unicode}_probe.c
 link_guest libdroidvm_sqlite.so tests/sqlite/connection.c
 link_guest fileprobe.so tests/sqlite/files_probe.c tests/sqlite/files.c

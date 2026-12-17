@@ -9,7 +9,15 @@ PUBLIC sqlite3_int64 probe_sum;
 PUBLIC sqlite3_int64 probe_time;
 PUBLIC int probe_status;
 
+int guest_register_android(sqlite3 *);
+int guest_probe_phone(sqlite3 *);
+int guest_probe_unicode(sqlite3 *);
+
 static int query(sqlite3 *db) {
+    int check = guest_register_android(db);
+    if (check == SQLITE_OK) check = guest_probe_phone(db);
+    if (check == SQLITE_OK) check = guest_probe_unicode(db);
+    if (check != SQLITE_OK) return check;
     int rc = sqlite3_exec(db, "CREATE TABLE t(i INTEGER);"
                              "BEGIN; INSERT INTO t VALUES(12),(30); COMMIT;"
                              "BEGIN; DELETE FROM t; ROLLBACK;", NULL, NULL, NULL);

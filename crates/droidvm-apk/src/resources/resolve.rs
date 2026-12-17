@@ -64,7 +64,7 @@ impl<'a> StaticAssets<'a> {
         Ok(Self { tables })
     }
 
-    fn owner(&self, key: u32) -> Result<(u32, &'a Directory), ApkError> {
+    pub(super) fn owner(&self, key: u32) -> Result<(u32, &'a Directory), ApkError> {
         self.tables
             .iter()
             .enumerate()

@@ -165,6 +165,17 @@ fn sdk36_public_table() {
             .unwrap();
         assert_eq!(value.table.plain_string(value.value.data).unwrap(), label);
     }
+    let theme = assets.style(0x0103_013f, 420, 36, None).unwrap().unwrap();
+    let primary = theme.attribute(0x0101_0433).unwrap();
+    assert_eq!(
+        (primary.cookie, primary.style, primary.kind),
+        (1, 0x0103_013f, 1)
+    );
+    assert_eq!(
+        table.directory.entry(primary.data).unwrap().key,
+        "primary_device_default_dark"
+    );
+    assert!(theme.items.values().any(|item| item.style == 0x0103_0005));
     assert_eq!(table.directory.entry_count(), expected_entries);
 }
 

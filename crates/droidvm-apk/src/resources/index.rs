@@ -4,6 +4,7 @@ mod compact;
 mod density;
 mod offsets;
 use super::{invalid, take, word, ApkError, Chunk, Directory};
+pub(super) use density::Variant;
 pub use density::{ResourceLocale, Selection};
 use std::collections::{BTreeMap, HashSet};
 
@@ -11,6 +12,13 @@ use std::collections::{BTreeMap, HashSet};
 pub enum DefaultValue {
     Simple { kind: u8, data: u32 },
     Bag { parent: u32, count: u32 },
+}
+
+#[derive(Debug)]
+pub(super) struct BagItem {
+    pub(super) key: u32,
+    pub(super) kind: u8,
+    pub(super) data: u32,
 }
 
 #[derive(Debug)]
@@ -230,17 +238,22 @@ fn block(c: &Chunk<'_>, slots: &mut [Slot], keys: usize, strings: usize) -> Resu
         if offset != c.data.len() - start - cursor.len() {
             return Err(invalid("非连续或重叠的条目"));
         }
-        let (key, value, len) = if let Some((key, value)) = compact::decode(cursor, strings)? {
-            (key, value, 8)
+        let (key, value, len, items) = if let Some((key, value)) = compact::decode(cursor, strings)?
+        {
+            (key, value, 8, Box::default())
         } else {
-            let (value, len) = decode(cursor, strings)?;
-            (word(cursor, 4)?, value, len)
+            let (value, len, items) = decode(cursor, strings)?;
+            (word(cursor, 4)?, value, len, items)
         };
         if key as usize >= keys || slot.key.is_some_and(|other| other != key) {
             return Err(invalid("跨配置键名不一致或越界"));
         }
         slot.key = Some(key);
-        slot.variants.push(density::Variant { config, value });
+        slot.variants.push(Variant {
+            items,
+            config,
+            value,
+        });
         if config == density::Config::default() {
             slot.default = Some(value);
         }
@@ -252,7 +265,7 @@ fn block(c: &Chunk<'_>, slots: &mut [Slot], keys: usize, strings: usize) -> Resu
     Ok(())
 }
 
-fn decode(b: &[u8], strings: usize) -> Result<(DefaultValue, usize), ApkError> {
+fn decode(b: &[u8], strings: usize) -> Result<(DefaultValue, usize, Box<[BagItem]>), ApkError> {
     let header = word(b, 0)?;
     let size = usize::from(header as u16);
     let flags = header >> 16;
@@ -263,6 +276,7 @@ fn decode(b: &[u8], strings: usize) -> Result<(DefaultValue, usize), ApkError> {
         (8, 0) => Ok((
             value(b.get(8..).ok_or_else(|| invalid("缺少值"))?, strings)?,
             16,
+            Box::default(),
         )),
         (16, 1) => {
             let parent = word(b, 8)?;
@@ -271,16 +285,30 @@ fn decode(b: &[u8], strings: usize) -> Result<(DefaultValue, usize), ApkError> {
                 return Err(invalid("映射条目截断"));
             }
             let end = 16 + count as usize * 12;
+            let mut items = Vec::with_capacity(count as usize);
             for pair in b[16..end].chunks_exact(12) {
-                value(&pair[4..], strings)?;
+                let (kind, data) = scalar(&pair[4..], strings)?;
+                items.push(BagItem {
+                    key: word(pair, 0)?,
+                    kind,
+                    data,
+                });
             }
-            Ok((DefaultValue::Bag { parent, count }, end))
+            Ok((
+                DefaultValue::Bag { parent, count },
+                end,
+                items.into_boxed_slice(),
+            ))
         }
         _ => Err(invalid("条目头无效")),
     }
 }
 
 fn value(b: &[u8], strings: usize) -> Result<DefaultValue, ApkError> {
+    let (kind, data) = scalar(b, strings)?;
+    Ok(DefaultValue::Simple { kind, data })
+}
+fn scalar(b: &[u8], strings: usize) -> Result<(u8, u32), ApkError> {
     let header = word(b, 0)?;
     let kind = (header >> 24) as u8;
     let data = word(b, 4)?;
@@ -290,7 +318,7 @@ fn value(b: &[u8], strings: usize) -> Result<DefaultValue, ApkError> {
     {
         return Err(invalid("值类型、长度或字符串编号无效"));
     }
-    Ok(DefaultValue::Simple { kind, data })
+    Ok((kind, data))
 }
 
 #[cfg(test)]
@@ -350,6 +378,84 @@ mod tests {
             type_blocks: 1,
             index: Index::read(&data, 1, 1, 1).unwrap(),
         }
+    }
+
+    fn style_table(id: u8, package: &str, parent: u32, items: &[(u32, u8, u32)]) -> Directory {
+        let mut table = single_asset(id, package, None);
+        table.types[0] = "style".into();
+        let mut raw = fixture();
+        set(&mut raw, 16, u32::from(id));
+        set(&mut raw, 108, 0x0001_0010);
+        set(&mut raw, 116, parent);
+        set(&mut raw, 120, items.len() as u32);
+        for &(key, kind, data) in items {
+            raw.extend(key.to_le_bytes());
+            raw.extend([8, 0, 0, kind]);
+            raw.extend(data.to_le_bytes());
+        }
+        let len = raw.len() as u32 - 20;
+        set(&mut raw, 24, len);
+        table.index = Index::read(&raw, 1, 1, 1).unwrap();
+        table
+    }
+
+    #[test]
+    fn style_merges_parents_and_follows_aliases_without_losing_asset_identity() {
+        use crate::resources::{StaticAssets, StyleItem};
+        const A: u32 = 0x0102_0001;
+        const B: u32 = 0x0102_0002;
+        const C: u32 = 0x0102_0003;
+        const D: u32 = 0x0102_0004;
+        let system = style_table(
+            1,
+            "android",
+            0,
+            &[(A, 3, 0), (B, 2, A), (C, 0x10, 10), (D, 1, A)],
+        );
+        let app = style_table(0x7f, "app", 0x0101_0000, &[(D, 0, 0), (C, 0, 1)]);
+        let tables = [&system, &app];
+        let assets = StaticAssets::new(&tables).unwrap();
+        let style = assets.style(0x7f01_0000, 420, 36, None).unwrap().unwrap();
+        assert_eq!(style.spec_flags, 0x7f);
+        assert_eq!(
+            style.attribute(B),
+            Some(&StyleItem {
+                cookie: 1,
+                style: 0x0101_0000,
+                kind: 3,
+                data: 0
+            })
+        );
+        assert_eq!(
+            style.attribute(C),
+            Some(&StyleItem {
+                cookie: 2,
+                style: 0x7f01_0000,
+                kind: 0,
+                data: 1
+            })
+        );
+        assert_eq!(style.attribute(D), None);
+        assert_eq!(style.attribute(0x0102_0005), None);
+    }
+
+    #[test]
+    fn style_distinguishes_cycles_missing_ancestors_and_invalid_data() {
+        use crate::resources::StaticAssets;
+        const ID: u32 = 0x7f01_0000;
+        const KEY: u32 = 0x0101_0001;
+        let read = |parent, items: &[(u32, u8, u32)]| {
+            let app = style_table(0x7f, "app", parent, items);
+            StaticAssets::new(&[&app]).unwrap().style(ID, 420, 36, None)
+        };
+        let cycle = read(ID, &[(KEY, 2, KEY)]).unwrap().unwrap();
+        assert_eq!(cycle.items.len(), 1);
+        assert_eq!(cycle.attribute(KEY), None);
+        assert!(read(ID + 1, &[]).unwrap().is_none());
+        assert!(read(0x0101_0000, &[]).is_err());
+        assert!(read(0, &[(0, 1, ID)]).is_err());
+        assert!(read(0, &[(KEY, 7, ID)]).is_err());
+        assert!(read(0, &[(KEY, 1, ID), (KEY, 1, ID)]).is_err());
     }
 
     #[test]

@@ -562,6 +562,8 @@ UncaughtJavaException { object: u64 }
 
 AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配且没有本地资源引用时，可读取应用元数据。需要实际资源目录的调用仍须失败。
 
+`StaticAssets::style` 从已选配置的静态样式读取父链，子项覆盖继承值，并保留定义样式、所属资源表和配置标志。支持主题属性别名。缺失父样式时返回空，动态包映射暂未实现。
+
 `Directory::read_xml` 按单包的密度、SDK 和语言配置解析 xml 资源。读取同一 APK 内的编译 XML，返回元素深度、属性命名空间、资源 ID、编译类型与值。仅接受无命名空间的元素和无正文的树结构，拒绝越界、闭合错误及未知节点。`read_xml_document` 额外保留原始字符串池和各元素的名称索引。
 
 `Resources.getXml(int)` 为已绑定 APK 的编译 XML 开启独立游标。按资源文件与 cookie 缓存 XmlBlock，解析器和缓存各持有引用。支持 next、getEventType、getDepth、getName、按命名空间和名称读取字符串属性以及 close。框架 XML、正文和非字符串属性转换未实现。 临时 TypedValue 在读取失败后归还。无效资源 ID、非字符串类型与缺少文件分别生成客体 NotFoundException，文件缺失时保留 FileNotFoundException 原因。

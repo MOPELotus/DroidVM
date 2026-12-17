@@ -48,9 +48,10 @@ impl Config {
 }
 
 #[derive(Debug)]
-pub(super) struct Variant {
+pub(in crate::resources) struct Variant {
+    pub(in crate::resources) items: Box<[super::BagItem]>,
     pub(super) config: Config,
-    pub(super) value: DefaultValue,
+    pub(in crate::resources) value: DefaultValue,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -79,6 +80,18 @@ impl Directory {
         sdk: u16,
         locale: Option<ResourceLocale>,
     ) -> Result<Option<Selection>, ApkError> {
+        Ok(self
+            .select_variant(id, density, sdk, locale)?
+            .map(Selection::from))
+    }
+
+    pub(in crate::resources) fn select_variant(
+        &self,
+        id: u32,
+        density: u16,
+        sdk: u16,
+        locale: Option<ResourceLocale>,
+    ) -> Result<Option<&Variant>, ApkError> {
         if (id >> 24) as u8 != self.id {
             return Ok(None);
         }
@@ -90,7 +103,7 @@ impl Directory {
         else {
             return Ok(None);
         };
-        select_config(&slot.variants, density, sdk, locale)
+        best_variant(&slot.variants, density, sdk, locale)
     }
 }
 
@@ -122,14 +135,34 @@ fn select(variants: &[Variant], density: u16, sdk: u16) -> Result<Option<Selecti
     select_config(variants, density, sdk, None)
 }
 
-// ResourceTypes.cpp:2512–2615 and 2905–2956. Exact locale outranks
-// language-neutral resources. Do not guess CLDR regional fallback.
+impl From<&Variant> for Selection {
+    fn from(v: &Variant) -> Self {
+        Self {
+            density: v.config.density,
+            sdk: v.config.sdk,
+            value: v.value,
+        }
+    }
+}
+
+#[cfg(test)]
 fn select_config(
     variants: &[Variant],
     density: u16,
     sdk: u16,
     locale: Option<ResourceLocale>,
 ) -> Result<Option<Selection>, ApkError> {
+    Ok(best_variant(variants, density, sdk, locale)?.map(Selection::from))
+}
+
+// ResourceTypes.cpp:2512–2615 and 2905–2956. Exact locale outranks
+// language-neutral resources. Do not guess CLDR regional fallback.
+fn best_variant(
+    variants: &[Variant],
+    density: u16,
+    sdk: u16,
+    locale: Option<ResourceLocale>,
+) -> Result<Option<&Variant>, ApkError> {
     let active = |c: Config| c.sdk <= sdk && c.minor == 0;
     let mut selected = [0; 4];
     if let Some(ResourceLocale(request)) = locale {
@@ -171,11 +204,7 @@ fn select_config(
             best = Some(item);
         }
     }
-    Ok(best.map(|v| Selection {
-        density: v.config.density,
-        sdk: v.config.sdk,
-        value: v.value,
-    }))
+    Ok(best)
 }
 
 #[cfg(test)]
@@ -183,6 +212,7 @@ mod tests {
     use super::*;
     fn variant(density: u16, sdk: u16) -> Variant {
         Variant {
+            items: Box::default(),
             config: Config {
                 density,
                 sdk,

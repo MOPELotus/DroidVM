@@ -5,10 +5,12 @@ pub use crate::axml::resource_xml::{XmlAttribute, XmlDocument, XmlElement};
 pub use framework::{framework, FrameworkTable};
 mod index;
 mod resolve;
+mod style;
 use crate::{axml, metadata_read, ApkError};
 pub use index::{DefaultValue, Entry, ResourceLocale, Selection};
 pub use resolve::{AssetValue, ResourceValue, StaticAssets};
 use std::io::{Read, Seek};
+pub use style::{Style, StyleItem};
 use zip::ZipArchive;
 
 fn invalid(reason: &str) -> ApkError {

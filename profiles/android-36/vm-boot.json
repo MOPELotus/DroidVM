@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore VM classes used at the end of java.lang.System initialization. The classes have independent static storage, lock objects and saved property sets.",
+  "classes": [
+    {
+      "name": "sun/misc/VM",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/misc/VM.java",
+      "source_sha256": "12f3ed1967699bebdce0a38e45a05204579ff48b853584e8ac4f5d5ce2a1942f",
+      "source_declaration": "public class VM",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "suspended",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "STATE_GREEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "STATE_YELLOW",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "STATE_RED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "booted",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "directMemory",
+          "descriptor": "J",
+          "flags": 10
+        },
+        {
+          "name": "pageAlignDirectMemory",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "defaultAllowArraySyntax",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "allowArraySyntax",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "savedProps",
+          "descriptor": "Ljava/util/Properties;",
+          "flags": 26
+        },
+        {
+          "name": "finalRefCount",
+          "descriptor": "I",
+          "flags": 74
+        },
+        {
+          "name": "peakFinalRefCount",
+          "descriptor": "I",
+          "flags": 74
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_ALIVE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_TERMINATED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_RUNNABLE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1024
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_WAITING_INDEFINITELY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        }
+      ],
+      "initializer": "sun_vm"
+    },
+    {
+      "name": "jdk/internal/misc/VM",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/misc/VM.java",
+      "source_sha256": "231bd825e04bfd56aba607342118a90e53a6f6832afa113057de0851a99d8677",
+      "source_declaration": "public class VM",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "suspended",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "STATE_GREEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "STATE_YELLOW",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "STATE_RED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "booted",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "directMemory",
+          "descriptor": "J",
+          "flags": 10
+        },
+        {
+          "name": "pageAlignDirectMemory",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "defaultAllowArraySyntax",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "allowArraySyntax",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "savedProps",
+          "descriptor": "Ljava/util/Properties;",
+          "flags": 26
+        },
+        {
+          "name": "finalRefCount",
+          "descriptor": "I",
+          "flags": 74
+        },
+        {
+          "name": "peakFinalRefCount",
+          "descriptor": "I",
+          "flags": 74
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_ALIVE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_TERMINATED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_RUNNABLE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1024
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_WAITING_INDEFINITELY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        }
+      ],
+      "initializer": "internal_vm"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Properties.java",
+      "source_sha256": "4a52bf4d71f626be1aaf30f3fa4c3511f1f98d6d30a48a5d76353ceace8adc5c"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljdk/internal/misc/VM;-><clinit>()V",
+      "Ljdk/internal/misc/VM;-><init>()V",
+      "Ljdk/internal/misc/VM;->JVMTI_THREAD_STATE_ALIVE:I",
+      "Ljdk/internal/misc/VM;->JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER:I",
+      "Ljdk/internal/misc/VM;->JVMTI_THREAD_STATE_RUNNABLE:I",
+      "Ljdk/internal/misc/VM;->JVMTI_THREAD_STATE_TERMINATED:I",
+      "Ljdk/internal/misc/VM;->JVMTI_THREAD_STATE_WAITING_INDEFINITELY:I",
+      "Ljdk/internal/misc/VM;->JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT:I",
+      "Ljdk/internal/misc/VM;->STATE_GREEN:I",
+      "Ljdk/internal/misc/VM;->STATE_RED:I",
+      "Ljdk/internal/misc/VM;->STATE_YELLOW:I",
+      "Ljdk/internal/misc/VM;->allowArraySyntax:Z",
+      "Ljdk/internal/misc/VM;->awaitBooted()V",
+      "Ljdk/internal/misc/VM;->booted()V",
+      "Ljdk/internal/misc/VM;->booted:Z",
+      "Ljdk/internal/misc/VM;->defaultAllowArraySyntax:Z",
+      "Ljdk/internal/misc/VM;->directMemory:J",
+      "Ljdk/internal/misc/VM;->finalRefCount:I",
+      "Ljdk/internal/misc/VM;->getNanoTimeAdjustment(J)J",
+      "Ljdk/internal/misc/VM;->getSavedProperty(Ljava/lang/String;)Ljava/lang/String;",
+      "Ljdk/internal/misc/VM;->initializeOSEnvironment()V",
+      "Ljdk/internal/misc/VM;->isBooted()Z",
+      "Ljdk/internal/misc/VM;->lock:Ljava/lang/Object;",
+      "Ljdk/internal/misc/VM;->pageAlignDirectMemory:Z",
+      "Ljdk/internal/misc/VM;->peakFinalRefCount:I",
+      "Ljdk/internal/misc/VM;->saveAndRemoveProperties(Ljava/util/Properties;)V",
+      "Ljdk/internal/misc/VM;->savedProps:Ljava/util/Properties;",
+      "Ljdk/internal/misc/VM;->suspended:Z",
+      "Lsun/misc/VM;-><clinit>()V",
+      "Lsun/misc/VM;-><init>()V",
+      "Lsun/misc/VM;->JVMTI_THREAD_STATE_ALIVE:I",
+      "Lsun/misc/VM;->JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER:I",
+      "Lsun/misc/VM;->JVMTI_THREAD_STATE_RUNNABLE:I",
+      "Lsun/misc/VM;->JVMTI_THREAD_STATE_TERMINATED:I",
+      "Lsun/misc/VM;->JVMTI_THREAD_STATE_WAITING_INDEFINITELY:I",
+      "Lsun/misc/VM;->JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT:I",
+      "Lsun/misc/VM;->STATE_GREEN:I",
+      "Lsun/misc/VM;->STATE_RED:I",
+      "Lsun/misc/VM;->STATE_YELLOW:I",
+      "Lsun/misc/VM;->allowArraySyntax:Z",
+      "Lsun/misc/VM;->awaitBooted()V",
+      "Lsun/misc/VM;->booted()V",
+      "Lsun/misc/VM;->booted:Z",
+      "Lsun/misc/VM;->defaultAllowArraySyntax:Z",
+      "Lsun/misc/VM;->directMemory:J",
+      "Lsun/misc/VM;->finalRefCount:I",
+      "Lsun/misc/VM;->getSavedProperty(Ljava/lang/String;)Ljava/lang/String;",
+      "Lsun/misc/VM;->initializeOSEnvironment()V",
+      "Lsun/misc/VM;->isBooted()Z",
+      "Lsun/misc/VM;->lock:Ljava/lang/Object;",
+      "Lsun/misc/VM;->pageAlignDirectMemory:Z",
+      "Lsun/misc/VM;->peakFinalRefCount:I",
+      "Lsun/misc/VM;->saveAndRemoveProperties(Ljava/util/Properties;)V",
+      "Lsun/misc/VM;->savedProps:Ljava/util/Properties;",
+      "Lsun/misc/VM;->suspended:Z"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms all nineteen fields, a no-argument constructor and a class initializer on each class. Access flags and the nine constant seeds per class follow the Java declarations. The other fields have runtime values."
+  },
+  "initialization_evidence": [
+    "Line pairs below refer to sun/misc/VM.java followed by jdk/internal/misc/VM.java. Lines 34 and 36 declare public classes with an implicit Object superclass. Lines 80–88 and 82–90 define three integer state constants. Lines 399–404 and 401–406 define six JVMTI masks.",
+    "Lines 43, 151–152 and 45, 153–154 set suspended and volatile booted to false and construct a fresh Object for lock in each class.",
+    "Lines 189–220 and 191–222 set the mutable long directMemory to 67108864 bytes. pageAlignDirectMemory retains its default false value. defaultAllowArraySyntax is set to false, then allowArraySyntax reads it.",
+    "Lines 269 and 271 construct separate empty Properties objects for savedProps. Properties.java lines 173–175 and 203–212 create an independent ConcurrentHashMap with initial capacity 8, null defaults and a release fence. Lines 336–339 and 338–341 of the VM classes initialize volatile finalRefCount and peakFinalRefCount to zero.",
+    "System.java lines 1814–1830 finish the standard streams before calling sun.misc.VM.initializeOSEnvironment(), sun.misc.VM.booted() and jdk.internal.misc.VM.booted(), in order. Both initializeOSEnvironment bodies are empty on Android at lines 328–333 and 330–335. Only the sun.misc method is called here."
+  ],
+  "boot_evidence": [
+    "Lines 159–168 and 161–170 define public static booted()V and isBooted()Z. Every booted() invocation synchronizes on that class’s lock field, writes true to the volatile booted flag and calls notifyAll on the same object before releasing its monitor. isBooted() reads the flag.",
+    "Lines 173–179 and 175–181 synchronize awaitBooted() on the same lock and loop on wait() while the flag is false. Waiting and interruption are separate from the initialization path."
+  ],
+  "limits": [
+    "System.java line 1805 comments out saveAndRemoveProperties. The initial savedProps objects stay independent of System.props. The optional methods on lines 275–323 and 277–325 copy properties and may update direct memory, alignment and array syntax settings. That branch can use Runtime.maxMemory and numeric parsing.",
+    "Android comments out the native initialize call and latestUserDefinedLoader at lines 406–417 and 440–451. The internal VM also comments out initializeFromArchive at lines 453–465. Its getNanoTimeAdjustment native at lines 437–438 is unrelated to booted().",
+    "Thread state conversion, suspension, waiting, reference counter updates and property copying have no implementations in this profile. The imports of Thread.State, HashMap, Map and Set add no class initialization steps."
+  ]
+}

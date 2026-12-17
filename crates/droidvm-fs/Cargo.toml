@@ -1,0 +1,16 @@
+[package]
+name = "droidvm-fs"
+description = "虚拟文件系统"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

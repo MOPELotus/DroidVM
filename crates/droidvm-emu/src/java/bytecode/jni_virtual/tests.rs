@@ -1,0 +1,1102 @@
+//! Offline virtual dispatch through JNI method lookup and the direct, V and A slots.
+use crate::java::arrays;
+use crate::{jni, strings, Engine, Error, RegisterARM64};
+use std::collections::HashSet;
+
+const STRING: &str = "java/lang/String";
+// Includes NUL, a surrogate pair, an unpaired high surrogate, and a high char.
+const UNITS: [u16; 6] = [0x0041, 0, 0xd83d, 0xde42, 0xd800, 0xffff];
+
+fn text(e: &mut Engine, value: &str) -> u64 {
+    let address = e.alloc_data(value.len() as u64 + 1, 8).unwrap();
+    e.write(address, value.as_bytes()).unwrap();
+    e.write(address + value.len() as u64, &[0]).unwrap();
+    address
+}
+
+fn dispatch(e: &mut Engine, slot: u32, receiver: u64, id: u64, arg: u64) -> Result<u64, Error> {
+    e.uc.reg_write(RegisterARM64::X1, receiver)?;
+    e.uc.reg_write(RegisterARM64::X2, id)?;
+    e.uc.reg_write(RegisterARM64::X3, arg)?;
+    e.set_ret(0)?;
+    jni::call(e, slot)?;
+    e.reg(0)
+}
+
+fn lookup(e: &mut Engine, class: u64, name: &str, descriptor: &str) -> Result<u64, Error> {
+    let method = text(e, name);
+    let signature = text(e, descriptor);
+    dispatch(e, 33, class, method, signature)
+}
+
+fn method(e: &mut Engine, name: &str, descriptor: &str) -> u64 {
+    let class = e.intern_class(STRING).unwrap();
+    let id = lookup(e, class, name, descriptor).unwrap();
+    assert_ne!(id, 0);
+    assert_eq!(lookup(e, class, name, descriptor).unwrap(), id);
+    id
+}
+
+// One GP argument fits directly in x3, in the last saved GP slot of a
+// va_list, or in one jvalue union. The caller retains both memory layouts.
+fn argument_forms(e: &mut Engine, arg: u64) -> [u64; 3] {
+    let saved = e.alloc_data(16, 16).unwrap();
+    e.write_u64(saved + 8, arg).unwrap();
+    let list = e.alloc_data(32, 16).unwrap();
+    e.write(list, &[0; 32]).unwrap();
+    e.write_u64(list + 8, saved + 16).unwrap();
+    e.write_u32(list + 24, (-8_i32) as u32).unwrap();
+    [arg, list, saved + 8]
+}
+
+fn with_argument(
+    e: &mut Engine,
+    base: u32,
+    receiver: u64,
+    id: u64,
+    arg: u64,
+    expected: Option<u64>,
+) {
+    let [direct, list, array] = argument_forms(e, arg);
+    let original = e.read(list, 32).unwrap();
+    for (slot, value) in [(base, direct), (base + 1, list), (base + 2, array)] {
+        let result = dispatch(e, slot, receiver, id, value);
+        match expected {
+            Some(raw) => assert_eq!(result.unwrap(), raw, "JNI slot {slot}"),
+            None => assert!(result.is_err(), "JNI slot {slot} accepted bad argument"),
+        }
+        assert_eq!(e.read(list, 32).unwrap(), original);
+        assert_eq!(e.read_u64(array).unwrap(), arg);
+    }
+}
+
+fn atomic_accessors(owner: &str, ty: &str, get_slot: u32, initial: i32, updates: [i32; 3]) {
+    use crate::java::values::Value;
+
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(owner).unwrap();
+    let setter = format!("({ty})V");
+    let init = lookup(&mut e, class, "<init>", &setter).unwrap();
+    let get = lookup(&mut e, class, "get", &format!("(){ty}")).unwrap();
+    let set = lookup(&mut e, class, "set", &setter).unwrap();
+    assert!(init != 0 && get != 0 && set != 0);
+    let object = dispatch(&mut e, 28, class, init, u64::from(initial as u32)).unwrap();
+    assert_ne!(object, 0);
+    // Both classes use a volatile int, including the boolean specialization.
+    let key = (owner.into(), "value".into(), "I".into());
+    let check = |e: &mut Engine, expected: i32| {
+        assert_eq!(
+            e.java_instances.values[&object].fields[&key],
+            Value::Int(expected)
+        );
+        for slot in get_slot..=get_slot + 2 {
+            let result = dispatch(e, slot, object, get, 0).unwrap();
+            assert_eq!(result as u32, expected as u32, "{owner} JNI slot {slot}");
+        }
+        assert_eq!(jni::pending(e), None);
+    };
+    check(&mut e, initial);
+    for (variant, value) in updates.into_iter().enumerate() {
+        let arg = argument_forms(&mut e, u64::from(value as u32))[variant];
+        dispatch(&mut e, 61 + variant as u32, object, set, arg).unwrap();
+        check(&mut e, value);
+    }
+    assert!(e.unknown_slots.is_empty());
+}
+
+#[test]
+fn atomic_boolean_get_and_set_share_the_integer_value_field() {
+    atomic_accessors(
+        "java/util/concurrent/atomic/AtomicBoolean",
+        "Z",
+        37,
+        1,
+        [0, 1, 0],
+    );
+}
+
+#[test]
+fn atomic_integer_get_and_set_preserve_signed_jint_bits() {
+    atomic_accessors(
+        "java/util/concurrent/atomic/AtomicInteger",
+        "I",
+        49,
+        -17,
+        [i32::MIN, 0, i32::MAX],
+    );
+}
+
+#[test]
+fn int_methods_count_utf16_units_and_return_wrapped_java_hashes() {
+    let mut e = Engine::new().unwrap();
+    let hash = method(&mut e, "hashCode", "()I");
+    let length = method(&mut e, "length", "()I");
+    assert_ne!(hash, length);
+    let sample = e.new_utf16_string(&UNITS).unwrap();
+    let empty = e.new_string("").unwrap();
+    let ascii = e.new_string("abc").unwrap();
+    for slot in 49..=51 {
+        // No native argument storage is needed for a zero-argument descriptor.
+        for (receiver, count, code) in [
+            (empty, 0, 0),
+            (ascii, 3, 96354),
+            (sample, 6, 0xd494_60c3_u32),
+        ] {
+            assert_eq!(dispatch(&mut e, slot, receiver, length, 0).unwrap(), count);
+            for _ in 0..2 {
+                assert_eq!(
+                    dispatch(&mut e, slot, receiver, hash, 0).unwrap() as u32,
+                    code
+                );
+            }
+        }
+    }
+    assert!(e.unknown_slots.is_empty());
+}
+
+#[test]
+fn pending_exception_blocks_virtual_calls_before_argument_reads_and_allocation() {
+    let mut e = Engine::new().unwrap();
+    let copy = method(&mut e, "toCharArray", "()[C");
+    let char_at = method(&mut e, "charAt", "(I)C");
+    let sample = e.new_utf16_string(&UNITS).unwrap();
+    let original =
+        crate::java::constructors::throwable::no_such_method(&mut e, "original").unwrap();
+    jni::raise(&mut e, original).unwrap();
+    let next = e.objects.next;
+    for (slot, id) in [
+        (34, copy),
+        (35, copy),
+        (36, copy),
+        (44, char_at),
+        (45, char_at),
+    ] {
+        // The V and A forms of charAt would read an invalid argument pointer.
+        assert!(matches!(
+            dispatch(&mut e, slot, sample, id, 0),
+            Err(Error::JniContext(_))
+        ));
+        assert_eq!(jni::pending(&e), Some(original));
+        assert_eq!(e.objects.next, next);
+    }
+    jni::call(&mut e, 17).unwrap();
+    let chars = dispatch(&mut e, 34, sample, copy, 0).unwrap();
+    assert_eq!(arrays::descriptor(&e, chars), Some("[C"));
+    assert_eq!(jni::pending(&e), None);
+}
+
+#[test]
+fn throwable_virtual_to_string() {
+    use crate::java::constructors::throwable;
+    let mut e = Engine::new().unwrap();
+    for owner in ["java/lang/Object", "java/lang/Throwable"] {
+        let base = e.intern_class(owner).unwrap();
+        let id = lookup(&mut e, base, "toString", "()Ljava/lang/String;").unwrap();
+        for (obj, expected) in [
+            (
+                throwable::throw_null(&mut e).unwrap(),
+                "java.lang.NullPointerException",
+            ),
+            (
+                throwable::null_with_message(&mut e, "oops").unwrap(),
+                "java.lang.NullPointerException: oops",
+            ),
+            (
+                throwable::null_with_message(&mut e, "").unwrap(),
+                "java.lang.NullPointerException: ",
+            ),
+        ] {
+            let result = dispatch(&mut e, 34, obj, id, 0).unwrap();
+            assert_eq!(
+                strings::contents(&e, result).unwrap().as_ref(),
+                expected.encode_utf16().collect::<Vec<_>>()
+            );
+        }
+    }
+    let base = e.intern_class("java/lang/Throwable").unwrap();
+    assert!(
+        !matches!(lookup(&mut e,base,"getOurStackTrace","()[Ljava/lang/StackTraceElement;"),Ok(id) if id!=0)
+    );
+}
+
+#[test]
+fn throwable_get_message_preserves_the_original_string_or_null_on_illegal_state() {
+    let mut e = Engine::new().unwrap();
+    let base = e.intern_class("java/lang/Throwable").unwrap();
+    let leaf = e.intern_class("java/lang/IllegalStateException").unwrap();
+    let get_message = lookup(&mut e, base, "getMessage", "()Ljava/lang/String;").unwrap();
+    let init = lookup(&mut e, leaf, "<init>", "(Ljava/lang/String;)V").unwrap();
+    assert_ne!(get_message, 0);
+    assert_ne!(init, 0);
+    let message = e.new_utf16_string(&UNITS).unwrap();
+    for expected in [message, 0] {
+        let exception = dispatch(&mut e, 28, leaf, init, expected).unwrap();
+        assert_ne!(exception, 0);
+        for slot in 34..=36 {
+            let actual = dispatch(&mut e, slot, exception, get_message, 0).unwrap();
+            assert_eq!(actual, expected, "JNI slot {slot}");
+            assert_eq!(jni::pending(&e), None);
+        }
+    }
+}
+
+#[test]
+fn to_string_returns_the_receiver_and_char_arrays_are_fresh_copies() {
+    let mut e = Engine::new().unwrap();
+    let identity = method(&mut e, "toString", "()Ljava/lang/String;");
+    let copy = method(&mut e, "toCharArray", "()[C");
+    let sample = e.new_utf16_string(&UNITS).unwrap();
+    let empty = e.new_string("").unwrap();
+    let mut arrays_seen = HashSet::new();
+    for slot in 34..=36 {
+        for receiver in [sample, empty] {
+            assert_eq!(
+                dispatch(&mut e, slot, receiver, identity, 0).unwrap(),
+                receiver
+            );
+            let chars = dispatch(&mut e, slot, receiver, copy, 0).unwrap();
+            assert!(arrays_seen.insert(chars));
+            assert_eq!(arrays::descriptor(&e, chars), Some("[C"));
+            let expected = strings::contents(&e, receiver).unwrap();
+            assert_eq!(arrays::length(&e, chars).unwrap(), expected.len());
+            for (index, &unit) in expected.iter().enumerate() {
+                assert_eq!(arrays::get_char(&e, chars, index as i32).unwrap(), unit);
+            }
+            if receiver == sample {
+                arrays::set_char(&mut e, chars, 0, 0x42).unwrap();
+                assert_eq!(&*strings::contents(&e, sample).unwrap(), &UNITS);
+            }
+        }
+    }
+}
+
+#[test]
+fn boolean_methods_implement_content_equality_and_accept_non_string_objects() {
+    let mut e = Engine::new().unwrap();
+    let is_empty = method(&mut e, "isEmpty", "()Z");
+    let equals = method(&mut e, "equals", "(Ljava/lang/Object;)Z");
+    let sample = e.new_utf16_string(&UNITS).unwrap();
+    let same = e.new_utf16_string(&UNITS).unwrap();
+    let empty = e.new_string("").unwrap();
+    let nul = e.new_utf16_string(&[0]).unwrap();
+    let mut changed = UNITS;
+    changed[4] = 0xd801;
+    let different = e.new_utf16_string(&changed).unwrap();
+    let chars = arrays::from_chars(&mut e, STRING, &UNITS).unwrap();
+    let mirror = e.intern_class(STRING).unwrap();
+    assert_ne!(sample, same);
+    for slot in 37..=39 {
+        assert_eq!(dispatch(&mut e, slot, empty, is_empty, 0).unwrap(), 1);
+        assert_eq!(dispatch(&mut e, slot, nul, is_empty, 0).unwrap(), 0);
+    }
+    for (object, expected) in [
+        (0, 0),
+        (sample, 1),
+        (same, 1),
+        (different, 0),
+        (empty, 0),
+        (chars, 0),
+        (mirror, 0),
+    ] {
+        with_argument(&mut e, 37, sample, equals, object, Some(expected));
+    }
+    with_argument(&mut e, 37, sample, equals, u64::MAX, None);
+}
+
+#[test]
+fn char_at_uses_signed_jint_indices_and_unsigned_utf16_results() {
+    let mut e = Engine::new().unwrap();
+    let id = method(&mut e, "charAt", "(I)C");
+    let sample = e.new_utf16_string(&UNITS).unwrap();
+    for (index, &expected) in UNITS.iter().enumerate() {
+        let arg = 0xfeed_face_0000_0000 | index as u64;
+        with_argument(&mut e, 43, sample, id, arg, Some(u64::from(expected)));
+    }
+    for invalid in [UNITS.len() as u64, i32::MAX as u64, u64::from(u32::MAX)] {
+        with_argument(&mut e, 43, sample, id, invalid, None);
+    }
+    let empty = e.new_string("").unwrap();
+    with_argument(&mut e, 43, empty, id, 0, None);
+    assert_eq!(&*strings::contents(&e, sample).unwrap(), &UNITS);
+}
+
+#[test]
+fn rejects_bad_lookup_signatures_receivers_ids_and_wrong_return_families() {
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(STRING).unwrap();
+    let other = e.intern_class("test/Other").unwrap();
+    let length = method(&mut e, "length", "()I");
+    let chars = method(&mut e, "toCharArray", "()[C");
+    let ctor = method(&mut e, "<init>", "()V");
+    let count = e.java_methods.ids.len();
+    for (owner, name, descriptor) in [
+        (other, "length", "()I"),
+        (class, "length", "()J"),
+        (class, "charAt", "(I)I"),
+        (class, "equals", "(Ljava/lang/String;)Z"),
+        (class, "unknown", "()I"),
+    ] {
+        assert!(lookup(&mut e, owner, name, descriptor).is_err());
+    }
+    assert_eq!(e.java_methods.ids.len(), count);
+    let receiver = e.new_string("abc").unwrap();
+    let array = arrays::from_chars(&mut e, STRING, &[97]).unwrap();
+    let cursor = e.objects.next;
+    for variant in 0..3 {
+        for (base, object, method_id) in [
+            (49, 0, length),
+            (49, u64::MAX, length),
+            (49, array, length),
+            (49, class, length),
+            (49, receiver, 0),
+            (49, receiver, u64::MAX),
+            (34, receiver, ctor),
+            (49, receiver, chars),
+            (34, receiver, length),
+            (37, receiver, length),
+            (43, receiver, length),
+        ] {
+            assert!(dispatch(&mut e, base + variant, object, method_id, 0).is_err());
+            assert_eq!(e.objects.next, cursor);
+        }
+    }
+    assert!(e.unknown_slots.is_empty());
+}
+
+#[test]
+fn nonempty_calls_reject_missing_or_unreadable_argument_storage() {
+    let mut e = Engine::new().unwrap();
+    let char_at = method(&mut e, "charAt", "(I)C");
+    let equals = method(&mut e, "equals", "(Ljava/lang/Object;)Z");
+    let sample = e.new_string("abc").unwrap();
+    for (slot, id) in [(44, char_at), (45, char_at), (38, equals), (39, equals)] {
+        for pointer in [0, u64::MAX] {
+            assert!(dispatch(&mut e, slot, sample, id, pointer).is_err());
+        }
+    }
+    assert!(e.unknown_slots.is_empty());
+}
+
+fn boolean_arguments(e: &mut Engine, receiver: u64, id: u64, args: &[u64], expected: Option<bool>) {
+    assert!((2..=4).contains(&args.len()));
+    let size = args.len() as u64 * 8;
+    let saved = e.alloc_data(size, 16).unwrap();
+    for (index, &arg) in args.iter().enumerate() {
+        e.write_u64(saved + index as u64 * 8, arg).unwrap();
+    }
+    for (&arg, reg) in
+        args[1..]
+            .iter()
+            .zip([RegisterARM64::X4, RegisterARM64::X5, RegisterARM64::X6])
+    {
+        e.uc.reg_write(reg, arg).unwrap();
+    }
+    let list = e.alloc_data(32, 16).unwrap();
+    e.write(list, &[0; 32]).unwrap();
+    e.write_u64(list + 8, saved + size).unwrap();
+    e.write_u32(list + 24, (-(size as i32)) as u32).unwrap();
+    let before = e.read(list, 32).unwrap();
+    for (slot, arg) in [(37, args[0]), (38, list), (39, saved)] {
+        let result = dispatch(e, slot, receiver, id, arg);
+        match expected {
+            Some(value) => assert_eq!(result.unwrap(), u64::from(value), "slot {slot}"),
+            None => assert!(result.is_err(), "slot {slot} accepted invalid argument"),
+        }
+        assert_eq!(e.read(list, 32).unwrap(), before);
+    }
+}
+
+#[test]
+fn prefix_and_suffix_use_exact_utf16_slices_in_all_three_jni_forms() {
+    let mut e = Engine::new().unwrap();
+    let prefix = method(&mut e, "startsWith", "(Ljava/lang/String;)Z");
+    let at = method(&mut e, "startsWith", "(Ljava/lang/String;I)Z");
+    let suffix = method(&mut e, "endsWith", "(Ljava/lang/String;)Z");
+    assert_ne!(prefix, at);
+    let string = e.new_utf16_string(&[0, 0xd83e, 0xdd80, 97]).unwrap();
+    let left = e.new_utf16_string(&[0, 0xd83e]).unwrap();
+    let right = e.new_utf16_string(&[0xdd80, 97]).unwrap();
+    let empty = e.new_string("").unwrap();
+    for (arg, starts, ends) in [(left, 1, 0), (right, 0, 1), (empty, 1, 1), (string, 1, 1)] {
+        with_argument(&mut e, 37, string, prefix, arg, Some(starts));
+        with_argument(&mut e, 37, string, suffix, arg, Some(ends));
+    }
+    for (arg, offset, result) in [
+        (right, 0xaaaa_bbbb_0000_0002, true),
+        (right, 3, false),
+        (empty, 4, true),
+        (empty, 5, false),
+        (empty, u64::from(u32::MAX), false),
+        (empty, i32::MAX as u64, false),
+    ] {
+        boolean_arguments(&mut e, string, at, &[arg, offset], Some(result));
+    }
+    let wrong = e.intern_class(STRING).unwrap();
+    for arg in [0, wrong] {
+        with_argument(&mut e, 37, string, suffix, arg, None);
+        boolean_arguments(&mut e, string, at, &[arg, u64::MAX], None);
+    }
+}
+
+#[test]
+fn region_matches_widens_signed_bounds_before_comparing_code_units() {
+    let mut e = Engine::new().unwrap();
+    let id = method(&mut e, "regionMatches", "(ILjava/lang/String;II)Z");
+    let a = e.new_string("A🦀b").unwrap();
+    let b = e.new_utf16_string(&[0xdd80, 98, 0]).unwrap();
+    let max = i32::MAX as u64;
+    let negative = u64::from(u32::MAX);
+    for (args, expected) in [
+        ([2, b, 0, 2], Some(true)),
+        ([1, b, 0, 2], Some(false)),
+        ([4, b, 3, 0], Some(true)),
+        ([4, b, 4, 0], Some(false)),
+        ([5, b, 4, negative], Some(true)),
+        ([6, b, 4, negative], Some(false)),
+        ([max, b, max, 0x8000_0000], Some(true)),
+        ([max, b, 0, max], Some(false)),
+        ([0, b, max, max], Some(false)),
+        ([negative, 0, 0, 1], Some(false)),
+        ([0, 0, negative, 1], Some(false)),
+        ([3, 0, 0, 2], Some(false)),
+        ([0, 0, 0, 0], None),
+    ] {
+        boolean_arguments(&mut e, a, id, &args, expected);
+    }
+}
+
+#[test]
+fn object_get_class_reuses_jni_mirrors_for_each_receiver_kind() {
+    let mut e = Engine::new().unwrap();
+    let root = e.intern_class("java/lang/Object").unwrap();
+    let id = lookup(&mut e, root, "getClass", "()Ljava/lang/Class;").unwrap();
+    assert_ne!(id, 0);
+    let s = e.new_string("sample").unwrap();
+    let array = arrays::allocate(&mut e, STRING, "[I", 2).unwrap();
+    let obj = crate::java::bootstrap::new_default(&mut e, STRING, "Ljava/lang/Object;").unwrap();
+    for value in [s, array, root, obj] {
+        let expected = dispatch(&mut e, 31, value, 0, 0).unwrap();
+        assert_ne!(expected, 0);
+        for slot in 34..=36 {
+            assert_eq!(dispatch(&mut e, slot, value, id, 0).unwrap(), expected);
+        }
+        assert_eq!(dispatch(&mut e, 64, value, root, id).unwrap(), expected);
+    }
+    assert!(dispatch(&mut e, 34, 0, id, 0).is_err());
+    assert!(dispatch(&mut e, 34, u64::MAX, id, 0).is_err());
+}
+
+#[test]
+fn class_get_class_loader_preserves_mirrors_across_jni_calls() {
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/lang/Class").unwrap();
+    let id = lookup(&mut e, class, "getClassLoader", "()Ljava/lang/ClassLoader;").unwrap();
+    assert_ne!(id, 0);
+    let primitive = crate::java::types::resolve(&mut e, STRING, "I").unwrap();
+    let boot = e.boot_class_loader().unwrap();
+    for (mirror, expected) in [(primitive, 0), (class, boot)] {
+        for slot in 34..=36 {
+            assert_eq!(dispatch(&mut e, slot, mirror, id, 0).unwrap(), expected);
+        }
+        assert_eq!(dispatch(&mut e, 64, mirror, class, id).unwrap(), expected);
+    }
+    assert!(crate::java::instances::allocate(&mut e, STRING, "Ljava/lang/Class;").is_err());
+}
+
+#[test]
+fn path_loader_reuses_its_definitions_and_delegates_to_boot_without_initializing() {
+    use crate::java::{archive, classes::State, dex_file, values::Value};
+    let mut e = dex_file::loader_fixture();
+    let (loader, dex) = e
+        .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+        .unwrap();
+    let (other, _) = e
+        .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+        .unwrap();
+    e.bind_apk_class_loader(loader, dex).unwrap();
+    let class = e.intern_class("java/lang/ClassLoader").unwrap();
+    let method = lookup(
+        &mut e,
+        class,
+        "loadClass",
+        "(Ljava/lang/String;)Ljava/lang/Class;",
+    )
+    .unwrap();
+    let boot = e.boot_class_loader().unwrap();
+    let framework = e.new_string("android.app.AppComponentFactory").unwrap();
+    let target = dispatch(&mut e, 34, boot, method, framework).unwrap();
+    assert_eq!(
+        dispatch(&mut e, 34, loader, method, framework).unwrap(),
+        target
+    );
+    assert_eq!(
+        e.java_methods.classes["android/app/AppComponentFactory"].state,
+        State::Uninitialized
+    );
+    let app = e.new_string("test.Class").unwrap();
+    assert!(dispatch(&mut e, 34, loader, method, app).is_err());
+    assert!(!e.java_methods.classes.contains_key("test/Class"));
+    archive::ensure_loaded(&mut e, "test/Class").unwrap();
+    let mirror = e.intern_class("test/Class").unwrap();
+    assert!(dispatch(&mut e, 34, other, method, app).is_err());
+    assert!(dispatch(&mut e, 34, boot, method, app).is_err());
+    assert_eq!(dispatch(&mut e, 34, loader, method, app).unwrap(), mirror);
+    e.close_apk_dex(dex).unwrap();
+    assert_eq!(dispatch(&mut e, 34, loader, method, app).unwrap(), mirror);
+    assert_eq!(
+        e.java_methods.classes["test/Class"].state,
+        State::Uninitialized
+    );
+    let key = (
+        "java/lang/ClassLoader".into(),
+        "parent".into(),
+        "Ljava/lang/ClassLoader;".into(),
+    );
+    e.java_instances
+        .values
+        .get_mut(&loader)
+        .unwrap()
+        .fields
+        .insert(key, Value::Reference(loader));
+    assert!(dispatch(&mut e, 34, loader, method, framework).is_err());
+    assert!(jni::pending(&e).is_none());
+}
+
+#[test]
+fn boot_load_class_preserves_binary_names_and_keeps_application_classes_out() {
+    use crate::java::classes::State;
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/lang/ClassLoader").unwrap();
+    let id = lookup(
+        &mut e,
+        class,
+        "loadClass",
+        "(Ljava/lang/String;)Ljava/lang/Class;",
+    )
+    .unwrap();
+    let boot = e.boot_class_loader().unwrap();
+    let target = "android/app/AppComponentFactory";
+    for name in [
+        "android.app.AppComponentFactory",
+        "[[Ljava.lang.String;",
+        "[I",
+    ] {
+        let input = e.new_string(name).unwrap();
+        let mirror = dispatch(&mut e, 34, boot, id, input).unwrap();
+        assert_eq!(mirror, e.intern_class(&name.replace('.', "/")).unwrap());
+    }
+    assert_eq!(e.java_methods.classes[target].state, State::Uninitialized);
+    for name in [
+        "test.Application",
+        "[Ltest.Application;",
+        "java/lang/Object",
+        "[V",
+        "",
+    ] {
+        let input = e.new_string(name).unwrap();
+        assert!(dispatch(&mut e, 34, boot, id, input).is_err());
+    }
+    assert!(!e.classes.contains_key("test/Application"));
+    assert!(!e.classes.contains_key("[Ltest/Application;"));
+    assert!(jni::pending(&e).is_none());
+}
+
+#[test]
+fn file_descriptor_release_transfers_owner_without_closing_or_recomputing_append() {
+    use crate::java::values::Value;
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/io/FileDescriptor").unwrap();
+    let set = lookup(&mut e, class, "setInt$", "(I)V").unwrap();
+    let get = lookup(&mut e, class, "getInt$", "()I").unwrap();
+    let valid = lookup(&mut e, class, "valid", "()Z").unwrap();
+    let put_owner = lookup(&mut e, class, "setOwnerId$", "(J)V").unwrap();
+    let owner = lookup(&mut e, class, "getOwnerId$", "()J").unwrap();
+    let release = lookup(&mut e, class, "release$", "()Ljava/io/FileDescriptor;").unwrap();
+    let fd =
+        crate::java::bootstrap::new_default(&mut e, STRING, "Ljava/io/FileDescriptor;").unwrap();
+    assert_eq!(dispatch(&mut e, 37, fd, valid, 0).unwrap(), 0);
+    assert!(e.descriptors.set_status(1, true, false));
+    dispatch(&mut e, 61, fd, set, 1).unwrap();
+    let tag = 0xFFE1_3344_5566_7788;
+    for (variant, arg) in argument_forms(&mut e, tag).into_iter().enumerate() {
+        dispatch(&mut e, 61 + variant as u32, fd, put_owner, arg).unwrap();
+        assert_eq!(dispatch(&mut e, 52, fd, owner, 0).unwrap(), tag);
+    }
+    let moved = dispatch(&mut e, 34, fd, release, 0).unwrap();
+    assert_ne!(moved, fd);
+    assert_eq!(dispatch(&mut e, 37, fd, valid, 0).unwrap(), 0);
+    assert_eq!(dispatch(&mut e, 52, fd, owner, 0).unwrap(), 0);
+    assert_eq!(dispatch(&mut e, 49, moved, get, 0).unwrap(), 1);
+    assert_eq!(dispatch(&mut e, 52, moved, owner, 0).unwrap(), tag);
+    let key = ("java/io/FileDescriptor".into(), "append".into(), "Z".into());
+    assert_eq!(
+        e.java_instances.values[&fd].fields[&key],
+        Value::Boolean(true)
+    );
+    assert_eq!(
+        e.java_instances.values[&moved].fields[&key],
+        Value::Boolean(false)
+    );
+    assert!(e.descriptors.close(1));
+    // valid() checks the stored number, not kernel descriptor liveness.
+    assert_eq!(dispatch(&mut e, 37, moved, valid, 0).unwrap(), 1);
+}
+
+#[test]
+fn copy_on_write_iterators_keep_independent_cursors_over_their_original_array() {
+    use crate::java::{bootstrap::new_default, values::Value};
+    const LIST: &str = "java/util/concurrent/CopyOnWriteArrayList";
+    const ITER: &str = "java/util/concurrent/CopyOnWriteArrayList$COWIterator";
+    const ARRAY: &str = "[Ljava/lang/Object;";
+
+    fn check(e: &Engine, id: u64, snapshot: u64, cursor: i32) {
+        let iterator = &e.java_instances.values[&id];
+        assert_eq!(iterator.class, ITER);
+        assert_eq!(
+            iterator.fields[&(ITER.into(), "snapshot".into(), ARRAY.into())],
+            Value::Reference(snapshot)
+        );
+        assert_eq!(
+            iterator.fields[&(ITER.into(), "cursor".into(), "I".into())],
+            Value::Int(cursor)
+        );
+    }
+
+    let mut e = Engine::new().unwrap();
+    let list = new_default(&mut e, LIST, "Ljava/util/concurrent/CopyOnWriteArrayList;").unwrap();
+    let class = e.intern_class(LIST).unwrap();
+    let interface = e.intern_class("java/util/Iterator").unwrap();
+    let iterator = lookup(&mut e, class, "iterator", "()Ljava/util/Iterator;").unwrap();
+    let has_next = lookup(&mut e, interface, "hasNext", "()Z").unwrap();
+    let next = lookup(&mut e, interface, "next", "()Ljava/lang/Object;").unwrap();
+    assert!(iterator != 0 && has_next != 0 && next != 0);
+
+    let [first, third, replacement] =
+        ["first", "third", "replacement"].map(|s| e.new_string(s).unwrap());
+    let original = replace_cow_array(&mut e, list, &[first, 0, third]);
+    let a = dispatch(&mut e, 34, list, iterator, 0).unwrap();
+    let b = dispatch(&mut e, 35, list, iterator, 0).unwrap();
+    assert_ne!(a, b);
+    let current = replace_cow_array(&mut e, list, &[replacement]);
+    let c = dispatch(&mut e, 36, list, iterator, 0).unwrap();
+    check(&e, a, original, 0);
+    check(&e, b, original, 0);
+    check(&e, c, current, 0);
+    assert_eq!(dispatch(&mut e, 36, c, next, 0).unwrap(), replacement);
+    assert_eq!(dispatch(&mut e, 39, c, has_next, 0).unwrap(), 0);
+
+    for (offset, expected) in [first, 0, third].into_iter().enumerate() {
+        let variant = offset as u32;
+        assert_eq!(dispatch(&mut e, 37 + variant, a, has_next, 0).unwrap(), 1);
+        check(&e, a, original, offset as i32);
+        assert_eq!(
+            dispatch(&mut e, 34 + variant, a, next, 0).unwrap(),
+            expected
+        );
+        // A null element consumes one position without setting a pending exception.
+        assert_eq!(jni::pending(&e), None);
+        check(&e, a, original, offset as i32 + 1);
+        check(&e, b, original, 0);
+    }
+
+    let mut exceptions = HashSet::new();
+    for variant in 0..3 {
+        assert_eq!(dispatch(&mut e, 37 + variant, a, has_next, 0).unwrap(), 0);
+        assert_eq!(jni::pending(&e), None);
+        assert_eq!(dispatch(&mut e, 34 + variant, a, next, 0).unwrap(), 0);
+        let thrown = jni::pending(&e).unwrap();
+        assert!(exceptions.insert(thrown));
+        assert_eq!(
+            e.java_instances.values[&thrown].class,
+            "java/util/NoSuchElementException"
+        );
+        check(&e, a, original, 3);
+        jni::call(&mut e, 17).unwrap();
+    }
+    assert_eq!(dispatch(&mut e, 37, b, has_next, 0).unwrap(), 1);
+    assert_eq!(dispatch(&mut e, 34, b, next, 0).unwrap(), first);
+    check(&e, b, original, 1);
+    assert_eq!(jni::pending(&e), None);
+}
+
+#[test]
+fn class_get_class_loader_keeps_the_bound_apk_loader_for_loaded_classes_and_arrays_after_close() {
+    use super::super::file_jni_tests::{call, method as guest_method};
+    use crate::java::{classes::State, dex_file, types};
+
+    let mut e = dex_file::loader_fixture();
+    let (loader, dex) = e
+        .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+        .unwrap();
+    e.bind_apk_class_loader(loader, dex).unwrap();
+    let boot = e.boot_class_loader().unwrap();
+    assert_ne!(loader, boot);
+    let class = e.intern_class("java/lang/Class").unwrap();
+    let method = guest_method(&mut e, class, "getClassLoader", "()Ljava/lang/ClassLoader;");
+    let [app, matrix, strings] =
+        ["Ltest/Class;", "[[Ltest/Class;", "[[Ljava/lang/String;"].map(|descriptor| {
+            let mirror = types::resolve(&mut e, "test/Class", descriptor).unwrap();
+            call(&mut e, 25, &[mirror])
+        });
+    assert_ne!(call(&mut e, 24, &[app, matrix]), 1);
+    for closed in [false, true] {
+        if closed {
+            e.close_apk_dex(dex).unwrap();
+        }
+        // An array's defining loader follows its leaf component. Closing the
+        // public DEX cookie must not invalidate already resolved mirrors.
+        for (receiver, expected) in [(app, loader), (matrix, loader), (strings, boot)] {
+            for slot in 34..=36 {
+                let result = call(&mut e, slot, &[receiver, method, 0]);
+                assert_eq!(jni::pending(&e), None);
+                assert_eq!(call(&mut e, 232, &[result]), 1);
+                assert_eq!(jni::resolve_reference(&e, result).unwrap(), expected);
+                call(&mut e, 23, &[result]);
+            }
+        }
+        assert_eq!(
+            e.java_methods.classes["test/Class"].state,
+            State::Uninitialized
+        );
+    }
+}
+
+#[test]
+fn get_content_resolver_returns_the_context_field_through_guest_jni() {
+    use super::super::file_jni_tests::{call, method as guest_method};
+    use crate::java::{application::context_fixture, bootstrap, values::Value};
+
+    const IMPL: &str = "android/app/ContextImpl";
+    const CHILD: &str = "Landroid/app/ContextImpl$ApplicationContentResolver;";
+    const RESOLVER: &str = "Landroid/content/ContentResolver;";
+    let (mut e, _, _, _, _, context) = context_fixture();
+    let app = bootstrap::new_default(&mut e, IMPL, "Landroid/app/Application;").unwrap();
+    e.attach_application_context(app, context).unwrap();
+    let field = (IMPL.into(), "mContentResolver".into(), CHILD.into());
+    let Value::Reference(expected) = e.java_instances.values[&context].fields[&field] else {
+        panic!("mContentResolver must be a reference");
+    };
+    assert_ne!(expected, 0);
+    let resolver_class = e.intern_class("android/content/ContentResolver").unwrap();
+    for (owner, receiver) in [
+        ("android/content/Context", context),
+        ("android/content/Context", app),
+        ("android/content/ContextWrapper", app),
+        (IMPL, context),
+    ] {
+        let class = e.intern_class(owner).unwrap();
+        let id = guest_method(
+            &mut e,
+            class,
+            "getContentResolver",
+            &format!("(){RESOLVER}"),
+        );
+        let receiver = call(&mut e, 25, &[receiver]); // NewLocalRef
+        for slot in 34..=36 {
+            let result = call(&mut e, slot, &[receiver, id, 0]);
+            assert_eq!(jni::pending(&e), None);
+            assert_eq!(call(&mut e, 232, &[result]), 1); // Local reference
+            assert_eq!(jni::resolve_reference(&e, result).unwrap(), expected);
+            assert_eq!(call(&mut e, 32, &[result, resolver_class]), 1); // IsInstanceOf
+            call(&mut e, 23, &[result]); // DeleteLocalRef
+        }
+        call(&mut e, 23, &[receiver]);
+    }
+
+    let class = e.intern_class(IMPL).unwrap();
+    let name = text(&mut e, "mContentResolver");
+    let descriptor = text(&mut e, CHILD);
+    assert!(matches!(
+        dispatch(&mut e, 94, class, name, descriptor),
+        Err(Error::JavaLinkingUnavailable(reason)) if reason == "bootstrap JNI hidden-API field policy"
+    ));
+
+    crate::java::constructors::assign(
+        &mut e,
+        context,
+        IMPL,
+        "mContentResolver",
+        CHILD,
+        Value::Reference(0),
+    )
+    .unwrap();
+    let id = guest_method(
+        &mut e,
+        class,
+        "getContentResolver",
+        &format!("(){RESOLVER}"),
+    );
+    assert!(matches!(
+        dispatch(&mut e, 34, context, id, 0),
+        Err(Error::JavaLinkingUnavailable(reason))
+            if reason == "ContextImpl without an initialized mContentResolver"
+    ));
+}
+
+#[test]
+fn get_bytes_uses_the_cached_android_default_and_returns_independent_arrays() {
+    let mut e = Engine::new().unwrap();
+    let default = method(&mut e, "getBytes", "()[B");
+    let explicit = method(&mut e, "getBytes", "(Ljava/nio/charset/Charset;)[B");
+    let receiver = e.new_utf16_string(&UNITS).unwrap();
+    let expected = "A\0🙂?\u{ffff}".as_bytes();
+    let mut seen = HashSet::new();
+    for slot in 34..=36 {
+        let id = dispatch(&mut e, slot, receiver, default, 0).unwrap();
+        assert!(seen.insert(id));
+        let bytes = arrays::byte_slice_mut(&mut e, id).unwrap();
+        assert_eq!(bytes, expected);
+        bytes[0] = 0;
+    }
+    let class = e.intern_class("java/nio/charset/Charset").unwrap();
+    let name = text(&mut e, "defaultCharset");
+    let desc = text(&mut e, "()Ljava/nio/charset/Charset;");
+    let id = dispatch(&mut e, 113, class, name, desc).unwrap();
+    let utf8 = dispatch(&mut e, 114, class, id, 0).unwrap();
+    assert_ne!(utf8, 0);
+    let name = e.new_string("UTF-8").unwrap();
+    assert_eq!(
+        crate::java::bootstrap::charset::for_name(&mut e, name).unwrap(),
+        utf8
+    );
+    for (slot, arg) in (34..=36).zip(argument_forms(&mut e, utf8)) {
+        let id = dispatch(&mut e, slot, receiver, explicit, arg).unwrap();
+        assert!(seen.insert(id));
+        assert_eq!(arrays::byte_slice_mut(&mut e, id).unwrap(), expected);
+    }
+}
+
+#[test]
+fn resources_reject_unlisted_members() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let class = e.intern_class("android/content/res/Resources").unwrap();
+    let name = text(&mut e, "mResourcesImpl");
+    let descriptor = text(&mut e, "Landroid/content/res/ResourcesImpl;");
+    assert!(
+        matches!(dispatch(&mut e,94,class,name,descriptor),Err(Error::JavaLinkingUnavailable(reason)) if reason=="bootstrap JNI hidden-API field policy")
+    );
+    assert!(
+        !matches!(lookup(&mut e,class,"getImpl","()Landroid/content/res/ResourcesImpl;"),Ok(id) if id!=0)
+    );
+}
+
+#[test]
+fn package_queries_through_guest_jni() {
+    use super::super::file_jni_tests::{call, method, string};
+    use crate::java::{application::context_fixture, archive, native_methods::PACKAGE_INFO_SIG};
+    let (mut e, _, _, _, _, context) = context_fixture();
+    let (_dir, path, hash) = archive::tests::apk(&[("classes.dex", vec![])]);
+    let mut archive = archive::Archive::open(&path, &hash).unwrap();
+    archive.package_meta = Ok(droidvm_apk::ApkMeta {
+        package: "example.app".into(),
+        version_name: "4.2-beta".into(),
+        version_code: 918,
+        target_sdk_version: 34,
+        apk_sha256: hash,
+    });
+    e.java_methods.archive = Some(std::sync::Arc::new(archive));
+    let class = e.intern_class("android/content/Context").unwrap();
+    let get = method(
+        &mut e,
+        class,
+        "getPackageManager",
+        "()Landroid/content/pm/PackageManager;",
+    );
+    let name = method(&mut e, class, "getPackageName", "()Ljava/lang/String;");
+    let receiver = call(&mut e, 25, &[context]);
+    let pkg = call(&mut e, 34, &[receiver, name]);
+    assert_eq!(string(&mut e, pkg), "example.app");
+    let pm = call(&mut e, 34, &[receiver, get]);
+    let object = jni::resolve_reference(&e, pm).unwrap();
+    assert_ne!(object, 0);
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "android/app/ApplicationPackageManager"
+    );
+    for slot in 35..=36 {
+        let result = call(&mut e, slot, &[receiver, get, 0]);
+        assert_eq!(jni::resolve_reference(&e, result).unwrap(), object);
+    }
+    let class = e.intern_class("android/app/ContextImpl").unwrap();
+    let field = text(&mut e, "mPackageManager");
+    let desc = text(&mut e, "Landroid/content/pm/PackageManager;");
+    assert!(matches!(
+        dispatch(&mut e, 94, class, field, desc),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+    let class = e.intern_class("android/content/pm/PackageManager").unwrap();
+    let get = method(&mut e, class, "getPackageInfo", PACKAGE_INFO_SIG);
+    let info = e.intern_class("android/content/pm/PackageInfo").unwrap();
+    let array = e.alloc_data(16, 16).unwrap();
+    e.write_u64(array, pkg).unwrap();
+    e.write_u64(array + 8, 0).unwrap();
+    let list = e.alloc_data(32, 16).unwrap();
+    e.write(list, &[0; 32]).unwrap();
+    e.write_u64(list, array).unwrap();
+    for (slot, arg) in [(34, pkg), (35, list), (36, array)] {
+        let result = call(&mut e, slot, &[pm, get, arg, 0]);
+        assert_ne!(result, 0);
+        for (field, expected) in [("packageName", "example.app"), ("versionName", "4.2-beta")] {
+            let field = text(&mut e, field);
+            let ty = text(&mut e, "Ljava/lang/String;");
+            let id = call(&mut e, 94, &[info, field, ty]);
+            let value = call(&mut e, 95, &[result, id]);
+            assert_eq!(string(&mut e, value), expected);
+        }
+        let field = text(&mut e, "versionCode");
+        let ty = text(&mut e, "I");
+        let id = call(&mut e, 94, &[info, field, ty]);
+        assert_eq!(call(&mut e, 100, &[result, id]), 918);
+    }
+    let other = e.new_string("absent.app").unwrap();
+    let other = call(&mut e, 25, &[other]);
+    assert_eq!(call(&mut e, 34, &[pm, get, other, 0]), 0);
+    let exception = jni::pending(&e).unwrap();
+    assert_eq!(
+        e.java_instances.values[&exception].class,
+        crate::java::constructors::throwable::NAME_NOT_FOUND
+    );
+}
+
+#[test]
+fn enumeration_delegates_in_order_and_rejects_hidden_constructor() {
+    use crate::java::{
+        bytecode::cow::{AS_LIST, COLLECTIONS, ENUM},
+        constructors::class_value::construct,
+        fields,
+    };
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(ENUM).unwrap();
+    let more = lookup(&mut e, class, "hasMoreElements", "()Z").unwrap();
+    let next = lookup(&mut e, class, "nextElement", "()Ljava/lang/Object;").unwrap();
+    assert!(more != 0 && next != 0);
+    let c = &e.java_methods.classes[ENUM].definition;
+    assert_eq!(c.access_flags, 0x601);
+    assert_eq!(c.methods.len(), 2);
+    let elements = [
+        e.new_string("one").unwrap(),
+        0,
+        e.new_string("two").unwrap(),
+    ];
+    let array = arrays::allocate(&mut e, AS_LIST, "[Ljava/lang/Object;", 3).unwrap();
+    for (i, v) in elements.iter().enumerate() {
+        arrays::put_reference(&mut e, array, i as i32, *v).unwrap();
+    }
+    let list = construct(
+        &mut e,
+        &[
+            "java/util/AbstractCollection",
+            "java/util/AbstractList",
+            AS_LIST,
+        ],
+        |e, id, owner| {
+            if owner == AS_LIST {
+                fields::write_instance(
+                    e,
+                    owner,
+                    "<init>",
+                    &droidvm_apk::dex::MemberReference {
+                        owner: format!("L{owner};"),
+                        name: "a".into(),
+                        descriptor: "[Ljava/lang/Object;".into(),
+                    },
+                    2,
+                    id,
+                    fields::Operand::Reference(array),
+                )?;
+            }
+            Ok(())
+        },
+    )
+    .unwrap();
+    let owner = e.intern_class(COLLECTIONS).unwrap();
+    let name = text(&mut e, "enumeration");
+    let desc = text(&mut e, "(Ljava/util/Collection;)Ljava/util/Enumeration;");
+    let factory = dispatch(&mut e, 113, owner, name, desc).unwrap();
+    assert_ne!(factory, 0);
+    let obj = dispatch(&mut e, 114, owner, factory, list).unwrap();
+    for element in elements {
+        assert_eq!(dispatch(&mut e, 37, obj, more, 0).unwrap(), 1);
+        assert_eq!(dispatch(&mut e, 34, obj, next, 0).unwrap(), element);
+    }
+    assert_eq!(dispatch(&mut e, 37, obj, more, 0).unwrap(), 0);
+    let wrapper = e.intern_class("java/util/Collections$3").unwrap();
+    let name = text(&mut e, "i");
+    let descriptor = text(&mut e, "Ljava/util/Iterator;");
+    assert!(
+        matches!(dispatch(&mut e,94,wrapper,name,descriptor),Err(Error::JavaLinkingUnavailable(reason)) if reason=="bootstrap JNI hidden-API field policy")
+    );
+    lookup(&mut e, wrapper, "<init>", "(Ljava/util/Collection;)V").unwrap_err();
+}
+fn replace_cow_array(e: &mut Engine, list: u64, elements: &[u64]) -> u64 {
+    use crate::java::{bytecode::cow::LIST, fields};
+    use droidvm_apk::dex::MemberReference;
+    const ARRAY: &str = "[Ljava/lang/Object;";
+    let array = arrays::allocate(e, LIST, ARRAY, elements.len() as i32).unwrap();
+    for (i, &element) in elements.iter().enumerate() {
+        arrays::put_reference(e, array, i as i32, element).unwrap();
+    }
+    fields::write_instance(
+        e,
+        LIST,
+        "setArray",
+        &MemberReference {
+            owner: format!("L{LIST};"),
+            name: "array".into(),
+            descriptor: ARRAY.into(),
+        },
+        2,
+        list,
+        fields::Operand::Reference(array),
+    )
+    .unwrap();
+    array
+}
+
+#[test]
+fn string_builder_length_answers_a_word_tracking_count() {
+    // A caller that joins interface names asks `length() > 0` to decide whether
+    // a separator is needed, so the dispatch has to answer a word, not a
+    // reference, and has to follow `count` rather than the backing capacity.
+    use crate::java::{builder, constructors, instances};
+    use droidvm_apk::dex::MemberReference;
+
+    let mut e = Engine::new().unwrap();
+    let ctor = MemberReference {
+        owner: "Ljava/lang/StringBuilder;".into(),
+        name: "<init>".into(),
+        descriptor: "()V".into(),
+    };
+    let id = instances::allocate(&mut e, builder::OWNER, &ctor.owner).unwrap();
+    assert!(constructors::invoke(&mut e, &ctor, id).unwrap());
+
+    let target = MemberReference {
+        owner: "Ljava/lang/StringBuilder;".into(),
+        name: "length".into(),
+        descriptor: builder::LENGTH.into(),
+    };
+    assert!(builder::declared(&e, builder::OWNER, "length", builder::LENGTH).unwrap());
+    assert!(!builder::declared(&e, builder::OWNER, "length", "()J").unwrap());
+
+    let ask = |e: &mut Engine| super::invoke(e, &target, id, &[]).unwrap().unwrap();
+    assert_eq!(
+        ask(&mut e),
+        super::Returned::Word(0),
+        "a fresh builder is empty"
+    );
+    for (piece, expected) in [("wlan0", 5_u32), (",", 6), ("eth0", 10), (",", 11)] {
+        let text = e.new_string(piece).unwrap();
+        assert_eq!(builder::append(&mut e, id, text).unwrap(), id);
+        assert_eq!(ask(&mut e), super::Returned::Word(expected));
+    }
+    // The loop appended a trailing separator, matching what a caller that
+    // checks `length()` before every append would leave behind.
+    let joined = builder::to_string(&mut e, id).unwrap();
+    assert_eq!(
+        strings::contents(&e, joined).unwrap().as_ref(),
+        "wlan0,eth0,".encode_utf16().collect::<Vec<_>>()
+    );
+    // Arguments are rejected rather than silently ignored.
+    assert!(super::invoke(&mut e, &target, id, &[super::Register::Word(0)]).is_err());
+}

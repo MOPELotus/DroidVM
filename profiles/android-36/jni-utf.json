@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 production JNI UTF policy; CheckJNI validation is not implemented.",
+  "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/jni/jni_internal.cc",
+  "source_sha256": "e34497154c1aabcb1162817a2d980d4afaebe6b47b963ce8438d3e09b7d7b312",
+  "input": {
+    "four_byte_sequences": true,
+    "continuation_and_overlong_validation": false,
+    "truncated_tail_replacement": "one ASCII question mark",
+    "null_pointer": "null String reference"
+  },
+  "output": {
+    "nul": "c080",
+    "valid_surrogate_pair": "four-byte UTF-8",
+    "unpaired_surrogate": "three-byte encoding",
+    "replace_bad_surrogates": false
+  },
+  "null_GetStringUTFChars": {
+    "result": 0,
+    "write_isCopy": false
+  },
+  "dex_codec": "strict MUTF-8, distinct from this JNI policy"
+}

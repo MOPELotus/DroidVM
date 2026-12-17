@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ArrayMap class initialization and storage for empty instances.",
+  "classes": [
+    {
+      "name": "android/util/ArrayMap",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/ArrayMap.java",
+      "source_sha256": "22dd6e76e92414b4e11961f97d47c833ced7d5dde8afdcfb33803e4c7eabbfeb",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "initializer": "array_map",
+      "fields": [
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ArrayMap"
+        },
+        {
+          "name": "CONCURRENT_MODIFICATION_EXCEPTIONS",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": true
+        },
+        {
+          "name": "BASE_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "CACHE_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 10
+        },
+        {
+          "name": "EMPTY_IMMUTABLE_INTS",
+          "descriptor": "[I",
+          "flags": 24
+        },
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 25
+        },
+        {
+          "name": "mBaseCache",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 8
+        },
+        {
+          "name": "mBaseCacheSize",
+          "descriptor": "I",
+          "flags": 8
+        },
+        {
+          "name": "mTwiceBaseCache",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 8
+        },
+        {
+          "name": "mTwiceBaseCacheSize",
+          "descriptor": "I",
+          "flags": 8
+        },
+        {
+          "name": "sBaseCacheLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sTwiceBaseCacheLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "mIdentityHashCode",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mHashes",
+          "descriptor": "[I",
+          "flags": 0
+        },
+        {
+          "name": "mArray",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mCollections",
+          "descriptor": "Landroid/util/MapCollections;",
+          "flags": 2
+        }
+      ]
+    }
+  ]
+}

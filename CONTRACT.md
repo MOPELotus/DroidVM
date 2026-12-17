@@ -1,0 +1,453 @@
+# android-runtime — 契约规范
+
+一个 Rust 写的 Android 运行时：解析 APK、在 Unicorn 里执行 ARM64 原生库、用自研 DEX 执行器跑
+Dalvik 字节码、用 Rust 实现 `android.*` 与 `java.*` 框架类。无头，不依赖 JVM。
+
+**本文件是硬约束。** 任何违反都视为缺陷，不是「设计取舍」。
+
+---
+
+## 0. 三条不可协商的原则
+
+### 0.1 fail-closed：未实现必须显式失败
+
+任何未建模的类、方法、字段、导入、syscall、JNI 槽，一律返回 `Err`。
+**不得返回 null / 0 / 空集合 / 空桩对象来让调用继续。**
+
+理由：调用方依赖这个运行时做出正确的执行决策。静默返回 null 会让一段建立在缺失状态之上的
+逻辑继续跑，最终得到一个「看起来正常」的结果——比崩溃危险得多。
+
+反例（禁止）：
+
+```rust
+// 禁止：未建模的字段静默读 0
+fn read_static_field(&self, class: &str, name: &str) -> u64 { 0 }
+
+// 禁止：未实现的方法返回 null 让调用方继续
+fn invoke(&mut self, target: &MemberRef) -> Result<u64, Error> { Ok(0) }
+```
+
+正例：
+
+```rust
+fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
+    self.classes.get(class)
+        .and_then(|c| c.fields.get(name))
+        .ok_or_else(|| Error::JavaFieldUnavailable { /* ... */ })
+}
+```
+
+一个具体后果：**存储槽要么真实持有值，要么不存在。**
+不要为了「字段布局完整」而写入占位 null，然后在读取时返回它。
+如果一个字段的值在当前实现里无法真实构造，就**不要给它建存储槽**，
+让读取路径显式失败（见 §2.3）。
+
+### 0.2 显式输入：不读宿主，不硬编码
+
+一切环境值必须由调用方通过 `configure_*` 显式给定。
+**不得读取宿主的** 时区、Locale、环境变量、`/etc`、系统属性、当前时间、随机源、内存、CPU、UID。
+
+未配置时读取必须报错，不得回落宿主值。
+
+已确立的显式输入（现有 API 签名不得变更语义）：
+
+| API | 语义 |
+| --- | --- |
+| `configure_clock(realtime, monotonic)` | 客体墙钟与单调钟。未配置则 `nanoTime`/`currentTimeMillis` 不得走宿主 |
+| `configure_guest_fixed_timezone(seconds)` | 客体时区，±18h 固定偏移。未配置读取报 `JavaDateEnvironmentUnavailable` |
+| `configure_java_format_locale(constant)` | `Locale.getDefault(Category.FORMAT)`。只接受内建常量，未知常量报错 |
+| `configure_application_uid(uid)` | 客体 UID |
+| `configure_android_id(id)` | `Settings.System` 的 android_id |
+| `configure_primary_storage(pkg, user, path)` | 主卷路径 |
+| `configure_memory(total_kb, available_kb)` | `/proc/meminfo` |
+| `configure_cpu_frequencies(min, max)` | CPU 频率 |
+| `configure_soc_node(name, value)` | `/sys/devices/soc0/*` |
+| `configure_ipv6_interfaces(list)` | `/proc/net/if_inet6` |
+| `configure_filesystem_statistics(path, stat)` | `statfs` 结果 |
+| `configure_display_properties(density, ...)` | 显示密度 |
+| `configure_service_cache_slots(n)` | `ContextImpl` 服务缓存长度 |
+| `configure_debug_store_enabled(bool)` | `LoadedApk.DEBUG_STORE_ENABLED` |
+| `configure_hardware_timeout(Option<i32>)` | 超时倍率 |
+| `configure_queue_mode(build, ...)` | 消息队列构造方式 |
+| `configure_java_properties(plan)` / `bind_java_startup(inputs)` | Java 启动属性 |
+| `configure_java_file_properties(...)` | `java.io.File` 目录 |
+
+三条随机源必须**互相独立**，各用各的算法，不得共用一个全局 RNG：
+
+- Java `java.util.Random`：48 位 LCG
+- libc `rand`：bionic NetBSD TYPE_3，seed-1
+- `/dev/urandom`：宿主 OS 熵源
+
+### 0.3 不伪造：不为了「跑通」而造值
+
+- 未实现的依赖 → 显式失败。
+- 不确定语义 → 查 AOSP 源码，不猜。
+- 不写「测试专用」的生产代码路径。
+- 宿主回调（`register_*_callback`）必须由调用方显式注册，**不注册就保持失败**，不得内置默认答案。
+
+---
+
+## 1. 定位
+
+```
+android-runtime/          上游，通用，不含任何特定应用的痕迹
+  crates/android-apk      APK / DEX / resources.arsc 解析
+  crates/android-fs       虚拟文件系统
+  crates/android-emu      ARM64 仿真内核 + DEX 执行器 + JNI + 框架类
+```
+
+下游项目通过 git 依赖引上游，**单向拉取**，不往上游推。
+
+---
+
+## 2. VM 数据模型（不可变更）
+
+这一节是接口的地基。变更它会让所有下游调用失效。
+
+### 2.1 实例
+
+对象句柄是 `u64`，**不是**数组索引。实例存储是 `HashMap<u64, Instance>`：
+
+```rust
+pub struct Instance {
+    pub class: String,                 // JVM 内部记法，如 "java/lang/String"
+    pub construction: Construction,
+    pub finalizer: Option<u64>,
+    pub identity_hash: Option<u32>,
+    pub constructed_owners: HashSet<String>,
+    pub fields: HashMap<FieldKey, Value>,
+}
+
+// FieldKey = (声明类, 字段名, 描述符)
+type FieldKey = (String, String, String);
+```
+
+**字段键必须含声明类。** 同名字段在不同父类层级会各自存在，
+只按 `(name, descriptor)` 键会丢继承链上的同名遮蔽。
+
+句柄 0 保留为 null。已分配但未发布的句柄不得泄漏给 DEX 代码。
+
+### 2.2 构造状态机（四态，不可省）
+
+```rust
+pub enum Construction {
+    Allocated,       // 存储已建立，未跑 <init>
+    Running(u32),    // <init> 正在 tid 上执行
+    Failed,          // <init> 抛了异常
+    Complete,        // <init> 正常返回
+}
+```
+
+规则：
+
+- `Allocated` 的实例**不得**被普通 DEX 代码当完整对象使用。
+  只有宿主发起的 native 调用可以拿它当 receiver。
+- `Running(tid)` 只允许 `tid` 线程重入（构造器委托 / 父类构造器）。
+- `Failed` 不可重试，且已写入的字段必须保留。
+- 虚分派前必须检查 receiver 状态，状态不符则报错，不得静默放行。
+
+### 2.3 值
+
+```rust
+pub enum Value {
+    Byte(i8), Short(i16), Char(u16), Int(i32), Long(i64),
+    FloatBits(u32), DoubleBits(u64),   // 用位模式，避免 NaN 规范化差异
+    Boolean(bool),
+    Reference(u64),                    // 0 = null
+}
+```
+
+浮点必须用**位模式**存储。`f32`/`f64` 的 `PartialEq` 在 NaN 上行为特殊，
+且不同平台的规范化会改变位模式，下游对位敏感的计算会出错。
+
+**不存未解析的 DEX 常量。** `Value::Reference` 必须指向已实体化的 String / Class 对象，
+不得保留「待解析的字符串索引」。
+
+### 2.4 类
+
+```rust
+pub struct RuntimeClass {
+    pub definition: Arc<Class>,
+    pub source: Option<Arc<Source>>,          // APK DEX 来源；引导类为 None
+    pub bootstrap_shape: Option<Shape>,       // 引导类形状；APK 类为 None
+    pub state: State,
+    pub fields: HashMap<(String, String), Value>,   // 静态字段，按 (name, descriptor)
+    pub static_values_applied: bool,
+}
+
+pub enum State {
+    Uninitialized,
+    Initializing(u32),   // 正在 tid 上跑 <clinit>
+    Erroneous(u64),      // <clinit> 抛了异常
+    FailureUnavailable,  // <clinit> 失败路径未建模
+    Initialized,
+}
+```
+
+**`source.is_none()` 明确表示引导类**（无 DEX 源码，方法体由 Rust 实现）。
+`bootstrap_shape.is_none()` 表示 APK 类。这个区分被大量逻辑依赖，不要合并。
+
+类初始化必须走真实状态机。声明查询（`getDeclaredMethod` 等）**不初始化类**；
+`Class.forName` 是主动使用，**必须初始化**。
+
+### 2.5 寄存器
+
+```rust
+pub enum Register {
+    Uninitialized,
+    Word(u32),         // 单宽原始值
+    Reference(u64),    // 引用
+}
+```
+
+DEX 寄存器无类型，wide 占两个相邻寄存器。`Returned` 同理：
+
+```rust
+pub enum Returned { Void, Word(u32), Wide(u64), Reference(u64) }
+```
+
+---
+
+## 3. 宿主入口（API 签名稳定）
+
+下游只通过这些方法驱动运行时。**不得新增语义，不得改参数顺序。**
+
+### 3.1 生命周期与加载
+
+```rust
+Engine::new() -> Result<Self, Error>
+Engine::from_profile(contract: &Path, apk: &Path, device: &Path) -> Result<Self, Error>
+Engine::initialize_profile(lib_dir: &Path, contract: &Path, apk: &Path, device: &Path) -> Result<Self, Error>
+Engine::load_library(name: &str, bytes: &[u8]) -> Result<Module, Error>
+Engine::load_jni_library(name: &str, bytes: &[u8]) -> Result<Module, Error>
+Engine::run_onload(module: &Module) -> Result<(), Error>
+Engine::bound_natives() -> Result<Registry, Error>
+Engine::bound_native_declarations() -> Vec<(String, String, String, bool)>
+```
+
+### 3.2 宿主进入 Java
+
+```rust
+/// 进入一个已通过 RegisterNatives 发布的 native 方法
+Engine::call_bound_native(class, name, descriptor, receiver: Option<u64>, args: &[NativeArgument])
+    -> Result<NativeReturn, Error>
+
+/// 进入一个应用类的静态方法，走真实 DEX 帧
+Engine::call_static_java(class, name, descriptor, args: &[NativeArgument])
+    -> Result<NativeReturn, Error>
+
+/// 进入一个应用类的实例方法，走真实 DEX 帧
+Engine::call_instance_java(class, name, descriptor, receiver: u64, args: &[NativeArgument])
+    -> Result<NativeReturn, Error>
+
+/// 跑真实 DEX <init> 构造一个应用类实例
+Engine::construct_native_receiver(class, args: &[NativeArgument]) -> Result<u64, Error>
+
+/// 分配一个未构造的实例，给 native 调用当 receiver
+Engine::allocate_native_receiver(class: &str) -> Result<u64, Error>
+
+/// 分配一个未构造的抽象类/接口实例，给 native 调用当参数
+Engine::allocate_native_argument(class: &str, allow_abstract: bool) -> Result<u64, Error>
+```
+
+**约束：**
+
+- `call_instance_java` 的 receiver 必须 `Construction::Complete`。
+  未构造的 receiver 被**拒绝**，不得默默接受——方法体可能读构造器本应设置的字段。
+- `call_instance_java` 的覆盖选择是客体的：按 receiver 真实类层次 + `invoke-virtual`
+  的访问规则解析。**宿主不得直接指定声明**，因此无法进入客体自己到不了的方法。
+- `call_static_java` / `call_instance_java` 只接受应用类，引导类被拒。
+- 参数个数、类型必须与描述符精确匹配。不符则报错，不做隐式转换。
+- 返回值形状必须与声明一致。不符则报错，**不强制转换**。
+- 客体异常以 `Error::UncaughtJavaException { object }` 返回并保持 pending，
+  与附着线程的直接 JNI 调用一致。
+- 反射 `Method.invoke` 抛出的目标异常必须包成 `InvocationTargetException`，
+  不得泄漏目标自身类型给调用方的 catch。
+
+### 3.3 宿主回调（显式注册）
+
+```rust
+Engine::register_static_callback(class, name, descriptor, result: HostCallbackResult) -> Result<(), Error>
+Engine::register_instance_callback(class, name, descriptor, result: HostCallbackResult) -> Result<(), Error>
+
+pub enum HostCallbackResult { Void, Boolean(bool), Int(i32), Long(i64), Reference(u64) }
+```
+
+- 声明的结果类型必须与答案匹配。
+- 同一 API 签名注册两次是错误，后注册不得静默替换先注册。
+- **未注册的 API 签名保持失败**，不得内置默认答案。
+
+### 3.4 文件系统
+
+```rust
+Engine::mount_read_only(dir: &[u8], entries: impl IntoIterator<Item = (Vec<u8>, Arc<[u8]>)>) -> Result<(), Error>
+Engine::mount_writable(dir: &[u8]) -> Result<(), Error>
+Engine::mount_apk_snapshot(path: &str) -> Result<(), Error>
+Engine::mount_apk_libraries(dir: &[u8]) -> Result<usize, Error>
+Engine::seed_writable_file(path: &str, bytes: &[u8]) -> Result<(), Error>
+Engine::seed_writable_directory(path: &str) -> Result<(), Error>
+Engine::writable_file_bytes(path: &str) -> Option<Vec<u8>>
+Engine::declare_absent_paths(paths: impl IntoIterator<Item = Vec<u8>>) -> Result<(), Error>
+```
+
+**「未建模」与「不存在」是两种不同的答案，不得混用：**
+
+- 未声明的路径 → 未建模错误。
+- `declare_absent_paths` 声明的路径 → `ENOENT`（内核对不存在名字的答案）。
+
+### 3.5 对象构造辅助
+
+```rust
+Engine::new_string(value: &str) -> Result<u64, Error>
+Engine::new_byte_array(bytes: &[u8]) -> Result<u64, Error>
+Engine::intern_class(name: &str) -> Result<u64, Error>
+```
+
+### 3.6 Application 生命周期（**当前最大的缺口**）
+
+```rust
+Engine::resolve_application_class() -> Result<String, Error>
+Engine::resolve_app_component_factory_class() -> Result<Option<String>, Error>
+Engine::instantiate_manifest_factory() -> Result<u64, Error>
+Engine::instantiate_manifest_application(factory: u64, loader: u64) -> Result<u64, Error>
+Engine::instantiate_package_application(pkg: u64) -> Result<u64, Error>
+Engine::attach_application_context(app: u64, context: u64) -> Result<(), Error>
+
+Engine::open_installed_path_class_loader_without_oat(apk, lib_dir, data_dir) -> Result<(u64, u64), Error>
+Engine::bind_apk_class_loader(loader: u64, dex: u64) -> Result<(), Error>
+Engine::new_detached_activity_thread() -> Result<u64, Error>
+Engine::new_detached_primary_package(loader: u64) -> Result<u64, Error>
+Engine::new_detached_context(thread: u64, package: u64, override_name: u64) -> Result<u64, Error>
+Engine::prepare_main_looper() -> Result<u64, Error>
+```
+
+**需要补完的真实启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
+
+```
+1. ActivityThread.attach()            -> 发布 sCurrentActivityThread
+2. handleBindApplication()
+   2.1 解析 manifest 的 application 类名与 AppComponentFactory
+   2.2 instantiateClassLoader / instantiateApplication（走真实工厂）
+   2.3 Application.attachBaseContext(context)
+   2.4 Instrumentation.callApplicationOnCreate -> Application.onCreate()
+   2.5 静态字段由 onCreate 里的 sput-object 真实发布
+3. 后续 Activity / Service / Receiver 生命周期
+```
+
+**当前断点**：真实应用在 `attachBaseContext` 里通过反射读
+`ActivityThread.currentProcessName()`，现有反射实现只接受有 DEX 源码的类，
+引导类的方法反射直接报 `JavaLinkingUnavailable`。
+
+这一段需要做的是**让引导类的静态方法也能被反射拿到并调用**，
+而不是给应用类加特殊分支，或用宿主回调替代真实执行。
+
+---
+
+## 4. 反射
+
+`Class.getDeclaredMethod` / `getMethod` / `getDeclaredConstructor` / `getField` / `newInstance`，
+`Method.invoke` / `setAccessible` / `isAccessible`，`Constructor.newInstance`。
+
+约束：
+
+- 解析出的成员必须真实存在于声明类。找不到抛 Java 异常（`NoSuchMethodException` 等），不是 `Err`。
+- `Method` 句柄不得到达构造器，`Constructor` 句柄不得到达普通方法。
+- **引导类的方法反射目前是缺口**——需要补，但补法是让引导类的声明可以被检索，
+  不是放宽容错。
+- 字段反射对引导类同样受限：没有完整字段元数据时显式报
+  `incomplete bootstrap field metadata/policy for {owner}`，不猜。
+
+---
+
+## 5. 错误模型
+
+错误类型必须区分**「未实现」**与**「输入非法」**。下游靠这个判断是缺功能还是用错了。
+
+现有错误变体（新增可以，改语义不行）：
+
+```rust
+// 未实现
+JavaClassInitializationUnavailable(String)
+JavaBytecodeExecutionUnavailable { class, method, descriptor }
+JavaLinkingUnavailable(String)
+UnsupportedJavaBytecode { class, method, descriptor, pc, opcode }
+JavaInvocationUnavailable { caller, pc, class, method, descriptor }
+UnsupportedJni(u32)
+UnsupportedJvm(u32)
+UnsupportedImport(String)
+UnsupportedSyscall { number, location }
+JavaDateEnvironmentUnavailable(String)
+MissingFilesystemStatistics(String)
+
+// 输入非法
+InvalidJavaMethod(String)
+InvalidJavaObject(String)
+InvalidJavaField(String)
+InvalidJavaArray(String)
+InvalidJavaString(String)
+InvalidJavaType(String)
+InvalidJavaBytecode { class, method, descriptor, pc, reason }
+JavaFieldUnavailable { class, name, descriptor, is_static }
+JavaMethodUnavailable { class, name, descriptor, is_static }
+NativeBindingUnavailable { class, method, descriptor, is_static }
+
+// 客体异常
+UncaughtJavaException { object: u64 }
+```
+
+---
+
+## 6. 验证方式
+
+### 6.1 差分对照（首选）
+
+本机真实 JDK 生成期望值，硬编码进 Rust 测试。**不引入 `jni` crate，不动生产代码。**
+
+已用这个方式验证过 `Random` / `StringBuilder.reverse` / `ConcurrentHashMap` / `Base64`，
+全部零 bug。
+
+### 6.2 AOSP 源码
+
+每一条语义都要能指到 AOSP 的具体文件和行号，写在注释里。
+没有出处就说明没查清，不要实现。
+
+### 6.3 验收标准
+
+**对一组真实第三方 APK，`Application.onCreate` 完整执行并返回。**
+
+测试素材：自建小 APK（覆盖各种 `Application` 子类形态：直接继承、
+带 `AppComponentFactory`、带 `androidx.startup` Initializer、带静态初始化块）+
+公开 AOSP 源码。
+
+**不设置「覆盖率」指标。** 覆盖率会诱导为了数字而放宽容错。
+以「真实 APK 能跑通到哪一步、卡点原文是什么」为交付物。
+
+---
+
+## 7. 提交纪律
+
+- 一小步一提交。格式与严格 Clippy（`-D warnings`）必须通过。
+- 每个改变行为的提交同时更新本文件。
+- 提交信息说明**为什么**，不是改了什么。
+- 不提交诊断打印代码（`eprintln!` 之类）。要诊断就临时加、用完删。
+
+---
+
+## 8. 已知缺口清单
+
+按下游实际卡到的顺序：
+
+| 缺口 | 说明 |
+| --- | --- |
+| **Application 生命周期** | §3.6。真实 `onCreate` 未跑通 |
+| **引导类方法反射** | §4。`Class.getDeclaredMethod` 拿不到引导类的方法 |
+| `java/text/DateFormatSymbols` | 符号数据未实现，存储槽已移除（不是 null 占位） |
+| `java/text/NumberFormat` | 整数格式器未实现，存储槽已移除 |
+| `java/util/Calendar` | 公开 API 未声明也未实现 |
+| `java/util/TimeZone` 命名时区 | 目前只支持固定偏移；有历史偏移或夏令时的时区需补 tzdb |
+| `SimpleDateFormat.format` / `parse` | 未实现（构造已接通） |
+| `DateFormat` 样式工厂 | 未声明也未实现 |
+| 非空路径的 `struct stat` 输出 | 未实现 |
+| 进程工作目录、设备路径、持久化 | 未实现 |
+| 弱引用、GC、volatile 同步 | 未实现 |
+| 通用虚方法与接口派发 | 部分未实现 |

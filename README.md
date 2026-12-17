@@ -1,0 +1,77 @@
+# DroidVM
+
+A Rust Android runtime: parse APKs, execute ARM64 native libraries under Unicorn,
+run Dalvik bytecode in a self-written DEX interpreter, and implement the
+`android.*` / `java.*` framework classes in Rust. Headless, no JVM.
+
+```
+crates/droidvm-apk   APK, DEX and resources.arsc parsing
+crates/droidvm-fs    virtual file system
+crates/droidvm-emu   ARM64 emulation core, DEX interpreter, JNI, framework classes
+profiles/android-36  AOSP class shapes (public data, used to build bootstrap classes)
+vendor/              vendored unicorn-engine-sys 2.1.5
+```
+
+**Read [CONTRACT.md](CONTRACT.md) before writing code.** It defines the data model,
+the host entry points, and three non-negotiable rules (fail-closed, explicit inputs,
+no fabricated results). Violations are defects, not design choices.
+
+## Current state
+
+The native side — ELF loading, the memory model, the scheduler, threads and TLS,
+libc, syscalls, `/proc` and `/sys` surfaces, the file system — is implemented and
+covered by tests.
+
+The Java side is partial. Implemented: the DEX interpreter, class initialization,
+instance and static fields, arrays, `String`, the JNI entry points, reflection
+over application classes, and roughly 360 framework classes including
+`ContextImpl`, `ActivityThread`, `LoadedApk`, `PackageManager`, `Base64`,
+`Locale`, `SimpleDateFormat` construction, `java.util.Random`, the collections
+family and `java.time`-adjacent helpers.
+
+**The biggest gap is the Application lifecycle.** `attachBaseContext` reaches the
+application's own code, but the run stops inside it. See CONTRACT.md §3.6.
+
+Other known gaps are listed in CONTRACT.md §8.
+
+## Design
+
+Three rules shape everything:
+
+- **Fail closed.** Anything unimplemented returns an error. Never a silent null,
+  zero or empty stub. A missing field is an error, not a default.
+- **Explicit inputs.** Clocks, timezone, Locale, UID, android_id, storage paths,
+  memory, CPU and every other environment value are supplied by the caller
+  through `configure_*`. Nothing is read from the host and nothing is hardcoded.
+- **No fabricated results.** A dependency that cannot be really implemented fails
+  explicitly. Host callbacks must be registered by the caller; an unregistered
+  signature keeps failing.
+
+The three random sources stay independent: Java `Random` (48-bit LCG), libc
+`rand` (bionic NetBSD TYPE_3, seed-1) and `/dev/urandom` (host OS entropy).
+
+## Build
+
+```sh
+cargo test --workspace
+cargo fmt --all -- --check
+cargo clippy --workspace --lib --tests -- -D warnings
+```
+
+`droidvm-emu` depends on `unicorn-engine-sys`, which builds QEMU through CMake.
+On Windows GNU targets a small `build.rs` passes
+`-Wl,--allow-multiple-definition`, because the bundled static library carries its
+own winpthreads that collide with the ones `std` links.
+
+## Verification
+
+The preferred check is differential: generate expected values with a real JDK on
+the build host and hardcode them into Rust tests. No `jni` crate, no production
+code changes. This has already validated `Random`, `StringBuilder.reverse`,
+`ConcurrentHashMap` and `Base64` with zero discrepancies.
+
+Every implemented semantic should cite the AOSP file and line it came from.
+
+## License
+
+MIT OR Apache-2.0. The vendored `unicorn-engine-sys` keeps its own license files.

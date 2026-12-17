@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 window and rectangle default constructors and runtime creator references. Anonymous class numbering is inferred. Parcel operations and inlined constants are outside this record.",
+  "classes": [
+    {
+      "name": "android/graphics/Rect",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Rect.java",
+      "source_sha256": "175ec43489dd1bb46993bfa05fb442dd91924801e84a3d672d365c3068dd5694",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "left",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "top",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "right",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "bottom",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/graphics/Rect$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Rect.java",
+      "source_sha256": "175ec43489dd1bb46993bfa05fb442dd91924801e84a3d672d365c3068dd5694",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/WindowConfiguration",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/WindowConfiguration.java",
+      "source_sha256": "10bb467c4fe0180b0cec09c6dcafea53551376def221428f5c1024a12b456334",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable",
+        "java/lang/Comparable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mBounds",
+          "descriptor": "Landroid/graphics/Rect;",
+          "flags": 18
+        },
+        {
+          "name": "mAppBounds",
+          "descriptor": "Landroid/graphics/Rect;",
+          "flags": 2
+        },
+        {
+          "name": "mMaxBounds",
+          "descriptor": "Landroid/graphics/Rect;",
+          "flags": 18
+        },
+        {
+          "name": "mDisplayRotation",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mRotation",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mWindowingMode",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mActivityType",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mAlwaysOnTop",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/app/WindowConfiguration$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/WindowConfiguration.java",
+      "source_sha256": "10bb467c4fe0180b0cec09c6dcafea53551376def221428f5c1024a12b456334",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

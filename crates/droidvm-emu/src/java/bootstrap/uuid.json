@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "coverage": "UUID construction, random generation and canonical text conversion.",
+  "classes": [
+    {
+      "name": "java/util/UUID",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/UUID.java",
+      "source_sha256": "0d63474d661a8d2eeee9af6573e82f86e3860bcdcac2b7324b1cb2dc7db3c46a",
+      "parent": "java/lang/Object",
+      "interfaces": ["java/io/Serializable", "java/lang/Comparable"],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {"name":"leastSigBits","descriptor":"J","flags":18},
+        {"name":"mostSigBits","descriptor":"J","flags":18},
+        {"name":"serialVersionUID","descriptor":"J","flags":26,"constant":-4856846361193249489}
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

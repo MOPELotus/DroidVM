@@ -1,0 +1,549 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 framework fields of Environment and its nested UserEnvironment class. Only the 49 compile-time constants have seeds. Directory objects, mutable directory names and the standard directory array receive their values during initialization.",
+  "classes": [
+    {
+      "name": "android/os/Environment",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Environment.java",
+      "source_sha256": "700bb5106f9ff445a1e8769d2dc30ebed39e348d55dce1a42823ecae88252c55",
+      "source_declaration": "public class Environment",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Environment"
+        },
+        {
+          "name": "ENV_EXTERNAL_STORAGE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "EXTERNAL_STORAGE"
+        },
+        {
+          "name": "ENV_ANDROID_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ANDROID_ROOT"
+        },
+        {
+          "name": "ENV_ANDROID_DATA",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ANDROID_DATA"
+        },
+        {
+          "name": "ENV_ANDROID_EXPAND",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ANDROID_EXPAND"
+        },
+        {
+          "name": "ENV_ANDROID_STORAGE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ANDROID_STORAGE"
+        },
+        {
+          "name": "ENV_DOWNLOAD_CACHE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "DOWNLOAD_CACHE"
+        },
+        {
+          "name": "ENV_OEM_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "OEM_ROOT"
+        },
+        {
+          "name": "ENV_ODM_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ODM_ROOT"
+        },
+        {
+          "name": "ENV_VENDOR_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "VENDOR_ROOT"
+        },
+        {
+          "name": "ENV_PRODUCT_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "PRODUCT_ROOT"
+        },
+        {
+          "name": "ENV_SYSTEM_EXT_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "SYSTEM_EXT_ROOT"
+        },
+        {
+          "name": "ENV_APEX_ROOT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "APEX_ROOT"
+        },
+        {
+          "name": "DIR_ANDROID",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "Android"
+        },
+        {
+          "name": "DIR_DATA",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "data"
+        },
+        {
+          "name": "DIR_MEDIA",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "media"
+        },
+        {
+          "name": "DIR_OBB",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "obb"
+        },
+        {
+          "name": "DIR_FILES",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "files"
+        },
+        {
+          "name": "DIR_CACHE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "cache"
+        },
+        {
+          "name": "DIR_USER_CE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "user"
+        },
+        {
+          "name": "DIR_USER_DE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "user_de"
+        },
+        {
+          "name": "DIRECTORY_ANDROID",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "Android"
+        },
+        {
+          "name": "DIR_ANDROID_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_ANDROID_DATA_PATH",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_ANDROID_DATA",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_ANDROID_EXPAND",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_ANDROID_STORAGE",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_DOWNLOAD_CACHE",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_METADATA",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_OEM_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_ODM_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_VENDOR_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_PRODUCT_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_SYSTEM_EXT_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DIR_APEX_ROOT",
+          "descriptor": "Ljava/io/File;",
+          "flags": 26
+        },
+        {
+          "name": "DEFAULT_SCOPED_STORAGE",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 149924527
+        },
+        {
+          "name": "FORCE_ENABLE_SCOPED_STORAGE",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 132649864
+        },
+        {
+          "name": "sCurrentUser",
+          "descriptor": "Landroid/os/Environment$UserEnvironment;",
+          "flags": 10
+        },
+        {
+          "name": "sUserRequired",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "sLegacyStorageAppOp",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 10
+        },
+        {
+          "name": "sNoIsolatedStorageAppOp",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 10
+        },
+        {
+          "name": "DIRECTORY_MUSIC",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_PODCASTS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_RINGTONES",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_ALARMS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_NOTIFICATIONS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_PICTURES",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_MOVIES",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_DOWNLOADS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_DCIM",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_DOCUMENTS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_SCREENSHOTS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_AUDIOBOOKS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "DIRECTORY_RECORDINGS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 9
+        },
+        {
+          "name": "STANDARD_DIRECTORIES",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "HAS_MUSIC",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "HAS_PODCASTS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "HAS_RINGTONES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "HAS_ALARMS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "HAS_NOTIFICATIONS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "HAS_PICTURES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "HAS_MOVIES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 64
+        },
+        {
+          "name": "HAS_DOWNLOADS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 128
+        },
+        {
+          "name": "HAS_DCIM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 256
+        },
+        {
+          "name": "HAS_DOCUMENTS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 512
+        },
+        {
+          "name": "HAS_AUDIOBOOKS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1024
+        },
+        {
+          "name": "HAS_RECORDINGS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2048
+        },
+        {
+          "name": "HAS_ANDROID",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 65536
+        },
+        {
+          "name": "HAS_OTHER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 131072
+        },
+        {
+          "name": "MEDIA_UNKNOWN",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "unknown"
+        },
+        {
+          "name": "MEDIA_REMOVED",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "removed"
+        },
+        {
+          "name": "MEDIA_UNMOUNTED",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "unmounted"
+        },
+        {
+          "name": "MEDIA_CHECKING",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "checking"
+        },
+        {
+          "name": "MEDIA_NOFS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "nofs"
+        },
+        {
+          "name": "MEDIA_MOUNTED",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "mounted"
+        },
+        {
+          "name": "MEDIA_MOUNTED_READ_ONLY",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "mounted_ro"
+        },
+        {
+          "name": "MEDIA_SHARED",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "shared"
+        },
+        {
+          "name": "MEDIA_BAD_REMOVAL",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "bad_removal"
+        },
+        {
+          "name": "MEDIA_UNMOUNTABLE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "unmountable"
+        },
+        {
+          "name": "MEDIA_EJECTING",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "ejecting"
+        }
+      ],
+      "initializer": "environment"
+    },
+    {
+      "name": "android/os/Environment$UserEnvironment",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Environment.java",
+      "source_sha256": "700bb5106f9ff445a1e8769d2dc30ebed39e348d55dce1a42823ecae88252c55",
+      "source_declaration": "public static class UserEnvironment",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mUserId",
+          "descriptor": "I",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Landroid/os/Environment$UserEnvironment;-><init>(I)V",
+      "Landroid/os/Environment$UserEnvironment;->getExternalDirs()[Ljava/io/File;",
+      "Landroid/os/Environment$UserEnvironment;->getExternalStorageDirectory()Ljava/io/File;",
+      "Landroid/os/Environment;-><clinit>()V",
+      "Landroid/os/Environment;-><init>()V",
+      "Landroid/os/Environment;->getDirectory(Ljava/lang/String;Ljava/lang/String;)Ljava/io/File;",
+      "Landroid/os/Environment;->getDirectoryPath(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+      "Landroid/os/Environment;->getExternalStorageDirectory()Ljava/io/File;",
+      "Landroid/os/Environment;->getLegacyExternalStorageDirectory()Ljava/io/File;",
+      "Landroid/os/Environment;->initForCurrentUser()V",
+      "Landroid/os/Environment;->throwIfUserRequired()V"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms all 80 fields of Environment, the single instance field of UserEnvironment and the selected method descriptors. Only Environment has a class initializer. Flags and constant values follow the Java declarations. The member list omits these details. The static modifier on the nested class belongs to its inner class metadata."
+  },
+  "directory_evidence": [
+    {
+      "source": "https://android.googlesource.com/platform/system/core/+/android-16.0.0_r1/rootdir/init.environ.rc.in",
+      "source_sha256": "193f5f89e7efa65952b42ffd045060dc8f324570f0343f4b2c3ce7d8c1cde997",
+      "usage": "Lines 4–11 export ANDROID_ROOT=/system, ANDROID_DATA=/data, ANDROID_STORAGE=/storage and EXTERNAL_STORAGE=/sdcard in the AOSP init template."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/UserHandle.java",
+      "source_sha256": "d6ec4faef9b196b61a9387e8b98de50be3b58fbab681e99aa859ecb304b56adb",
+      "usage": "Lines 47, 122, 286–291 and 562–563 derive the user ID from Process.myUid() divided by 100000 with multi-user support enabled."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/storage/StorageManager.java",
+      "source_sha256": "aa037bfc3f93adae3dfc9e017a14df1b14f92071623820d2cab15ef51a5b3c12",
+      "usage": "Lines 285, 315–346 and 1436–1455 query the volume cache by user ID, operation package name and flags. FLAG_FOR_WRITE is 256. An unbound application falls back to the first package for the process UID. Missing packages yield an empty array. The cache queries the mount service on a miss."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/storage/StorageVolume.java",
+      "source_sha256": "2582509c226714aa0deb32c2a4ab321e81945ab3ab21aef18295db493f6707fb",
+      "usage": "Lines 213–215 return the existing mPath File from getPathFile()."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/services/core/java/com/android/server/StorageManagerService.java",
+      "source_sha256": "073a918bf11db680f63ba5da2430a9e3032b70558b4c2e94bb3af8af33eea43b",
+      "usage": "Lines 3923–3937 and 4002–4069 check the caller, select visible volumes and place the primary volume first. Lines 4112–4137 synthesize a removed primary volume using the legacy directory when the service finds no primary volume."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/storage/VolumeInfo.java",
+      "source_sha256": "60264d8f351d5803543a880e5de6d344d7517f088ebcc62d193a3d09ae315050",
+      "usage": "Lines 373–382 and 409–415 append the user ID to emulated volume paths. Public and stub paths are used directly. A missing user path becomes /dev/null when building the storage volume."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/vold/+/android-16.0.0_r1/model/EmulatedVolume.cpp",
+      "source_sha256": "d3c801b848028e500350314d5f958ea49cc2b7656acc994ebb6727708fa58910",
+      "usage": "Lines 73–79 and 356–366 assign /storage/emulated to a primary emulated volume."
+    }
+  ],
+  "limits": [
+    "Environment.java lines 100–114 and 1545–1554 use System.getenv. Only a missing value selects the fallback. ANDROID_ROOT, ANDROID_DATA, ANDROID_EXPAND, ANDROID_STORAGE and DOWNLOAD_CACHE default to /system, /data, /mnt/expand, /storage and /cache respectively. DIR_ANDROID_DATA_PATH retains the data path used to construct DIR_ANDROID_DATA. DIR_METADATA always uses /metadata.",
+    "OEM_ROOT, ODM_ROOT, VENDOR_ROOT, PRODUCT_ROOT, SYSTEM_EXT_ROOT and APEX_ROOT default to /oem, /odm, /vendor, /product, /system_ext and /apex respectively.",
+    "Lines 160–183 construct sCurrentUser with the current user ID. sUserRequired defaults to false and both boxed app-op fields start null. Lines 818–980 assign thirteen mutable directory names and build STANDARD_DIRECTORIES from twelve of them, excluding Screenshots.",
+    "Lines 186–198, 792–801 and 1561–1566 request the current user's writable volumes and take the first path. A true sUserRequired triggers Log.wtf. The legacy method reads EXTERNAL_STORAGE directly. Resolving the primary path requires caller identity and a volume provider. The field declarations alone provide neither storage permissions nor a mounted filesystem."
+  ]
+}

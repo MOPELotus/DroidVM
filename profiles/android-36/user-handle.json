@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 UserHandle bootstrap and primary cache only. Anonymous creator numbering is inferred. Excludes extra-cache insertion, parcel operations and inlined constants.",
+  "classes": [
+    {
+      "name": "android/os/UserHandle",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/UserHandle.java",
+      "source_sha256": "d6ec4faef9b196b61a9387e8b98de50be3b58fbab681e99aa859ecb304b56adb",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ALL",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 25
+        },
+        {
+          "name": "CURRENT",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 25
+        },
+        {
+          "name": "CURRENT_OR_SELF",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 25
+        },
+        {
+          "name": "NULL",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 26
+        },
+        {
+          "name": "OWNER",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 25
+        },
+        {
+          "name": "SYSTEM",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 25
+        },
+        {
+          "name": "CACHED_USER_HANDLES",
+          "descriptor": "[Landroid/os/UserHandle;",
+          "flags": 26
+        },
+        {
+          "name": "sExtraUserHandleCache",
+          "descriptor": "Landroid/util/SparseArray;",
+          "flags": 25
+        },
+        {
+          "name": "mHandle",
+          "descriptor": "I",
+          "flags": 16
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "user_handle"
+    },
+    {
+      "name": "android/os/UserHandle$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/UserHandle.java",
+      "source_sha256": "d6ec4faef9b196b61a9387e8b98de50be3b58fbab681e99aa859ecb304b56adb",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

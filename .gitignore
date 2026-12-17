@@ -1,0 +1,29 @@
+# build output
+/target/
+**/target/
+
+# local temporary
+/scratch/
+/config-temp/
+*.pdb
+*.dSYM/
+*.obj
+*.o
+*.lib
+*.exe.bak
+
+# runtime
+*.log
+
+# editor
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# vendored QEMU build output is not source
+vendor/crates/unicorn-engine-sys/qemu/target/
+
+# secrets / local overrides
+.env
+config.local.toml

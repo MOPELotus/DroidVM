@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 native library caller lookup, search path elements and linkage errors. Existing profiles declare System, Runtime, Class, the class loader hierarchy, DexPathList and LinkageError.",
+  "classes": [
+    {
+      "name": "java/lang/UnsatisfiedLinkError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/UnsatisfiedLinkError.java",
+      "source_sha256": "a1e7197fcdbbc67cc101550cc0c799d6d7099999684426740a938982b883023f",
+      "source_declaration": "public class UnsatisfiedLinkError extends LinkageError",
+      "parent": "java/lang/LinkageError",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -4019343241616879428
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/DexPathList$NativeLibraryElement",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "source_declaration": "static class NativeLibraryElement",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "path",
+          "descriptor": "Ljava/io/File;",
+          "flags": 18
+        },
+        {
+          "name": "zipDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "urlHandler",
+          "descriptor": "Llibcore/io/ClassPathURLStreamHandler;",
+          "flags": 2
+        },
+        {
+          "name": "initialized",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "sun/reflect/Reflection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/reflect/Reflection.java",
+      "source_sha256": "9946e9d9b01c82e7029caf5e22dd773f36bcaa51c188ef3e9ac98435d077312e",
+      "source_declaration": "public class Reflection",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/VMStack",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/dalvik/system/VMStack.java",
+      "source_sha256": "65944da60fdda6d15a2e7b08dbbde97993d9016cc82a780b77b3425a700cf88d",
+      "source_declaration": "public final class VMStack",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/System.c",
+      "source_sha256": "d42cc02cafcab7dda072ed1c34c304df76f48c255079c55f08d8769afc7ef059"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/jvm_md.h",
+      "source_sha256": "9b5c1f6cb23370a69c2e05d6f9e6a63738afa4cef654e4068d045193eaa604c8"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Runtime.java",
+      "source_sha256": "02d13e1dfc7e11ba91306d5c8d5c849d912a014d2be6867f96bfbfdf302f044e"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassLoader.java",
+      "source_sha256": "33fb3da5d1e4a45ef992fce94fc1a4d3fde9f8dc1886610afea3dbd322afafe4"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Class.java",
+      "source_sha256": "bdae4cbee6819e395d5e57129017b623fba03a178cde5af6c7d66b30ea84ea5e"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/BaseDexClassLoader.java",
+      "source_sha256": "6b9d1896dbf1ee9e6ff75d3e6b298224369ca127d11e6d296bdba9a4505161cf"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/IoUtils.java",
+      "source_sha256": "b6c4be92bcc3d2b8bc50dbacc764975f87bcb9a0d8699d1b1df21a71e50545c9"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/ClassPathURLStreamHandler.java",
+      "source_sha256": "5f665f3384e3c4df506160233159309b830a6fffa080b9c611b4a2b0a7d47f67"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/dalvik_system_VMStack.cc",
+      "source_sha256": "5ce6a5cfd5b906a1457a3cd21464ad71a43e80cf893b5194caded486e9cc5f0e"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/nth_caller_visitor.h",
+      "source_sha256": "23bbe96ffa2c70f27cb121acbc0d80042c96585ac0f9a787f32fd49d4e49e22d"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/Runtime.c",
+      "source_sha256": "0b79435cc7a8ae9fe744cdf37dc721c8e6c31cdcfad5dc2eca7e850453176ee6"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/openjdkjvm/OpenjdkJvm.cc",
+      "source_sha256": "13b925ea37168d1e2c6a8a79aa15ca39ea9667542acf311f1bd9f9dfa7a1eb17"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/jni/java_vm_ext.cc",
+      "source_sha256": "9df185cc3b9dca4a41ed7b5a6e8c1efbfd3abb8d5329cd458ee4a660e90acb3f"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ldalvik/system/BaseDexClassLoader;->findLibrary(Ljava/lang/String;)Ljava/lang/String;",
+      "Ldalvik/system/BaseDexClassLoader;->getLdLibraryPath()Ljava/lang/String;",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;-><init>(Ljava/io/File;)V",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;-><init>(Ljava/io/File;Ljava/lang/String;)V",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;->findNativeLibrary(Ljava/lang/String;)Ljava/lang/String;",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;->initialized:Z",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;->maybeInit()V",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;->path:Ljava/io/File;",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;->urlHandler:Llibcore/io/ClassPathURLStreamHandler;",
+      "Ldalvik/system/DexPathList$NativeLibraryElement;->zipDir:Ljava/lang/String;",
+      "Ldalvik/system/DexPathList;->findLibrary(Ljava/lang/String;)Ljava/lang/String;",
+      "Ldalvik/system/VMStack;-><init>()V",
+      "Ldalvik/system/VMStack;->getStackClass2()Ljava/lang/Class;",
+      "Ljava/lang/Class;->getClassLoader()Ljava/lang/ClassLoader;",
+      "Ljava/lang/ClassLoader;->findLibrary(Ljava/lang/String;)Ljava/lang/String;",
+      "Ljava/lang/ClassLoader;->getClassLoader(Ljava/lang/Class;)Ljava/lang/ClassLoader;",
+      "Ljava/lang/Runtime;->getLibPaths()[Ljava/lang/String;",
+      "Ljava/lang/Runtime;->initLibPaths()[Ljava/lang/String;",
+      "Ljava/lang/Runtime;->loadLibrary(Ljava/lang/String;)V",
+      "Ljava/lang/Runtime;->loadLibrary(Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ljava/lang/Runtime;->loadLibrary0(Ljava/lang/Class;Ljava/lang/String;)V",
+      "Ljava/lang/Runtime;->loadLibrary0(Ljava/lang/ClassLoader;Ljava/lang/Class;Ljava/lang/String;)V",
+      "Ljava/lang/Runtime;->loadLibrary0(Ljava/lang/ClassLoader;Ljava/lang/String;)V",
+      "Ljava/lang/Runtime;->nativeLoad(Ljava/lang/String;Ljava/lang/ClassLoader;)Ljava/lang/String;",
+      "Ljava/lang/Runtime;->nativeLoad(Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/Class;)Ljava/lang/String;",
+      "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V",
+      "Ljava/lang/System;->mapLibraryName(Ljava/lang/String;)Ljava/lang/String;",
+      "Ljava/lang/UnsatisfiedLinkError;-><init>()V",
+      "Ljava/lang/UnsatisfiedLinkError;-><init>(Ljava/lang/String;)V",
+      "Ljava/lang/UnsatisfiedLinkError;->serialVersionUID:J",
+      "Lsun/reflect/Reflection;-><init>()V",
+      "Lsun/reflect/Reflection;->getCallerClass()Ljava/lang/Class;"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms five fields, six constructors and no class initializer on these four types. Access flags follow source declarations. The package-private NativeLibraryElement uses class flags 0 because static describes its nesting."
+  },
+  "initialization_evidence": [
+    "UnsatisfiedLinkError.java lines 35–54 define one serial version constant. The no-argument and detail-message constructors delegate to the corresponding LinkageError constructors.",
+    "Reflection.java lines 38–79 comment out the two filter maps and their static initializer. The active getCallerClass() is a Java wrapper. VMStack.java lines 35–38 and 76–78 define a private empty constructor and the static native getStackClass2 method.",
+    "DexPathList.java lines 806–838 construct a directory element with null zipDir or a ZIP element with a required non-null zipDir. Both begin with a null urlHandler and initialized false.",
+    "Lines 850–882 synchronize maybeInit on the element. Directory elements only mark initialization complete. ZIP elements lazily open a ClassPathURLStreamHandler. An IOException is logged and leaves the handler null. The initialized flag is set after that attempt."
+  ],
+  "caller_evidence": [
+    "System.java lines 1763–1765 obtain the Runtime singleton and pass Reflection.getCallerClass() and the original name to loadLibrary0. Reflection.java lines 61–78 delegate to VMStack.getStackClass2 without special filtering of reflective invocation frames.",
+    "ART dalvik_system_VMStack.cc lines 131–140 and nth_caller_visitor.h lines 28–56 select frame index 3, counting the native VMStack frame at zero, then Reflection, System.loadLibrary and its caller. The walk includes inlined frames and skips runtime methods and upcalls. It returns the declaring class, or null when no caller exists.",
+    "Runtime.java lines 1010–1013 and ClassLoader.java lines 1998–2007 use the declaring class loader. A null caller yields null. Class.java lines 1080–1087 return null for primitive mirrors and the BootClassLoader singleton for reference classes with no stored loader."
+  ],
+  "lookup_evidence": [
+    "Runtime.java lines 1054–1064 synchronize on the Runtime instance. A null library name fails at String.indexOf. A name containing File.separatorChar raises UnsatisfiedLinkError before any search. Non-boot loaders receive the original name through findLibrary.",
+    "System.c lines 147–169 and 265 and jvm_md.h lines 43–51 map a name to lib plus the original UTF-16 units plus .so. Null raises NullPointerException. More than 240 UTF-16 units raises IllegalArgumentException with message name too long. Mapping alone does not reject directory separators.",
+    "ClassLoader.java lines 2349–2355 return null by default. BaseDexClassLoader.java lines 370–372 delegate to DexPathList.findLibrary. DexPathList.java lines 92–96, 169–182, 312–332 and 496–515 preserve the application search path order, then append system directories from java.library.path. The separator !/ identifies a ZIP path element.",
+    "DexPathList.java lines 590–602 and 884–902 map the name and return the first matching path. IoUtils.java lines 328–337 test a directory candidate by opening it read-only and closing it. ClassPathURLStreamHandler.java lines 82–85 require a stored ZIP entry. A match yields the archive path plus !/ and the entry name.",
+    "Runtime.java lines 1065–1093 only fall back to the mapped name after a miss for exact PathClassLoader or DelegateLastClassLoader classes. Other misses throw UnsatisfiedLinkError. Lines 1095–1131 handle null and boot loaders by lazily populating mLibPaths and passing the mapped name without a findLibrary call."
+  ],
+  "native_evidence": [
+    "Runtime.java lines 1088–1102 and 1133–1138 and Runtime.c lines 76–91 pass filename, loader and caller Class to nativeLoad. The reflected two-argument wrapper supplies a null caller. A non-null returned error string becomes an UnsatisfiedLinkError detail message.",
+    "ART OpenjdkJvm.cc lines 350–375 convert the filename and call JavaVMExt::LoadNativeLibrary. Successful loading returns null. On loader failure ART clears a pending exception before returning an error string. A failed filename conversion returns early and must preserve any pending exception.",
+    "ART java_vm_ext.cc lines 948–1047 normalize the boot loader to null, obtain the caller location from its DexCache and check existing loads by path and loader allocator. Lines 1060–1082 and 1214–1226 obtain the BaseDexClassLoader search path when applicable and pass it with the target SDK, path, loader and caller location to OpenNativeLibrary. BaseDexClassLoader.java lines 429–439 join the application native directories with colons.",
+    "ART java_vm_ext.cc lines 1120–1159 accept an absent JNI_OnLoad symbol. When present, ART temporarily overrides the thread class loader during the call, restores it afterward and checks the JNI version."
+  ],
+  "limits": [
+    "The declarations alone cannot supply a managed caller frame, an application defining loader, a directory or ZIP search result, or a native load result. Missing emulator state does not establish a Java null result or a successful load.",
+    "The ZIP handler, DelegateLastClassLoader and native linker state are outside these four declarations."
+  ]
+}

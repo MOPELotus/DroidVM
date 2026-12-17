@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 default local application attribution. State fields follow the AIDL declaration. No parcels, forwarded chains or permission service.",
+  "classes": [
+    {
+      "name": "android/content/AttributionSource",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/AttributionSource.java",
+      "source_sha256": "bede8e6c225947f750431abb09b2cc512ebd128d1abcb140e1252a34ec59e47a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sDefaultToken",
+          "descriptor": "Landroid/os/Binder;",
+          "flags": 26
+        },
+        {
+          "name": "mAttributionSourceState",
+          "descriptor": "Landroid/content/AttributionSourceState;",
+          "flags": 18
+        },
+        {
+          "name": "mNextCached",
+          "descriptor": "Landroid/content/AttributionSource;",
+          "flags": 2
+        },
+        {
+          "name": "mRenouncedPermissionsCached",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 2
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "attribution"
+    },
+    {
+      "name": "android/content/AttributionSource$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/AttributionSource.java",
+      "source_sha256": "bede8e6c225947f750431abb09b2cc512ebd128d1abcb140e1252a34ec59e47a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/AttributionSourceState",
+      "source": "https://android.googlesource.com/platform/frameworks/native/+/android-16.0.0_r1/libs/permission/aidl/android/content/AttributionSourceState.aidl",
+      "source_sha256": "34b8d4deacde589e86addc79862a2f50ea03a258012ef5f9a17eace333a7c88b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "pid",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "uid",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "deviceId",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "packageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "attributionTag",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "token",
+          "descriptor": "Landroid/os/IBinder;",
+          "flags": 1
+        },
+        {
+          "name": "renouncedPermissions",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "next",
+          "descriptor": "[Landroid/content/AttributionSourceState;",
+          "flags": 1
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "attribution"
+    },
+    {
+      "name": "android/content/AttributionSourceState$1",
+      "source": "https://android.googlesource.com/platform/frameworks/native/+/android-16.0.0_r1/libs/permission/aidl/android/content/AttributionSourceState.aidl",
+      "source_sha256": "34b8d4deacde589e86addc79862a2f50ea03a258012ef5f9a17eace333a7c88b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

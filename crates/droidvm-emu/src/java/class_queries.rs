@@ -1,0 +1,320 @@
+//! Android 16 ART `runtime/jni/jni_internal.cc`, lines 354–371, 673–686 and 734–765.
+//! Declaration queries leave classes uninitialized. Class.forName is an active use.
+pub(super) mod reflection;
+use super::{archive, assignability, classes, Descriptor, Type};
+use crate::{Engine, Error};
+pub(super) use reflection::declared_constructor;
+
+fn invalid(reason: &str) -> Error {
+    Error::InvalidJavaObject(reason.into())
+}
+
+// Keep primitive mirrors separate from mirrors for classes named I, Z, etc.
+// The intern table identifies the mirror. Never decode arbitrary guest data.
+pub(super) fn descriptor(e: &mut Engine, id: u64) -> Result<String, Error> {
+    if let Some((&kind, _)) = e
+        .java_methods
+        .primitive_classes
+        .iter()
+        .find(|(_, value)| **value == id)
+    {
+        return Ok(char::from(kind).to_string());
+    }
+    let name = e
+        .classes
+        .iter()
+        .find_map(|(name, &value)| (id == value).then_some(name))
+        .ok_or_else(|| invalid("JNI class query requires a class mirror"))?;
+    let ty = reference_type(name);
+    if let Some(owner) = reference_leaf(&ty)? {
+        archive::ensure_loaded(e, &owner)?;
+    }
+    Ok(ty)
+}
+
+pub(super) fn is_primitive(e: &mut Engine, id: u64) -> Result<bool, Error> {
+    // Only primitive mirrors (including void) have a single-byte descriptor.
+    Ok(descriptor(e, id)?.len() == 1)
+}
+
+// Android 16 Class.java returns a Java BootClassLoader for boot references,
+// including primitive arrays. Primitive class mirrors themselves return null.
+pub(super) fn class_loader(e: &mut Engine, id: u64) -> Result<u64, Error> {
+    let ty = descriptor(e, id)?;
+    if ty.len() == 1 {
+        return Ok(0);
+    }
+    if let Some(owner) = reference_leaf(&ty)? {
+        let source = e.java_methods.classes[&owner].source.as_ref();
+        if let Some(source) = source {
+            if let Some(loader) = super::dex_file::defining_loader(e, source)? {
+                return Ok(loader);
+            }
+        }
+        if !super::bootstrap::owns(&owner) || source.is_some() {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "defining class loader unavailable for {owner}"
+            )));
+        }
+    }
+    e.boot_class_loader()
+}
+
+/// Android 16 ClassLoader.loadClass checks loaded classes before delegating
+/// to the parent. The modeled boot path is partial. Cold APK lookup
+/// only covers the bound application package and manifest entry points.
+pub(super) fn load_class(e: &mut Engine, loader: u64, name: u64) -> Result<u64, Error> {
+    use super::{instances::Construction, values::Value};
+    let instance = e
+        .java_instances
+        .values
+        .get(&loader)
+        .filter(|v| v.construction == Construction::Complete)
+        .ok_or_else(|| invalid("expected a completed class loader"))?;
+    let app = match instance.class.as_str() {
+        "java/lang/BootClassLoader" => false,
+        "dalvik/system/PathClassLoader" => {
+            let key = (
+                "java/lang/ClassLoader".into(),
+                "parent".into(),
+                "Ljava/lang/ClassLoader;".into(),
+            );
+            let Some(&Value::Reference(parent)) = instance.fields.get(&key) else {
+                return Err(invalid("missing class loader parent"));
+            };
+            if parent == 0 || parent != e.boot_class_loader()? {
+                return Err(invalid("unsupported class loader parent"));
+            }
+            true
+        }
+        _ => return Err(invalid("unsupported class loader")),
+    };
+    let binary = String::from_utf16(&crate::strings::contents(e, name)?)
+        .map_err(|_| invalid("invalid UTF-16 class name"))?;
+    if binary.contains('/') || binary.split('.').any(str::is_empty) {
+        return Err(invalid("expected binary class name"));
+    }
+    let internal = binary.replace('.', "/");
+    if let Some(owner) = reference_leaf(&reference_type(&internal))? {
+        if app && !super::bootstrap::owns(&owner) && !e.java_methods.classes.contains_key(&owner) {
+            super::dex_file::check_bound_loader(e, loader)?;
+            let methods = &e.java_methods;
+            if let (Some(_), Some(prefix)) = (&methods.source_apk, &methods.app_prefix) {
+                if owner.starts_with(prefix) || e.declares_entry_point(&owner)? {
+                    archive::ensure_loaded(e, &owner)?;
+                }
+            }
+        }
+        let source = e
+            .java_methods
+            .classes
+            .get(&owner)
+            .and_then(|c| c.source.as_ref());
+        if let Some(source) = source {
+            if !app || super::dex_file::defining_loader(e, source)? != Some(loader) {
+                return Err(invalid("different defining loader"));
+            }
+        } else if !super::bootstrap::owns(&owner) || !e.java_methods.classes.contains_key(&owner) {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "unknown boot declaration {owner}"
+            )));
+        }
+        if assignability::resolve_hierarchy(e, &owner)?.is_some() {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "unresolved class hierarchy {owner}"
+            )));
+        }
+    }
+    e.intern_class(&internal)
+}
+
+// Class.java:499–502,592–605 and ART java_lang_Class.cc Class_classForName.
+// Only a bound APK can establish absence within its own package.
+pub(super) fn for_name(e: &mut Engine, caller: &str, name: u64) -> Result<u64, Error> {
+    use super::constructors::throwable;
+    let mirror = e.intern_class(caller)?;
+    let loader = class_loader(e, mirror)?;
+    if name == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    let binary = String::from_utf16(&crate::strings::contents(e, name)?)
+        .map_err(|_| invalid("invalid UTF-16 class name"))?;
+    let internal = binary.replace('.', "/");
+    let leaf = reference_leaf(&reference_type(&internal));
+    if binary.contains('/') || binary.split('.').any(str::is_empty) || leaf.is_err() {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::class_not_found(e, &format!("Invalid name: {binary}"))?,
+        });
+    }
+    if let Some(owner) = leaf? {
+        if loader != e.boot_class_loader()?
+            && !super::bootstrap::owns(&owner)
+            && !e.java_methods.classes.contains_key(&owner)
+        {
+            super::dex_file::check_bound_loader(e, loader)?;
+            if !archive::load_if_present(e, &owner)? {
+                let cause = missing_class(e, &owner)?;
+                return Err(Error::UncaughtJavaException {
+                    object: throwable::lookup_failure(e, name, cause)?,
+                });
+            }
+        }
+    }
+    let target = load_class(e, loader, name)?;
+    if !internal.starts_with('[') {
+        classes::initialize_engine(e, &internal, e.current_tid)?;
+    }
+    Ok(target)
+}
+
+fn reference_type(name: &str) -> String {
+    if name.starts_with('[') {
+        name.to_owned()
+    } else {
+        format!("L{name};")
+    }
+}
+
+fn reference_leaf(ty: &str) -> Result<Option<String>, Error> {
+    let parsed = Descriptor::parse(&format!("(){ty}"))?;
+    let mut leaf = parsed
+        .result
+        .as_ref()
+        .ok_or_else(|| invalid("invalid reference class"))?;
+    while let Type::Array(_, inner) = leaf {
+        leaf = inner;
+    }
+    if let Type::Object(owner) = leaf {
+        return Ok(Some(owner.clone()));
+    }
+    Ok(None)
+}
+
+// ART class_linker.cc:3387-3396. Only the known non-debuggable app
+// loader can establish absence, and only after a complete APK search.
+fn missing_class(e: &mut Engine, owner: &str) -> Result<u64, Error> {
+    if e.java_methods.source_apk.is_none()
+        || !e
+            .java_methods
+            .app_prefix
+            .as_deref()
+            .is_some_and(|prefix| owner.starts_with(prefix))
+    {
+        return Err(Error::JavaClassInitializationUnavailable(owner.into()));
+    }
+    super::constructors::throwable::class_not_found(e, &owner.replace('/', "."))
+}
+
+// FindClass uses the VM's single bootstrap/APK class path. ART normalizes
+// dots in both binary names and array component names, without a DEX
+// caller-package check. Never publish a mirror for a missing declaration.
+pub(crate) fn find(e: &mut Engine) -> Result<(), Error> {
+    if crate::jni::pending(e).is_some() {
+        return Err(Error::JniContext("FindClass with pending exception".into()));
+    }
+    let pointer = e.arg(0)?;
+    if pointer == 0 {
+        return Err(Error::GuestAbort("null FindClass name".into()));
+    }
+    let name = super::lookup_text::read(e, pointer, invalid)?.replace('.', "/");
+    if let Some(owner) = reference_leaf(&reference_type(&name))? {
+        if !archive::load_if_present(e, &owner)? {
+            // CreateArrayClass preserves the absent component's exception.
+            let exception = missing_class(e, &owner)?;
+            crate::jni::raise(e, exception)?;
+            return e.set_ret(0);
+        }
+        if let Some(failure) = assignability::resolve_hierarchy(e, &owner)? {
+            use super::{assignability::LinkFailure, constructors::throwable};
+            let exception = match failure {
+                LinkFailure::Incompatible(message) => {
+                    throwable::incompatible_class_change(e, &message)?
+                }
+                LinkFailure::Missing(parent) => {
+                    // ResolveType (ART class_linker.cc:10216-10223) wraps
+                    // the original lookup exception, preserving its identity.
+                    let cause = missing_class(e, &parent)?;
+                    let message = format!("Failed resolution of: L{parent};");
+                    throwable::no_class_def_found(e, &message, cause)?
+                }
+            };
+            crate::jni::raise(e, exception)?;
+            return e.set_ret(0);
+        }
+    }
+    let mirror = e.intern_class(&name)?;
+    e.set_ret(mirror)
+}
+
+fn superclass(e: &mut Engine, ty: &str) -> Result<u64, Error> {
+    if ty.len() == 1 || ty == "Ljava/lang/Object;" {
+        return Ok(0);
+    }
+    let parent = if ty.starts_with('[') {
+        "java/lang/Object".to_owned()
+    } else {
+        let name = classes::name(ty)?;
+        let class = &e.java_methods.classes[&name].definition;
+        if class.access_flags & 0x200 != 0 {
+            return Ok(0);
+        }
+        let parent = classes::name(
+            class
+                .parent
+                .as_deref()
+                .ok_or_else(|| invalid("missing superclass declaration"))?,
+        )?;
+        if parent == name {
+            return Err(invalid("class is its own superclass"));
+        }
+        parent
+    };
+    archive::ensure_loaded(e, &parent)?;
+    e.intern_class(&parent)
+}
+
+pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
+    if crate::jni::pending(e).is_some() {
+        return Err(Error::JniContext(
+            "JNI class query with pending exception".into(),
+        ));
+    }
+    let first = e.arg(0)?;
+    let result = match slot {
+        10 => {
+            let ty = descriptor(e, first)?;
+            superclass(e, &ty)?
+        }
+        11 => {
+            // JNI asks whether a value of the first type can be cast to the second.
+            let source = descriptor(e, first)?;
+            let target = descriptor(e, e.arg(1)?)?;
+            u64::from(if source.len() == 1 || target.len() == 1 {
+                source == target
+            } else {
+                assignability::assignable(e, &source, &target)?
+            })
+        }
+        32 => {
+            let target = descriptor(e, e.arg(1)?)?;
+            if !super::is_reference_or_null(e, first) {
+                return Err(invalid("IsInstanceOf requires an object reference"));
+            }
+            // JNI defines null as an instance of any class.
+            u64::from(
+                first == 0 || (target.len() > 1 && assignability::reference(e, first, &target)?),
+            )
+        }
+        _ => return Err(Error::UnsupportedJni(slot)),
+    };
+    e.set_ret(result)
+}
+
+#[cfg(test)]
+mod array_tests;
+#[cfg(test)]
+mod find_tests;
+#[cfg(test)]
+mod tests;

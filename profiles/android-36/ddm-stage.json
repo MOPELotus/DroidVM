@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 byte orders and DDM type constants. No chunk transport.",
+  "classes": [
+    {
+      "name": "java/nio/ByteOrder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/ByteOrder.java",
+      "source_sha256": "9a0940b0f9292aef9bee159a9f256d9f03c71c4e10e9588a6e31badcf450b299",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "BIG_ENDIAN",
+          "descriptor": "Ljava/nio/ByteOrder;",
+          "flags": 25
+        },
+        {
+          "name": "LITTLE_ENDIAN",
+          "descriptor": "Ljava/nio/ByteOrder;",
+          "flags": 25
+        },
+        {
+          "name": "NATIVE_ORDER",
+          "descriptor": "Ljava/nio/ByteOrder;",
+          "flags": 26
+        }
+      ],
+      "initializer": "byte_order"
+    },
+    {
+      "name": "org/apache/harmony/dalvik/ddmc/ChunkHandler",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/org/apache/harmony/dalvik/ddmc/ChunkHandler.java",
+      "source_sha256": "1b8beb5a3cfb53a7daa26f7e3701edd6c5eda0175be75f9fc0935a4ee2707d95",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "CHUNK_ORDER",
+          "descriptor": "Ljava/nio/ByteOrder;",
+          "flags": 25
+        },
+        {
+          "name": "CHUNK_FAIL",
+          "descriptor": "I",
+          "flags": 25
+        }
+      ],
+      "initializer": "chunk_handler"
+    },
+    {
+      "name": "android/os/DdmSyncStageUpdater",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/DdmSyncStageUpdater.java",
+      "source_sha256": "51a74af457c82473f9d06cd420977626ed1714377178415262c729662bb97a91",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "DdmSyncStageUpdater"
+        },
+        {
+          "name": "CHUNK_STAGE",
+          "descriptor": "I",
+          "flags": 26
+        }
+      ],
+      "initializer": "ddm_stage"
+    }
+  ]
+}

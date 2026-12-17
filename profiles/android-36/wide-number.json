@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "coverage": "Long and Double instance fields, primitive mirrors and exact constant bits. Long.valueOf(long) initializes LongCache lazily for -128 through 127.",
+  "classes": [
+    {
+      "name": "java/lang/Long",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Long.java",
+      "source_sha256": "985f5a8859a9b1210f9c6848c8df1c200e944d8d0920a2adeef3e40c473ccd8c",
+      "parent": "java/lang/Number",
+      "interfaces": [
+        "java/lang/Comparable",
+        "java/lang/constant/Constable",
+        "java/lang/constant/ConstantDesc"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 25
+        },
+        {
+          "name": "value",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "MIN_VALUE",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": -9223372036854775808
+        },
+        {
+          "name": "MAX_VALUE",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 9223372036854775807
+        },
+        {
+          "name": "SIZE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 64
+        },
+        {
+          "name": "BYTES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 4290774380558885855
+        }
+      ],
+      "initializer": "wide_number"
+    },
+    {
+      "name": "java/lang/Double",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Double.java",
+      "source_sha256": "1411fd1f8cbc3351f9f6b4d5b5611aba28e365d52574cadd9cc4cfb2e3ea0a4f",
+      "parent": "java/lang/Number",
+      "interfaces": [
+        "java/lang/Comparable",
+        "java/lang/constant/Constable",
+        "java/lang/constant/ConstantDesc"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 25
+        },
+        {
+          "name": "value",
+          "descriptor": "D",
+          "flags": 18
+        },
+        {
+          "name": "POSITIVE_INFINITY",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 9218868437227405312
+        },
+        {
+          "name": "NEGATIVE_INFINITY",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": -4503599627370496
+        },
+        {
+          "name": "NaN",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 9221120237041090560
+        },
+        {
+          "name": "MAX_VALUE",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 9218868437227405311
+        },
+        {
+          "name": "MIN_NORMAL",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 4503599627370496
+        },
+        {
+          "name": "MIN_VALUE",
+          "descriptor": "D",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "MAX_EXPONENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1023
+        },
+        {
+          "name": "MIN_EXPONENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1022
+        },
+        {
+          "name": "SIZE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 64
+        },
+        {
+          "name": "PRECISION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 53
+        },
+        {
+          "name": "BYTES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -9172774392245257468
+        }
+      ],
+      "initializer": "wide_number"
+    },
+    {
+      "name": "java/lang/Long$LongCache",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Long.java",
+      "source_sha256": "985f5a8859a9b1210f9c6848c8df1c200e944d8d0920a2adeef3e40c473ccd8c",
+      "source_declaration": "private static final class LongCache",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "cache",
+          "descriptor": "[Ljava/lang/Long;",
+          "flags": 24
+        },
+        {
+          "name": "archivedCache",
+          "descriptor": "[Ljava/lang/Long;",
+          "flags": 8
+        }
+      ],
+      "initializer": "long_cache"
+    }
+  ]
+}

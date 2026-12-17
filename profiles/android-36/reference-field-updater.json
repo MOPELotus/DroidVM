@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore AtomicReferenceFieldUpdater and the implementation used for the BufferedInputStream buffer.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/atomic/AtomicReferenceFieldUpdater",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicReferenceFieldUpdater.java",
+      "source_sha256": "18efa46a0017fbc18b42b3eac7063790702742db60d3d18a5faf71781b942f5f",
+      "source_declaration": "public abstract class AtomicReferenceFieldUpdater<T,V>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicReferenceFieldUpdater.java",
+      "source_sha256": "18efa46a0017fbc18b42b3eac7063790702742db60d3d18a5faf71781b942f5f",
+      "source_declaration": "private static final class AtomicReferenceFieldUpdaterImpl<T,V> extends AtomicReferenceFieldUpdater<T,V>",
+      "parent": "java/util/concurrent/atomic/AtomicReferenceFieldUpdater",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "U",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "offset",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "cclass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "tclass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "vclass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        }
+      ],
+      "initializer": "reference_updater"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedInputStream.java",
+      "source_sha256": "f4477b58f606d7b2e8d7ebd15affacfe49c64fd8e5848948620a0973da0c9477"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/reflect/Reflection.java",
+      "source_sha256": "41b74f7481d2c937d4e4535a986f0dfab975c004dfe37a70b673f82eccd8a909"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/reflect/misc/ReflectUtil.java",
+      "source_sha256": "5cac9b6f2a0faaab14826435c7a1952bc0f1196626383ead2065d53bafd0495d"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Class.java",
+      "source_sha256": "bdae4cbee6819e395d5e57129017b623fba03a178cde5af6c7d66b30ea84ea5e"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/reflect/Reflection.java",
+      "source_sha256": "9946e9d9b01c82e7029caf5e22dd773f36bcaa51c188ef3e9ac98435d077312e"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/misc/Unsafe.java",
+      "source_sha256": "9f0ba23e10345d6199bf5c43606e79302157e35a4067920b5058c09a94a73fbb"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Field.java",
+      "source_sha256": "41a09fc2fbf4ff7ba1c8e54e3a19ded2166fe8ace9ca5cd712fd8e3092fb92ba"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/class_linker.cc",
+      "source_sha256": "17b7b002b230136f5f40d49cfad0316b9dbcda52dc5a5f2a5ad9629680289b88"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;-><clinit>()V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;-><init>(Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->U:Ljdk/internal/misc/Unsafe;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->accessCheck(Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->cclass:Ljava/lang/Class;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->compareAndSet(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->getAndSet(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->isSamePackage(Ljava/lang/Class;Ljava/lang/Class;)Z",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->lazySet(Ljava/lang/Object;Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->offset:J",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->set(Ljava/lang/Object;Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->tclass:Ljava/lang/Class;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->throwAccessCheckException(Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->throwCCE()V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->valueCheck(Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->vclass:Ljava/lang/Class;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl;->weakCompareAndSet(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;-><init>()V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->accumulateAndGet(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/BinaryOperator;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->compareAndSet(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->getAndAccumulate(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/BinaryOperator;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->getAndSet(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->getAndUpdate(Ljava/lang/Object;Ljava/util/function/UnaryOperator;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->lazySet(Ljava/lang/Object;Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->newUpdater(Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/String;)Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->set(Ljava/lang/Object;Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->updateAndGet(Ljava/lang/Object;Ljava/util/function/UnaryOperator;)Ljava/lang/Object;",
+      "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;->weakCompareAndSet(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
+    ],
+    "compiler_assumptions": "The member list agrees with the source on the implementation name, all five fields, both constructors and the single class initializer. Access flags follow the source. The private static nesting modifiers belong to nesting metadata, leaving only final on the implementation class. There are no compile-time constant fields."
+  },
+  "initialization_evidence": [
+    "AtomicReferenceFieldUpdater.java lines 90–122 declare a fieldless abstract class with an empty protected constructor. Lines 297–309 initialize the implementation’s sole static field U through Unsafe.getUnsafe(). Unsafe.java lines 69–84 use sun.reflect.Reflection to check the caller loader and return THE_ONE.",
+    "BufferedInputStream.java lines 61–72 call newUpdater from class initialization with BufferedInputStream.class, byte[].class and \"buf\". The declared protected volatile instance field has descriptor [B. For this caller cclass and tclass are the same BufferedInputStream mirror and vclass is the byte array mirror."
+  ],
+  "construction_evidence": [
+    "AtomicReferenceFieldUpdater.java lines 110–115 pass the caller of newUpdater to the package-private implementation constructor. The caller comes from jdk.internal.reflect.Reflection.getCallerClass(), which delegates to VMStack.getStackClass2() at Reflection.java lines 74–78.",
+    "Lines 324–362 use tclass.getDeclaredField(fieldName), check member access with a null target and obtain the field type. Exceptions in this block are wrapped in RuntimeException. Android omits the privileged lookup and package access calls shown in comments. ReflectUtil.java lines 55–117 handle protected fields by checking class visibility, package access and, if necessary, the subclass relationship through sun.reflect.Reflection and superclass traversal.",
+    "Lines 364–370 first require vclass to be identical to the declared field type, throwing ClassCastException on mismatch. A primitive type and a nonvolatile field then fail separately with IllegalArgumentException.",
+    "Lines 379–385 and 411–414 narrow cclass to caller only if the field is protected, tclass.isAssignableFrom(caller) and the classes are in different runtime packages. Otherwise cclass is tclass. The package test compares loader identity and package-name identity. Class.java lines 1291–1301 intern the package qualifier. The constructor stores the supplied tclass and vclass unchanged.",
+    "The final assignment obtains offset through U.objectFieldOffset(field). Android Unsafe.java lines 1214–1227 reject static fields with IllegalArgumentException, then use Field.getOffset(). Field.java lines 65 and 949–950 return the stored int, widened to long. ART class_linker.cc lines 9486–9505 start instance fields at the superclass object size. Offsets depend on the linked hierarchy."
+  ],
+  "limits": [
+    "Lines 313–320 contain a comment about replacing Object.class with null. Line 384 actually retains vclass. Lines 420–450 check receivers against cclass, allow null update values and check non-null updates against vclass.",
+    "Lines 452–488 use the same reference compare-and-set for strong and weak operations. They check the update value, passing the expected reference directly to Unsafe. Other operations use volatile reads and writes, release stores or atomic exchange. Field declarations alone provide no reflective lookup, caller stack inspection or atomic operations."
+  ]
+}

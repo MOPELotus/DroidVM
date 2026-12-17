@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore PrintStream and its character writers. The existing string-factory-types profile supplies Appendable. The output and input stream profiles supply FilterOutputStream, Flushable and Closeable.",
+  "classes": [
+    {
+      "name": "java/io/PrintStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/PrintStream.java",
+      "source_sha256": "25a061375e2bbe594f0e2b3858f3aafc9c8925261ca5ec42a687ff530fcafbcc",
+      "source_declaration": "public class PrintStream extends FilterOutputStream implements Appendable, Closeable",
+      "parent": "java/io/FilterOutputStream",
+      "interfaces": [
+        "java/lang/Appendable",
+        "java/io/Closeable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "autoFlush",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "trouble",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "formatter",
+          "descriptor": "Ljava/util/Formatter;",
+          "flags": 2
+        },
+        {
+          "name": "textOut",
+          "descriptor": "Ljava/io/BufferedWriter;",
+          "flags": 2
+        },
+        {
+          "name": "charOut",
+          "descriptor": "Ljava/io/OutputStreamWriter;",
+          "flags": 2
+        },
+        {
+          "name": "charset",
+          "descriptor": "Ljava/nio/charset/Charset;",
+          "flags": 2
+        },
+        {
+          "name": "closing",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/Writer",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/Writer.java",
+      "source_sha256": "e860bae2b0ca7e139747b11c32beeb32635fb62c32ff0686c483799ef917e0cf",
+      "source_declaration": "public abstract class Writer implements Appendable, Closeable, Flushable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Appendable",
+        "java/io/Closeable",
+        "java/io/Flushable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "writeBuffer",
+          "descriptor": "[C",
+          "flags": 2
+        },
+        {
+          "name": "WRITE_BUFFER_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1024
+        },
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 4
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/OutputStreamWriter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/OutputStreamWriter.java",
+      "source_sha256": "8d207d30746d614a68fcbd2d96e84351e1e88496cc3783caeeefee38cc46762b",
+      "source_declaration": "public class OutputStreamWriter extends Writer",
+      "parent": "java/io/Writer",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "se",
+          "descriptor": "Lsun/nio/cs/StreamEncoder;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/BufferedWriter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedWriter.java",
+      "source_sha256": "918fc88c22b94e8565656ffc2968130fe222072daabd1a2739127d207b3b3cb9",
+      "source_declaration": "public class BufferedWriter extends Writer",
+      "parent": "java/io/Writer",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "out",
+          "descriptor": "Ljava/io/Writer;",
+          "flags": 2
+        },
+        {
+          "name": "cb",
+          "descriptor": "[C",
+          "flags": 2
+        },
+        {
+          "name": "nChars",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "nextChar",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "defaultCharBufferSize",
+          "descriptor": "I",
+          "flags": 10
+        }
+      ],
+      "initializer": "buffered_writer"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Appendable.java",
+      "source_sha256": "47547cc4386b5480dd27c22c384132febc0a26ed5b00fd990e1c188e453faa91"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/nio/cs/StreamEncoder.java",
+      "source_sha256": "ec5a0c67d8ac4ea56e314afd14308705c474d82bb51aafa4caa4721b7d88d238"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/Charset.java",
+      "source_sha256": "d681de70ace519c9bf06d74fc083989032ca950863a78ce490540dc5d99842cc"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/StandardCharsets.java",
+      "source_sha256": "9835ee9f1905bdb35b3c0f3ea47f4477ad7f2081d8e78b6216945de383738b43"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/CharsetEncoder.java",
+      "source_sha256": "05f87b4dd13e8b121dd6bffb394a48abc4e19b1077a324ea881e6f748ff3f0af"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/CodingErrorAction.java",
+      "source_sha256": "40c7a31771128ce64869d7163d36e6dee960356027d340c908317fa439f40857"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/android_icu4j/libcore_bridge/src/java/com/android/icu/charset/CharsetICU.java",
+      "source_sha256": "3b60a402b4a7f213f4265c9b411888503e9f7d0fd83ccdb714f4378bd4c3a725"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/android_icu4j/libcore_bridge/src/java/com/android/icu/charset/CharsetEncoderICU.java",
+      "source_sha256": "d0313046b7b96bd0e3e784f8e3e6818c4d17794786a91594a51806d1ed0a4bb3"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/ByteBuffer.java",
+      "source_sha256": "25a54bee5990f50ace8be4a4992ef66b62846dc99767edd9394ada0b8e1ee14f"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/io/BufferedWriter;-><clinit>()V",
+      "Ljava/io/BufferedWriter;-><init>(Ljava/io/Writer;)V",
+      "Ljava/io/BufferedWriter;-><init>(Ljava/io/Writer;I)V",
+      "Ljava/io/BufferedWriter;->cb:[C",
+      "Ljava/io/BufferedWriter;->defaultCharBufferSize:I",
+      "Ljava/io/BufferedWriter;->nChars:I",
+      "Ljava/io/BufferedWriter;->nextChar:I",
+      "Ljava/io/BufferedWriter;->out:Ljava/io/Writer;",
+      "Ljava/io/OutputStreamWriter;-><init>(Ljava/io/OutputStream;)V",
+      "Ljava/io/OutputStreamWriter;-><init>(Ljava/io/OutputStream;Ljava/lang/String;)V",
+      "Ljava/io/OutputStreamWriter;-><init>(Ljava/io/OutputStream;Ljava/nio/charset/Charset;)V",
+      "Ljava/io/OutputStreamWriter;-><init>(Ljava/io/OutputStream;Ljava/nio/charset/CharsetEncoder;)V",
+      "Ljava/io/OutputStreamWriter;->se:Lsun/nio/cs/StreamEncoder;",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/File;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/File;Ljava/lang/String;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/File;Ljava/nio/charset/Charset;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/OutputStream;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/OutputStream;Z)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/OutputStream;ZLjava/lang/String;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/io/OutputStream;ZLjava/nio/charset/Charset;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/lang/String;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/lang/String;Ljava/lang/String;)V",
+      "Ljava/io/PrintStream;-><init>(Ljava/lang/String;Ljava/nio/charset/Charset;)V",
+      "Ljava/io/PrintStream;-><init>(ZLjava/io/OutputStream;)V",
+      "Ljava/io/PrintStream;-><init>(ZLjava/nio/charset/Charset;Ljava/io/OutputStream;)V",
+      "Ljava/io/PrintStream;->autoFlush:Z",
+      "Ljava/io/PrintStream;->charOut:Ljava/io/OutputStreamWriter;",
+      "Ljava/io/PrintStream;->charset:Ljava/nio/charset/Charset;",
+      "Ljava/io/PrintStream;->closing:Z",
+      "Ljava/io/PrintStream;->formatter:Ljava/util/Formatter;",
+      "Ljava/io/PrintStream;->getTextOut()Ljava/io/BufferedWriter;",
+      "Ljava/io/PrintStream;->requireNonNull(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;",
+      "Ljava/io/PrintStream;->textOut:Ljava/io/BufferedWriter;",
+      "Ljava/io/PrintStream;->toCharset(Ljava/lang/String;)Ljava/nio/charset/Charset;",
+      "Ljava/io/PrintStream;->trouble:Z",
+      "Ljava/io/Writer;-><init>()V",
+      "Ljava/io/Writer;-><init>(Ljava/lang/Object;)V",
+      "Ljava/io/Writer;->WRITE_BUFFER_SIZE:I",
+      "Ljava/io/Writer;->lock:Ljava/lang/Object;",
+      "Ljava/io/Writer;->writeBuffer:[C",
+      "Ljava/lang/Appendable;->append(C)Ljava/lang/Appendable;",
+      "Ljava/lang/Appendable;->append(Ljava/lang/CharSequence;)Ljava/lang/Appendable;",
+      "Ljava/lang/Appendable;->append(Ljava/lang/CharSequence;II)Ljava/lang/Appendable;"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms sixteen fields, twenty constructors and no finalize methods on the four classes. Only BufferedWriter declares a class initializer. Source declarations supply the access flags and the value of WRITE_BUFFER_SIZE."
+  },
+  "initialization_evidence": [
+    "Appendable.java lines 51–121 declare three abstract methods and no defaults. Implementing the interface does not require initializing it as a default-method provider.",
+    "Writer.java lines 51–61, 82–84 and 155–176 declare the WRITE_BUFFER_SIZE constant, an initially null writeBuffer and a protected lock. The closed field belongs to the anonymous nullWriter implementation. Writer() uses the receiver as its lock. Writer(Object) rejects null and keeps the supplied object.",
+    "BufferedWriter.java lines 66–101 assign 8192 to the mutable static defaultCharBufferSize during class initialization. The single-argument constructor reads that field. The two-argument constructor first passes the writer to its superclass as the lock, then rejects nonpositive sizes, stores the writer in out, creates char[size], sets nChars to size and nextChar to zero."
+  ],
+  "construction_evidence": [
+    "System.java lines 1785–1792 and 1814–1817 read sun.stdout.encoding and sun.stderr.encoding independently. Each newPrintStream attempt creates a fresh 128-byte BufferedOutputStream over the same file stream and requests automatic flushing.",
+    "PrintStream.java lines 64–80, 111–117, 156–157 and 436–446 implement the two-argument path for an absent encoding. After checking the stream, the private constructor calls FilterOutputStream and stores autoFlush. Both writer references, formatter and charset remain null. trouble and closing start false. getTextOut creates the writers on demand.",
+    "PrintStream.java lines 87–108, 179–182 and 201–206 check the output and use Charset.forName for a supplied encoding. IllegalCharsetNameException and UnsupportedCharsetException become UnsupportedEncodingException. System catches only that exception and starts another attempt using the two-argument constructor.",
+    "A resolved charset selects PrintStream(OutputStream, boolean, Charset). After superclass construction and the autoFlush assignment, it immediately creates OutputStreamWriter with this print stream and the charset, then BufferedWriter with that character writer. The charset parameter is passed directly and the separate PrintStream.charset field remains null.",
+    "OutputStreamWriter.java lines 76–78, 107–111 and 124–129 use the print stream as Writer.lock. The explicit overload checks the charset for null. The default overload calls Charset.defaultCharset(). Both pass the stream, the OutputStreamWriter as lock and the charset to StreamEncoder.forOutputStreamWriter and retain the result in se."
+  ],
+  "limits": [
+    "The actual System properties select the branch. A missing property differs from an unimplemented charset lookup. Only an actual UnsupportedEncodingException permits the retry.",
+    "Charset.java lines 658–679 cache StandardCharsets.UTF_8. StandardCharsets.java lines 50–79 resolve US-ASCII, ISO-8859-1, UTF-8, UTF-16BE, UTF-16LE and UTF-16 in order. A UTF-8-only lookup does not establish this initialization path.",
+    "StreamEncoder.java lines 36–41, 64–69 and 186–209 require a new encoder, both error actions set to CodingErrorAction.REPLACE and a heap byte buffer of 8192 bytes. ByteBuffer.java lines 376–380 allocate HeapByteBuffer. The Android member list also records StreamEncoder.<clinit>()V and $assertionsDisabled.",
+    "CharsetICU.java lines 38–39 delegate to CharsetEncoderICU.newInstance. CharsetEncoderICU.java lines 69–121 require a native converter, replacement bytes, converter registration and callbacks. CharsetEncoder.java lines 410–415 and 452–459 notify the encoder when each error action changes. These shapes do not provide the encoder, native conversion, byte buffer allocation or text I/O."
+  ]
+}

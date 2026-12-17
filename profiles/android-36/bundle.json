@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 in-memory default Bundle and shared EMPTY and STRIPPED objects. Parcel I/O and lazy values are unsupported.",
+  "classes": [
+    {
+      "name": "android/os/Parcel$ClassLoaderProvider",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Parcel.java",
+      "source_sha256": "1bbc6bd44b8fbb178939ad5122725d73486aaa63585c229135535604475fec5a",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/BaseBundle",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/BaseBundle.java",
+      "source_sha256": "b12b7ba79f2271cc346a0fbebf0eb7c626eccf223bc98781c82fabf484f1a2fb",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcel$ClassLoaderProvider"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mMap",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 0
+        },
+        {
+          "name": "mParcelledData",
+          "descriptor": "Landroid/os/Parcel;",
+          "flags": 64
+        },
+        {
+          "name": "mParcelledByNative",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mOwnsLazyValues",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "mLazyValues",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mWeakParcelledData",
+          "descriptor": "Ljava/lang/ref/WeakReference;",
+          "flags": 2
+        },
+        {
+          "name": "mClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 2
+        },
+        {
+          "name": "mFlags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mHasIntent",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "sShouldDefuse",
+          "descriptor": "Z",
+          "flags": 74
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Bundle",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Bundle.java",
+      "source_sha256": "15a9f2d3c9496ca2c5f2ccfc273b6941ac6f3f9b19cb7e22524925c3156a9d0d",
+      "parent": "android/os/BaseBundle",
+      "interfaces": [
+        "java/lang/Cloneable",
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 25
+        },
+        {
+          "name": "STRIPPED",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 25
+        },
+        {
+          "name": "intentClass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 9
+        },
+        {
+          "name": "isFirstRetrievedFromABundle",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "bundle"
+    },
+    {
+      "name": "android/os/Bundle$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Bundle.java",
+      "source_sha256": "15a9f2d3c9496ca2c5f2ccfc273b6941ac6f3f9b19cb7e22524925c3156a9d0d",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

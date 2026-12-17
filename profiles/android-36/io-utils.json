@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "classes": [
+    {
+      "name": "libcore/io/IoUtils",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/IoUtils.java",
+      "source_sha256": "b6c4be92bcc3d2b8bc50dbacc764975f87bcb9a0d8699d1b1df21a71e50545c9",
+      "source_declaration": "public final class IoUtils",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "coverage": "Android 16 IoUtils.java lines 328–337. A successful read-only open must be followed by close. This models the default guest OS policy and does not create host descriptors."
+}

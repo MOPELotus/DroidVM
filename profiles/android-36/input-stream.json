@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore input stream hierarchy, standard input construction and finalization dependencies.",
+  "classes": [
+    {
+      "name": "java/lang/AutoCloseable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/AutoCloseable.java",
+      "source_sha256": "c3b4b865234a0dfb3c974c0001f706d6e05a4d4987063a795a610c9886147b81",
+      "source_declaration": "public interface AutoCloseable",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/Closeable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/Closeable.java",
+      "source_sha256": "1eba62118ca61a8b5e84fd225d2a2866ec5de588840e289c207680f338d4c13e",
+      "source_declaration": "public interface Closeable extends AutoCloseable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/AutoCloseable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/InputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/InputStream.java",
+      "source_sha256": "b9ace60f809c4962d0d2170cacd2ef9b912e984a64c05e47c3db765d33778b1a",
+      "source_declaration": "public abstract class InputStream implements Closeable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Closeable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MAX_SKIP_BUFFER_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2048
+        },
+        {
+          "name": "DEFAULT_BUFFER_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 8192
+        },
+        {
+          "name": "MAX_BUFFER_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2147483639
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/FileInputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileInputStream.java",
+      "source_sha256": "b16bdd6d564c05718eff183472312fc6390142a8834a08cb1dec7b230435d444",
+      "source_declaration": "public class FileInputStream extends InputStream",
+      "parent": "java/io/InputStream",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEFAULT_BUFFER_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 8192
+        },
+        {
+          "name": "fd",
+          "descriptor": "Ljava/io/FileDescriptor;",
+          "flags": 18
+        },
+        {
+          "name": "path",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "channel",
+          "descriptor": "Ljava/nio/channels/FileChannel;",
+          "flags": 66
+        },
+        {
+          "name": "closeLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "closed",
+          "descriptor": "Z",
+          "flags": 66
+        },
+        {
+          "name": "isFdOwner",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "guard",
+          "descriptor": "Ldalvik/system/CloseGuard;",
+          "flags": 18
+        },
+        {
+          "name": "tracker",
+          "descriptor": "Llibcore/io/IoTracker;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    },
+    {
+      "name": "java/io/FilterInputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FilterInputStream.java",
+      "source_sha256": "ea8daf70bfa8c9b3cbc1e92745f1d59365cfcb821cc3a57003384101cf5563b0",
+      "source_declaration": "public class FilterInputStream extends InputStream",
+      "parent": "java/io/InputStream",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "in",
+          "descriptor": "Ljava/io/InputStream;",
+          "flags": 68
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/BufferedInputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedInputStream.java",
+      "source_sha256": "f4477b58f606d7b2e8d7ebd15affacfe49c64fd8e5848948620a0973da0c9477",
+      "source_declaration": "public class BufferedInputStream extends FilterInputStream",
+      "parent": "java/io/FilterInputStream",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEFAULT_BUFFER_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 8192
+        },
+        {
+          "name": "buf",
+          "descriptor": "[B",
+          "flags": 68
+        },
+        {
+          "name": "bufUpdater",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;",
+          "flags": 26
+        },
+        {
+          "name": "count",
+          "descriptor": "I",
+          "flags": 4
+        },
+        {
+          "name": "pos",
+          "descriptor": "I",
+          "flags": 4
+        },
+        {
+          "name": "markpos",
+          "descriptor": "I",
+          "flags": 4
+        },
+        {
+          "name": "marklimit",
+          "descriptor": "I",
+          "flags": 4
+        }
+      ],
+      "initializer": "buffered_input"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/CloseGuard.java",
+      "source_sha256": "deac183cced202df1f28b34926b1f1611e53c8c31e3fa512acb733e91291365c"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/IoTracker.java",
+      "source_sha256": "dbe35416c2767270e08d397fbfb84eac8b997261b7759011cde4ecbe0e72e5c7"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicReferenceFieldUpdater.java",
+      "source_sha256": "18efa46a0017fbc18b42b3eac7063790702742db60d3d18a5faf71781b942f5f"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/io/BufferedInputStream;-><clinit>()V",
+      "Ljava/io/BufferedInputStream;-><init>(Ljava/io/InputStream;)V",
+      "Ljava/io/BufferedInputStream;-><init>(Ljava/io/InputStream;I)V",
+      "Ljava/io/BufferedInputStream;->DEFAULT_BUFFER_SIZE:I",
+      "Ljava/io/BufferedInputStream;->buf:[B",
+      "Ljava/io/BufferedInputStream;->bufUpdater:Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;",
+      "Ljava/io/BufferedInputStream;->close()V",
+      "Ljava/io/BufferedInputStream;->count:I",
+      "Ljava/io/BufferedInputStream;->marklimit:I",
+      "Ljava/io/BufferedInputStream;->markpos:I",
+      "Ljava/io/BufferedInputStream;->pos:I",
+      "Ljava/io/Closeable;->close()V",
+      "Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V",
+      "Ljava/io/FileInputStream;-><init>(Ljava/io/FileDescriptor;)V",
+      "Ljava/io/FileInputStream;-><init>(Ljava/io/FileDescriptor;Z)V",
+      "Ljava/io/FileInputStream;-><init>(Ljava/lang/String;)V",
+      "Ljava/io/FileInputStream;->DEFAULT_BUFFER_SIZE:I",
+      "Ljava/io/FileInputStream;->channel:Ljava/nio/channels/FileChannel;",
+      "Ljava/io/FileInputStream;->close()V",
+      "Ljava/io/FileInputStream;->closeLock:Ljava/lang/Object;",
+      "Ljava/io/FileInputStream;->closed:Z",
+      "Ljava/io/FileInputStream;->fd:Ljava/io/FileDescriptor;",
+      "Ljava/io/FileInputStream;->finalize()V",
+      "Ljava/io/FileInputStream;->guard:Ldalvik/system/CloseGuard;",
+      "Ljava/io/FileInputStream;->isFdOwner:Z",
+      "Ljava/io/FileInputStream;->path:Ljava/lang/String;",
+      "Ljava/io/FileInputStream;->tracker:Llibcore/io/IoTracker;",
+      "Ljava/io/FilterInputStream;-><init>(Ljava/io/InputStream;)V",
+      "Ljava/io/FilterInputStream;->close()V",
+      "Ljava/io/FilterInputStream;->in:Ljava/io/InputStream;",
+      "Ljava/io/InputStream;-><init>()V",
+      "Ljava/io/InputStream;->DEFAULT_BUFFER_SIZE:I",
+      "Ljava/io/InputStream;->MAX_BUFFER_SIZE:I",
+      "Ljava/io/InputStream;->MAX_SKIP_BUFFER_SIZE:I",
+      "Ljava/io/InputStream;->close()V",
+      "Ljava/lang/AutoCloseable;->close()V"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms all twenty fields, eight constructors, FileInputStream.finalize()V and the sole class initializer on BufferedInputStream. Access flags and the five compile-time constants follow the Java source."
+  },
+  "initialization_evidence": [
+    "AutoCloseable.java lines 51–98 and Closeable.java lines 37–52 declare abstract close methods with no defaults. InputStream.java lines 50–61, 310 and 658 declare the three constants, an empty public constructor and a concrete empty close method.",
+    "FileInputStream.java lines 641–649 comment out the former initIDs static block. BufferedInputStream.java lines 54–72 initialize bufUpdater with AtomicReferenceFieldUpdater.newUpdater(BufferedInputStream.class, byte[].class, \"buf\"). This runtime field has no constant seed.",
+    "AtomicReferenceFieldUpdater.java lines 110–115, 298–309 and 341–385 obtain the caller, check access to the declared volatile reference field, check its type and compute the offset with Unsafe. The interpreter specializes this call for the declaring class and verifies its complete inherited field layout."
+  ],
+  "construction_evidence": [
+    "System.java lines 1809–1817 construct FileInputStream(FileDescriptor.in), then the two file output streams, then assign System.in to a BufferedInputStream with an explicit buffer size of 128 bytes.",
+    "FileInputStream.java lines 76–103 and 230–258 create a fresh closeLock, obtain a CloseGuard and create an IoTracker. The descriptor constructor delegates with isFdOwner false, rejects null, retains the same descriptor and leaves path and channel null. Only the owning form calls IoUtils.setFdOwner.",
+    "CloseGuard.java lines 127–156 create a fresh guard on each get(). The descriptor constructor does not open the guard. IoTracker.java lines 25–29 and 59–62 start with zero counters, isOpen true and mode READ.",
+    "FilterInputStream.java lines 45–63 store the wrapped stream in the inherited volatile in field. BufferedInputStream.java lines 83–143 and 175–197 set markpos to -1, leave count, pos and marklimit at zero, reject nonpositive sizes and allocate a new byte array. Only the one-argument constructor uses the 8192-byte default."
+  ],
+  "limits": [
+    "FileInputStream.java lines 548–581 and 659–669 check the guard on finalization and call close only if fd is non-null and distinct from FileDescriptor.in. Closing the stream marks it closed under closeLock, closes the guard and any channel, and closes the underlying descriptor only when isFdOwner is true. The standard descriptor identity check does not remove the need for finalizer registration.",
+    "BufferedInputStream.java lines 469–481 use compareAndSet to clear buf, then clear in and close the wrapped stream. Construction includes finalizer registration, guard and tracker creation. General atomic updater operations and stream I/O remain unimplemented."
+  ]
+}

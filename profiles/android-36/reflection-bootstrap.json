@@ -1,0 +1,530 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 source declarations, field metadata and class initialization shapes only. No reflective member invocation, ART pointers, Java collection operations or instance constructors are provided by this profile.",
+  "initialization": {
+    "constructor": "Lookup.buildMapping explicitly initializes Constructor. Its superclass chain initializes Object, the default-bearing AnnotatedElement through AccessibleObject, AccessibleObject itself, Executable and Constructor. Member and GenericDeclaration declare no defaults. Constructor.ORDER_BY_SIGNATURE is explicitly null in Android. Method separately creates its anonymous signature comparator, which initializes the default-bearing Comparator interface. Comparator invocation is not modeled.",
+    "map": "AbstractMap and HashMap depend on Map default methods. The default load factor seed encodes IEEE 754 binary32 bits for 0.75. A default HashMap constructor separately assigns the instance loadFactor. No table is allocated by class initialization.",
+    "view": "Collections$UnmodifiableMap has only a constant serialVersionUID as static state. Its constructor requires a non-null backing map m. Initializing the nested class alone does not initialize the enclosing Collections class. The latter has separate static allocations and is not defined here.",
+    "types": "References to Parameter, Comparator, Set, Map$Entry, HashMap$Node and other field types do not trigger their initialization. Creation of actual instances and default-interface initialization are separate active uses."
+  },
+  "classes": [
+    {
+      "name": "java/lang/reflect/AnnotatedElement",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/AnnotatedElement.java",
+      "source_sha256": "b78ca302c202533e0878d17c28c8f2585c15415c339fa4dbf70ebbec92442365",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default boolean isAnnotationPresent ( Class < ? extends Annotation > annotationClass )",
+        "default < T extends Annotation > T [ ] getAnnotationsByType ( Class < T > annotationClass )",
+        "default < T extends Annotation > T getDeclaredAnnotation ( Class < T > annotationClass )",
+        "default < T extends Annotation > T [ ] getDeclaredAnnotationsByType ( Class < T > annotationClass )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/Member",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Member.java",
+      "source_sha256": "86e726fa567bb9884c78ad1b612ab221a0bb517d6067b9007aecf0e703368a59",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "PUBLIC",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "DECLARED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/GenericDeclaration",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/GenericDeclaration.java",
+      "source_sha256": "6e0454015d4d7c5f09b583c9b680870a3f55542f2c51eb93af119a31f4e9458e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/reflect/AnnotatedElement"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/AccessibleObject",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/AccessibleObject.java",
+      "source_sha256": "7b5317b0f9c8adbb3a57d0c5209aab21a3428126f414f84b81bcdd3b44a78860",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/reflect/AnnotatedElement"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "override",
+          "descriptor": "Z",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/Executable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Executable.java",
+      "source_sha256": "3c67898dd940212a09bfd996cd062205b27e0d2d6075c293ba20af499d9d80e6",
+      "parent": "java/lang/reflect/AccessibleObject",
+      "interfaces": [
+        "java/lang/reflect/Member",
+        "java/lang/reflect/GenericDeclaration"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "hasRealParameterData",
+          "descriptor": "Z",
+          "flags": 194
+        },
+        {
+          "name": "parameters",
+          "descriptor": "[Ljava/lang/reflect/Parameter;",
+          "flags": 194
+        },
+        {
+          "name": "accessFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "artMethod",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "declaringClass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 2
+        },
+        {
+          "name": "declaringClassOfOverriddenMethod",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 2
+        },
+        {
+          "name": "dexMethodIndex",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/Constructor",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Constructor.java",
+      "source_sha256": "04ed9265456982c4be90185df8be755af207cdc09ee92297c8d59f87364b6739",
+      "parent": "java/lang/reflect/Executable",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ORDER_BY_SIGNATURE",
+          "descriptor": "Ljava/util/Comparator;",
+          "flags": 26
+        },
+        {
+          "name": "serializationClass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "serializationCtor",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/Method",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Method.java",
+      "source_sha256": "54f5bbbf40288a669b58340b9a0f3914ee7873bc059ec0a8919772831452d4ab",
+      "parent": "java/lang/reflect/Executable",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ORDER_BY_SIGNATURE",
+          "descriptor": "Ljava/util/Comparator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "reflection_method"
+    },
+    {
+      "name": "java/lang/reflect/Method$1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Method.java",
+      "source_sha256": "54f5bbbf40288a669b58340b9a0f3914ee7873bc059ec0a8919772831452d4ab",
+      "source_declaration": "new Comparator<Method>() { ... }",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Comparator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/Field",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Field.java",
+      "source_sha256": "41a09fc2fbf4ff7ba1c8e54e3a19ded2166fe8ace9ca5cd712fd8e3092fb92ba",
+      "parent": "java/lang/reflect/AccessibleObject",
+      "interfaces": [
+        "java/lang/reflect/Member"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "accessFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "declaringClass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 2
+        },
+        {
+          "name": "artFieldIndex",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "offset",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "type",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/Parameter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Parameter.java",
+      "source_sha256": "61b80b4547994d0fbecff11e74c73fc9a457acb72962b0f12e81bc42e8f866a7",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/reflect/AnnotatedElement"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "modifiers",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "executable",
+          "descriptor": "Ljava/lang/reflect/Executable;",
+          "flags": 18
+        },
+        {
+          "name": "index",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "parameterTypeCache",
+          "descriptor": "Ljava/lang/reflect/Type;",
+          "flags": 194
+        },
+        {
+          "name": "parameterClassCache",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 194
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Comparator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Comparator.java",
+      "source_sha256": "0f05524a130ff2117faf75b173d3562750d08b87b1ecdcbbb58c7682063c658b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Comparator < T > reversed ( )",
+        "default Comparator < T > thenComparing ( Comparator < ? super T > other )",
+        "default < U > Comparator < T > thenComparing ( Function < ? super T , ? extends U > keyExtractor , Comparator < ? super U > keyComparator )",
+        "default < U extends Comparable < ? super U > > Comparator < T > thenComparing ( Function < ? super T , ? extends U > keyExtractor )",
+        "default Comparator < T > thenComparingInt ( ToIntFunction < ? super T > keyExtractor )",
+        "default Comparator < T > thenComparingLong ( ToLongFunction < ? super T > keyExtractor )",
+        "default Comparator < T > thenComparingDouble ( ToDoubleFunction < ? super T > keyExtractor )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Map",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Map.java",
+      "source_sha256": "c2cb6eebb59d81a35a82827d7ad09b633317e5aa9c640b47c3fd5ebd9204c0a6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default V getOrDefault ( Object key , V defaultValue )",
+        "default void forEach ( BiConsumer < ? super K , ? super V > action )",
+        "default void replaceAll ( BiFunction < ? super K , ? super V , ? extends V > function )",
+        "default V putIfAbsent ( K key , V value )",
+        "default boolean remove ( Object key , Object value )",
+        "default boolean replace ( K key , V oldValue , V newValue )",
+        "default V replace ( K key , V value )",
+        "default V computeIfAbsent ( K key , Function < ? super K , ? extends V > mappingFunction )",
+        "default V computeIfPresent ( K key , BiFunction < ? super K , ? super V , ? extends V > remappingFunction )",
+        "default V compute ( K key , BiFunction < ? super K , ? super V , ? extends V > remappingFunction )",
+        "default V merge ( K key , V value , BiFunction < ? super V , ? super V , ? extends V > remappingFunction )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Map$Entry",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Map.java",
+      "source_sha256": "c2cb6eebb59d81a35a82827d7ad09b633317e5aa9c640b47c3fd5ebd9204c0a6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Set",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Set.java",
+      "source_sha256": "59fde85e92d7c167fe6573a25043c3fbe29eabaefdf84891d32101932f0a0f90",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Spliterator < E > spliterator ( )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/AbstractMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractMap.java",
+      "source_sha256": "22a4624d5130bf7abad012f1e4dd9ec20d3f0b1734c34161ee1371189b9578e4",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "keySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 128
+        },
+        {
+          "name": "values",
+          "descriptor": "Ljava/util/Collection;",
+          "flags": 128
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/HashMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashMap.java",
+      "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
+      "parent": "java/util/AbstractMap",
+      "interfaces": [
+        "java/util/Map",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 362498820763181265
+        },
+        {
+          "name": "DEFAULT_INITIAL_CAPACITY",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 16
+        },
+        {
+          "name": "MAXIMUM_CAPACITY",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1073741824
+        },
+        {
+          "name": "DEFAULT_LOAD_FACTOR",
+          "descriptor": "F",
+          "flags": 24,
+          "seed": 1061158912
+        },
+        {
+          "name": "TREEIFY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 8
+        },
+        {
+          "name": "UNTREEIFY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 6
+        },
+        {
+          "name": "MIN_TREEIFY_CAPACITY",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 64
+        },
+        {
+          "name": "table",
+          "descriptor": "[Ljava/util/HashMap$Node;",
+          "flags": 128
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 128
+        },
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 128
+        },
+        {
+          "name": "modCount",
+          "descriptor": "I",
+          "flags": 128
+        },
+        {
+          "name": "threshold",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "loadFactor",
+          "descriptor": "F",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/HashMap$Node",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashMap.java",
+      "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map$Entry"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "hash",
+          "descriptor": "I",
+          "flags": 16
+        },
+        {
+          "name": "key",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 16
+        },
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/HashMap$Node;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$UnmodifiableMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -1034234728574286014
+        },
+        {
+          "name": "m",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 16
+        },
+        {
+          "name": "keySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 130
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 130
+        },
+        {
+          "name": "values",
+          "descriptor": "Ljava/util/Collection;",
+          "flags": 130
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

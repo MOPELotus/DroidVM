@@ -1,0 +1,344 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ResourcesImpl cache fields and static preloads under the small-object TLAB allocation model. No XML inflation. LookupStack uses a VM-private name for its stateless supplier.",
+  "classes": [
+    {
+      "name": "android/content/res/ResourcesImpl",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ResourcesImpl.java",
+      "source_sha256": "d51a4fa1211081bf64e9c7059ea1ad9722d5325a61c24254f3d78ca6f514d520",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "Resources"
+        },
+        {
+          "name": "DEBUG_LOAD",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_CONFIG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "TRACE_FOR_PRELOAD",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "TRACE_FOR_MISS_PRELOAD",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "ID_OTHER",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16777220
+        },
+        {
+          "name": "sSync",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sPreloaded",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "mPreloading",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "sPreloadedDrawables",
+          "descriptor": "[Landroid/util/LongSparseArray;",
+          "flags": 26
+        },
+        {
+          "name": "sPreloadedColorDrawables",
+          "descriptor": "Landroid/util/LongSparseArray;",
+          "flags": 26
+        },
+        {
+          "name": "sPreloadedComplexColors",
+          "descriptor": "Landroid/util/LongSparseArray;",
+          "flags": 26
+        },
+        {
+          "name": "mAccessLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mTmpConfig",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 18
+        },
+        {
+          "name": "mDrawableCache",
+          "descriptor": "Landroid/content/res/DrawableCache;",
+          "flags": 18
+        },
+        {
+          "name": "mColorDrawableCache",
+          "descriptor": "Landroid/content/res/DrawableCache;",
+          "flags": 18
+        },
+        {
+          "name": "mComplexColorCache",
+          "descriptor": "Landroid/content/res/ConfigurationBoundResourceCache;",
+          "flags": 18
+        },
+        {
+          "name": "mAnimatorCache",
+          "descriptor": "Landroid/content/res/ConfigurationBoundResourceCache;",
+          "flags": 18
+        },
+        {
+          "name": "mStateListAnimatorCache",
+          "descriptor": "Landroid/content/res/ConfigurationBoundResourceCache;",
+          "flags": 18
+        },
+        {
+          "name": "mLookupStack",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 18
+        },
+        {
+          "name": "XML_BLOCK_CACHE_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "mLastCachedXmlBlockIndex",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mAppliedSharedLibsHash",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mCachedXmlBlockCookies",
+          "descriptor": "[I",
+          "flags": 18
+        },
+        {
+          "name": "mCachedXmlBlockFiles",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mCachedXmlBlocks",
+          "descriptor": "[Landroid/content/res/XmlBlock;",
+          "flags": 18
+        },
+        {
+          "name": "mAssets",
+          "descriptor": "Landroid/content/res/AssetManager;",
+          "flags": 16
+        },
+        {
+          "name": "mMetrics",
+          "descriptor": "Landroid/util/DisplayMetrics;",
+          "flags": 18
+        },
+        {
+          "name": "mDisplayAdjustments",
+          "descriptor": "Landroid/view/DisplayAdjustments;",
+          "flags": 18
+        },
+        {
+          "name": "mPluralRule",
+          "descriptor": "Landroid/icu/text/PluralRules;",
+          "flags": 2
+        },
+        {
+          "name": "mConfiguration",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 18
+        }
+      ],
+      "initializer": "resources_impl"
+    },
+    {
+      "name": "android/content/res/ThemedResourceCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ThemedResourceCache.java",
+      "source_sha256": "b1a5f1e4fee95c6e34986c3ff21ce4697ca2c6334702d5736306772a3116b92e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "UNDEFINED_GENERATION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "mThemedEntries",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 2
+        },
+        {
+          "name": "mUnthemedEntries",
+          "descriptor": "Landroid/util/LongSparseArray;",
+          "flags": 2
+        },
+        {
+          "name": "mNullThemedEntries",
+          "descriptor": "Landroid/util/LongSparseArray;",
+          "flags": 2
+        },
+        {
+          "name": "mGeneration",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/DrawableCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/DrawableCache.java",
+      "source_sha256": "01017d3497948367e7cedf866d3d87569b5c507e708c0789c56e55be6fd4a93f",
+      "parent": "android/content/res/ThemedResourceCache",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/ConfigurationBoundResourceCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ConfigurationBoundResourceCache.java",
+      "source_sha256": "6cce1df312e73a659bfc72f8c5a1464cf1554179c2463f3370d1ab6cc84dd103",
+      "parent": "android/content/res/ThemedResourceCache",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/ResourcesImpl$LookupStack",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ResourcesImpl.java",
+      "source_sha256": "d51a4fa1211081bf64e9c7059ea1ad9722d5325a61c24254f3d78ca6f514d520",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mIds",
+          "descriptor": "[I",
+          "flags": 2
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/ResourcesImpl$$VmLookupSupplier",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ResourcesImpl.java",
+      "source_sha256": "d51a4fa1211081bf64e9c7059ea1ad9722d5325a61c24254f3d78ca6f514d520",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Supplier"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/XmlBlock",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/XmlBlock.java",
+      "source_sha256": "de99a9784f148220054ac6d11304b7c6b3296094b9390072a230613ddb7614d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/AutoCloseable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "ANDROID_RESOURCES",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "http://schemas.android.com/apk/res/android"
+        },
+        {
+          "name": "ERROR_NULL_DOCUMENT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -2147483640
+        },
+        {
+          "name": "ERROR_BAD_DOCUMENT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -22
+        },
+        {
+          "name": "mAssets",
+          "descriptor": "Landroid/content/res/AssetManager;",
+          "flags": 18
+        },
+        {
+          "name": "mNative",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mStrings",
+          "descriptor": "Landroid/content/res/StringBlock;",
+          "flags": 16
+        },
+        {
+          "name": "mOpen",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mOpenCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mUsesFeatureFlags",
+          "descriptor": "Z",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    }
+  ]
+}

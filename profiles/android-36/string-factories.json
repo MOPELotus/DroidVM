@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declaration evidence for MethodHandles.Lookup.buildMapping. Source order records the put calls only. Runtime HashMap iteration order is unspecified.",
+  "sources": [
+    {
+      "class": "java/lang/invoke/MethodHandles",
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/MethodHandles.java",
+      "sha256": "65aacd188b87f59ddf6b0e5bc7dee068fbf509811c0086623874d9b117fc820f"
+    },
+    {
+      "class": "java/lang/String",
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/String.java",
+      "sha256": "8b9fc5d6afa0037715d0a7bb390427c986accaa46eb9f12549ba81e6ce82af83"
+    },
+    {
+      "class": "java/lang/StringFactory",
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/java/lang/StringFactory.java",
+      "sha256": "1123324da8e413fcb347a7ad04bb60733acfc3132f3457b62733547d01e7bd0c"
+    },
+    {
+      "class": "java/lang/reflect/Constructor",
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Constructor.java",
+      "sha256": "04ed9265456982c4be90185df8be755af207cdc09ee92297c8d59f87364b6739"
+    }
+  ],
+  "lookup_owner": "java/lang/invoke/MethodHandles$Lookup",
+  "lookup_field": {
+    "name": "STRING_TO_STRING_FACTORY",
+    "descriptor": "Ljava/util/Map;",
+    "access_flags": 26
+  },
+  "lookup_builder": {
+    "name": "buildMapping",
+    "descriptor": "()Ljava/util/Map;",
+    "access_flags": 10
+  },
+  "constructor_owner": "java/lang/String",
+  "constructor_name": "<init>",
+  "factory_owner": "java/lang/StringFactory",
+  "constructor_class": "java/lang/reflect/Constructor",
+  "access_flags_definition": "Java source modifiers. Public 1, private 2, static 8, final 16, native 256. Package visibility has no access bit. DEX constructor markers and optimization annotations are excluded.",
+  "declarations": [
+    {
+      "class": "java/lang/String",
+      "parent": "java/lang/Object",
+      "access_flags": 17
+    },
+    {
+      "class": "java/lang/StringFactory",
+      "parent": "java/lang/Object",
+      "access_flags": 17
+    },
+    {
+      "class": "java/lang/reflect/Constructor",
+      "parent": "java/lang/reflect/Executable",
+      "access_flags": 17,
+      "fields": [
+        {
+          "name": "ORDER_BY_SIGNATURE",
+          "descriptor": "Ljava/util/Comparator;",
+          "access_flags": 26,
+          "initial_value": null
+        },
+        {
+          "name": "serializationClass",
+          "descriptor": "Ljava/lang/Class;",
+          "access_flags": 18
+        },
+        {
+          "name": "serializationCtor",
+          "descriptor": "Ljava/lang/Class;",
+          "access_flags": 18
+        }
+      ],
+      "constructors": [
+        {
+          "descriptor": "()V",
+          "access_flags": 2
+        },
+        {
+          "descriptor": "(Ljava/lang/Class;Ljava/lang/Class;)V",
+          "access_flags": 2
+        }
+      ]
+    }
+  ],
+  "resolution": [
+    "Initialize java.lang.reflect.Constructor using Class.forName. Failure with an Exception is wrapped in InternalError.",
+    "Use getDeclaredConstructor on java.lang.String and getDeclaredMethod on java.lang.StringFactory with the same ordered parameter Class identities. Include package-private declarations.",
+    "A missing declaration or duplicate constructor mapping raises InternalError. Return Collections.unmodifiableMap only after the entire mapping is built."
+  ],
+  "mappings": [
+    {
+      "parameters": [],
+      "constructor_descriptor": "()V",
+      "constructor_access_flags": 1,
+      "factory_name": "newEmptyString",
+      "factory_descriptor": "()Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B"
+      ],
+      "constructor_descriptor": "([B)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([B)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "B"
+      ],
+      "constructor_descriptor": "([BB)V",
+      "constructor_access_flags": 0,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BB)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "I"
+      ],
+      "constructor_descriptor": "([BI)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BI)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "I",
+        "I"
+      ],
+      "constructor_descriptor": "([BII)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BII)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "I",
+        "I",
+        "I"
+      ],
+      "constructor_descriptor": "([BIII)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BIII)Ljava/lang/String;",
+      "factory_access_flags": 265
+    },
+    {
+      "parameters": [
+        "[B",
+        "I",
+        "I",
+        "Ljava/lang/String;"
+      ],
+      "constructor_descriptor": "([BIILjava/lang/String;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BIILjava/lang/String;)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "Ljava/lang/String;"
+      ],
+      "constructor_descriptor": "([BLjava/lang/String;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BLjava/lang/String;)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "I",
+        "I",
+        "Ljava/nio/charset/Charset;"
+      ],
+      "constructor_descriptor": "([BIILjava/nio/charset/Charset;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BIILjava/nio/charset/Charset;)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[B",
+        "Ljava/nio/charset/Charset;"
+      ],
+      "constructor_descriptor": "([BLjava/nio/charset/Charset;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromBytes",
+      "factory_descriptor": "([BLjava/nio/charset/Charset;)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[C"
+      ],
+      "constructor_descriptor": "([C)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromChars",
+      "factory_descriptor": "([C)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[C",
+        "I",
+        "I"
+      ],
+      "constructor_descriptor": "([CII)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromChars",
+      "factory_descriptor": "([CII)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "I",
+        "I",
+        "[C"
+      ],
+      "constructor_descriptor": "(II[C)V",
+      "constructor_access_flags": 0,
+      "factory_name": "newStringFromChars",
+      "factory_descriptor": "(II[C)Ljava/lang/String;",
+      "factory_access_flags": 264
+    },
+    {
+      "parameters": [
+        "Ljava/lang/String;"
+      ],
+      "constructor_descriptor": "(Ljava/lang/String;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromString",
+      "factory_descriptor": "(Ljava/lang/String;)Ljava/lang/String;",
+      "factory_access_flags": 265
+    },
+    {
+      "parameters": [
+        "Ljava/lang/StringBuffer;"
+      ],
+      "constructor_descriptor": "(Ljava/lang/StringBuffer;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromStringBuffer",
+      "factory_descriptor": "(Ljava/lang/StringBuffer;)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "[I",
+        "I",
+        "I"
+      ],
+      "constructor_descriptor": "([III)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromCodePoints",
+      "factory_descriptor": "([III)Ljava/lang/String;",
+      "factory_access_flags": 9
+    },
+    {
+      "parameters": [
+        "Ljava/lang/StringBuilder;"
+      ],
+      "constructor_descriptor": "(Ljava/lang/StringBuilder;)V",
+      "constructor_access_flags": 1,
+      "factory_name": "newStringFromStringBuilder",
+      "factory_descriptor": "(Ljava/lang/StringBuilder;)Ljava/lang/String;",
+      "factory_access_flags": 9
+    }
+  ],
+  "gaps": [
+    "This file records declarations only. Loading it does not initialize Constructor, Executable, Lookup or any other class.",
+    "Runtime reflection identities, access checks, map construction, Java exceptions and String factory execution require separate implementations."
+  ]
+}

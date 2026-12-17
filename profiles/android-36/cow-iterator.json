@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore snapshot iterator for CopyOnWriteArrayList. The existing list and throwable profiles provide the list and RuntimeException hierarchy.",
+  "classes": [
+    {
+      "name": "java/util/Iterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Iterator.java",
+      "source_sha256": "28f0ab0de8727ee357bd00792b6e490103219d177331e262f257ff0098994a7c",
+      "source_declaration": "public interface Iterator<E>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void remove()",
+        "default void forEachRemaining(Consumer<? super E> action)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/ListIterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ListIterator.java",
+      "source_sha256": "5e74ad36f05f09d1f2a4fc37531cab335cea83cf8b2473b0841c88fd7845b348",
+      "source_declaration": "public interface ListIterator<E> extends Iterator<E>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/CopyOnWriteArrayList$COWIterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/CopyOnWriteArrayList.java",
+      "source_sha256": "98eb05435074cd7b090257784630941836b056a0984651240f71fa8b07cbd01a",
+      "source_declaration": "static final class COWIterator<E> implements ListIterator<E>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/ListIterator"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "snapshot",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "cursor",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/NoSuchElementException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/NoSuchElementException.java",
+      "source_sha256": "16003661a4d9db769c11985e9c1181a9df90cc441b95f4c790b60602d457bfe9",
+      "source_declaration": "public class NoSuchElementException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6769829250639411880
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/RuntimeException.java",
+      "source_sha256": "4f04cfd6d50341c920fc01917bffe932a0b86f06179fd52ac8eba293a3078e5c"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Exception.java",
+      "source_sha256": "d3858121c341cf6b8babc190ac6b369ade54d80a615b7453d420c1ed54fea57f"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Throwable.java",
+      "source_sha256": "3379928fe21ae43975700a1fc632cc370d9fc7505b53891648d1604e9efbf859"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/util/Iterator;->forEachRemaining(Ljava/util/function/Consumer;)V",
+      "Ljava/util/Iterator;->hasNext()Z",
+      "Ljava/util/Iterator;->next()Ljava/lang/Object;",
+      "Ljava/util/Iterator;->remove()V",
+      "Ljava/util/ListIterator;->add(Ljava/lang/Object;)V",
+      "Ljava/util/ListIterator;->hasNext()Z",
+      "Ljava/util/ListIterator;->hasPrevious()Z",
+      "Ljava/util/ListIterator;->next()Ljava/lang/Object;",
+      "Ljava/util/ListIterator;->nextIndex()I",
+      "Ljava/util/ListIterator;->previous()Ljava/lang/Object;",
+      "Ljava/util/ListIterator;->previousIndex()I",
+      "Ljava/util/ListIterator;->remove()V",
+      "Ljava/util/ListIterator;->set(Ljava/lang/Object;)V",
+      "Ljava/util/NoSuchElementException;-><init>()V",
+      "Ljava/util/NoSuchElementException;-><init>(Ljava/lang/String;)V",
+      "Ljava/util/NoSuchElementException;-><init>(Ljava/lang/String;Ljava/lang/Throwable;)V",
+      "Ljava/util/NoSuchElementException;-><init>(Ljava/lang/Throwable;)V",
+      "Ljava/util/NoSuchElementException;->serialVersionUID:J",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;-><init>([Ljava/lang/Object;I)V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->add(Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->cursor:I",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->forEachRemaining(Ljava/util/function/Consumer;)V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->hasNext()Z",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->hasPrevious()Z",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->next()Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->nextIndex()I",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->previous()Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->previousIndex()I",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->remove()V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->set(Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList$COWIterator;->snapshot:[Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->getArray()[Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->iterator()Ljava/util/Iterator;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->listIterator()Ljava/util/ListIterator;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->listIterator(I)Ljava/util/ListIterator;"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms all three fields, the COWIterator constructor, four NoSuchElementException constructors and no class initializers on these four types. Access flags follow the Java source. The package-private final iterator uses 0x10 because static describes nesting. Its erased next() returns Object."
+  },
+  "initialization_evidence": [
+    "Iterator.java lines 58–103 and 130–134 declare abstract hasNext and next, with defaults for remove and forEachRemaining. ListIterator.java lines 62–196 redeclare remove as abstract and add no defaults. Iterator is the default-method provider in the COWIterator superinterface chain.",
+    "CopyOnWriteArrayList.java lines 111–119 and 1111–1125 read the volatile array once and create a fresh iterator at cursor zero. Lines 1137–1144 accept an explicit listIterator index from zero through the captured length inclusive.",
+    "Lines 1165–1178 assign cursor then snapshot. The iterator retains the exact array reference with an independent cursor. Later replacement of the list array leaves an existing iterator on its original snapshot. hasNext compares cursor with the snapshot length without changing either field.",
+    "Lines 1184–1189 return the element at the old cursor and advance by one, including when the element is null. An exhausted next creates and throws a new NoSuchElementException without advancing the cursor.",
+    "NoSuchElementException.java lines 36–46 call the no-argument superclass constructor. RuntimeException.java lines 51–53 and Exception.java lines 54–56 delegate to Throwable.java lines 270–272, which call fillInStackTrace and leave the detail message null."
+  ],
+  "limits": [
+    "CopyOnWriteArrayList.java lines 1191–1241 also define reverse traversal, index queries, unsupported mutations and an override of forEachRemaining. The declarations do not implement those paths, Consumer callbacks, sublist iterators or reversed views."
+  ]
+}

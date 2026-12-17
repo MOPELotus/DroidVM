@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 NetworkInterface SDK enumeration and identity only.",
+  "classes": [
+    {
+      "name": "java/net/NetworkInterface",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/net/NetworkInterface.java",
+      "source_sha256": "8db0b1c343b6e745d04535215e5635a171ec885bd84abf14a6c133f146fe1e4f",
+      "source_declaration": "public final class NetworkInterface {",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "index",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "displayName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "defaultInterface",
+          "descriptor": "Ljava/net/NetworkInterface;",
+          "flags": 26
+        },
+        {
+          "name": "defaultIndex",
+          "descriptor": "I",
+          "flags": 26
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

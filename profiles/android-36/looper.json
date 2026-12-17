@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Looper class initialization and lookups before queue preparation.",
+  "classes": [
+    {
+      "name": "android/os/Looper",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Looper.java",
+      "source_sha256": "2c2aafca2d656766e2417cd449f6881155649b3cb56cdce69454d4b781e941b9",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Looper"
+        },
+        {
+          "name": "sThreadLocal",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 24
+        },
+        {
+          "name": "sMainLooper",
+          "descriptor": "Landroid/os/Looper;",
+          "flags": 10
+        },
+        {
+          "name": "sObserver",
+          "descriptor": "Landroid/os/Looper$Observer;",
+          "flags": 10
+        },
+        {
+          "name": "mQueue",
+          "descriptor": "Landroid/os/MessageQueue;",
+          "flags": 16
+        },
+        {
+          "name": "mThread",
+          "descriptor": "Ljava/lang/Thread;",
+          "flags": 16
+        },
+        {
+          "name": "mInLoop",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mLogging",
+          "descriptor": "Landroid/util/Printer;",
+          "flags": 2
+        },
+        {
+          "name": "mTraceTag",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mSlowDispatchThresholdMs",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mSlowDeliveryThresholdMs",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mSlowDeliveryDetected",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "looper"
+    }
+  ]
+}

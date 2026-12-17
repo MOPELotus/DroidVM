@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ThreadLocalMap and weak-key entries for attached Java threads.",
+  "classes": [
+    {
+      "name": "java/lang/ThreadLocal$ThreadLocalMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ThreadLocal.java",
+      "source_sha256": "a2715f44d9a0ac2d9101026469003718b1f532b27717ce32a1ca3003665cbd60",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "INITIAL_CAPACITY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "table",
+          "descriptor": "[Ljava/lang/ThreadLocal$ThreadLocalMap$Entry;",
+          "flags": 2
+        },
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "threshold",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ThreadLocal$ThreadLocalMap$Entry",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ThreadLocal.java",
+      "source_sha256": "a2715f44d9a0ac2d9101026469003718b1f532b27717ce32a1ca3003665cbd60",
+      "parent": "java/lang/ref/WeakReference",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

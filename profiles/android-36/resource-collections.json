@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "coverage": "Initial empty Android ArraySet and libcore WeakHashMap instances only. No entry insertion or garbage collection.",
+  "classes": [
+    {
+      "name": "java/util/WeakHashMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/WeakHashMap.java",
+      "source_sha256": "e276aae828390f2f6f025e4317d38a61d8f7ceb906a6a58a5c1f2ed4a07ae439",
+      "parent": "java/util/AbstractMap",
+      "interfaces": [
+        "java/util/Map"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "table",
+          "descriptor": "[Ljava/util/WeakHashMap$Entry;",
+          "flags": 0
+        },
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "threshold",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "loadFactor",
+          "descriptor": "F",
+          "flags": 18
+        },
+        {
+          "name": "queue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 18
+        },
+        {
+          "name": "modCount",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "NULL_KEY",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 130
+        }
+      ],
+      "initializer": "resource_collections"
+    },
+    {
+      "name": "java/util/WeakHashMap$Entry",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/WeakHashMap.java",
+      "source_sha256": "e276aae828390f2f6f025e4317d38a61d8f7ceb906a6a58a5c1f2ed4a07ae439",
+      "parent": "java/lang/ref/WeakReference",
+      "interfaces": [
+        "java/util/Map$Entry"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "hash",
+          "descriptor": "I",
+          "flags": 16
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/WeakHashMap$Entry;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/ArraySet",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/ArraySet.java",
+      "source_sha256": "319d43d9e4c24fdb7df6e53f2a5c1fb071f0534eb39e75722bf56b46473053d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection",
+        "java/util/Set"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sBaseCache",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 8
+        },
+        {
+          "name": "sBaseCacheSize",
+          "descriptor": "I",
+          "flags": 8
+        },
+        {
+          "name": "sTwiceBaseCache",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 8
+        },
+        {
+          "name": "sTwiceBaseCacheSize",
+          "descriptor": "I",
+          "flags": 8
+        },
+        {
+          "name": "sBaseCacheLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sTwiceBaseCacheLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "mIdentityHashCode",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mHashes",
+          "descriptor": "[I",
+          "flags": 0
+        },
+        {
+          "name": "mArray",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mCollections",
+          "descriptor": "Landroid/util/MapCollections;",
+          "flags": 2
+        }
+      ],
+      "initializer": "resource_collections"
+    }
+  ]
+}

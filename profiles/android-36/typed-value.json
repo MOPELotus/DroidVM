@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 TypedValue instance fields and static unit arrays. Excludes compile-time constants and conversion methods.",
+  "classes": [
+    {
+      "name": "android/util/TypedValue",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/TypedValue.java",
+      "source_sha256": "f4766a69d87dff13e9d036bca19d4bbaae9664b84db907f338f9af2306e1d8af",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "type",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "string",
+          "descriptor": "Ljava/lang/CharSequence;",
+          "flags": 1
+        },
+        {
+          "name": "data",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "assetCookie",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "resourceId",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "changingConfigurations",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "density",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "sourceResourceId",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "usesFeatureFlags",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "RADIX_MULTS",
+          "descriptor": "[F",
+          "flags": 26
+        },
+        {
+          "name": "DIMENSION_UNIT_STRS",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "FRACTION_UNIT_STRS",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        }
+      ],
+      "initializer": "typed_value"
+    }
+  ]
+}

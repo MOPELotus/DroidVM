@@ -1,0 +1,201 @@
+use super::*;
+use crate::java::{
+    classes::{RuntimeClass, State},
+    source::Source,
+};
+use droidvm_apk::dex::{Class, Field, InitialValue, Method};
+use std::sync::Arc;
+
+fn install(
+    e: &mut Engine,
+    owner: &str,
+    parent: &str,
+    interfaces: &[&str],
+    flags: u32,
+    field_flags: Option<u32>,
+) {
+    let fields = field_flags
+        .into_iter()
+        .map(|flags| Field {
+            name: "value".into(),
+            descriptor: "I".into(),
+            access_flags: flags,
+            is_static: flags & 8 != 0,
+            initial_value: (flags & 8 != 0).then_some(InitialValue::Int(42)),
+            initial_value_explicit: flags & 8 != 0,
+        })
+        .collect();
+    let mut class = RuntimeClass::new(Class {
+        name: format!("L{owner};"),
+        parent: Some(format!("L{parent};")),
+        interfaces: interfaces.iter().map(|i| format!("L{i};")).collect(),
+        access_flags: flags,
+        static_values_offset: 0,
+        fields,
+        // An unavailable initializer would fail if lookup attempted execution.
+        methods: vec![Method {
+            name: "<clinit>".into(),
+            descriptor: "()V".into(),
+            access_flags: 8,
+            code: None,
+        }],
+    })
+    .unwrap();
+    class.source = Some(Arc::new(
+        Source::from_bytes("test.dex".into(), crate::java::tests::minimal_dex()).unwrap(),
+    ));
+    e.java_methods.classes.insert(owner.into(), class);
+}
+fn query(e: &mut Engine, owner: &str, name: &str) -> Result<u64, Error> {
+    let mirror = e.intern_class(owner)?;
+    let name = e.new_string(name)?;
+    public_field(e, mirror, name)
+}
+#[test]
+fn own_static_and_instance_identity_and_independent_access() {
+    for flags in [1, 9] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, "test/C", "java/lang/Object", &[], 1, Some(flags));
+        let a = query(&mut e, "test/C", "value").unwrap();
+        let b = query(&mut e, "test/C", "value").unwrap();
+        assert_ne!(a, b);
+        let key = &e.java_methods.reflected_fields[&a];
+        assert_eq!(
+            (&*key.owner, &*key.name, &*key.descriptor, key.is_static),
+            ("test/C", "value", "I", flags & 8 != 0)
+        );
+        let object = &e.java_instances.values[&a];
+        assert_eq!(object.class, "java/lang/reflect/Field");
+        assert!(!object.constructed_owners.contains(EXEC));
+        assert_eq!(
+            object.fields[&(
+                "java/lang/reflect/Field".into(),
+                "declaringClass".into(),
+                CLASS.into()
+            )],
+            Value::Reference(e.classes["test/C"])
+        );
+        assign(&mut e, a, ACCESS, "override", "Z", Value::Boolean(true)).unwrap();
+        assert_eq!(
+            e.java_instances.values[&b].fields[&(ACCESS.into(), "override".into(), "Z".into())],
+            Value::Boolean(false)
+        );
+        assert_eq!(e.java_methods.classes["test/C"].state, State::Uninitialized);
+        assert!(!e.java_methods.classes["test/C"].static_values_applied);
+        assert_eq!(
+            e.java_methods.classes["test/C"]
+                .fields
+                .get(&("value".into(), "I".into())),
+            if flags & 8 != 0 {
+                Some(&Value::Int(0))
+            } else {
+                None
+            }
+        );
+    }
+}
+#[test]
+fn private_shadow_continues_to_parent() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, "test/P", "java/lang/Object", &[], 1, Some(9));
+    install(&mut e, "test/C", "test/P", &[], 1, Some(10));
+    let id = query(&mut e, "test/C", "value").unwrap();
+    assert_eq!(e.java_methods.reflected_fields[&id].owner, "test/P");
+}
+#[test]
+fn interfaces_precede_parent_and_preserve_declaration_order() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, "test/I", "java/lang/Object", &[], 0x601, Some(25));
+    install(&mut e, "test/J", "java/lang/Object", &[], 0x601, Some(25));
+    install(
+        &mut e,
+        "test/Sub",
+        "java/lang/Object",
+        &["test/I"],
+        0x601,
+        None,
+    );
+    install(&mut e, "test/P", "java/lang/Object", &[], 1, Some(9));
+    for interfaces in [&["test/Sub", "test/J"][..], &["test/J", "test/Sub"][..]] {
+        install(&mut e, "test/C", "test/P", interfaces, 1, None);
+        let id = query(&mut e, "test/C", "value").unwrap();
+        assert_eq!(
+            e.java_methods.reflected_fields[&id].owner,
+            if interfaces[0] == "test/J" {
+                "test/J"
+            } else {
+                "test/I"
+            }
+        );
+    }
+}
+#[test]
+fn absence_and_null_are_typed_java_exceptions() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, "test/C", "java/lang/Object", &[], 1, None);
+    let Err(Error::UncaughtJavaException { object }) = query(&mut e, "test/C", "missing") else {
+        panic!("expected missing field exception")
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/NoSuchFieldException"
+    );
+    let Value::Reference(message) = e.java_instances.values[&object].fields[&(
+        "java/lang/Throwable".into(),
+        "detailMessage".into(),
+        "Ljava/lang/String;".into(),
+    )] else {
+        panic!()
+    };
+    assert_eq!(
+        String::from_utf16(&crate::strings::contents(&e, message).unwrap()).unwrap(),
+        "missing"
+    );
+    let mirror = e.intern_class("test/C").unwrap();
+    let Err(Error::UncaughtJavaException { object }) = public_field(&mut e, mirror, 0) else {
+        panic!("expected null")
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/NullPointerException"
+    );
+}
+#[test]
+fn metadata_gaps_and_load_failure_remain_engine_errors() {
+    let mut e = Engine::new().unwrap();
+    assert!(matches!(
+        query(&mut e, "java/lang/String", "missing"),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+    install(&mut e, "test/C", "test/Unavailable", &[], 1, None);
+    let err = query(&mut e, "test/C", "missing").unwrap_err();
+    assert!(!matches!(err, Error::UncaughtJavaException { .. }));
+    e.java_methods.classes.get_mut("test/C").unwrap().source = None;
+    assert!(matches!(
+        query(&mut e, "test/C", "value"),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+}
+#[test]
+fn lookup_does_not_run_throwing_class_initializer() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, "test/C", "java/lang/Object", &[], 1, Some(9));
+    let class = e.java_methods.classes.get_mut("test/C").unwrap();
+    Arc::make_mut(&mut class.definition).methods[0].code = Some(droidvm_apk::dex::Code {
+        registers: 1,
+        incoming: 0,
+        outgoing: 0,
+        tries: 0,
+        exceptions: None,
+        units: vec![0x0012, 0x0027], // const/4 v0, 0; throw v0
+    });
+    query(&mut e, "test/C", "value").unwrap();
+    assert_eq!(e.java_methods.classes["test/C"].state, State::Uninitialized);
+    assert!(!e.java_methods.classes["test/C"].static_values_applied);
+    // Control: active use really does execute this initializer and throw.
+    let tid = e.current_tid;
+    assert!(matches!(
+        classes::initialize_engine(&mut e, "test/C", tid),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+}

@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "coverage": "ApplicationInfo helper classes for construction and cache identity only. Parcel encoding and decoding are outside this profile.",
+  "classes": [
+    {
+      "name": "com/android/internal/util/Parcelling",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/Parcelling.java",
+      "source_sha256": "d896095901c66cacf34f8aaa2d92311b4894d3f323961c9cac5db10e45d0fb64",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/internal/util/Parcelling$Cache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/Parcelling.java",
+      "source_sha256": "d896095901c66cacf34f8aaa2d92311b4894d3f323961c9cac5db10e45d0fb64",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sCache",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 10
+        }
+      ],
+      "initializer": "parcelling_cache"
+    },
+    {
+      "name": "com/android/internal/util/Parcelling$BuiltIn$ForBoolean",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/Parcelling.java",
+      "source_sha256": "d896095901c66cacf34f8aaa2d92311b4894d3f323961c9cac5db10e45d0fb64",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "com/android/internal/util/Parcelling"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/internal/util/Parcelling$BuiltIn$ForStringSet",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/Parcelling.java",
+      "source_sha256": "d896095901c66cacf34f8aaa2d92311b4894d3f323961c9cac5db10e45d0fb64",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "com/android/internal/util/Parcelling"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/ApplicationInfo$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ApplicationInfo.java",
+      "source_sha256": "8a01087e182b0ae32206ea71c8948a2315e4bb98025a17981fead7237c29fe3d",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

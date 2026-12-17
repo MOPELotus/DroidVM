@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "coverage": "Action-only Android 16 Intent construction. Consumer objects have VM-private names and are not callable. No IPC, parcel deserialization or action delivery.",
+  "classes": [
+    {
+      "name": "java/util/function/Consumer",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/function/Consumer.java",
+      "source_sha256": "78ad089a7f066f07815a9eaa4aed9214c24891633e9e3f66c266cf477a0d8377",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Consumer<T> andThen(Consumer<? super T> after)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/Intent$$VmMark",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/Intent.java",
+      "source_sha256": "4dc0215006dff72017b05a18451e4090385271bd511d0c399f0a15782e3d79d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Consumer"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/Intent$$VmVerify",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/Intent.java",
+      "source_sha256": "4dc0215006dff72017b05a18451e4090385271bd511d0c399f0a15782e3d79d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Consumer"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/Intent$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/Intent.java",
+      "source_sha256": "4dc0215006dff72017b05a18451e4090385271bd511d0c399f0a15782e3d79d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/Intent",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/Intent.java",
+      "source_sha256": "4dc0215006dff72017b05a18451e4090385271bd511d0c399f0a15782e3d79d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable",
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mAction",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mType",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mIdentifier",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mPackage",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mData",
+          "descriptor": "Landroid/net/Uri;",
+          "flags": 2
+        },
+        {
+          "name": "mComponent",
+          "descriptor": "Landroid/content/ComponentName;",
+          "flags": 2
+        },
+        {
+          "name": "mFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLocalFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mExtendedFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mCategories",
+          "descriptor": "Landroid/util/ArraySet;",
+          "flags": 2
+        },
+        {
+          "name": "mExtras",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 2
+        },
+        {
+          "name": "mSourceBounds",
+          "descriptor": "Landroid/graphics/Rect;",
+          "flags": 2
+        },
+        {
+          "name": "mSelector",
+          "descriptor": "Landroid/content/Intent;",
+          "flags": 2
+        },
+        {
+          "name": "mClipData",
+          "descriptor": "Landroid/content/ClipData;",
+          "flags": 2
+        },
+        {
+          "name": "mContentUserHint",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLaunchToken",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mOriginalIntent",
+          "descriptor": "Landroid/content/Intent;",
+          "flags": 2
+        },
+        {
+          "name": "mCreatorTokenInfo",
+          "descriptor": "Landroid/content/Intent$CreatorTokenInfo;",
+          "flags": 2
+        },
+        {
+          "name": "MARK_TRUSTED_TOKEN_PRESENT_ACTION",
+          "descriptor": "Ljava/util/function/Consumer;",
+          "flags": 26
+        },
+        {
+          "name": "ENABLE_TOKEN_VERIFY_ACTION",
+          "descriptor": "Ljava/util/function/Consumer;",
+          "flags": 26
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "intent"
+    }
+  ]
+}

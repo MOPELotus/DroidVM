@@ -1,0 +1,529 @@
+//! Virtual entry for selected bootstrap methods and ordinary DEX classes.
+pub(super) mod context;
+use super::{Frame, Register};
+use crate::java::linking::Dispatch;
+use crate::{Engine, Error};
+impl<'a> Frame<'a> {
+    fn object_equals(
+        &mut self,
+        engine: &mut Engine,
+        instruction: u16,
+        target: &droidvm_apk::dex::MemberReference,
+        receiver: u64,
+        args: &[Register],
+    ) -> Result<Option<Frame<'a>>, Error> {
+        use crate::java::{assignability, linking, object_equals};
+        if !matches!(instruction as u8, 0x6e | 0x74)
+            || target.descriptor != object_equals::SIGNATURE
+            || args.len() != 2
+        {
+            return Err(self.invalid("invalid Object.equals invocation"));
+        }
+        let other = match args[1] {
+            Register::Reference(id) => id,
+            Register::Word(0) => 0,
+            _ => return Err(self.invalid("equals argument is not a reference")),
+        };
+        object_equals::declared(engine, "java/lang/Object", "equals", &target.descriptor)?;
+        if receiver == 0 {
+            let method = crate::java::types::pretty_method(target)?;
+            let message =
+                format!("Attempt to invoke virtual method '{method}' on a null object reference");
+            return Err(Error::UncaughtJavaException {
+                object: crate::java::constructors::throwable::null_with_message(engine, &message)?,
+            });
+        }
+        assignability::reference(engine, other, "Ljava/lang/Object;")?;
+        let dynamic = assignability::reference_descriptor(engine, receiver)?;
+        if dynamic == "Ljava/lang/String;" {
+            let implementation = droidvm_apk::dex::MemberReference {
+                owner: dynamic,
+                name: target.name.clone(),
+                descriptor: target.descriptor.clone(),
+            };
+            self.pending_result = super::jni_virtual::invoke(
+                engine,
+                &implementation,
+                receiver,
+                &[Register::Reference(other)],
+            )?;
+            return Ok(None);
+        }
+        if dynamic.starts_with('[') {
+            self.pending_result = Some(super::Returned::Word(u32::from(receiver == other)));
+            return Ok(None);
+        }
+        let (owner, index) =
+            linking::virtual_method(engine, &self.class, target, receiver, Dispatch::Virtual)?;
+        object_equals::audit_chain(engine, &dynamic)?;
+        if owner == "java/lang/Object" {
+            self.pending_result = Some(super::Returned::Word(u32::from(receiver == other)));
+            return Ok(None);
+        }
+        if engine.java_methods.classes[&owner].source.is_none() {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "Object.equals receiver {dynamic}: unsupported bootstrap override {owner}"
+            )));
+        }
+        resolved_frame(engine, owner, index, args).map(Some)
+    }
+
+    fn invoke_parent(
+        &mut self,
+        engine: &mut Engine,
+        target: &droidvm_apk::dex::MemberReference,
+        receiver: u64,
+        args: &[Register],
+    ) -> Result<Option<Frame<'a>>, Error> {
+        let owner = crate::java::classes::name(&target.owner)?;
+        if crate::java::bootstrap::owns(&owner) {
+            if let Some(value) =
+                super::factory::invoke_super(engine, &self.class, target, receiver, &args[1..])?
+            {
+                self.pending_result = Some(value);
+                return Ok(None);
+            }
+            if let Some(value) =
+                context::invoke_super(engine, &self.class, target, receiver, &args[1..])?
+            {
+                self.pending_result = Some(value);
+                return Ok(None);
+            }
+            return Err(Error::JavaLinkingUnavailable(
+                "bootstrap invoke-super".into(),
+            ));
+        }
+        managed(engine, &self.class, target, args, Dispatch::Super).map(Some)
+    }
+
+    fn invoke_interface(
+        &mut self,
+        e: &mut Engine,
+        target: &droidvm_apk::dex::MemberReference,
+        receiver: u64,
+        args: &[Register],
+    ) -> Result<Option<Frame<'a>>, Error> {
+        const MAP: &str = "java/util/Map";
+        use crate::java::bootstrap::reentrant_lock;
+        use crate::java::{bootstrap::hash_map, constructors::throwable, linking, types};
+        if target.owner == "Ljava/util/concurrent/locks/Lock;"
+            && e.java_instances
+                .values
+                .get(&receiver)
+                .is_some_and(|v| v.class == reentrant_lock::LOCK)
+            && matches!(target.name.as_str(), "lock" | "unlock" | "tryLock")
+            && reentrant_lock::declared(
+                e,
+                reentrant_lock::LOCK,
+                &target.name,
+                &target.descriptor,
+                false,
+            )?
+        {
+            self.pending_result = Some(reentrant_lock::invoke(
+                e,
+                receiver,
+                &target.name,
+                &args[1..],
+            )?);
+            return Ok(None);
+        }
+        if target.owner != "Ljava/util/Map;"
+            || !hash_map::definitions(MAP)
+                .any(|m| m.name == target.name && m.descriptor == target.descriptor)
+        {
+            return managed(e, &self.class, target, args, Dispatch::Interface).map(Some);
+        }
+        if !e.java_methods.classes.get(MAP).is_some_and(|c| {
+            c.source.is_none()
+                && c.bootstrap_shape.is_some()
+                && c.definition.methods.iter().any(|m| {
+                    m.name == target.name
+                        && m.descriptor == target.descriptor
+                        && m.access_flags == 0x401
+                        && m.code.is_none()
+                })
+        }) {
+            return Err(Error::InvalidJavaMethod("invalid Map declaration".into()));
+        }
+        if receiver == 0 {
+            let method = types::pretty_method(target)?;
+            let msg =
+                format!("Attempt to invoke interface method '{method}' on a null object reference");
+            return Err(Error::UncaughtJavaException {
+                object: throwable::null_with_message(e, &msg)?,
+            });
+        }
+        let (owner, index) =
+            linking::virtual_method(e, &self.class, target, receiver, Dispatch::Interface)?;
+        if e.java_methods.classes[&owner].source.is_some() {
+            return resolved_frame(e, owner, index, args).map(Some);
+        }
+        let implementation = droidvm_apk::dex::MemberReference {
+            owner: format!("L{owner};"),
+            name: target.name.clone(),
+            descriptor: target.descriptor.clone(),
+        };
+        let result = super::jni_virtual::invoke(e, &implementation, receiver, &args[1..])?
+            .ok_or_else(|| {
+                Error::JavaLinkingUnavailable("unsupported Map implementation".into())
+            })?;
+        self.pending_result = Some(result);
+        Ok(None)
+    }
+    pub(super) fn invoke_virtual(
+        &mut self,
+        engine: &mut Engine,
+        instruction: u16,
+    ) -> Result<Option<Frame<'a>>, Error> {
+        let (target, registers) = self.invocation_target(instruction, false)?;
+        let receiver = match self.get(registers[0])? {
+            Register::Reference(reference) => reference,
+            Register::Word(0) => 0,
+            _ => return Err(self.invalid("virtual receiver is not a reference")),
+        };
+        let args = registers
+            .iter()
+            .map(|&i| self.get(i))
+            .collect::<Result<Vec<_>, _>>()?;
+        let interface = matches!(instruction as u8, 0x72 | 0x78);
+        if let Some(value) =
+            modeled_collection_call(engine, &self.class, &target, receiver, &args, interface)?
+        {
+            self.pending_result = Some(value);
+            return Ok(None);
+        }
+        if matches!(
+            (instruction as u8, target.owner.as_str()),
+            (0x72 | 0x78, "Ljava/util/List;") | (0x6e | 0x74, "Ljava/util/ArrayList;")
+        ) && target.name == "add"
+            && target.descriptor == crate::java::array_list::ADD
+        {
+            let dispatch = if interface {
+                Dispatch::Interface
+            } else {
+                Dispatch::Virtual
+            };
+            let frame = list_add(engine, &self.class, &target, receiver, &args, dispatch)?;
+            if frame.is_none() {
+                self.pending_result = Some(super::Returned::Word(1));
+            }
+            return Ok(frame);
+        }
+        if interface {
+            return self.invoke_interface(engine, &target, receiver, &args);
+        }
+        let is_super = matches!(instruction as u8, 0x6f | 0x75);
+        if is_super && self.method.access_flags & 8 != 0 {
+            return Err(self.invalid("invoke-super from static caller"));
+        }
+        if target.owner == "Landroid/os/Handler;"
+            && target.name == "handleMessage"
+            && target.descriptor == crate::java::bootstrap::handler::HANDLE
+        {
+            let dispatch = if is_super {
+                Dispatch::Super
+            } else {
+                Dispatch::Virtual
+            };
+            let result = handler_frame(engine, &self.class, &target, &args, dispatch)?;
+            if result.is_none() {
+                self.pending_result = Some(super::Returned::Void);
+            }
+            return Ok(result);
+        }
+        if context::is_query(&target) {
+            let dispatch = if is_super {
+                Dispatch::Super
+            } else {
+                Dispatch::Virtual
+            };
+            return context::query(self, engine, &target, receiver, &args[1..], dispatch);
+        }
+        if is_super {
+            return self.invoke_parent(engine, &target, receiver, &args);
+        }
+        if target.owner == "Ljava/lang/Object;" && target.name == "equals" {
+            return self.object_equals(engine, instruction, &target, receiver, &args);
+        }
+        if matches!(
+            target.owner.as_str(),
+            "Ldalvik/system/DexFile;" | "Ldalvik/system/DexPathList$NativeLibraryElement;"
+        ) {
+            check_path_access(engine, &self.class, &target, receiver)?;
+        }
+        if receiver == 0 {
+            check_null_virtual(engine, &target)?;
+        }
+        if let Some(result) = super::jni_virtual::invoke(engine, &target, receiver, &args[1..])? {
+            self.pending_result = Some(result);
+            return Ok(None);
+        }
+        let class = crate::java::classes::name(&target.owner)?;
+        if !crate::java::bootstrap::owns(&class) {
+            return managed(engine, &self.class, &target, &args, Dispatch::Virtual).map(Some);
+        }
+        Err(Error::JavaInvocationUnavailable {
+            caller: format!(
+                "{}->{}{}",
+                self.class, self.method.name, self.method.descriptor
+            ),
+            pc: self.pc,
+            class: target.owner,
+            method: target.name,
+            descriptor: target.descriptor,
+        })
+    }
+}
+
+fn list_add(
+    e: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    receiver: u64,
+    args: &[Register],
+    dispatch: Dispatch,
+) -> Result<Option<Frame<'static>>, Error> {
+    use crate::java::{array_list, classes, constructors::throwable, linking, types};
+    let symbolic = classes::name(&target.owner)?;
+    let expected = array_list::definition(&symbolic)
+        .ok_or_else(|| Error::InvalidJavaMethod("unknown list owner".into()))?;
+    if !e.java_methods.classes.get(&symbolic).is_some_and(|c| {
+        c.source.is_none()
+            && c.bootstrap_shape.is_some()
+            && c.definition.methods.iter().any(|m| {
+                m.name == expected.name
+                    && m.descriptor == expected.descriptor
+                    && m.access_flags == expected.access_flags
+                    && m.code.is_none()
+            })
+    }) {
+        return Err(Error::InvalidJavaMethod("invalid list declaration".into()));
+    }
+    let item = match args {
+        [_, Register::Reference(id)] => *id,
+        [_, Register::Word(0)] => 0,
+        _ => {
+            return Err(Error::InvalidJavaMethod(
+                "expected list element reference".into(),
+            ))
+        }
+    };
+    if receiver == 0 {
+        let kind = if symbolic == "java/util/List" {
+            "interface"
+        } else {
+            "virtual"
+        };
+        let method = types::pretty_method(target)?;
+        let msg = format!("Attempt to invoke {kind} method '{method}' on a null object reference");
+        return Err(Error::UncaughtJavaException {
+            object: throwable::null_with_message(e, &msg)?,
+        });
+    }
+    let (owner, index) = linking::virtual_method(e, caller, target, receiver, dispatch)?;
+    if owner != "java/util/ArrayList" {
+        return resolved_frame(e, owner, index, args).map(Some);
+    }
+    let method = &e.java_methods.classes[&owner].definition.methods[index];
+    if method.access_flags != 1 || method.code.is_some() {
+        return Err(Error::InvalidJavaMethod(
+            "invalid ArrayList.add implementation".into(),
+        ));
+    }
+    array_list::append(e, receiver, item)?;
+    Ok(None)
+}
+
+pub(super) fn handler_frame(
+    e: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    args: &[Register],
+    dispatch: Dispatch,
+) -> Result<Option<Frame<'static>>, Error> {
+    let reference = |reg: &Register| match reg {
+        Register::Reference(value) => Ok(*value),
+        Register::Word(0) => Ok(0),
+        _ => Err(Error::InvalidJavaMethod(
+            "expected Handler reference argument".into(),
+        )),
+    };
+    let [receiver, message] = args else {
+        return Err(Error::InvalidJavaMethod(
+            "expected Handler and Message".into(),
+        ));
+    };
+    let id = reference(receiver)?;
+    if id == 0 {
+        check_null_virtual(e, target)?;
+    }
+    if !crate::java::assignability::reference(e, reference(message)?, "Landroid/os/Message;")? {
+        return Err(Error::InvalidJavaMethod("invalid Message argument".into()));
+    }
+    let (owner, index) = crate::java::linking::virtual_method(e, caller, target, id, dispatch)?;
+    if owner == "android/os/Handler" {
+        let class = &e.java_methods.classes[&owner];
+        let method = &class.definition.methods[index];
+        if class.source.is_some()
+            || class.bootstrap_shape.is_none()
+            || method.access_flags != 1
+            || method.code.is_some()
+            || method.name != "handleMessage"
+            || method.descriptor != crate::java::bootstrap::handler::HANDLE
+        {
+            return Err(Error::InvalidJavaMethod(
+                "unexpected Handler declaration".into(),
+            ));
+        }
+        return Ok(None);
+    }
+    resolved_frame(e, owner, index, args).map(Some)
+}
+
+pub(super) fn managed(
+    engine: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    args: &[Register],
+    dispatch: Dispatch,
+) -> Result<Frame<'static>, Error> {
+    let Some(Register::Reference(receiver)) = args.first() else {
+        return Err(Error::InvalidJavaObject("invalid virtual receiver".into()));
+    };
+    let (owner, index) =
+        crate::java::linking::virtual_method(engine, caller, target, *receiver, dispatch)?;
+    resolved_frame(engine, owner, index, args)
+}
+
+fn resolved_frame(
+    engine: &mut Engine,
+    owner: String,
+    index: usize,
+    args: &[Register],
+) -> Result<Frame<'static>, Error> {
+    let class = &engine.java_methods.classes[&owner];
+    let source = class
+        .source
+        .clone()
+        .ok_or_else(|| Error::JavaLinkingUnavailable("virtual target lacks DEX source".into()))?;
+    super::prepare_frame(
+        super::Cow::Owned(owner),
+        super::MethodRef::Loaded(class.definition.clone(), index),
+        Some(super::SourceRef::Loaded(source)),
+        args,
+        Some(engine),
+        false,
+    )
+}
+
+// ART common_throws.cc:451–459. Resolve a public declaration before
+// deciding that a null receiver should produce a catchable exception.
+// JNI can resolve package-private methods directly, but managed callers
+// need the same package and defining loader before receiver checks.
+fn check_path_access(
+    e: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    receiver: u64,
+) -> Result<(), Error> {
+    use crate::java::{classes, constructors::throwable, types};
+    let owner = classes::name(&target.owner)?;
+    let Some(class) = e.java_methods.classes.get(&owner) else {
+        return Ok(());
+    };
+    let Some(method) = class
+        .definition
+        .methods
+        .iter()
+        .find(|m| m.name == target.name && m.descriptor == target.descriptor)
+    else {
+        return Ok(());
+    };
+    if class.definition.access_flags & method.access_flags & 1 == 0
+        && !classes::same_package(caller, &owner)
+    {
+        return Err(Error::InvalidJavaMethod(
+            "inaccessible loader method".into(),
+        ));
+    }
+    if receiver == 0 {
+        let method = types::pretty_method(target)?;
+        let message =
+            format!("Attempt to invoke virtual method '{method}' on a null object reference");
+        return Err(Error::UncaughtJavaException {
+            object: throwable::null_with_message(e, &message)?,
+        });
+    }
+    Ok(())
+}
+
+fn check_null_virtual(
+    e: &mut Engine,
+    target: &droidvm_apk::dex::MemberReference,
+) -> Result<(), Error> {
+    use crate::java::{bootstrap, classes, constructors::throwable, types};
+    let owner = classes::name(&target.owner)?;
+    if !bootstrap::owns(&owner) || target.name.starts_with('<') {
+        return Ok(());
+    }
+    let Some(class) = e.java_methods.classes.get(&owner) else {
+        return Ok(());
+    };
+    if !bootstrap::class_query_declared(e, &owner, &target.name, &target.descriptor)?
+        && (class.source.is_some()
+            || class.bootstrap_shape.is_none()
+            || class.definition.access_flags & 0x201 != 1
+            || !class.definition.methods.iter().any(|m| {
+                m.name == target.name
+                    && m.descriptor == target.descriptor
+                    && m.access_flags & 9 == 1
+            }))
+    {
+        return Ok(());
+    }
+    let method = types::pretty_method(target)?;
+    let message = format!("Attempt to invoke virtual method '{method}' on a null object reference");
+    Err(Error::UncaughtJavaException {
+        object: throwable::null_with_message(e, &message)?,
+    })
+}
+
+/// Enter a modeled collection method on an already constructed receiver.
+///
+/// `args` still includes the receiver in `registers[0]`, matching the shape
+/// `invocation_target` produces.
+fn modeled_collection_call(
+    engine: &mut Engine,
+    class: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    receiver: u64,
+    args: &[Register],
+    interface: bool,
+) -> Result<Option<super::Returned>, Error> {
+    if let Some(value) = super::network_interface::invoke(engine, target, receiver, &args[1..])? {
+        return Ok(Some(value));
+    }
+    if let Some(value) = super::hash_set::invoke(engine, target, receiver, &args[1..])? {
+        return Ok(Some(value));
+    }
+    if let Some(value) =
+        super::synchronized_list::invoke(engine, class, target, receiver, &args[1..], interface)?
+    {
+        return Ok(Some(value));
+    }
+    if let Some(value) =
+        crate::java::array_list::invoke(engine, class, target, receiver, &args[1..], interface)?
+    {
+        return Ok(Some(value));
+    }
+    if args.len() == 1
+        && matches!(
+            target.name.as_str(),
+            "iterator" | "hasNext" | "next" | "hasMoreElements" | "nextElement"
+        )
+    {
+        return super::cow::invoke(engine, class, target, receiver, interface);
+    }
+    Ok(None)
+}

@@ -1,0 +1,564 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 application context and package declarations. ContextImpl has no class initializer beyond constants. LoadedApk needs a runtime feature flag and an application map. The detached context constructor binds an application resolver before resource assignment and process publication.",
+  "classes": [
+    {
+      "name": "android/app/ContextImpl$ApplicationContentResolver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ContextImpl.java",
+      "source_sha256": "0e0c615adc016d7dc123f8299a6aa3850df665dc2f508d552f118cf6ab1d0ba7",
+      "parent": "android/content/ContentResolver",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mMainThread",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ContextImpl",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ContextImpl.java",
+      "source_sha256": "0e0c615adc016d7dc123f8299a6aa3850df665dc2f508d552f118cf6ab1d0ba7",
+      "parent": "android/content/Context",
+      "interfaces": [],
+      "flags": 0,
+      "declares_finalizer": true,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ContextImpl"
+        },
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "XATTR_INODE_CACHE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "user.inode_cache"
+        },
+        {
+          "name": "XATTR_INODE_CODE_CACHE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "user.inode_code_cache"
+        },
+        {
+          "name": "sSharedPrefsCache",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 10
+        },
+        {
+          "name": "mSharedPrefsPaths",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 2
+        },
+        {
+          "name": "mMainThread",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 16
+        },
+        {
+          "name": "mPackageInfo",
+          "descriptor": "Landroid/app/LoadedApk;",
+          "flags": 16
+        },
+        {
+          "name": "mClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 2
+        },
+        {
+          "name": "mToken",
+          "descriptor": "Landroid/os/IBinder;",
+          "flags": 18
+        },
+        {
+          "name": "mUser",
+          "descriptor": "Landroid/os/UserHandle;",
+          "flags": 18
+        },
+        {
+          "name": "mContentResolver",
+          "descriptor": "Landroid/app/ContextImpl$ApplicationContentResolver;",
+          "flags": 18
+        },
+        {
+          "name": "mBasePackageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mOpPackageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mParams",
+          "descriptor": "Landroid/content/ContextParams;",
+          "flags": 18
+        },
+        {
+          "name": "mAttributionSource",
+          "descriptor": "Landroid/content/AttributionSource;",
+          "flags": 2
+        },
+        {
+          "name": "mResourcesManager",
+          "descriptor": "Landroid/app/ResourcesManager;",
+          "flags": 18
+        },
+        {
+          "name": "mResources",
+          "descriptor": "Landroid/content/res/Resources;",
+          "flags": 2
+        },
+        {
+          "name": "mDisplay",
+          "descriptor": "Landroid/view/Display;",
+          "flags": 2
+        },
+        {
+          "name": "mDeviceId",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mForceDisplayOverrideInResources",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mIsConfigurationBasedContext",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mIsExplicitDeviceId",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mFlags",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mOuterContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 2
+        },
+        {
+          "name": "mThemeLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mThemeResource",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mTheme",
+          "descriptor": "Landroid/content/res/Resources$Theme;",
+          "flags": 2
+        },
+        {
+          "name": "mPackageManager",
+          "descriptor": "Landroid/content/pm/PackageManager;",
+          "flags": 2
+        },
+        {
+          "name": "mReceiverRestrictedContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 2
+        },
+        {
+          "name": "mSplitName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mAutofillClient",
+          "descriptor": "Landroid/view/autofill/AutofillManager$AutofillClient;",
+          "flags": 2
+        },
+        {
+          "name": "mAutofillOptions",
+          "descriptor": "Landroid/content/AutofillOptions;",
+          "flags": 2
+        },
+        {
+          "name": "mContentCaptureOptions",
+          "descriptor": "Landroid/content/ContentCaptureOptions;",
+          "flags": 2
+        },
+        {
+          "name": "CONTEXT_TYPE_NON_UI",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "CONTEXT_TYPE_DISPLAY_CONTEXT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "CONTEXT_TYPE_ACTIVITY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "CONTEXT_TYPE_WINDOW_CONTEXT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 3
+        },
+        {
+          "name": "CONTEXT_TYPE_SYSTEM_OR_SYSTEM_UI",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "mContextType",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mOwnsToken",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mDatabasesDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mDatabasesDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mPreferencesDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mPreferencesDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mFilesDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mFilesDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mCratesDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mCratesDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mNoBackupFilesDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mNoBackupFilesDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mCacheDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mCacheDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mCodeCacheDirLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mCodeCacheDir",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mMiscDirsLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mServiceCache",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 16
+        },
+        {
+          "name": "STATE_UNINITIALIZED",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 0
+        },
+        {
+          "name": "STATE_INITIALIZING",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "STATE_READY",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2
+        },
+        {
+          "name": "STATE_NOT_FOUND",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 3
+        },
+        {
+          "name": "mServiceInitializationStateArray",
+          "descriptor": "[I",
+          "flags": 16
+        },
+        {
+          "name": "mDeviceIdListenerLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mDeviceIdChangeListeners",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/LoadedApk",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LoadedApk.java",
+      "source_sha256": "eaee4a6d91ebe9e6d2e609d6a41f6f9a2b89daedd37397a818d4e0e2440de9a6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "declares_finalizer": false,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "LoadedApk"
+        },
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 24,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_STORE_ENABLED",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "mActivityThread",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 18
+        },
+        {
+          "name": "mPackageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 16
+        },
+        {
+          "name": "mApplicationInfo",
+          "descriptor": "Landroid/content/pm/ApplicationInfo;",
+          "flags": 2
+        },
+        {
+          "name": "mAppDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mResDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mLegacyOverlayDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mOverlayPaths",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mDataDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mLibDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mDataDirFile",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mDeviceProtectedDataDirFile",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mCredentialProtectedDataDirFile",
+          "descriptor": "Ljava/io/File;",
+          "flags": 2
+        },
+        {
+          "name": "mBaseClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 18
+        },
+        {
+          "name": "mDefaultClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 2
+        },
+        {
+          "name": "mSecurityViolation",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mIncludeCode",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mRegisterPackage",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mDisplayAdjustments",
+          "descriptor": "Landroid/view/DisplayAdjustments;",
+          "flags": 18
+        },
+        {
+          "name": "mResources",
+          "descriptor": "Landroid/content/res/Resources;",
+          "flags": 0
+        },
+        {
+          "name": "mClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 2
+        },
+        {
+          "name": "mApplication",
+          "descriptor": "Landroid/app/Application;",
+          "flags": 2
+        },
+        {
+          "name": "mSplitNames",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mSplitAppDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mSplitResDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mSplitClassLoaderNames",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mReceivers",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mUnregisteredReceivers",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mServices",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mUnboundServices",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mAppComponentFactory",
+          "descriptor": "Landroid/app/AppComponentFactory;",
+          "flags": 2
+        },
+        {
+          "name": "sApplications",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 26
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mSplitLoader",
+          "descriptor": "Landroid/app/LoadedApk$SplitDependencyLoaderImpl;",
+          "flags": 2
+        }
+      ],
+      "initializer": "loaded_apk"
+    }
+  ]
+}

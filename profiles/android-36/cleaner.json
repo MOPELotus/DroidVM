@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Cleaner queue, linked list and explicit claim before dispatch. No GC or reference daemon.",
+  "classes": [
+    {
+      "name": "sun/misc/Cleaner",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/misc/Cleaner.java",
+      "source_sha256": "ecf91433ff8b47ef18b20c1613a65a968e67a6da75867043271498630cdb7315",
+      "parent": "java/lang/ref/PhantomReference",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "dummyQueue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 26
+        },
+        {
+          "name": "first",
+          "descriptor": "Lsun/misc/Cleaner;",
+          "flags": 10
+        },
+        {
+          "name": "next",
+          "descriptor": "Lsun/misc/Cleaner;",
+          "flags": 2
+        },
+        {
+          "name": "prev",
+          "descriptor": "Lsun/misc/Cleaner;",
+          "flags": 2
+        },
+        {
+          "name": "thunk",
+          "descriptor": "Ljava/lang/Runnable;",
+          "flags": 18
+        }
+      ],
+      "initializer": "cleaner"
+    }
+  ]
+}

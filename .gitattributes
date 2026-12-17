@@ -1,0 +1,9 @@
+# text files use LF
+*.rs text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+
+# vendored QEMU configure and helper scripts keep Unix line endings
+vendor/crates/unicorn-engine-sys/** text=auto eol=lf

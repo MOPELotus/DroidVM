@@ -1,0 +1,304 @@
+//! Minimal initialization shape for the initial Android 16 guest profile.
+//! This does not register method IDs or implement Object methods/allocation.
+mod application;
+pub(super) mod array_map;
+mod art_offsets;
+pub(super) mod base64;
+mod base_locale;
+pub(super) mod charset;
+pub(super) use charset::table::mutation as hash_map;
+mod class_not_found;
+mod class_value;
+pub(super) use class_value::new_default;
+mod activity_thread;
+mod asset_manager;
+mod atomic_long;
+mod attribution;
+mod binder;
+pub(in crate::java) mod binder_holder;
+pub(super) mod boolean;
+pub(super) mod build;
+mod build_version;
+mod bundle;
+mod cleaner;
+mod combined_queue;
+mod compatibility;
+pub(super) mod concurrent_map;
+pub(super) mod configuration;
+mod content_resolver;
+mod context_params;
+mod ddm_stage;
+pub(super) mod display_adjustments;
+mod display_metrics;
+mod empty_collections;
+#[cfg(test)]
+mod enum_tests;
+pub(super) mod environment;
+mod file;
+mod file_descriptor;
+mod file_offsets;
+#[cfg(test)]
+mod file_tests;
+pub(super) mod finalizers;
+mod guest_env;
+pub(super) mod handler;
+mod integer;
+mod intent;
+mod locale;
+mod locale_list;
+pub(crate) mod log;
+mod long_sparse_array;
+pub(super) mod looper;
+pub(super) mod message;
+mod native_registry;
+mod parcelling;
+mod pools;
+pub(super) mod process;
+pub(super) mod process_name;
+pub(super) mod properties;
+pub(super) mod random;
+pub(super) mod reentrant_lock;
+pub(super) mod reference_updater;
+pub(super) mod resource_collections;
+mod resources;
+mod resources_impl;
+mod resources_manager;
+pub(super) mod runtime;
+mod skip_list;
+mod transaction_executor;
+mod typed_value;
+mod user_handle;
+pub(super) mod uuid;
+mod weak_map;
+mod wide_number;
+pub(super) use integer::cache::value_of;
+mod invoke;
+pub(super) mod settings;
+pub(super) mod shapes;
+mod standard_streams;
+pub(super) mod streams;
+mod string;
+mod synchronized_map;
+mod system;
+pub(super) mod text_utils;
+mod thread;
+mod thread_group;
+#[cfg(test)]
+mod thread_group_tests;
+#[cfg(test)]
+mod thread_tests;
+mod unsafe_singleton;
+mod vm;
+use super::classes::{RuntimeClass, State};
+use droidvm_apk::dex::{Class, Field};
+use std::{collections::HashMap, sync::Arc};
+
+fn instance_field(name: &str, descriptor: &str) -> Field {
+    Field {
+        name: name.into(),
+        descriptor: descriptor.into(),
+        access_flags: 0x82,
+        is_static: false,
+        initial_value: None,
+        initial_value_explicit: false,
+    }
+}
+
+pub(super) fn owns(name: &str) -> bool {
+    name == "java/lang/Object" || shapes::owns(name)
+}
+
+pub(super) fn initial_classes() -> HashMap<String, RuntimeClass> {
+    let mut classes = HashMap::from([("java/lang/Object".into(), object())]);
+    for (name, class) in shapes::definitions() {
+        assert!(
+            classes.insert(name, class).is_none(),
+            "duplicate bootstrap class"
+        );
+    }
+    classes
+}
+pub(super) fn initialize(engine: &mut crate::Engine, name: &str) -> Result<bool, crate::Error> {
+    shapes::initialize(engine, name)
+}
+
+pub(super) fn validate_object(e: &crate::Engine) -> Result<(), crate::Error> {
+    use crate::Error;
+    // Object's inventory is pinned separately in bootstrap.json.
+    let class = e
+        .java_methods
+        .classes
+        .get("java/lang/Object")
+        .ok_or_else(|| Error::InvalidJavaMethod("missing Object declaration".into()))?;
+    if class.source.is_some()
+        || class.bootstrap_shape.is_some()
+        || class.definition.name != "Ljava/lang/Object;"
+        || class.definition.parent.is_some()
+        || class.definition.access_flags != 1
+        || class.definition.methods.len() != 1
+        || !class.definition.methods.iter().any(|m| {
+            m.name == "equals"
+                && m.descriptor == super::object_equals::SIGNATURE
+                && m.access_flags == 1
+                && m.code.is_none()
+        })
+    {
+        return Err(Error::InvalidJavaMethod(
+            "untrusted Object declaration".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn class_query_declared(
+    e: &crate::Engine,
+    owner: &str,
+    name: &str,
+    descriptor: &str,
+) -> Result<bool, crate::Error> {
+    // Each arm keeps its exact descriptor. Merging them would accept a wrong
+    // signature for an owner whose declared access flags happen to match.
+    #[allow(clippy::match_same_arms)]
+    let flags = match (owner, name, descriptor) {
+        ("java/lang/Object", "toString", "()Ljava/lang/String;")
+        | ("java/lang/Object", "getClass", "()Ljava/lang/Class;") => {
+            validate_object(e)?;
+            return Ok(true);
+        }
+        ("java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;")
+        | ("java/lang/Class", "isPrimitive", "()Z")
+        | (
+            "java/lang/Class",
+            "getDeclaredConstructor",
+            "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;",
+        )
+        | (
+            "java/lang/Class",
+            "getDeclaredMethod" | "getMethod",
+            "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;",
+        )
+        | ("java/lang/Class", "getField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;")
+        | ("java/lang/reflect/Constructor" | "java/lang/reflect/Method", "setAccessible", "(Z)V")
+        | ("java/lang/reflect/Constructor" | "java/lang/reflect/Method", "isAccessible", "()Z")
+        | (
+            "java/lang/reflect/Constructor",
+            "newInstance",
+            "([Ljava/lang/Object;)Ljava/lang/Object;",
+        )
+        | (
+            "java/lang/reflect/Method",
+            "invoke",
+            "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
+        ) => 17,
+        ("java/lang/ClassLoader", "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;") => 1025,
+        _ => return Ok(false),
+    };
+    if !e.java_methods.classes.get(owner).is_some_and(|class| {
+        class.source.is_none()
+            && class.bootstrap_shape.is_some()
+            && class.definition.name == format!("L{owner};")
+            && class.definition.access_flags == flags
+    }) {
+        return Err(crate::Error::InvalidJavaMethod(format!(
+            "untrusted {owner} declaration"
+        )));
+    }
+    Ok(true)
+}
+
+pub(super) fn object() -> RuntimeClass {
+    // Android's source removes the desktop JDK registerNatives static block.
+    // No static fields or <clinit> remain; initialization uses the ordinary state machine.
+    RuntimeClass {
+        definition: Arc::new(Class {
+            name: "Ljava/lang/Object;".into(),
+            parent: None,
+            interfaces: vec![],
+            access_flags: 1,
+            static_values_offset: 0,
+            fields: vec![
+                instance_field("shadow$_klass_", "Ljava/lang/Class;"),
+                instance_field("shadow$_monitor_", "I"),
+            ],
+            methods: super::native_methods::definitions("java/lang/Object"),
+        }),
+        source: None,
+        bootstrap_shape: None,
+        state: State::Uninitialized,
+        fields: HashMap::new(),
+        static_values_applied: false,
+        android_id: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Engine, Error, RegisterARM64};
+    #[test]
+    fn root_shape_matches_pinned_source_evidence() {
+        let record: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../profiles/android-36/bootstrap.json"
+        ))
+        .unwrap();
+        assert_eq!(
+            record["source_sha256"],
+            "43ec675b826efa75ad7f5995043dce4123251a4c208d4c12ea3c65af255685d1"
+        );
+        assert_eq!(record["class"]["has_clinit"], false);
+        let root = object();
+        assert_eq!(root.state, State::Uninitialized);
+        assert!(root.fields.is_empty());
+        assert!(root.definition.parent.is_none());
+        assert_eq!(root.definition.methods.len(), 1);
+        let equals = &root.definition.methods[0];
+        assert_eq!(equals.name, "equals");
+        assert_eq!(equals.descriptor, super::super::object_equals::SIGNATURE);
+        assert_eq!(equals.access_flags, 1);
+        assert!(equals.code.is_none());
+        for (field, expected) in root
+            .definition
+            .fields
+            .iter()
+            .zip(record["class"]["instance_fields"].as_array().unwrap())
+        {
+            assert_eq!(field.name, expected["name"]);
+            assert_eq!(field.descriptor, expected["descriptor"]);
+            assert_eq!(
+                field.access_flags,
+                expected["access_flags"].as_u64().unwrap() as u32
+            );
+            assert!(!field.is_static);
+        }
+    }
+    #[test]
+    fn bootstrap_is_initialized_normally_without_granting_method_ids() {
+        let mut engine = Engine::new().unwrap();
+        let root = "java/lang/Object";
+        assert_eq!(
+            engine.java_methods.classes[root].state,
+            State::Uninitialized
+        );
+        super::super::classes::initialize_engine(&mut engine, root, 1).unwrap();
+        assert_eq!(engine.java_methods.classes[root].state, State::Initialized);
+        assert!(engine.java_methods.ids.is_empty());
+        let class = engine.intern_class(root).unwrap();
+        let name = engine.alloc_data(16, 8).unwrap();
+        engine.write(name, b"hashCode\0").unwrap();
+        let signature = engine.alloc_data(8, 8).unwrap();
+        engine.write(signature, b"()I\0").unwrap();
+        for (reg, value) in [
+            (RegisterARM64::X1, class),
+            (RegisterARM64::X2, name),
+            (RegisterARM64::X3, signature),
+        ] {
+            engine.uc.reg_write(reg, value).unwrap();
+        }
+        assert!(matches!(
+            crate::jni::call(&mut engine, 33),
+            Err(Error::JavaMethodUnavailable { .. })
+        ));
+    }
+}
+
+pub(super) mod date_format;

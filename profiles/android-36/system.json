@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 java.lang.System declarations and clock entry points. Only the eight primitive array copy thresholds are compile-time constants.",
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/System.c",
+      "source_sha256": "d42cc02cafcab7dda072ed1c34c304df76f48c255079c55f08d8769afc7ef059",
+      "evidence": "Lines 254–276 register both clock methods as critical natives. nanoTime reads CLOCK_MONOTONIC and computes seconds * 1000000000 + nanoseconds. currentTimeMillis calls JVM_CurrentTimeMillis."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/openjdkjvm/OpenjdkJvm.cc",
+      "source_sha256": "13b925ea37168d1e2c6a8a79aa15ca39ea9667542acf311f1bd9f9dfa7a1eb17",
+      "evidence": "Lines 207–212 read gettimeofday and compute Unix epoch milliseconds as tv_sec * 1000 + tv_usec / 1000. The separate JVM_NanoTime stub at lines 453–455 is unimplemented."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/java_lang_System.cc",
+      "source_sha256": "c62622c06717c4bda65d3b462624408d82442aecdb16f42497480823fc0407d1",
+      "evidence": "Lines 242–256 register the arraycopy methods supplied by ART."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/runtime.cc",
+      "source_sha256": "cfd9fb7f24e211718c43f32f5d571d821a6757b126c0758d9b0827a4b48dcbd7",
+      "evidence": "Lines 1056–1078 and 2303–2360 register runtime natives, run early root initializers and set up intrinsics before InitNativeMethods. In the native thread state ART loads libicu_jni, libjavacore and libopenjdk or its debug variant, then runs WellKnownClasses::LateInit."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/class_linker.cc",
+      "source_sha256": "17b7b002b230136f5f40d49cfad0316b9dbcda52dc5a5f2a5ad9629680289b88",
+      "evidence": "Lines 1147–1163 initialize FinalizerReference early because InetAddress initialization can reach System.arraycopy and System.<clinit> creates a finalizable object."
+    }
+  ],
+  "classes": [
+    {
+      "name": "java/lang/System",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a",
+      "source_declaration": "public final class System",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "in",
+          "descriptor": "Ljava/io/InputStream;",
+          "flags": 25
+        },
+        {
+          "name": "out",
+          "descriptor": "Ljava/io/PrintStream;",
+          "flags": 25
+        },
+        {
+          "name": "err",
+          "descriptor": "Ljava/io/PrintStream;",
+          "flags": 25
+        },
+        {
+          "name": "LOCK",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "runGC",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "justRanFinalization",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "cons",
+          "descriptor": "Ljava/io/Console;",
+          "flags": 74
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_CHAR_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_BYTE_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_SHORT_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_INT_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_LONG_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_FLOAT_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_DOUBLE_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "ARRAYCOPY_SHORT_BOOLEAN_ARRAY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "props",
+          "descriptor": "Ljava/util/Properties;",
+          "flags": 10
+        },
+        {
+          "name": "unchangeableProps",
+          "descriptor": "Ljava/util/Properties;",
+          "flags": 10
+        },
+        {
+          "name": "lineSeparator",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 10
+        }
+      ],
+      "initializer": "system"
+    }
+  ],
+  "clock_evidence": [
+    "System.java lines 300–301 and 352–353 declare currentTimeMillis()J and nanoTime()J as @CriticalNative public static native methods with Java access flags 0x109.",
+    "The monotonic clock excludes deep sleep. Wall time may change independently."
+  ],
+  "limits": [
+    "System.java lines 119 and 202 initialize LOCK and cons at runtime. Lines 1059–1124 construct the property sets from VMRuntime, the environment, OS identity, ICU, native specialProperties, VM options and Android hardcoded properties.",
+    "Lines 1798–1831 require legacy locale and version properties, lineSeparator, the standard file descriptors, a 128-byte buffered input stream and both print streams. VM OS setup precedes the booted calls on sun.misc.VM and jdk.internal.misc.VM. Explicit guest inputs enable property construction. The remaining startup effects are not implied by successful property lookup."
+  ]
+}

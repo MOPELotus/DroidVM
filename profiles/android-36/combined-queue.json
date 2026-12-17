@@ -1,0 +1,512 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 combined queue construction only. Installed only when this build variant is selected. No dispatch or polling.",
+  "classes": [
+    {
+      "name": "android/os/MessageQueue",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG_L",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "LegacyMessageQueue"
+        },
+        {
+          "name": "TAG_C",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ConcurrentMessageQueue"
+        },
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "TRACE",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "mQuitAllowed",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mPtr",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mMessages",
+          "descriptor": "Landroid/os/Message;",
+          "flags": 0
+        },
+        {
+          "name": "mLast",
+          "descriptor": "Landroid/os/Message;",
+          "flags": 2
+        },
+        {
+          "name": "mIdleHandlers",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "mFileDescriptorRecords",
+          "descriptor": "Landroid/util/SparseArray;",
+          "flags": 2
+        },
+        {
+          "name": "mPendingIdleHandlers",
+          "descriptor": "[Landroid/os/MessageQueue$IdleHandler;",
+          "flags": 2
+        },
+        {
+          "name": "mQuitting",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mBlocked",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mAsyncMessageCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mMessageCount",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;",
+          "flags": 18
+        },
+        {
+          "name": "mThreadName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mTid",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mUseConcurrent",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "sIsProcessAllowedToUseConcurrent",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 10
+        },
+        {
+          "name": "mMessagesDelivered",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;",
+          "flags": 26
+        },
+        {
+          "name": "mNextPollTimeoutMillis",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mMessageDirectlyQueued",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mMatchDeliverableMessages",
+          "descriptor": "Landroid/os/MessageQueue$MatchDeliverableMessages;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandlerWhatAndObject",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandlerWhatAndObject;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandlerWhatAndObjectEquals",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandlerWhatAndObjectEquals;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandlerRunnableAndObject",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandlerRunnableAndObject;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandler",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandler;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandlerRunnableAndObjectEquals",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandlerRunnableAndObjectEquals;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandlerAndObject",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandlerAndObject;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchHandlerAndObjectEquals",
+          "descriptor": "Landroid/os/MessageQueue$MatchHandlerAndObjectEquals;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchAllMessages",
+          "descriptor": "Landroid/os/MessageQueue$MatchAllMessages;",
+          "flags": 18
+        },
+        {
+          "name": "mMatchAllFutureMessages",
+          "descriptor": "Landroid/os/MessageQueue$MatchAllFutureMessages;",
+          "flags": 18
+        },
+        {
+          "name": "STACK_NODE_MESSAGE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "STACK_NODE_ACTIVE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "STACK_NODE_PARKED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "STACK_NODE_TIMEDPARK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 3
+        },
+        {
+          "name": "sStackStateActive",
+          "descriptor": "Landroid/os/MessageQueue$StateNode;",
+          "flags": 26
+        },
+        {
+          "name": "sStackStateParked",
+          "descriptor": "Landroid/os/MessageQueue$StateNode;",
+          "flags": 26
+        },
+        {
+          "name": "mStackStateTimedPark",
+          "descriptor": "Landroid/os/MessageQueue$TimedParkStateNode;",
+          "flags": 18
+        },
+        {
+          "name": "sState",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "mStateValue",
+          "descriptor": "Landroid/os/MessageQueue$StackNode;",
+          "flags": 66
+        },
+        {
+          "name": "mPriorityQueue",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListSet;",
+          "flags": 18
+        },
+        {
+          "name": "mAsyncPriorityQueue",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListSet;",
+          "flags": 18
+        },
+        {
+          "name": "sNextInsertSeq",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "mNextInsertSeqValue",
+          "descriptor": "J",
+          "flags": 66
+        },
+        {
+          "name": "sNextFrontInsertSeq",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "mNextFrontInsertSeqValue",
+          "descriptor": "J",
+          "flags": 66
+        },
+        {
+          "name": "mMessageCounts",
+          "descriptor": "Landroid/os/MessageQueue$MessageCounts;",
+          "flags": 18
+        },
+        {
+          "name": "mIdleHandlersLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mFileDescriptorRecordsLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "sQuitting",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "mQuittingValue",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mNextBarrierTokenAtomic",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 18
+        },
+        {
+          "name": "mNextBarrierToken",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mDrainingLock",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantLock;",
+          "flags": 18
+        },
+        {
+          "name": "mNextIsDrainingStack",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mDrainCompleted",
+          "descriptor": "Ljava/util/concurrent/locks/Condition;",
+          "flags": 18
+        }
+      ],
+      "initializer": "combined_queue",
+      "declares_finalizer": true
+    },
+    {
+      "name": "android/os/MessageQueue$StackNode",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mType",
+          "descriptor": "I",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$StateNode",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$StackNode",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$TimedParkStateNode",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$StateNode",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mWhenToWake",
+          "descriptor": "J",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MessageCounts",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sCounts",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 10
+        },
+        {
+          "name": "mCountsValue",
+          "descriptor": "J",
+          "flags": 66
+        },
+        {
+          "name": "AWAKE",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 9223372036854775807
+        },
+        {
+          "name": "MESSAGE_FLUSH_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 10
+        }
+      ],
+      "initializer": "combined_queue"
+    },
+    {
+      "name": "android/os/MessageQueue$MessageCompare",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchDeliverableMessages",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandlerWhatAndObject",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandlerWhatAndObjectEquals",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandlerRunnableAndObject",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandlerRunnableAndObjectEquals",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandlerAndObject",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchHandlerAndObjectEquals",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchAllMessages",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$MatchAllFutureMessages",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "android/os/MessageQueue$MessageCompare",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

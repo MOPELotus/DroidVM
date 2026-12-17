@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declarations for the path status cached by File.isInvalid(), its Enum base class and the anonymous ClassValue used by Enum.sharedConstants.",
+  "classes": [
+    {
+      "name": "java/io/File$PathStatus",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/File.java",
+      "source_sha256": "c99ad577759d47848741fef9eaf3d47757058210ad7f3793b6ff61a4567dc267",
+      "source_declaration": "private static enum PathStatus { INVALID, CHECKED }",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16400,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "INVALID",
+          "descriptor": "Ljava/io/File$PathStatus;",
+          "flags": 16409
+        },
+        {
+          "name": "CHECKED",
+          "descriptor": "Ljava/io/File$PathStatus;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Ljava/io/File$PathStatus;",
+          "flags": 4122
+        }
+      ],
+      "initializer": "path_status"
+    },
+    {
+      "name": "java/lang/Enum",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Enum.java",
+      "source_sha256": "bd5a83a7145bd362b4578285b7490e8787542c0bfd180abd175f7e39e85fe75c",
+      "source_declaration": "public abstract class Enum<E extends Enum<E>> implements Constable, Comparable<E>, Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/constant/Constable",
+        "java/lang/Comparable",
+        "java/io/Serializable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "ordinal",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "sharedConstants",
+          "descriptor": "Ljava/lang/ClassValue;",
+          "flags": 26
+        }
+      ],
+      "initializer": "enum"
+    },
+    {
+      "name": "java/lang/Enum$1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Enum.java",
+      "source_sha256": "bd5a83a7145bd362b4578285b7490e8787542c0bfd180abd175f7e39e85fe75c",
+      "source_declaration": "private static final ClassValue<Object[]> sharedConstants = new ClassValue<>()",
+      "parent": "java/lang/ClassValue",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/io/File$PathStatus;->INVALID:Ljava/io/File$PathStatus;",
+      "Ljava/io/File$PathStatus;->CHECKED:Ljava/io/File$PathStatus;",
+      "Ljava/io/File$PathStatus;->$VALUES:[Ljava/io/File$PathStatus;",
+      "Ljava/io/File$PathStatus;-><clinit>()V",
+      "Ljava/io/File$PathStatus;-><init>(Ljava/lang/String;I)V",
+      "Ljava/io/File$PathStatus;->$values()[Ljava/io/File$PathStatus;",
+      "Ljava/io/File$PathStatus;->values()[Ljava/io/File$PathStatus;",
+      "Ljava/io/File$PathStatus;->valueOf(Ljava/lang/String;)Ljava/io/File$PathStatus;",
+      "Ljava/lang/Enum;->name:Ljava/lang/String;",
+      "Ljava/lang/Enum;->ordinal:I",
+      "Ljava/lang/Enum;->sharedConstants:Ljava/lang/ClassValue;",
+      "Ljava/lang/Enum;-><clinit>()V",
+      "Ljava/lang/Enum;-><init>(Ljava/lang/String;I)V",
+      "Ljava/lang/Enum$1;-><init>()V",
+      "Ljava/lang/Enum$1;->computeValue(Ljava/lang/Class;)[Ljava/lang/Object;",
+      "Ljava/lang/Enum$1;->computeValue(Ljava/lang/Class;)Ljava/lang/Object;"
+    ],
+    "enum_members": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.3",
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The member list confirms names and descriptors but omits DEX access flags. This profile assumes the usual final enum class flags for PathStatus (0x4010), public static final enum constants (0x4019), a private static final synthetic $VALUES array (0x101a) and package access for Enum$1. The private static modifiers of the nested declaration belong to InnerClass metadata. These effective flags have not been checked against a device boot image."
+  },
+  "limits": [
+    "File.java lines 181–201 leave status null until the first invalidity check. PathStatus initialization must create INVALID at ordinal 0 and CHECKED at ordinal 1 and populate $VALUES in that order.",
+    "Enum.java lines 141–144 assign name and ordinal in the protected constructor. Lines 317–322 initialize sharedConstants with an Enum$1 instance. Enum$1 has no class initializer of its own and still requires ClassValue initialization and construction.",
+    "PathStatus and Enum class initialization use the pinned constructors. General Enum methods and ClassValue.get are outside this profile."
+  ]
+}

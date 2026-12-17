@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "coverage": "Local Android 16 ContentResolver class initialization using an explicitly bound Build timeout input. Excludes service calls and content provider access.",
+  "classes": [
+    {
+      "name": "android/content/ContentInterface",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContentInterface.java",
+      "source_sha256": "8110105a930b8681dfa71a6aecbf7e7bcaed78819257a15b7978e35bb41982a3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ContentResolver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContentResolver.java",
+      "source_sha256": "1912592ca12a78829cb63ad5fdbc314e3c22ac0504453d4151ac03836eec1f90",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/ContentInterface"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ACTION_SYNC_CONN_STATUS_CHANGED",
+          "descriptor": "Landroid/content/Intent;",
+          "flags": 25
+        },
+        {
+          "name": "SYNC_ERROR_NAMES",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "SLOW_THRESHOLD_MILLIS",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "CONTENT_PROVIDER_PUBLISH_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "CONTENT_PROVIDER_READY_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "CONTENT_PROVIDER_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "REMOTE_CONTENT_PROVIDER_TIMEOUT_MILLIS",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "sContentService",
+          "descriptor": "Landroid/content/IContentService;",
+          "flags": 74
+        },
+        {
+          "name": "mRandom",
+          "descriptor": "Ljava/util/Random;",
+          "flags": 18
+        },
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 18
+        },
+        {
+          "name": "mPackageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 16
+        },
+        {
+          "name": "mTargetSdkVersion",
+          "descriptor": "I",
+          "flags": 16
+        },
+        {
+          "name": "mWrapped",
+          "descriptor": "Landroid/content/ContentInterface;",
+          "flags": 16
+        }
+      ],
+      "initializer": "content_resolver"
+    }
+  ]
+}

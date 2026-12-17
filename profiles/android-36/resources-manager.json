@@ -1,0 +1,277 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ResourcesManager initial state, LocaleConfig and callback interfaces. Synthetic enclosing reference and anonymous creator numbering inferred. No resource loading or callback invocation.",
+  "classes": [
+    {
+      "name": "android/app/ResourcesManager$ApkKey",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ResourcesManager.java",
+      "source_sha256": "07df64200530e960767c04fb858f6e16dfd507dc7fa3232925b3f2edc3e7182e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "path",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "sharedLib",
+          "descriptor": "Z",
+          "flags": 17
+        },
+        {
+          "name": "overlay",
+          "descriptor": "Z",
+          "flags": 17
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/ResourcesKey",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ResourcesKey.java",
+      "source_sha256": "ed80cee27280a1864cb9d61a816eba70f0c8f479bc462fa60988b0de31ecfd7b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mResDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "mSplitResDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "mOverlayPaths",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "mLibDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 17
+        },
+        {
+          "name": "mDisplayId",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mOverrideConfiguration",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 17
+        },
+        {
+          "name": "mCompatInfo",
+          "descriptor": "Landroid/content/res/CompatibilityInfo;",
+          "flags": 17
+        },
+        {
+          "name": "mLoaders",
+          "descriptor": "[Landroid/content/res/loader/ResourcesLoader;",
+          "flags": 17
+        },
+        {
+          "name": "mHash",
+          "descriptor": "I",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ResourcesManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ResourcesManager.java",
+      "source_sha256": "07df64200530e960767c04fb858f6e16dfd507dc7fa3232925b3f2edc3e7182e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sResourcesManager",
+          "descriptor": "Landroid/app/ResourcesManager;",
+          "flags": 74
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mResCompatibilityInfo",
+          "descriptor": "Landroid/content/res/CompatibilityInfo;",
+          "flags": 2
+        },
+        {
+          "name": "mResConfiguration",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 18
+        },
+        {
+          "name": "mResDisplayId",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mPendingAppInfoUpdates",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mResourceImpls",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mResourceReferences",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "mResourcesReferencesQueue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 18
+        },
+        {
+          "name": "mAllResourceReferences",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "mAllResourceReferencesQueue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 18
+        },
+        {
+          "name": "mLocaleConfig",
+          "descriptor": "Landroid/app/LocaleConfig;",
+          "flags": 2
+        },
+        {
+          "name": "mSharedLibAssetsMap",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mCachedApkAssets",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mActivityResourceReferences",
+          "descriptor": "Ljava/util/WeakHashMap;",
+          "flags": 18
+        },
+        {
+          "name": "mUpdateCallbacks",
+          "descriptor": "Landroid/app/ResourcesManager$UpdateHandler;",
+          "flags": 18
+        },
+        {
+          "name": "mApplicationOwnedApks",
+          "descriptor": "Landroid/util/ArraySet;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ResourcesManager$UpdateHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ResourcesManager.java",
+      "source_sha256": "07df64200530e960767c04fb858f6e16dfd507dc7fa3232925b3f2edc3e7182e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/res/Resources$UpdateCallbacks"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/ResourcesManager;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/Resources$UpdateCallbacks",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Resources.java",
+      "source_sha256": "1dfe203c8f3a13b9a08ed6d40abe280e7c66a562c9f3629b898c6c3a41f15b53",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/res/loader/ResourcesLoader$UpdateCallbacks"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/loader/ResourcesLoader$UpdateCallbacks",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/loader/ResourcesLoader.java",
+      "source_sha256": "390e798494e100a27af27a919f22b4b02f9e37c7fea9cb64c8744ea6549baa03",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/LocaleConfig",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LocaleConfig.java",
+      "source_sha256": "86470f2e834f563e8208c27a880fe87c7f86e338442d116a85b452bc48c20375",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mLocales",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 2
+        },
+        {
+          "name": "mDefaultLocale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 2
+        },
+        {
+          "name": "mStatus",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/app/LocaleConfig$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LocaleConfig.java",
+      "source_sha256": "86470f2e834f563e8208c27a880fe87c7f86e338442d116a85b452bc48c20375",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

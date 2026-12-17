@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 java.lang.System property inputs, startup ordering and standard stream selection. The static_properties pairs are an ordered transcription of AndroidHardcodedSystemProperties.STATIC_PROPERTIES with JAVA_VERSION resolved.",
+  "static_properties": [
+    ["java.class.version", "50.0"],
+    ["java.version", "0"],
+    ["java.compiler", ""],
+    ["java.ext.dirs", ""],
+    ["java.specification.name", "Dalvik Core Library"],
+    ["java.specification.vendor", "The Android Project"],
+    ["java.specification.version", "0.9"],
+    ["java.vendor", "The Android Project"],
+    ["java.vendor.url", "http://www.android.com/"],
+    ["java.vm.name", "Dalvik"],
+    ["java.vm.specification.name", "Dalvik Virtual Machine Specification"],
+    ["java.vm.specification.vendor", "The Android Project"],
+    ["java.vm.specification.version", "0.9"],
+    ["java.vm.vendor", "The Android Project"],
+    ["java.vm.vendor.url", "http://www.android.com/"],
+    ["java.net.preferIPv6Addresses", "false"],
+    ["file.encoding", "UTF-8"],
+    ["file.separator", "/"],
+    ["line.separator", "\n"],
+    ["path.separator", ":"],
+    ["ICUDebug", null],
+    ["android.icu.text.DecimalFormat.SkipExtendedSeparatorParsing", null],
+    ["android.icu.text.MessagePattern.ApostropheMode", null],
+    ["sun.io.useCanonCaches", null],
+    ["sun.io.useCanonPrefixCache", null],
+    ["http.keepAlive", null],
+    ["http.keepAliveDuration", null],
+    ["http.maxConnections", null],
+    ["javax.net.debug", null],
+    ["com.sun.security.preserveOldDCEncoding", null],
+    ["java.util.logging.manager", null]
+  ],
+  "property_sources": [
+    {
+      "name": "dynamic",
+      "keys": [
+        "java.boot.class.path",
+        "java.class.path",
+        "java.home",
+        "java.vm.version",
+        "user.name",
+        "os.arch",
+        "os.name",
+        "os.version",
+        "android.icu.library.version",
+        "android.icu.unicode.version",
+        "android.icu.cldr.version"
+      ],
+      "evidence": "System.java lines 1059–1095 read VMRuntime paths and version, ANDROID_ART_ROOT (fallback /apex/com.android.art), the guest UID account name (unknown on ErrnoException), uname and three ICU versions."
+    },
+    {
+      "name": "specialProperties",
+      "keys": [
+        "user.dir",
+        "android.zlib.version",
+        "android.openssl.version",
+        "java.library.path"
+      ],
+      "evidence": "System.java line 1097 imports the four native assignments in order. System.c lines 172–229 use the working directory, compile-time library versions and LD_LIBRARY_PATH. When absent on Android, the linker supplies the library path."
+    },
+    {
+      "name": "VMRuntime.properties",
+      "evidence": "System.java lines 1050–1057 and 1099–1101 import the ordered ART -D assignments after native properties. Both assignment arrays split each string at the first equals sign. Later puts replace the previous value. An assignment without an equals sign cannot be parsed by this code."
+    },
+    {
+      "name": "AndroidHardcodedSystemProperties.STATIC_PROPERTIES",
+      "evidence": "System.java lines 1103–1117 process static_properties last. An existing key triggers a log. A null value removes the key. All string values, including empty strings, replace the current value. Process every pair in source order."
+    }
+  ],
+  "initialization_order": [
+    "System.java lines 119–130 and 202 create LOCK and assign null to cons. Both GC flags start false.",
+    "Line 1799 assigns unchangeableProps after the four property sources above have populated one Properties object.",
+    "Line 1800 creates PropertiesWithNonOverrideableDefaults with that same defaults object. Lines 1120–1147 add java.io.tmpdir=/tmp and user.home as an empty string only when the corresponding defaults are absent.",
+    "Line 1801 derives legacy locale properties. Lines 1163–1186 use Locale.forLanguageTag for a nonempty user.locale and write language, region and variant into the defaults. Otherwise, empty or missing language and region fall back to en and US.",
+    "Line 1802 runs sun.misc.Version.initSystemProperties(), which writes java.version, java.runtime.version and java.runtime.name into the defaults. Line 1805 is a comment. Line 1807 reads line.separator from props.",
+    "Lines 1809–1811 construct FileInputStream(FileDescriptor.in), FileOutputStream(FileDescriptor.out) and FileOutputStream(FileDescriptor.err), in order.",
+    "Lines 1814–1817 assign in with a 128-byte input buffer, then out using sun.stdout.encoding and err using sun.stderr.encoding. Each encoding is read separately from props at the point of use.",
+    "Lines 1823–1830 call sun.misc.VM.initializeOSEnvironment(), sun.misc.VM.booted() and jdk.internal.misc.VM.booted(), in order. Each VM class has its own lock and booted state."
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a",
+      "evidence": "Lines 939–942 and 990–999 retain the original defaults and reject attempts to overwrite their keys. Lines 1050–1186 populate both maps. Lines 1785–1831 implement newPrintStream and the static block."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/java/lang/AndroidHardcodedSystemProperties.java",
+      "source_sha256": "590e925a9395d69c115c58a35b3a138b5568bb8ed1875a94d4c165b60d3137f3",
+      "evidence": "Line 48 defines JAVA_VERSION as the string 0. Lines 50–108 define the ordered pairs above, including file.encoding=UTF-8 and an LF line separator. Neither standard stream encoding is listed."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/System.c",
+      "source_sha256": "d42cc02cafcab7dda072ed1c34c304df76f48c255079c55f08d8769afc7ef059",
+      "evidence": "Lines 172–229 implement the four-element specialProperties array. Line 269 registers the native method."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Properties.java",
+      "source_sha256": "4a52bf4d71f626be1aaf30f3fa4c3511f1f98d6d30a48a5d76353ceace8adc5c",
+      "evidence": "Lines 149–211 initialize the map and retain the defaults reference. Lines 1125–1129 look up string values in the local map and then in defaults."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/misc/Version.java",
+      "source_sha256": "eb20ea58455debfcbe570f3b7f922b3875dbaaab79cebd4985ec0ed9ab137b9a",
+      "evidence": "Lines 30–44 use JAVA_VERSION, 0.9 and Android Runtime for the three unchangeable version properties."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/misc/VM.java",
+      "source_sha256": "12f3ed1967699bebdce0a38e45a05204579ff48b853584e8ac4f5d5ce2a1942f",
+      "evidence": "Lines 151–164 implement booted with a synchronized write and notifyAll. Line 269 creates savedProps. Lines 328–333 leave initializeOSEnvironment empty on Android."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/misc/VM.java",
+      "source_sha256": "231bd825e04bfd56aba607342118a90e53a6f6832afa113057de0851a99d8677",
+      "evidence": "Lines 153–166 implement a separate synchronized booted write and notifyAll. Line 271 creates another savedProps."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/core/+/android-16.0.0_r1/rootdir/init.zygote64.rc",
+      "source_sha256": "7be8fde03ec2cc4417aecf1a79163e0e4088fdff02ee6cd2426d02f91127e479",
+      "evidence": "Line 1 starts the standard 64-bit zygote without either encoding option."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/core/+/android-16.0.0_r1/rootdir/init.zygote64_32.rc",
+      "source_sha256": "ebefc5059d679d689e1b455f40deaff51be4d444a6c2690451f80a938d7417ec",
+      "evidence": "Lines 1–3 import the primary 64-bit service and start a secondary 32-bit zygote without either encoding option."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/cmds/app_process/app_main.cpp",
+      "source_sha256": "50e38aed3d9debefc075c5644306eeea17c335a0b1d37c4166a3685772a2d1d3",
+      "evidence": "Lines 211–252 forward VM options from the leading app_process arguments to AndroidRuntime."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/jni/AndroidRuntime.cpp",
+      "source_sha256": "c6123999af24acaaa5ea29a673e9c60e1d8b08d7ea34321328fe38e3b79a16cd",
+      "evidence": "Lines 505–545 append individual VM options and split extra options on spaces. Lines 1027–1029 read dalvik.vm.extra-opts. Lines 468–503 and 1082–1088 select and append -Duser.locale. Lines 1163–1174 pass the assembled options to JNI_CreateJavaVM."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/parsed_options.cc",
+      "source_sha256": "4abd9b2ab71031d94c0932c4f80ac39df9bcc360a630528c9c17279ed32c97e3",
+      "evidence": "Lines 92–94 append -D option values into PropertiesList."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/runtime_options.def",
+      "source_sha256": "61a723416a46fe83d9647f01afa12ac9ca4fc0984f9ba929dd62f2a951f16417",
+      "evidence": "Lines 105–106 declare PropertiesList as a vector of strings."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/runtime.cc",
+      "source_sha256": "cfd9fb7f24e211718c43f32f5d571d821a6757b126c0758d9b0827a4b48dcbd7",
+      "evidence": "Lines 1661–1662 take the class path and PropertiesList from runtime options. Lines 1056–1071 register runtime natives, run early root initializers, initialize intrinsics and call InitNativeMethods."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/runtime.h",
+      "source_sha256": "ae8aaece0853e00df8ef1eb89c945856f4cc8e7196cf3a8cf12864af7548728b",
+      "evidence": "Lines 442–444 expose the properties_ vector through GetProperties()."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/dalvik_system_VMRuntime.cc",
+      "source_sha256": "edc215774a815d7052caa264e59e3ac83622982c58c07fa07d1441985d142c0c",
+      "evidence": "Lines 194–198 expose the runtime vector as a Java string array. Lines 200–220 supply class paths and VM version. An empty class path becomes a single dot."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/class_linker.cc",
+      "source_sha256": "17b7b002b230136f5f40d49cfad0316b9dbcda52dc5a5f2a5ad9629680289b88",
+      "evidence": "Lines 1147–1163 initialize FinalizerReference early because System initialization can construct a finalizable object."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/os/ZygoteInit.java",
+      "source_sha256": "d1b0d7bbd54f83ca2da8647c512a793e640f3a5f98cf44df30e16dcba591e49f",
+      "evidence": "Lines 976–985 call redirectLogStreams during the later application process startup."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/os/RuntimeInit.java",
+      "source_sha256": "b59b91706f2d809ec3aa37bc081d67ea064140bbede78fec569d83026647764a",
+      "evidence": "Lines 401–405 close and replace System.out and System.err with AndroidPrintStream objects during that later redirection."
+    }
+  ],
+  "limits": [
+    "These sources establish the standard AOSP launch path. They do not supply a device-specific option list, environment, UID, uname or library versions. A missing option list cannot establish that the two encoding properties are absent.",
+    "file.encoding does not choose a newPrintStream branch. A null property selects the two-argument constructor. Every non-null value, including an empty string, first selects the encoding overload. Only UnsupportedEncodingException triggers a second attempt with a fresh 128-byte output buffer over the same file stream."
+  ]
+}

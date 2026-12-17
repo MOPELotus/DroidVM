@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore ClassLoader instance state, its lazy BootClassLoader singleton and the synchronized packages map.",
+  "classes": [
+    {
+      "name": "java/lang/ClassLoader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassLoader.java",
+      "source_sha256": "33fb3da5d1e4a45ef992fce94fc1a4d3fde9f8dc1886610afea3dbd322afafe4",
+      "source_declaration": "public abstract class ClassLoader",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "proxyCache",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 17
+        },
+        {
+          "name": "parent",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 18
+        },
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "packages",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 18
+        },
+        {
+          "name": "allocator",
+          "descriptor": "J",
+          "flags": 130
+        },
+        {
+          "name": "classTable",
+          "descriptor": "J",
+          "flags": 130
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/BootClassLoader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassLoader.java",
+      "source_sha256": "33fb3da5d1e4a45ef992fce94fc1a4d3fde9f8dc1886610afea3dbd322afafe4",
+      "source_declaration": "class BootClassLoader extends ClassLoader",
+      "parent": "java/lang/ClassLoader",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "instance",
+          "descriptor": "Ljava/lang/BootClassLoader;",
+          "flags": 74
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$SynchronizedMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "source_declaration": "private static class SynchronizedMap<K,V> implements Map<K,V>, Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1978198479659022715
+        },
+        {
+          "name": "m",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 18
+        },
+        {
+          "name": "mutex",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 16
+        },
+        {
+          "name": "keySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 130
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 130
+        },
+        {
+          "name": "values",
+          "descriptor": "Ljava/util/Collection;",
+          "flags": 130
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/class_linker.cc",
+      "source_sha256": "17b7b002b230136f5f40d49cfad0316b9dbcda52dc5a5f2a5ad9629680289b88"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/lang/BootClassLoader;-><init>()V",
+      "Ljava/lang/BootClassLoader;->getInstance()Ljava/lang/BootClassLoader;",
+      "Ljava/lang/BootClassLoader;->instance:Ljava/lang/BootClassLoader;",
+      "Ljava/lang/ClassLoader;-><init>()V",
+      "Ljava/lang/ClassLoader;-><init>(Ljava/lang/ClassLoader;)V",
+      "Ljava/lang/ClassLoader;-><init>(Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ljava/lang/ClassLoader;-><init>(Ljava/lang/Void;Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ljava/lang/ClassLoader;->allocator:J",
+      "Ljava/lang/ClassLoader;->classTable:J",
+      "Ljava/lang/ClassLoader;->name:Ljava/lang/String;",
+      "Ljava/lang/ClassLoader;->packages:Ljava/util/Map;",
+      "Ljava/lang/ClassLoader;->parent:Ljava/lang/ClassLoader;",
+      "Ljava/lang/ClassLoader;->proxyCache:Ljava/util/Map;",
+      "Ljava/util/Collections$SynchronizedMap;-><init>(Ljava/util/Map;)V",
+      "Ljava/util/Collections$SynchronizedMap;-><init>(Ljava/util/Map;Ljava/lang/Object;)V",
+      "Ljava/util/Collections$SynchronizedMap;->entrySet:Ljava/util/Set;",
+      "Ljava/util/Collections$SynchronizedMap;->keySet:Ljava/util/Set;",
+      "Ljava/util/Collections$SynchronizedMap;->m:Ljava/util/Map;",
+      "Ljava/util/Collections$SynchronizedMap;->mutex:Ljava/lang/Object;",
+      "Ljava/util/Collections$SynchronizedMap;->serialVersionUID:J",
+      "Ljava/util/Collections$SynchronizedMap;->values:Ljava/util/Collection;"
+    ],
+    "compiler_assumptions": "The member list confirms all thirteen fields, seven constructors and BootClassLoader.getInstance. None of the three classes declares <clinit>. Access flags and the serial version follow the source. The private static modifiers of SynchronizedMap belong to its nesting metadata and are omitted from the class flags."
+  },
+  "construction_evidence": {
+    "class_loader": "ClassLoader.java lines 230–239 and 363–377 allocate a fresh HashMap for proxyCache and wrap a separate fresh HashMap in Collections.synchronizedMap for packages. Lines 404–424, 481–483 and 507–528 validate the optional name and store name and parent. The parent-only constructor uses a null name. The no-argument constructor takes the system loader as parent.",
+    "boot_loader": "ClassLoader.java lines 2674–2694 leave the volatile instance null until getInstance checks it twice, synchronizing the second check on BootClassLoader.class. Construction calls super(null). The completed object is then published to instance.",
+    "packages": "Collections.java lines 2916–2941 and 2972–2974 give SynchronizedMap its single compile-time constant and three initially null cached views. The one-argument constructor requires a non-null backing map and sets mutex to the wrapper itself. The two-argument constructor stores both supplied references.",
+    "runtime": "ClassLoader.java lines 368–377 leave allocator and classTable at their default zero values. ART class_linker.cc lines 6495–6525 install both pointers when registering a loader and use the boot class table for a null loader."
+  },
+  "limits": [
+    "ClassLoader.java lines 216–218 and 249–267 create the system PathClassLoader in the separate SystemClassLoader holder. This profile omits that holder, its class path, ART registration and class-loading methods."
+  ]
+}

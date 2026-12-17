@@ -1,0 +1,686 @@
+{
+  "schema": 1,
+  "coverage": "Source-verified initialization shape and fields only; not a complete method declaration/execution table. Type-only records contain hierarchy/access/default-method facts but omit full field/method layout; active initialization is unavailable; selected source-verified native method declarations are installed separately from native-methods.json. EmptyArray fields retain source initialization order.",
+  "classes": [
+    {
+      "name": "java/util/ArrayList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
+      "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",
+      "source_declaration": "class ArrayList < E > extends AbstractList < E > implements List < E > , RandomAccess , Cloneable , java . io . Serializable",
+      "parent": "java/util/AbstractList",
+      "interfaces": [
+        "java/util/List",
+        "java/util/RandomAccess",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "outer_field_and_initializer_headers": [
+        "private static final long serialVersionUID = 8683452581122892189 L",
+        "private static final int DEFAULT_CAPACITY = 10",
+        "private static final Object [ ] EMPTY_ELEMENTDATA =",
+        "private static final Object [ ] DEFAULTCAPACITY_EMPTY_ELEMENTDATA =",
+        "transient Object [ ] elementData",
+        "private int size"
+      ],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 8683452581122892189
+        },
+        {
+          "name": "DEFAULT_CAPACITY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 10
+        },
+        {
+          "name": "EMPTY_ELEMENTDATA",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "DEFAULTCAPACITY_EMPTY_ELEMENTDATA",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "elementData",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 128
+        },
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "array_list_empty_arrays"
+    },
+    {
+      "name": "java/util/AbstractList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractList.java",
+      "source_sha256": "7a4b157239ed75833370e47fe4bbe5a5c0c62d7adccd7a4bf5cb2839c4096170",
+      "source_declaration": "class AbstractList < E > extends AbstractCollection < E > implements List < E >",
+      "parent": "java/util/AbstractCollection",
+      "interfaces": [
+        "java/util/List"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "outer_field_and_initializer_headers": [
+        "protected transient int modCount = 0"
+      ],
+      "fields": [
+        {
+          "name": "modCount",
+          "descriptor": "I",
+          "flags": 132
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/AbstractCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractCollection.java",
+      "source_sha256": "f3c2650a00d909071ebf4c6f39cc93b7237bfc329fd81506e96e1a6b57a9a5b6",
+      "source_declaration": "class AbstractCollection < E > implements Collection < E >",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/List",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/List.java",
+      "source_sha256": "b9933c4a6195897607d708978edbaced61a270bc0115bf3af3fcdc9882945ad2",
+      "source_declaration": "interface List < E > extends SequencedCollection < E > , Collection < E >",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/SequencedCollection",
+        "java/util/Collection"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void replaceAll ( UnaryOperator < E > operator )",
+        "default void sort ( Comparator < ? super E > c )",
+        "default Spliterator < E > spliterator ( )",
+        "default void addFirst ( E e )",
+        "default void addLast ( E e )",
+        "default E getFirst ( )",
+        "default E getLast ( )",
+        "default E removeFirst ( )",
+        "default E removeLast ( )",
+        "default List < E > reversed ( )"
+      ],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/SequencedCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SequencedCollection.java",
+      "source_sha256": "a3fcab7b49e401ebe47a510021a3e40e97a291b34a116f4a1d46bda734f328ec",
+      "source_declaration": "interface SequencedCollection < E > extends Collection < E >",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void addFirst ( E e )",
+        "default void addLast ( E e )",
+        "default E getFirst ( )",
+        "default E getLast ( )",
+        "default E removeFirst ( )",
+        "default E removeLast ( )"
+      ],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collection.java",
+      "source_sha256": "39073f44b0d1c3c3710e5024ebc6e237448f1b56e697e73e5fc1ca7e7a2f8374",
+      "source_declaration": "interface Collection < E > extends Iterable < E >",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Iterable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default < T > T [ ] toArray ( IntFunction < T [ ] > generator )",
+        "default boolean removeIf ( Predicate < ? super E > filter )",
+        "default Spliterator < E > spliterator ( )",
+        "default Stream < E > stream ( )",
+        "default Stream < E > parallelStream ( )"
+      ],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Iterable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Iterable.java",
+      "source_sha256": "745ac29fdcfb8887a461e5dd70b673024adb8a8ea54644724cbc4a3a09e23492",
+      "source_declaration": "interface Iterable < T >",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void forEach ( Consumer < ? super T > action )",
+        "default Spliterator < T > spliterator ( )"
+      ],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/RandomAccess",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/RandomAccess.java",
+      "source_sha256": "508f25fb2897f37da65ae6caecd2d59bb4523c548e0ac97a253229a9788a51da",
+      "source_declaration": "interface RandomAccess",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Cloneable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Cloneable.java",
+      "source_sha256": "8987c80dce66d8b819afc47e3333618aae0997f92095de5a3b2e05c4b15504a5",
+      "source_declaration": "interface Cloneable",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/Serializable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/Serializable.java",
+      "source_sha256": "1228ab51a30dbaa724e4c237e30ac029721b93f65a1450c6d463ce30c0708b3d",
+      "source_declaration": "interface Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "outer_field_and_initializer_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Class",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Class.java",
+      "source_sha256": "bdae4cbee6819e395d5e57129017b623fba03a178cde5af6c7d66b30ea84ea5e",
+      "source_declaration": "class Class < T > implements java . io . Serializable , GenericDeclaration , Type , AnnotatedElement , TypeDescriptor . OfField < Class < ? > > , Constable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/reflect/GenericDeclaration",
+        "java/lang/reflect/Type",
+        "java/lang/reflect/AnnotatedElement",
+        "java/lang/invoke/TypeDescriptor$OfField",
+        "java/lang/constant/Constable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ANNOTATION",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 8192
+        },
+        {
+          "name": "ENUM",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16384
+        },
+        {
+          "name": "SYNTHETIC",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4096
+        },
+        {
+          "name": "FINALIZABLE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -2147483648
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3206093459760846163
+        }
+      ],
+      "initializer": "empty",
+      "type_only": false,
+      "scope": "Class.java has only compile-time static constants. Caches is a separate holder. ART creates mirrors and maintains their instance fields outside ordinary object storage."
+    },
+    {
+      "name": "java/lang/String",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/String.java",
+      "source_sha256": "8b9fc5d6afa0037715d0a7bb390427c986accaa46eb9f12549ba81e6ce82af83",
+      "source_declaration": "class String implements java . io . Serializable , Comparable < String > , CharSequence , Constable , ConstantDesc",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Comparable",
+        "java/lang/CharSequence",
+        "java/lang/constant/Constable",
+        "java/lang/constant/ConstantDesc"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "count",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "hash",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -6849794470754667710
+        },
+        {
+          "name": "COMPACT_STRINGS",
+          "descriptor": "Z",
+          "flags": 24,
+          "seed": true
+        },
+        {
+          "name": "EMPTY",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": ""
+        },
+        {
+          "name": "CODER_LATIN1",
+          "descriptor": "B",
+          "flags": 24,
+          "seed": 0
+        },
+        {
+          "name": "CODER_UTF16",
+          "descriptor": "B",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        },
+        {
+          "name": "CASE_INSENSITIVE_ORDER",
+          "descriptor": "Ljava/util/Comparator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "string"
+    },
+    {
+      "name": "java/lang/Throwable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Throwable.java",
+      "source_sha256": "3379928fe21ae43975700a1fc632cc370d9fc7505b53891648d1604e9efbf859",
+      "source_declaration": "class Throwable implements Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -3042686055658047285
+        },
+        {
+          "name": "backtrace",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 130
+        },
+        {
+          "name": "detailMessage",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "cause",
+          "descriptor": "Ljava/lang/Throwable;",
+          "flags": 2
+        },
+        {
+          "name": "stackTrace",
+          "descriptor": "[Ljava/lang/StackTraceElement;",
+          "flags": 2
+        },
+        {
+          "name": "suppressedExceptions",
+          "descriptor": "Ljava/util/List;",
+          "flags": 2
+        },
+        {
+          "name": "NULL_CAUSE_MESSAGE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Cannot suppress a null exception."
+        },
+        {
+          "name": "SELF_SUPPRESSION_MESSAGE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Self-suppression not permitted"
+        },
+        {
+          "name": "CAUSE_CAPTION",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Caused by: "
+        },
+        {
+          "name": "SUPPRESSED_CAPTION",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Suppressed: "
+        },
+        {
+          "name": "EMPTY_THROWABLE_ARRAY",
+          "descriptor": "[Ljava/lang/Throwable;",
+          "flags": 10
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/StackTraceElement",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StackTraceElement.java",
+      "source_sha256": "ddd6017a629890e088a8f373fb60cf08602852b103871bb4413a0bdbf52bade6",
+      "source_declaration": "public final class StackTraceElement implements java.io.Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "declaringClass",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "methodName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "fileName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "lineNumber",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6992337162326171013
+        }
+      ],
+      "initializer": "empty",
+      "type_only": false
+    },
+    {
+      "name": "java/lang/reflect/Type",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/Type.java",
+      "source_sha256": "f1f47f052f2e43809248125ac953ca48ada1b2907fabedb75b55f5235f2a5233",
+      "source_declaration": "interface Type",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default String getTypeName ( )"
+      ],
+      "fields": [],
+      "initializer": "empty",
+      "type_only": false
+    },
+    {
+      "name": "java/lang/reflect/TypeVariable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/TypeVariable.java",
+      "source_sha256": "b63b23c7eaa5b6b9c0e8ee008012f885c4f51983478a6bbbf3838cf450defab0",
+      "source_declaration": "interface TypeVariable < D extends GenericDeclaration > extends Type",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/reflect/Type"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable",
+      "type_only": true
+    },
+    {
+      "name": "java/lang/annotation/Annotation",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/annotation/Annotation.java",
+      "source_sha256": "8fe3fdabb97848987fe0ca1e1720e1b8d571e0b0d61bf7a17411aa49fe5c6b09",
+      "source_declaration": "interface Annotation",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable",
+      "type_only": true
+    },
+    {
+      "name": "libcore/util/EmptyArray",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/util/EmptyArray.java",
+      "source_sha256": "f83e6fd9b7091f668fc2880c9d7520c832e22879d5f40588e75af8bbfc119bca",
+      "source_declaration": "class EmptyArray",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "BOOLEAN",
+          "descriptor": "[Z",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "BYTE",
+          "descriptor": "[B",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "CHAR",
+          "descriptor": "[C",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "DOUBLE",
+          "descriptor": "[D",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "FLOAT",
+          "descriptor": "[F",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "INT",
+          "descriptor": "[I",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "LONG",
+          "descriptor": "[J",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "CLASS",
+          "descriptor": "[Ljava/lang/Class;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "OBJECT",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "STRING",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "THROWABLE",
+          "descriptor": "[Ljava/lang/Throwable;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "STACK_TRACE_ELEMENT",
+          "descriptor": "[Ljava/lang/StackTraceElement;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "TYPE",
+          "descriptor": "[Ljava/lang/reflect/Type;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "TYPE_VARIABLE",
+          "descriptor": "[Ljava/lang/reflect/TypeVariable;",
+          "flags": 25,
+          "seed": null
+        },
+        {
+          "name": "ANNOTATION",
+          "descriptor": "[Ljava/lang/annotation/Annotation;",
+          "flags": 25,
+          "seed": null
+        }
+      ],
+      "initializer": "shared_empty_arrays",
+      "type_only": false
+    },
+    {
+      "name": "android/util/SparseArray",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/SparseArray.java",
+      "source_sha256": "70ec0d466bd9832d49caef5ae49633ebd1143bd7ae81862e4016282ba36d74b8",
+      "source_declaration": "class SparseArray < E > implements Cloneable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DELETED",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26,
+          "seed": null
+        },
+        {
+          "name": "mGarbage",
+          "descriptor": "Z",
+          "flags": 2,
+          "seed": null
+        },
+        {
+          "name": "mKeys",
+          "descriptor": "[I",
+          "flags": 2,
+          "seed": null
+        },
+        {
+          "name": "mValues",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 2,
+          "seed": null
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 2,
+          "seed": null
+        }
+      ],
+      "initializer": "sparse_array_sentinel",
+      "type_only": false
+    },
+    {
+      "name": "java/lang/invoke/TypeDescriptor",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/TypeDescriptor.java",
+      "source_sha256": "9dc9e683a67042de399df4126dde2b6c21eb8f4ea1ff383135420b154cc2d700",
+      "source_declaration": "public interface TypeDescriptor",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty",
+      "type_only": false
+    },
+    {
+      "name": "java/lang/invoke/TypeDescriptor$OfField",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/TypeDescriptor.java",
+      "source_sha256": "9dc9e683a67042de399df4126dde2b6c21eb8f4ea1ff383135420b154cc2d700",
+      "source_declaration": "interface OfField<F extends TypeDescriptor.OfField<F>> extends TypeDescriptor",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/invoke/TypeDescriptor"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty",
+      "type_only": false
+    }
+  ]
+}

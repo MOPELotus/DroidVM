@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 CopyOnWriteArrayList fields and constructor evidence. The implementation source declares two instance fields and one compile-time constant.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/CopyOnWriteArrayList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/CopyOnWriteArrayList.java",
+      "source_sha256": "98eb05435074cd7b090257784630941836b056a0984651240f71fa8b07cbd01a",
+      "source_declaration": "public class CopyOnWriteArrayList<E> implements List<E>, RandomAccess, Cloneable, java.io.Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/List",
+        "java/util/RandomAccess",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 8673264195747942595
+        },
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 144
+        },
+        {
+          "name": "array",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 194
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/util/concurrent/CopyOnWriteArrayList;-><init>()V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;-><init>(Ljava/util/Collection;)V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;-><init>([Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->array:[Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->lock:Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->serialVersionUID:J",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->getArray()[Ljava/lang/Object;",
+      "Ljava/util/concurrent/CopyOnWriteArrayList;->setArray([Ljava/lang/Object;)V"
+    ],
+    "annotation_source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/annotations/hiddenapi/java/util/concurrent/CopyOnWriteArrayList.java",
+    "annotation_source_sha256": "16c52615daab5ee1d79ed0a0a2055b5538c13168f7bdae6fe3272aaa0bcd9476",
+    "compiler_assumptions": "The member list records no class initializer. It also lists elements:[Ljava/lang/Object; as unsupported. The hidden API annotation stub declares elements at lines 264–265. The implementation at lines 100–126 declares and accesses array. This profile omits elements. Field access flags and the serial version follow the implementation source."
+  },
+  "limits": [
+    "Lines 108–132 allocate a fresh lock for each instance. The no-argument constructor publishes a distinct zero-length Object array through the volatile array field.",
+    "Lines 143–156 share the current array only for a collection whose exact runtime class is CopyOnWriteArrayList. Other collections supply toArray(). If its runtime type differs from Object[], the constructor copies the result to Object[].",
+    "Lines 165–167 always copy the supplied array to a fresh Object[]. Both reference constructors throw NullPointerException for null input. These declarations supply no constructor bodies, mutation logic or clone and deserialization support."
+  ]
+}

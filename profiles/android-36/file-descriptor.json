@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore standard file descriptors, the access object installed by FileDescriptor and its SharedSecrets initialization dependencies.",
+  "classes": [
+    {
+      "name": "java/io/FileDescriptor",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileDescriptor.java",
+      "source_sha256": "6fe22932a13770f3e1e62414228f648d87ab1e816cab457e6ba5945b143dd340",
+      "source_declaration": "public final class FileDescriptor",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "descriptor",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "ownerId",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "append",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "NO_OWNER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "releaseLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "in",
+          "descriptor": "Ljava/io/FileDescriptor;",
+          "flags": 25
+        },
+        {
+          "name": "out",
+          "descriptor": "Ljava/io/FileDescriptor;",
+          "flags": 25
+        },
+        {
+          "name": "err",
+          "descriptor": "Ljava/io/FileDescriptor;",
+          "flags": 25
+        }
+      ],
+      "initializer": "file_descriptor"
+    },
+    {
+      "name": "java/io/FileDescriptor$1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileDescriptor.java",
+      "source_sha256": "6fe22932a13770f3e1e62414228f648d87ab1e816cab457e6ba5945b143dd340",
+      "source_declaration": "new jdk.internal.access.JavaIOFileDescriptorAccess() { ... }",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "jdk/internal/access/JavaIOFileDescriptorAccess"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "jdk/internal/access/JavaIOFileDescriptorAccess",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/access/JavaIOFileDescriptorAccess.java",
+      "source_sha256": "6f71fa2d3445cf109f5c7c8256e31bf9971382431488644737bd33f3fd244321",
+      "source_declaration": "public interface JavaIOFileDescriptorAccess",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "jdk/internal/access/SharedSecrets",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/access/SharedSecrets.java",
+      "source_sha256": "465c9ff2236b27702e625f80981e8ed1f6608216cbf86483948f726bba9803b0",
+      "source_declaration": "public class SharedSecrets",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "unsafe",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "javaLangAccess",
+          "descriptor": "Ljava/lang/JavaLangAccess;",
+          "flags": 26
+        },
+        {
+          "name": "javaIOFileDescriptorAccess",
+          "descriptor": "Ljdk/internal/access/JavaIOFileDescriptorAccess;",
+          "flags": 10
+        },
+        {
+          "name": "javaObjectInputStreamAccess",
+          "descriptor": "Ljdk/internal/access/JavaObjectInputStreamAccess;",
+          "flags": 10
+        },
+        {
+          "name": "javaUtilCollectionAccess",
+          "descriptor": "Ljdk/internal/access/JavaUtilCollectionAccess;",
+          "flags": 10
+        }
+      ],
+      "initializer": "shared_secrets"
+    },
+    {
+      "name": "java/lang/JavaLangAccess",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/JavaLangAccess.java",
+      "source_sha256": "d8d0b4a3de474eb82f05bb1e8ee09724c22a0b8a3be3182e948e9f91842cb6cc",
+      "source_declaration": "public final class JavaLangAccess",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/FileDescriptor_md.c",
+      "source_sha256": "5bfc428e55a0757386fad7409e44b3466fdd840fdac94f73a641f72d112a6e02"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/OnLoad.cpp",
+      "source_sha256": "2c6fe99395f4a9ae3d31d8d9c691bbc435abb8475542ce159b39e5254bb95670"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/well_known_classes.cc",
+      "source_sha256": "d6004cb396537c30998961424bc25976cabc296c6386e0e03307e27ab4bbcb6d"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/openjdkjvm/OpenjdkJvm.cc",
+      "source_sha256": "13b925ea37168d1e2c6a8a79aa15ca39ea9667542acf311f1bd9f9dfa7a1eb17"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/openjdk_java_files.bp",
+      "source_sha256": "2469e86f7773b785382df8fa8b5d0c33a0b6ca3306e1bb738d2e3acac2e4ed03"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/JavaLibrary.bp",
+      "source_sha256": "947c58991fca96976da15ad28b579a44b17fc96c178ce2e57360e1aec72473d1"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/io/FileDescriptor$1;-><init>()V",
+      "Ljava/io/FileDescriptor$1;->get(Ljava/io/FileDescriptor;)I",
+      "Ljava/io/FileDescriptor$1;->getAppend(Ljava/io/FileDescriptor;)Z",
+      "Ljava/io/FileDescriptor$1;->getHandle(Ljava/io/FileDescriptor;)J",
+      "Ljava/io/FileDescriptor$1;->set(Ljava/io/FileDescriptor;I)V",
+      "Ljava/io/FileDescriptor$1;->setHandle(Ljava/io/FileDescriptor;J)V",
+      "Ljava/io/FileDescriptor;-><clinit>()V",
+      "Ljava/io/FileDescriptor;-><init>()V",
+      "Ljava/io/FileDescriptor;-><init>(I)V",
+      "Ljava/io/FileDescriptor;->NO_OWNER:J",
+      "Ljava/io/FileDescriptor;->append:Z",
+      "Ljava/io/FileDescriptor;->descriptor:I",
+      "Ljava/io/FileDescriptor;->err:Ljava/io/FileDescriptor;",
+      "Ljava/io/FileDescriptor;->getAppend(I)Z",
+      "Ljava/io/FileDescriptor;->in:Ljava/io/FileDescriptor;",
+      "Ljava/io/FileDescriptor;->isSocket(I)Z",
+      "Ljava/io/FileDescriptor;->out:Ljava/io/FileDescriptor;",
+      "Ljava/io/FileDescriptor;->ownerId:J",
+      "Ljava/io/FileDescriptor;->releaseLock:Ljava/lang/Object;",
+      "Ljava/io/FileDescriptor;->sync()V",
+      "Ljdk/internal/access/JavaIOFileDescriptorAccess;->get(Ljava/io/FileDescriptor;)I",
+      "Ljdk/internal/access/JavaIOFileDescriptorAccess;->getAppend(Ljava/io/FileDescriptor;)Z",
+      "Ljdk/internal/access/JavaIOFileDescriptorAccess;->getHandle(Ljava/io/FileDescriptor;)J",
+      "Ljdk/internal/access/JavaIOFileDescriptorAccess;->set(Ljava/io/FileDescriptor;I)V",
+      "Ljdk/internal/access/JavaIOFileDescriptorAccess;->setHandle(Ljava/io/FileDescriptor;J)V",
+      "Ljdk/internal/access/SharedSecrets;-><clinit>()V",
+      "Ljdk/internal/access/SharedSecrets;-><init>()V",
+      "Ljdk/internal/access/SharedSecrets;->getJavaIOFileDescriptorAccess()Ljdk/internal/access/JavaIOFileDescriptorAccess;",
+      "Ljdk/internal/access/SharedSecrets;->javaIOFileDescriptorAccess:Ljdk/internal/access/JavaIOFileDescriptorAccess;",
+      "Ljdk/internal/access/SharedSecrets;->javaObjectInputStreamAccess:Ljdk/internal/access/JavaObjectInputStreamAccess;",
+      "Ljdk/internal/access/SharedSecrets;->javaUtilCollectionAccess:Ljdk/internal/access/JavaUtilCollectionAccess;",
+      "Ljdk/internal/access/SharedSecrets;->setJavaIOFileDescriptorAccess(Ljdk/internal/access/JavaIOFileDescriptorAccess;)V",
+      "Ljdk/internal/access/SharedSecrets;->unsafe:Ljdk/internal/misc/Unsafe;"
+    ],
+    "differing_members": [
+      "Ljdk/internal/access/SharedSecrets;->getJavaLangAccess()Ljdk/internal/access/JavaLangAccess;",
+      "Ljdk/internal/access/SharedSecrets;->javaLangAccess:Ljdk/internal/access/JavaLangAccess;",
+      "Ljdk/internal/access/SharedSecrets;->setJavaLangAccess(Ljdk/internal/access/JavaLangAccess;)V"
+    ],
+    "release_difference": "The member list uses jdk.internal.access.JavaLangAccess and includes a setter. In android-16.0.0_r1, openjdk_java_files.bp lines 1498–1512, 1548–1551 and 1975–1982 select java/lang/JavaLangAccess.java alongside SharedSecrets.java for the core-oj sources in JavaLibrary.bp lines 76–83. JavaLangAccess.java lines 26–30 and 88–90 define a final java.lang class with no fields and an implicit public no-argument constructor. SharedSecrets.java lines 49 and 104–126 declare a final reference, comment out the setter and retain the getter. This profile follows that source tag.",
+    "compiler_assumptions": "The member list confirms the other twelve fields, FileDescriptor$1 and its no-argument constructor, and class initializers for FileDescriptor and SharedSecrets. Flags and constants follow source declarations. The anonymous implementation has package access and no enclosing instance. JavaIOFileDescriptorAccess.java lines 30–46 declare five abstract methods and no defaults."
+  },
+  "initialization_order": [
+    "FileDescriptor.java lines 61–91 set ownerId to NO_OWNER and allocate a distinct releaseLock for every instance. The public no-argument constructor sets descriptor to -1. The private int constructor stores the supplied descriptor and snapshots getAppend(fd). Only NO_OWNER is a compile-time constant.",
+    "Lines 100–117 construct and publish in, out and err in that order using descriptors 0, 1 and 2. Lines 269–294 then construct FileDescriptor$1 and invoke SharedSecrets.setJavaIOFileDescriptorAccess.",
+    "On first active use SharedSecrets.java lines 41–78 initialize unsafe via jdk.internal.misc.Unsafe.getUnsafe(), then construct java.lang.JavaLangAccess. The three mutable access fields start null. Lines 235–237 install the descriptor access object. Lines 253–260 and 408–416 use Unsafe.ensureClassInitialized(FileDescriptor.class) if the getter finds no access object, then read the field again.",
+    "System.java lines 1809–1817 pass the three descriptor objects to FileInputStream and FileOutputStream before wrapping the streams."
+  ],
+  "native_evidence": [
+    "ART well_known_classes.cc lines 453–454 and 793–794 cache the descriptor instance field as I. Libcore OnLoad.cpp lines 82–105 register System before FileDescriptor. FileDescriptor_md.c lines 46–49 and 78–88 register the methods before caching descriptor through GetFieldID, which can trigger class initialization.",
+    "FileDescriptor_md.c lines 71–75 retry fcntl(fd, F_GETFL) on interruption and test O_APPEND directly. An error result of -1 also has that bit set. Lines 55–69 use JVM_Sync and getsockopt(SO_DOMAIN). ART OpenjdkJvm.cc lines 198–200 implement JVM_Sync with fsync."
+  ],
+  "limits": [
+    "The access object reads and writes descriptor directly, reads the cached append flag and throws UnsupportedOperationException for both handle methods. FileDescriptor.setInt$ separately refreshes append for any descriptor other than -1. See FileDescriptor.java lines 187–192 and 271–292.",
+    "These declarations do not implement stream I/O, native synchronization or socket queries. JavaObjectInputStreamAccess and JavaUtilCollectionAccess are referenced only."
+  ]
+}

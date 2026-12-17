@@ -1,0 +1,267 @@
+{
+  "coverage": "Selected main bootstrap/attributes and final no-ELF-template static TLS mapping, native bionic_tls/TSD, immutable empty DTV, pthread_self/native errno and ready-context rotation. Normal-scheduler child creation and startup are implemented. Complete Android startup, ELF TLS modules, managed-thread teardown and signal delivery remain missing.",
+  "pthread_create": {
+    "mapping": "New stack plus rounded guard and static TLS, or TLS-only with supplied stack. The aligned 824-byte record is excluded from the reported stack size. VM cap 32 children, 128 MiB per primary mapping.",
+    "publication": "Host import completes descriptor, native links and output before child entry. Parent and child use distinct Unicorn contexts. No guest preemption during publication.",
+    "start": "Child takes startup lock, installs private alternate stack and X18 shadow stack, then executes the saved start routine with its argument. Native child starts unattached to JavaVM.",
+    "limits": "Normal scheduling only. No general signal delivery, PAC key reset, MTE, VMA naming or managed-thread exit. Returning from a native child enters pthread_exit."
+  },
+  "pthread_list": "Main record at bootstrap. Head insertion uses native next/prev. pthread_gettid_np checks self then membership and reads the native 32-bit tid. With target SDK 34 a null handle returns -1 and invalid non-null handles abort. Android logging is not modeled.",
+  "thread_names": "16-byte task comm buffers, byte-preserving inherited names. No initial process name assumed. Peer access models /proc/self/task/<tid>/comm contents, without procfs FD/resource state.",
+  "condition_wait": "Untimed wait registers before releasing the mutex. Signal/broadcast increment state by 4 only with waiters. Woken threads decrement once before mutex reacquisition, which can itself block.",
+  "waits": "Non-PI mutex waiters resume at the original lock import, reacquire with state 2 and wake one on final release. pthread_once parks at ENTER, publishes completion after the native initializer and wakes all. Ready and sleeping contexts share a bounded VM queue budget. This is not a general futex implementation.",
+  "signal_mask": "Per-thread 64-bit masks, pthread_sigmask and pthread_sigmask64. Start mask captured at creation and restored at child entry. Initial main mask assumed empty. No host delivery or ART sigchain.",
+  "native_exit": "The start result or pthread_exit argument is retained before LIFO cleanup and live TSD callbacks. Detached exit removes the record without a clear-TID write. Joinable exit clears tid and wakes the joiner. Reaping unmaps only the owned primary mapping. Main thread and attached Java thread exit remain unsupported.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/pthread.h",
+      "sha256": "4d771a269221b84b30fa269c87ce98547818ef89cd15436f4d30c8d6beb4c8cb"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_key.cpp",
+      "sha256": "18adb3106579c24140534295936f739fb09575247e70612284968f12daa18567"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_exit.cpp",
+      "sha256": "ac4ff9daae6a1f3569b5bbfe9c0d81ab7ef73e9ef5a239008dd5d7343884b8e6"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_detach.cpp",
+      "sha256": "74d9b6f6821ffe944925050cc4c604139661de7fa15feae8a8d9dae77660b2c0"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_join.cpp",
+      "sha256": "62b6ac3f3045c5a21c414a4a71a3f92cbb215ed959a7e163ebd73c7c7f4f6d3c"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/__cxa_guard.cpp",
+      "sha256": "14ff487779c7d95217f3521683f4e854fcd83e927eb9e732c5ccd9c895145197"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_cond.cpp",
+      "sha256": "300329f53d09cd57d2dbd2197b93659cce39eb8ea61b97b429e9e911c724a30d"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/signal.cpp",
+      "sha256": "5419ab5e91a3411f319a52d58d7114df7078bbc220b47270ec4422f203c37a6d"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/sigprocmask.cpp",
+      "sha256": "9a2dc6fe799cbddbf5429145c56629c1747c1da0f08bc0925a2995c821e80f9b"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/platform/bionic/reserved_signals.h",
+      "sha256": "890dcccb0a0c4c46afaa62ce871192b27c1f2c1078586fc0ef762f3e172ef801"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/ErrnoRestorer.h",
+      "sha256": "b89abc58b8aa741dd056190923b5dcfcaec7504c69973a89b62d1597e0afbd70"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/bits/signal_types.h",
+      "sha256": "83e7794afd3e231f1091ec456e34bd0401775b393c5de33d5a8f8c2942a998ff"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/kernel/uapi/asm-arm64/asm/signal.h",
+      "sha256": "5c75f992d45a8c6e548bc5e9e1ecc9f924235de47d9395df7756ed439c971172"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/kernel/uapi/asm-generic/signal.h",
+      "sha256": "a25959c16fa69fb7923465fd171971ac1eda32ec5243a7edf0b33ff9847f44d9"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/kernel/uapi/asm-generic/signal-defs.h",
+      "sha256": "7929b870ba2469aa328eecbbbdff092b8505bf92aa060edf25404a80b8a9ac5f"
+    },
+    {
+      "url": "https://android.googlesource.com/kernel/common/+/f9211ef4472fbebd7b5676947356400b4bc39f0c/kernel/signal.c",
+      "sha256": "e14a60f676bd6b59537efd44f0340bf55c03da8c5bac3fc9881c04121ed06609"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_mutex.cpp",
+      "sha256": "606975c58c720f80e2615c00eec2508aab43ba3f1413b4f64e62abf41f5a7a59"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_once.cpp",
+      "sha256": "a9ba254c04bd65b18d8f00cdf3f9c451a3c2c87a9a275ad74f0dda50fdd25716"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_setname_np.cpp",
+      "sha256": "e615dea9ae82040308cb0f25d5c7a039edf274b4ef547b28fce575fabf54638f"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/libc_init_common.cpp",
+      "sha256": "6838e79d1f9fcecce6d8d03f40b4bc9ba1c76ef6b986666df29a12c1ac1d33eb"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_internal.cpp",
+      "sha256": "1a07910df7e65afd132c36dbfac156854d548b2f225362c6026e2d806f8d54ac"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_gettid_np.cpp",
+      "sha256": "1ac3676b557ea35a49648b37766ef18d0ebd65bce2082c08fff86f59c5150008"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/platform/bionic/tls_defines.h",
+      "sha256": "8c69cae383ad7b35ae9e7aab052ddd3313b8c2ea1580db35c5f80a3827b9ce59"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/bionic_tls.h",
+      "sha256": "59eba40a16df322e63b18a431f4014de29b005185af069652fc429e537fbced8"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_internal.h",
+      "sha256": "453a4e9d7584361f16352fdbf840d029c2c96a22a5d4364549b2e40d7a72bee9"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_self.cpp",
+      "sha256": "ad0eff28eb260887a6945ae2a093aafc00c245785d93deb31eb07c52aaa4b982"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/__errno.cpp",
+      "sha256": "ce2e53ef0fa186ae7532ca6bd5ccea29395f930368ee874fd0a72efa75f3b9ff"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/__libc_init_main_thread.cpp",
+      "sha256": "e0ba057c4d958fffda6f122fc7082c74b711a1a7f797fdcf2f0a61228f6dc484"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_create.cpp",
+      "sha256": "2f96c237ab82c5ff7d086fd8aca842d286f0333392e01b468eda6ad8ea8afa85"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/__stack_chk_fail.cpp",
+      "sha256": "6faec09347e88f8578d5eb9501e763d23c2fb36c1c741262302e6a2abdd1320d"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/bionic_elf_tls.h",
+      "sha256": "49d8755491336c287ddabf49adf096b945c11ba5111543458bf7f2157b8a10b5"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/bionic_elf_tls.cpp",
+      "sha256": "cb2d9870084a878e7563ede496f60be21279e6441de24bf54195af2171dbd6bf"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/bionic_constants.h",
+      "sha256": "8c9db70c6e07067b0b165b8b9cc3698a1a07b283f9b74b3745ad667e69a6cd90"
+    }
+  ],
+  "architecture": "AArch64 LP64",
+  "pointer_bytes": 8,
+  "tcb_slots": {
+    "minimum": -3,
+    "maximum": 7,
+    "stack_mte": -3,
+    "native_bridge_guest_state": -2,
+    "bionic_tls": -1,
+    "dtv": 0,
+    "thread_descriptor": 1,
+    "app": 2,
+    "opengl": 3,
+    "opengl_api": 4,
+    "stack_guard": 5,
+    "sanitizer": 6,
+    "art_thread_self": 7
+  },
+  "thread_pointer": "TPIDR_EL0 addresses slot 0, not the beginning of the negative-slot array.",
+  "pthread_self": "Pointer from TLS_SLOT_THREAD_ID cast to pthread_t; not a numeric kernel TID.",
+  "errno": "__errno derives pthread_internal_t::errno_value at byte 768 from the current TP slot 1. No separate per-TID errno allocation/cache remains. errno writes honor guest memory permissions.",
+  "dtv": "Slot 0 points at generation (+16) inside an immutable 24-byte zero TlsDtv header (count=0,next=NULL,generation=0). No module storage or dynamic/static ELF TLS allocation is installed.",
+  "stack_guard": {
+    "offset_from_thread_pointer": 40,
+    "source": "Full uintptr_t from __libc_safe_arc4random_buf; no low-byte-zero mask.",
+    "global_and_tls": "__init_tcb_stack_guard copies the process __stack_chk_guard into the thread slot. They are separate storage.",
+    "failure": "__stack_chk_fail calls async_safe_fatal and cannot return.",
+    "implemented": "Engine construction samples OS entropy, initializes the main-thread slot and exposes consistent initial global storage. TLS mapping is RW without execute permission."
+  },
+  "gaps": [
+    "Remaining startup: argv/auxv/stack_top, thread list and kernel clear-TID registration. Selected late main attributes and no-template final TLS mapping fields are installed.",
+    "MTE/native bridge and signal delivery/handler state remain uninitialized. Native bionic_tls and main SCS/alternate-stack storage are allocated; helper APIs are not implemented merely by allocation.",
+    "Static/dynamic ELF TLS, DTV allocation/module generations and __tls_get_addr/TLSDESC.",
+    "Timers, full signal delivery, new native thread JNI attachment and managed-thread exit.",
+    "Non-empty C++ thread_local destructor chains, DSO lifetime tracking, unload and dynamic ELF TLS teardown.",
+    "android_reset_stack_guards and thread creation copying the live global guard."
+  ],
+  "layout_evidence": "thread-record-layout.json: twelve isolated records verified with AArch64 Clang 14 and 18, nineteen pinned sources. Complete process/thread initialization remains unavailable.",
+  "bootstrap_runtime": {
+    "tp": "0x7f100018; raw bionic_tcb begins at 0x7f100000.",
+    "thread_record": "0x7f110000, 824 zero-initialized bytes; tid/cached_pid=1. Selected late main attributes: flags=INHERIT(4), stack_base=NULL, stack_size=0, guard_size=0, SCHED_NORMAL/priority0.",
+    "empty_dtv": "0x7f111000 in a read-only non-executable page; slot 0 points at generation=0x7f111010.",
+    "native_tls": "0x7f100058, 12200 bytes immediately after the 88-byte TCB in the 12288-byte static TLS block.",
+    "mapping": "base=0x7f0fc000,size=45056; writable=0x7f100000,size=12288; 16384-byte PROT_NONE lower and upper guards. Corresponding pthread_internal_t mapping fields are populated.",
+    "identity": "pthread_self and __errno derive the actual current TP thread descriptor; native TSD uses TP[-1].",
+    "stage": "Selected main attributes/static TLS and additional-stack mappings/configuration are installed before native guest execution. Main thread list entry installed. Main argv, auxv, stack_top, signal delivery and thread exit remain absent."
+  },
+  "native_tsd": {
+    "count": 130,
+    "entry_bytes": 16,
+    "seq_offset": 0,
+    "data_offset": 8,
+    "scope": "Current TP negative slot -1; no host per-TID value map. Key allocation sequence/destructor table remains VM process metadata.",
+    "semantics": "setspecific stores seq then data even for NULL; stale getspecific clears only data, preserving seq. Native exit visits live slots for at most four rounds, clears data before each callback and resumes at the next key."
+  },
+  "context_rotation": {
+    "implemented": "Unicorn saved CPU contexts, ready queue, shared-memory round-robin in the native execution loop. pthread_create enqueues a native child with a separate guarded TLS mapping.",
+    "quantum_guest_instructions": 10000,
+    "max_ready_contexts": 256,
+    "resource_limit": "VM bound, not an Android process/thread limit.",
+    "preserved": "General/system/FP/vector CPU state and PC/SP/TP; process memory stays shared. Incoming contexts run a private CLREX before resuming.",
+    "exclusive_reservation": "Native LDXR/deschedule/other-context-store-and-restore/STXR regression failed before CLREX and passes after it. Old reservations must not be restored across contexts.",
+    "budget": "All contexts share one invocation instruction budget. A quantum stop executes/counts the interrupted instruction only after resume; private CLREX/stop consumes no guest budget.",
+    "accounting": "Host CPU intervals are closed/reopened per active guest TID during switches.",
+    "gaps": "No managed exit, general futex wait/wake, timers/signals, per-thread JNIEnv attach, or background request pump."
+  },
+  "elf_tls_admission": "The ELF loader rejects every PT_TLS segment before reserving a module slot or publishing symbols, including templates without TLS relocations. Native bionic_tls storage is not treated as an initialized ELF TLS segment. Current three runtime binaries have no PT_TLS.",
+  "static_tls_layout": {
+    "condition": "No executable or solib ELF TLS templates; every PT_TLS library is rejected at admission.",
+    "tcb_offset": 0,
+    "thread_pointer_offset": 24,
+    "native_tls_offset": 88,
+    "total_bytes": 12288,
+    "alignment": 8,
+    "derivation": "StaticTlsLayout reserve_exe_segment_and_tcb(nullptr), no solib segments, reserve_bionic_tls(), finish_layout(); struct sizes from independent Clang 14/18 layout checks."
+  },
+  "primary_mapping": {
+    "order": "lower guard, optional primary stack, static TLS, upper guard",
+    "outer_guard_bytes": 16384,
+    "runtime_page_bytes": 4096,
+    "max_mapping_bytes": 134217728,
+    "limit_note": "VM per-mapping resource limit, not an Android RLIMIT.",
+    "permission_model": "Map whole range PROT_NONE, carve central RW/NX region; checked size/address arithmetic, alignment, zero fill, collision rejection, and unmap on protect failure.",
+    "stack_note": "Main execution stack is separate; main attr guard/size remain zero as in bionic. pthread_getattr_np and stack limits queries are still unavailable."
+  },
+  "guest_memory_access": "Engine read/write check full range and guest page permissions before copying; scalar and C-string helpers route through them. Production callbacks do not use raw Unicorn reads/writes outside these entry points. Tests use explicit raw API only for protected fixture setup/inspection. Legacy ALL permissions on module/arena remain a separate mapping-policy gap.",
+  "additional_stacks": {
+    "source": "Pinned pthread_create.cpp __init_alternate_signal_stack/__init_shadow_call_stack and bionic_constants.h.",
+    "alternate": {
+      "main_mapping_base": "0x7f200000",
+      "mapping_bytes": 49152,
+      "lower_guard_bytes": 16384,
+      "usable_pointer": "0x7f204000",
+      "usable_bytes": 32768,
+      "state": "Usable range recorded per guest TID; signal delivery and public sigaltstack/query ABI remain unavailable."
+    },
+    "shadow": {
+      "main_guard_region": "0x90000000",
+      "guard_region_bytes": 16777216,
+      "rw_nx_bytes": 16384,
+      "alignment_bytes": 16384,
+      "pointer": "Only CPU X18 contains the actual SCS address; thread record stores guard-region base for teardown.",
+      "selection": "Source getpid()==1 chooses offset0. Other PIDs select a rejection-sampled OS-entropy slot below 1023, retaining a trailing guard page. No weak fallback on entropy failure."
+    },
+    "failure": "Bad record/entropy errors do not publish mappings or metadata. Shadow map collision/protection failure rolls back the alternate mapping. Child exit releases both extra stacks."
+  },
+  "main_stack_policy": {
+    "permission": "READ|WRITE without EXEC",
+    "note": "Current process model default; the observed runtime library declares GNU_STACK flags 6 (RW). This is not proof of a missing primary executable ELF.",
+    "runtime_library_evidence": [
+      {
+        "library": "libc++_shared.so",
+        "sha256": "ad0a48d3441600a06c7ba47ee1302cd0cf8af8c768f509a75123c0235a4e3b80",
+        "gnu_stack_flags": [
+          6
+        ]
+      }
+    ]
+  }
+}

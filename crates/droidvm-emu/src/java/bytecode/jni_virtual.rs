@@ -1,0 +1,1069 @@
+//! JNI virtual dispatch to bootstrap handlers and managed DEX methods.
+use super::{jni_static, Register, Returned};
+use crate::java::{assignability, boxed, linking::Dispatch, native_methods, Descriptor};
+use crate::{strings, Engine, Error};
+use droidvm_apk::dex::MemberReference;
+use Register::{Reference, Word};
+
+fn invalid(msg: &str) -> Error {
+    Error::InvalidJavaMethod(msg.into())
+}
+
+fn managed_declaration(e: &Engine, key: &crate::java::Key) -> bool {
+    e.java_methods.classes.get(&key.class).is_some_and(|class| {
+        class.source.is_some()
+            && !crate::java::bootstrap::owns(&key.class)
+            && class
+                .definition
+                .methods
+                .iter()
+                .any(|m| m.name == key.name && m.descriptor == key.descriptor)
+    })
+}
+
+fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Result<bool, Error> {
+    if super::cow::declared(e, &key.class, &key.name, &key.descriptor)? {
+        if mirror.is_some()
+            && matches!(
+                key.class.as_str(),
+                super::cow::ITER | super::cow::LIST_ITER | super::cow::ENUM
+            )
+        {
+            return Err(invalid("nonvirtual abstract iterator method"));
+        }
+        return Ok(mirror.is_none() || mirror == e.classes.get(&key.class).copied());
+    }
+    let pinned =
+        crate::java::bootstrap::class_query_declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::constructors::throwable::declares_string_method(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
+            || crate::java::file_descriptor::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::reentrant_lock::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+                false,
+            )?
+            || crate::java::bootstrap::uuid::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+                false,
+            )?
+            || crate::java::atomic::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::random::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::message::recycle_declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
+            || crate::java::bootstrap::hash_map::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
+            || crate::java::map_lookup::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::dex_file::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::dex_path::lookup::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::file::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::builder::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::date_format::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
+            || native_methods::check_context_declaration(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?;
+    if pinned && mirror.is_some() && e.classes.get(&key.class).copied() != mirror {
+        return Err(invalid("bootstrap nonvirtual class mismatch"));
+    }
+    Ok(pinned)
+}
+
+pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
+    if crate::jni::pending(e).is_some() {
+        return Err(Error::JniContext(
+            "JNI virtual call with pending exception".into(),
+        ));
+    }
+    let receiver = e.arg(0)?;
+    let mirror = if slot >= 64 { Some(e.arg(1)?) } else { None };
+    let extra = u32::from(mirror.is_some());
+    let key = super::method_at(e, 1 + extra)?;
+    if let (91..=93, Some(class), "<init>") = (slot, mirror, key.name.as_str()) {
+        return super::jni_new::initialize_allocated(e, slot, receiver, class, key);
+    }
+    // An explicitly registered host answer replaces the DEX body. This is how
+    // an allocated-but-unconstructed callback receiver is answered without
+    // entering code that would read uninitialized fields. The registration is
+    // explicit, so an unregistered signature still fails in the DEX body.
+    if let Some(answer) = e
+        .instance_callback(&key.class, &key.name, &key.descriptor)
+        .cloned()
+    {
+        let signature = Descriptor::parse(&key.descriptor)?;
+        let base = jni_static::family(signature.result.as_ref())?;
+        let value = match answer {
+            crate::java::HostCallbackResult::Void => Returned::Void,
+            crate::java::HostCallbackResult::Boolean(v) => Returned::Word(u32::from(v)),
+            crate::java::HostCallbackResult::Int(v) => Returned::Word(v as u32),
+            crate::java::HostCallbackResult::Long(v) => Returned::Wide(v as u64),
+            crate::java::HostCallbackResult::Reference(id) => Returned::Reference(id),
+        };
+        return jni_static::publish(e, base, value);
+    }
+    let monitor = crate::java::monitor::object::declared(e, &key)?;
+    let thread =
+        crate::java::thread_current::declared(e, &key.class, &key.name, &key.descriptor, false)?;
+    let managed = managed_declaration(e, &key);
+    let pinned = pinned_method(e, &key, mirror)?;
+    if (mirror.is_some() && !managed && !pinned)
+        || key.is_static
+        || key.name.starts_with('<')
+        || (!managed
+            && !pinned
+            && !monitor
+            && !thread
+            && !matches!(
+                key.class.as_str(),
+                "java/lang/String" | boxed::INTEGER | boxed::BOOLEAN
+            ))
+    {
+        return Err(invalid("unsupported virtual method owner or method kind"));
+    }
+    let signature = Descriptor::parse(&key.descriptor)?;
+    // Virtual, nonvirtual and static return families start at 34, 64 and 114.
+    // Nonvirtual calls insert a jclass between the receiver and method ID.
+    let base = jni_static::family(signature.result.as_ref())?;
+    let variant = (slot + 80 - 30 * extra)
+        .checked_sub(base)
+        .filter(|v| *v < 3)
+        .ok_or_else(|| invalid("virtual JNI slot differs from declared result"))?;
+    let args = super::arguments_at(e, variant, &signature.parameters, 3 + extra)?;
+    if monitor || key.name == "join" && thread {
+        use crate::java::monitor::{join, object};
+        if matches!(key.name.as_str(), "notify" | "notifyAll") {
+            return object::notify(e, receiver, key.name == "notifyAll");
+        }
+        let (ms, ns) = match args.as_slice() {
+            [] => (0, None),
+            [Word(lo), Word(hi), rest @ ..] => {
+                let ms = (u64::from(*lo) | (u64::from(*hi) << 32)) as i64;
+                let ns = match rest {
+                    [] => None,
+                    [Word(value)] => Some(*value as i32),
+                    _ => return Err(invalid("invalid wait arguments")),
+                };
+                (ms, ns)
+            }
+            _ => return Err(invalid("invalid wait arguments")),
+        };
+        return if thread {
+            join::start(e, receiver, ms, ns)
+        } else {
+            object::wait(e, receiver, ms, ns.unwrap_or(0))
+        };
+    }
+    if thread {
+        use crate::java::thread_current;
+        let result = match key.name.as_str() {
+            "interrupt" => {
+                thread_current::status(e, receiver, true)?;
+                Returned::Void
+            }
+            "isInterrupted" => {
+                Returned::Word(u32::from(thread_current::status(e, receiver, false)?))
+            }
+            "getStackTrace" => Returned::Reference(thread_current::stack_trace(e, receiver)?),
+            "isAlive" => Returned::Word(u32::from(thread_current::native_peer(e, receiver)? != 0)),
+            _ => return Err(invalid("invalid Thread method")),
+        };
+        return jni_static::publish(e, base, result);
+    }
+    dispatch_virtual(e, key, receiver, mirror, base, args, managed)
+}
+
+fn dispatch_virtual(
+    e: &mut Engine,
+    key: crate::java::Key,
+    receiver: u64,
+    mirror: Option<u64>,
+    base: u32,
+    args: Vec<Register>,
+    managed: bool,
+) -> Result<(), Error> {
+    let target = MemberReference {
+        owner: format!("L{};", key.class),
+        name: key.name,
+        descriptor: key.descriptor,
+    };
+    if mirror.is_some() && key.class == "java/lang/Object" && target.name == "toString" {
+        return Err(invalid("unsupported nonvirtual Object.toString"));
+    }
+    if managed {
+        let mut arguments = Vec::with_capacity(args.len() + 1);
+        arguments.push(Reference(receiver));
+        arguments.extend(args);
+        let dispatch = match mirror {
+            Some(class) => Dispatch::Nonvirtual(class),
+            None if e.java_methods.classes[&key.class].definition.access_flags & 0x200 != 0 => {
+                Dispatch::Interface
+            }
+            None => Dispatch::Virtual,
+        };
+        let frame = super::native_virtual::managed(e, &key.class, &target, &arguments, dispatch)?;
+        let result = super::execute_entry(frame, Some(e));
+        return jni_static::publish_managed(e, base, result);
+    }
+    if key.class == super::network_interface::CLASS {
+        let result = super::network_interface::invoke(e, &target, receiver, &args)
+            .and_then(|v| v.ok_or_else(|| invalid("NetworkInterface method not implemented")));
+        return jni_static::publish_managed(e, base, result);
+    }
+    if key.class == super::hash_set::SET
+        && super::hash_set::declared(e, &key.class, &target.name, &target.descriptor)?
+    {
+        let result = super::hash_set::invoke(e, &target, receiver, &args)
+            .and_then(|r| r.ok_or_else(|| invalid("unsupported set receiver")));
+        return jni_static::publish_managed(e, base, result);
+    }
+    if args.is_empty() && super::cow::declared(e, &key.class, &target.name, &target.descriptor)? {
+        let interface = matches!(
+            key.class.as_str(),
+            super::cow::ITER | super::cow::LIST_ITER | super::cow::ENUM
+        );
+        let result = super::cow::invoke(e, &key.class, &target, receiver, interface)
+            .and_then(|r| r.ok_or_else(|| invalid("unsupported iterator receiver")));
+        return jni_static::publish_managed(e, base, result);
+    }
+    let result = invoke(e, &target, receiver, &args)
+        .and_then(|v| v.ok_or_else(|| invalid("unknown virtual method")));
+    jni_static::publish_managed(e, base, result)
+}
+
+// Android 16 String.regionMatches(int, String, int, int). The bounds
+// checks widen before subtraction and can short-circuit before dereferencing
+// the second string. Nonpositive counts perform no charAt calls.
+fn region_matches(
+    e: &Engine,
+    value: &[u16],
+    start: i32,
+    other: u64,
+    offset: i32,
+    count: i32,
+) -> Result<bool, Error> {
+    if offset < 0 || start < 0 || i64::from(start) + i64::from(count) > value.len() as i64 {
+        return Ok(false);
+    }
+    let second = strings::contents(e, other)?;
+    if i64::from(offset) + i64::from(count) > second.len() as i64 {
+        return Ok(false);
+    }
+    if count <= 0 {
+        return Ok(true);
+    }
+    let (i, j, n) = (start as usize, offset as usize, count as usize);
+    Ok(value[i..i + n] == second[j..j + n])
+}
+
+fn descriptor_method(
+    e: &mut Engine,
+    id: u64,
+    name: &str,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    use crate::java::file_descriptor as fd;
+    match (name, args) {
+        ("valid", []) => Ok(Returned::Word(u32::from(fd::number(e, id)? != u32::MAX))),
+        ("getInt$", []) => Ok(Returned::Word(fd::number(e, id)?)),
+        ("getOwnerId$", []) => Ok(Returned::Wide(fd::owner(e, id)?)),
+        ("release$", []) => Ok(Returned::Reference(fd::release(e, id)?)),
+        ("setInt$", [Word(value)]) => {
+            fd::set_number(e, id, *value)?;
+            Ok(Returned::Void)
+        }
+        ("setOwnerId$", [Word(lo), Word(hi)]) => {
+            fd::set_owner(e, id, u64::from(*lo) | (u64::from(*hi) << 32))?;
+            Ok(Returned::Void)
+        }
+        _ => Err(invalid("invalid FileDescriptor arguments")),
+    }
+}
+
+fn file_method(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if !args.is_empty() {
+        return Err(invalid("unexpected File method arguments"));
+    }
+    let value = match target.name.as_str() {
+        "getTotalSpace" => {
+            return Ok(Some(Returned::Wide(crate::java::file::total_space(
+                e, receiver,
+            )?)))
+        }
+        "getPath" => crate::java::file::path(e, receiver)?,
+        // A path with no parent separator returns null, which the caller
+        // must distinguish from an empty string.
+        "getParent" => {
+            let parent = crate::java::file::parent(e, receiver)?;
+            return Ok(Some(Returned::Reference(parent)));
+        }
+        "getAbsolutePath" => crate::java::file::absolute(e, receiver)?,
+        method => {
+            let result = crate::java::file::access::check(e, receiver, method)?;
+            return Ok(Some(Returned::Word(u32::from(result))));
+        }
+    };
+    Ok(Some(Returned::Reference(value)))
+}
+
+fn platform_method(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    use crate::java::atomic;
+    if let Some(owner) = target
+        .owner
+        .strip_prefix('L')
+        .and_then(|s| s.strip_suffix(';'))
+    {
+        if crate::java::bootstrap::date_format::declared(
+            e,
+            owner,
+            &target.name,
+            &target.descriptor,
+        )? && target.name != "<init>"
+        {
+            return crate::java::bootstrap::date_format::invoke(e, receiver, &target.name, args)
+                .map(Some);
+        }
+        if crate::java::bootstrap::random::declared(e, owner, &target.name, &target.descriptor)?
+            && target.name != "<init>"
+        {
+            return crate::java::bootstrap::random::invoke(e, receiver, &target.descriptor, args)
+                .map(Some);
+        }
+        if crate::java::bootstrap::message::recycle_declared(
+            e,
+            owner,
+            &target.name,
+            &target.descriptor,
+        )? {
+            if !args.is_empty() {
+                return Err(invalid("Message.recycle takes no arguments"));
+            }
+            crate::java::bootstrap::message::recycle(e, receiver)?;
+            return Ok(Some(Returned::Void));
+        }
+        if crate::java::file_descriptor::declared(e, owner, &target.name, &target.descriptor)? {
+            return descriptor_method(e, receiver, &target.name, args).map(Some);
+        }
+        if crate::java::dex_file::declared(e, owner, &target.name, &target.descriptor)? {
+            use crate::java::dex_file;
+            if !args.is_empty() {
+                return Err(invalid("DexFile query takes no arguments"));
+            }
+            let result = match target.name.as_str() {
+                "getName" | "toString" => Returned::Reference(dex_file::file_name(e, receiver)?),
+                "isBackedByOatFile" => {
+                    Returned::Word(u32::from(dex_file::backed_by_oat(e, receiver)?))
+                }
+                "close" => {
+                    e.close_apk_dex(receiver)?;
+                    Returned::Void
+                }
+                _ => return Err(invalid("unknown DexFile method")),
+            };
+            return Ok(Some(result));
+        }
+        if crate::java::dex_path::lookup::declared(e, owner, &target.name, &target.descriptor)? {
+            let name = match args {
+                [Reference(id)] => *id,
+                [Word(0)] => 0,
+                _ => return Err(invalid("expected a native file name")),
+            };
+            let lookup = if owner == crate::java::dex_path::OWNER {
+                crate::java::dex_path::lookup::find_library
+            } else {
+                crate::java::dex_path::lookup::find
+            };
+            return lookup(e, receiver, name).map(|v| Some(Returned::Reference(v)));
+        }
+        if crate::java::bootstrap::reentrant_lock::declared(
+            e,
+            owner,
+            &target.name,
+            &target.descriptor,
+            false,
+        )? {
+            return crate::java::bootstrap::reentrant_lock::invoke(e, receiver, &target.name, args)
+                .map(Some);
+        }
+        if crate::java::bootstrap::uuid::declared(
+            e,
+            owner,
+            &target.name,
+            &target.descriptor,
+            false,
+        )? {
+            return crate::java::bootstrap::uuid::instance(e, receiver, &target.name).map(Some);
+        }
+        if atomic::declared(e, owner, &target.name, &target.descriptor)? {
+            let input = match (target.name.as_str(), args) {
+                ("get", []) => None,
+                ("set", [Word(value)]) => Some(*value),
+                _ => return Err(invalid("invalid atomic method arguments")),
+            };
+            return Ok(Some(
+                atomic::access(e, owner, receiver, input)?.map_or(Returned::Void, Returned::Word),
+            ));
+        }
+    }
+    Ok(None)
+}
+
+fn map_method(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    use crate::java::map_lookup;
+    if target.owner == "Ljava/util/HashMap;"
+        && crate::java::bootstrap::hash_map::declared(
+            e,
+            "java/util/HashMap",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        let reference = |r: &Register| match r {
+            Reference(id) => Ok(*id),
+            Word(0) => Ok(0),
+            _ => Err(invalid("expected HashMap reference")),
+        };
+        let (key, put) = match (target.name.as_str(), args) {
+            ("put", [k, v]) => (reference(k)?, Some(reference(v)?)),
+            ("get", [k]) => (reference(k)?, None),
+            _ => return Err(invalid("invalid HashMap arguments")),
+        };
+        return crate::java::bootstrap::hash_map::access(e, receiver, key, put)
+            .map(|id| Some(Returned::Reference(id)));
+    }
+    let owner = match target.owner.as_str() {
+        "Ljava/util/Properties;" => Some(crate::java::bootstrap::properties::OWNER),
+        "Ljava/util/concurrent/ConcurrentHashMap;" => Some(map_lookup::MAP),
+        _ => None,
+    };
+    if let Some(owner) = owner {
+        if !map_lookup::declared(e, owner, &target.name, &target.descriptor)? {
+            return Ok(None);
+        }
+        let reference = |r: &Register| match r {
+            Reference(id) => Ok(*id),
+            Word(0) => Ok(0),
+            _ => Err(invalid("expected map reference")),
+        };
+        if target.name == "put" {
+            let [key, value] = args else {
+                return Err(invalid("expected two map references"));
+            };
+            return Ok(Some(Returned::Reference(map_lookup::put(
+                e,
+                receiver,
+                reference(key)?,
+                reference(value)?,
+            )?)));
+        }
+        let [key] = args else {
+            return Err(invalid("expected map key reference"));
+        };
+        let key = reference(key)?;
+        if owner == crate::java::bootstrap::properties::OWNER {
+            let found = crate::java::bootstrap::properties::contains_key(e, receiver, key)?;
+            return Ok(Some(Returned::Word(u32::from(found))));
+        }
+        return Ok(Some(Returned::Reference(map_lookup::get(
+            e, receiver, key,
+        )?)));
+    }
+    Ok(None)
+}
+
+/// The `StringBuilder` methods that answer a word rather than a reference.
+fn builder_word(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    use crate::java::builder;
+    if target.name != "length" || target.descriptor != builder::LENGTH {
+        return Ok(None);
+    }
+    if !args.is_empty() {
+        return Err(invalid("length takes no arguments"));
+    }
+    Ok(Some(Returned::Word(builder::length(e, receiver)? as u32)))
+}
+fn non_string(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    use crate::java::{builder, constructors::throwable};
+    if super::native_virtual::context::is_query(target)
+        && native_methods::check_context_declaration(
+            e,
+            &crate::java::classes::name(&target.owner)?,
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        return super::native_virtual::context::jni_query(e, target, receiver, args).map(Some);
+    }
+    if let Some(result) = platform_method(e, target, receiver, args)? {
+        return Ok(Some(result));
+    }
+    if target.owner == "Ljava/lang/Object;"
+        && target.name == "toString"
+        && target.descriptor == "()Ljava/lang/String;"
+        && args.is_empty()
+    {
+        return builder::object_string(e, receiver)
+            .map(Returned::Reference)
+            .map(Some);
+    }
+    if target.owner == "Ljava/lang/Throwable;"
+        && throwable::declares_string_method(
+            e,
+            "java/lang/Throwable",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        if !args.is_empty() {
+            return Err(invalid("unexpected Throwable string method argument"));
+        }
+        let result = if target.name == "toString" {
+            throwable::to_string(e, receiver)?
+        } else {
+            throwable::message(e, receiver)?
+        };
+        return Ok(Some(Returned::Reference(result)));
+    }
+    if let Some(result) = map_method(e, target, receiver, args)? {
+        return Ok(Some(result));
+    }
+    if let Some(result) = builder_method(e, target, receiver, args)? {
+        return Ok(Some(result));
+    }
+    if target.owner == "Ljava/io/File;"
+        && crate::java::file::declared(e, "java/io/File", &target.name, &target.descriptor)?
+    {
+        return file_method(e, target, receiver, args);
+    }
+    boxed_method(e, target, receiver, args)
+}
+
+fn builder_method(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    use crate::java::builder;
+    if target.owner == "Ljava/lang/StringBuilder;"
+        && builder::declared(e, builder::OWNER, &target.name, &target.descriptor)?
+    {
+        if let Some(word) = builder_word(e, target, receiver, args)? {
+            return Ok(Some(word));
+        }
+        let result = match (target.name.as_str(), args) {
+            ("append", [Word(value)]) if target.descriptor == builder::CHAR_APPEND => {
+                builder::append_char(
+                    e,
+                    receiver,
+                    u16::try_from(*value).map_err(|_| invalid("jchar out of range"))?,
+                )?
+            }
+            ("append", _) if target.descriptor == builder::CHAR_APPEND => {
+                return Err(invalid("expected jchar for append"))
+            }
+            ("append", [Word(value @ 0..=1)]) if target.descriptor == builder::BOOL_APPEND => {
+                builder::append_boolean(e, receiver, *value != 0)?
+            }
+            ("append", _) if target.descriptor == builder::BOOL_APPEND => {
+                return Err(invalid("expected jboolean for append"))
+            }
+            ("append", [Word(lo), Word(hi)]) if target.descriptor == builder::LONG_APPEND => {
+                builder::append_long(
+                    e,
+                    receiver,
+                    (u64::from(*lo) | (u64::from(*hi) << 32)) as i64,
+                )?
+            }
+            ("append", _) if target.descriptor == builder::LONG_APPEND => {
+                return Err(invalid("expected jlong for append"))
+            }
+            ("append", [Word(value)]) if target.descriptor == builder::INT_APPEND => {
+                builder::append_int(e, receiver, *value as i32)?
+            }
+            ("append", _) if target.descriptor == builder::INT_APPEND => {
+                return Err(invalid("expected jint for append"))
+            }
+            ("append", [Reference(id)]) if target.descriptor == builder::OBJECT_APPEND => {
+                builder::append_object(e, receiver, *id)?
+            }
+            ("append", [Reference(id)]) => builder::append(e, receiver, *id)?,
+            ("append", [Word(0)]) => builder::append(e, receiver, 0)?,
+            ("reverse", []) if target.descriptor == builder::REVERSE => {
+                builder::reverse(e, receiver)?
+            }
+            ("toString", []) => builder::to_string(e, receiver)?,
+            _ => return Err(invalid("unexpected StringBuilder arguments")),
+        };
+        return Ok(Some(Returned::Reference(result)));
+    }
+    Ok(None)
+}
+
+fn boxed_method(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if target.owner == "Ljava/lang/Long;"
+        && boxed::declared(e, boxed::LONG, &target.name, &target.descriptor, false)?
+    {
+        if !args.is_empty() {
+            return Err(invalid("unexpected Long method arguments"));
+        }
+        return boxed::long_value(e, receiver).map(|value| Some(Returned::Wide(value)));
+    }
+    if target.owner == "Ljava/lang/Boolean;"
+        && boxed::declared(e, boxed::BOOLEAN, &target.name, &target.descriptor, false)?
+    {
+        if !args.is_empty() {
+            return Err(invalid("unexpected Boolean method arguments"));
+        }
+        return crate::java::bootstrap::boolean::unbox(e, receiver)
+            .map(|word| Some(Returned::Word(word)));
+    }
+    if target.owner == "Ljava/lang/Integer;"
+        && boxed::declared(e, boxed::INTEGER, &target.name, &target.descriptor, false)?
+    {
+        if !args.is_empty() {
+            return Err(invalid("unexpected Integer method arguments"));
+        }
+        let value = boxed::int_value(e, receiver)?;
+        let result = match target.name.as_str() {
+            "byteValue" => Returned::Word(i32::from(value as i8) as u32),
+            "shortValue" => Returned::Word(i32::from(value as i16) as u32),
+            "intValue" | "hashCode" => Returned::Word(value as u32),
+            "longValue" => Returned::Wide(i64::from(value) as u64),
+            // Java Integer.floatValue rounds to binary32, including lossy cases.
+            #[allow(clippy::cast_precision_loss)]
+            "floatValue" => Returned::Word((value as f32).to_bits()),
+            "doubleValue" => Returned::Wide(f64::from(value).to_bits()),
+            _ => return Err(invalid("unknown Integer body")),
+        };
+        return Ok(Some(result));
+    }
+    Ok(None)
+}
+
+fn reflection_call(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if matches!(
+        target.name.as_str(),
+        "getClass"
+            | "getClassLoader"
+            | "loadClass"
+            | "getDeclaredConstructor"
+            | "getDeclaredMethod"
+            | "getMethod"
+            | "getField"
+            | "isPrimitive"
+    ) {
+        let owner = crate::java::classes::name(&target.owner)?;
+        if crate::java::bootstrap::class_query_declared(
+            e,
+            &owner,
+            &target.name,
+            &target.descriptor,
+        )? {
+            let id = match (target.name.as_str(), args) {
+                ("isPrimitive", []) => {
+                    let result = crate::java::class_queries::is_primitive(e, receiver)?;
+                    return Ok(Some(Returned::Word(u32::from(result))));
+                }
+                ("getClass", []) => crate::java::object_class(e, receiver)?,
+                ("getClassLoader", []) => crate::java::class_queries::class_loader(e, receiver)?,
+                ("getField", [name]) => {
+                    let name = match name {
+                        Reference(id) => *id,
+                        Word(0) => 0,
+                        _ => return Err(invalid("expected field name reference")),
+                    };
+                    crate::java::class_queries::reflection::public_field(e, receiver, name)?
+                }
+                ("getDeclaredMethod" | "getMethod", [name, params]) => {
+                    let reference = |v: &Register| match v {
+                        Reference(id) => Ok(*id),
+                        Word(0) => Ok(0),
+                        _ => Err(invalid("expected reflection reference")),
+                    };
+                    let lookup = if target.name == "getMethod" {
+                        crate::java::class_queries::reflection::public_method
+                    } else {
+                        crate::java::class_queries::reflection::declared_method
+                    };
+                    lookup(e, receiver, reference(name)?, reference(params)?)?
+                }
+                ("getDeclaredConstructor", [Reference(parameters)]) => {
+                    crate::java::class_queries::declared_constructor(e, receiver, *parameters)?
+                }
+                ("getDeclaredConstructor", [Word(0)]) => {
+                    crate::java::class_queries::declared_constructor(e, receiver, 0)?
+                }
+                ("loadClass", [Reference(name)]) => {
+                    crate::java::class_queries::load_class(e, receiver, *name)?
+                }
+                _ => return Err(invalid("invalid class query arguments")),
+            };
+            return Ok(Some(Returned::Reference(id)));
+        }
+    }
+    // AccessibleObject.setAccessible/isAccessible are shared by both reflected
+    // executables; the resolved member kind is checked against the receiver's
+    // own class inside `reflection::target`.
+    for owner in ["java/lang/reflect/Constructor", "java/lang/reflect/Method"] {
+        if target.owner != format!("L{owner};")
+            || !crate::java::bootstrap::class_query_declared(
+                e,
+                owner,
+                &target.name,
+                &target.descriptor,
+            )?
+        {
+            continue;
+        }
+        return Ok(Some(reflected_executable(
+            e,
+            owner,
+            &target.name,
+            receiver,
+            args,
+        )?));
+    }
+    Ok(None)
+}
+
+fn reflected_executable(
+    e: &mut Engine,
+    owner: &str,
+    name: &str,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    use crate::java::class_queries::reflection;
+    Ok(match (name, args) {
+        ("setAccessible", [Word(v @ 0..=1)]) => {
+            reflection::set_access(e, receiver, *v != 0)?;
+            Returned::Void
+        }
+        ("isAccessible", []) => Returned::Word(u32::from(reflection::access(e, receiver)?)),
+        ("newInstance", [Reference(a)]) if owner.ends_with("Constructor") => {
+            Returned::Reference(reflection::instantiate(e, receiver, *a)?)
+        }
+        ("newInstance", [Word(0)]) if owner.ends_with("Constructor") => {
+            Returned::Reference(reflection::instantiate(e, receiver, 0)?)
+        }
+        ("invoke", [Reference(target)]) if owner.ends_with("Method") => {
+            Returned::Reference(reflection::invoke(e, receiver, *target, 0)?)
+        }
+        ("invoke", [Reference(target), Reference(args)]) if owner.ends_with("Method") => {
+            Returned::Reference(reflection::invoke(e, receiver, *target, *args)?)
+        }
+        ("invoke", [Reference(target), Word(0)]) if owner.ends_with("Method") => {
+            Returned::Reference(reflection::invoke(e, receiver, *target, 0)?)
+        }
+        _ => return Err(invalid("invalid reflected executable arguments")),
+    })
+}
+
+pub(super) fn invoke(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if target.name == "<init>" {
+        return Err(invalid("virtual call to constructor"));
+    }
+    if let Some(result) = reflection_call(e, target, receiver, args)? {
+        return Ok(Some(result));
+    }
+    if target.owner != "Ljava/lang/String;" {
+        return non_string(e, target, receiver, args);
+    }
+    if !native_methods::check_string_declaration(e, &target.name, &target.descriptor)? {
+        return Ok(None);
+    }
+    if receiver == 0 {
+        return Err(Error::InvalidJavaObject(
+            "null virtual String receiver".into(),
+        ));
+    }
+    let contents = strings::contents(e, receiver)?;
+    let value = match (target.name.as_str(), args) {
+        ("length", []) => Returned::Word(contents.len() as u32),
+        ("isEmpty", []) => Returned::Word(u32::from(contents.is_empty())),
+        ("hashCode", []) => Returned::Word(strings::hash_code(e, receiver)?),
+        ("toString", []) => Returned::Reference(receiver),
+        ("getBytes", []) => {
+            let charset = crate::java::bootstrap::charset::default_charset(e)?;
+            Returned::Reference(crate::java::string_factories::encode(
+                e, charset, &contents,
+            )?)
+        }
+        ("getBytes", [Reference(charset)]) => Returned::Reference(
+            crate::java::string_factories::encode(e, *charset, &contents)?,
+        ),
+        ("getBytes", [Word(0)]) => {
+            return Err(Error::UncaughtJavaException {
+                object: crate::java::constructors::throwable::throw_null(e)?,
+            });
+        }
+        ("toCharArray", []) => {
+            return native_methods::invoke_virtual(e, target, receiver)
+                .map(|id| id.map(Returned::Reference))
+        }
+        ("charAt", [Word(index)]) => {
+            let unit = contents.get(*index as usize).ok_or_else(|| {
+                Error::JavaLinkingUnavailable(
+                    "String.charAt needs StringIndexOutOfBoundsException".into(),
+                )
+            })?;
+            Returned::Word(u32::from(*unit))
+        }
+        ("startsWith", [Reference(other)]) => Returned::Word(u32::from(
+            contents.starts_with(&strings::contents(e, *other)?),
+        )),
+        ("startsWith", [Reference(other), Word(start)]) => {
+            let prefix = strings::contents(e, *other)?;
+            let matches = contents
+                .get(*start as usize..)
+                .is_some_and(|rest| rest.starts_with(&prefix));
+            Returned::Word(u32::from(matches))
+        }
+        ("endsWith", [Reference(other)]) => Returned::Word(u32::from(
+            contents.ends_with(&strings::contents(e, *other)?),
+        )),
+        ("regionMatches", [Word(start), other, Word(offset), Word(count)]) => {
+            let other = match other {
+                Reference(id) => *id,
+                Word(0) => 0,
+                _ => return Err(invalid("regionMatches requires a String reference")),
+            };
+            Returned::Word(u32::from(region_matches(
+                e,
+                &contents,
+                *start as i32,
+                other,
+                *offset as i32,
+                *count as i32,
+            )?))
+        }
+        ("equals", [Reference(other)]) => {
+            // Validate non-string handles before treating them as unequal.
+            assignability::reference(e, *other, "Ljava/lang/Object;")?;
+            let equal = *other == receiver
+                || (strings::is_string(e, *other) && strings::contents(e, *other)? == contents);
+            Returned::Word(u32::from(equal))
+        }
+        ("equals", [Word(0)]) => Returned::Word(0),
+        _ => return Err(invalid("unsupported String invocation arguments")),
+    };
+    Ok(Some(value))
+}
+
+#[cfg(test)]
+mod integer_tests;
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+mod map_tests {
+    use super::*;
+    use crate::java::bytecode::file_jni_tests::{call, method};
+    use crate::java::{
+        bootstrap::{concurrent_map::tests::fixture, new_default},
+        boxed,
+    };
+    use crate::jni;
+
+    #[test]
+    fn map_virtual_dispatch_and_jni_share_references_and_instance_method_ids() {
+        let mut e = fixture();
+        jni::install_jvm(&mut e).unwrap();
+        let map = new_default(
+            &mut e,
+            crate::java::map_lookup::MAP,
+            "Ljava/util/concurrent/ConcurrentHashMap;",
+        )
+        .unwrap();
+        let key = boxed::new_integer(&mut e, 5).unwrap();
+        let cached = crate::java::bootstrap::value_of(&mut e, 5).unwrap();
+        let first = e.new_string("first").unwrap();
+        let second = e.new_string("second").unwrap();
+        let mirror = e.intern_class(crate::java::map_lookup::MAP).unwrap();
+        let class = call(&mut e, 21, &[mirror]);
+        let receiver = call(&mut e, 21, &[map]);
+        let key_ref = call(&mut e, 21, &[cached]);
+        let second_ref = call(&mut e, 21, &[second]);
+        let get_desc = "(Ljava/lang/Object;)Ljava/lang/Object;";
+        let put_desc = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;";
+        let get_id = method(&mut e, class, "get", get_desc);
+        let put_id = method(&mut e, class, "put", put_desc);
+        let target = |name: &str, descriptor: &str| MemberReference {
+            owner: "Ljava/util/concurrent/ConcurrentHashMap;".into(),
+            name: name.into(),
+            descriptor: descriptor.into(),
+        };
+        assert!(matches!(
+            invoke(
+                &mut e,
+                &target("put", put_desc),
+                map,
+                &[Reference(key), Reference(first)]
+            )
+            .unwrap(),
+            Some(Returned::Reference(0))
+        ));
+        let found = call(&mut e, 34, &[receiver, get_id, key_ref]);
+        let first_ref = call(&mut e, 21, &[first]);
+        assert_eq!(call(&mut e, 24, &[found, first_ref]), 1);
+        let old = call(&mut e, 34, &[receiver, put_id, key_ref, second_ref]);
+        assert_eq!(call(&mut e, 24, &[old, first_ref]), 1);
+        assert!(matches!(invoke(&mut e,&target("get",get_desc),map,
+            &[Reference(key)]).unwrap(),Some(Returned::Reference(id)) if id == second));
+        for null in [Word(0), Reference(0)] {
+            assert!(matches!(
+                invoke(
+                    &mut e,
+                    &target("put", put_desc),
+                    map,
+                    &[null, Reference(first)]
+                ),
+                Err(Error::UncaughtJavaException { .. })
+            ));
+        }
+        let name = e.alloc_data(4, 8).unwrap();
+        e.write(name, b"put\0").unwrap();
+        let desc = e.alloc_data(put_desc.len() as u64 + 1, 8).unwrap();
+        e.write(desc, format!("{put_desc}\0").as_bytes()).unwrap();
+        let env = jni::install_env(&mut e).unwrap().0;
+        e.set_ret(env).unwrap();
+        for (i, arg) in [class, name, desc].into_iter().enumerate() {
+            e.uc.reg_write(crate::reg_x(i as u32 + 1), arg).unwrap();
+        }
+        assert!(matches!(
+            jni::guest_call(&mut e, 113),
+            Err(Error::JavaMethodUnavailable {
+                is_static: true,
+                ..
+            })
+        ));
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::*;
+    #[test]
+    fn total_space_wide_result_flows_into_string_value_of_long() {
+        let mut e = Engine::new().unwrap();
+        e.configure_java_file_properties("/", None, None, None)
+            .unwrap();
+        crate::java::classes::initialize_engine(&mut e, "java/io/File", 1).unwrap();
+        let id =
+            crate::java::instances::allocate(&mut e, "java/io/File", "Ljava/io/File;").unwrap();
+        let path = e.new_string("/data").unwrap();
+        crate::java::file::initialize(&mut e, id, path).unwrap();
+        e.configure_filesystem_statistics(
+            "/data",
+            crate::FilesystemStatistics {
+                magic: 0,
+                block_size: 8192,
+                fragment_size: 4096,
+                blocks: 1_000_000,
+                free_blocks: 0,
+                available_blocks: 0,
+                files: 0,
+                free_files: 0,
+                name_length: 255,
+                flags: 0,
+            },
+        )
+        .unwrap();
+        let target = MemberReference {
+            owner: "Ljava/io/File;".into(),
+            name: "getTotalSpace".into(),
+            descriptor: "()J".into(),
+        };
+        assert!(file_method(&mut e, &target, id, &[Register::Word(1)]).is_err());
+        let Some(Returned::Wide(value)) = file_method(&mut e, &target, id, &[]).unwrap() else {
+            panic!("expected long");
+        };
+        assert_eq!(value, 4_096_000_000);
+        let method = droidvm_apk::dex::Method {
+            name: "valueOf".into(),
+            descriptor: "(J)Ljava/lang/String;".into(),
+            access_flags: 9,
+            code: None,
+        };
+        let Some(Returned::Reference(text)) = super::super::jni_static::bootstrap(
+            &mut e,
+            "java/lang/String",
+            &method,
+            &[
+                Register::Word(value as u32),
+                Register::Word((value >> 32) as u32),
+            ],
+        )
+        .unwrap() else {
+            panic!("expected String");
+        };
+        assert_eq!(
+            crate::strings::contents(&e, text).unwrap().as_ref(),
+            "4096000000".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+}

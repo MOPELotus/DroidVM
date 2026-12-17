@@ -1,0 +1,180 @@
+//! APK metadata parsing and entry verification.
+mod axml;
+pub mod dex;
+mod metadata_read;
+pub mod mutf8;
+pub mod profile;
+pub mod resources;
+mod zip_directory;
+pub use zip_directory::open_unique;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
+use zip::ZipArchive;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+const MAX_MANIFEST: u64 = 16 * 1024 * 1024;
+
+/// Read the package and eligibility for the non-debuggable, default-loader profile
+/// from the caller's existing APK snapshot.
+pub fn application_loader<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<(String, bool), ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    let (meta, supported) = axml::parse_application(&bytes)?;
+    Ok((meta.package, supported))
+}
+
+/// Literal attributes on the sole top-level `<application>` element.
+/// Omitted attributes remain `None`. Relative class and process names keep
+/// their original spelling until the caller resolves them in context.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct ApplicationEntry {
+    pub name: Option<String>,
+    pub process: Option<String>,
+    pub app_component_factory: Option<String>,
+}
+
+/// Read the declared application entry from the existing APK snapshot.
+/// Ambiguous declarations and unresolved resource references are errors.
+pub fn application_entry<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<ApplicationEntry, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::application_entry(&bytes)
+}
+
+/// Numeric SDK declarations for a primary APK with explicit min and target
+/// levels. The build SDK and the device API level are independent inputs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationVersion {
+    pub min_sdk: u32,
+    pub target_sdk: u32,
+    pub compile_sdk: Option<u32>,
+    pub compile_codename: Option<String>,
+    pub long_version_code: u64,
+}
+
+pub fn application_version<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<ApplicationVersion, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::application_version(&bytes)
+}
+
+/// Read the literal defaultToDeviceProtectedStorage declaration. The package
+/// manager's effective policy and the choice of volume are separate inputs.
+pub fn default_device_storage<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<Option<bool>, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::default_device_storage(&bytes)
+}
+
+/// Read the explicit Android application extraction flag from a binary manifest.
+/// Returns `None` when the sole application omits the attribute.
+/// Ambiguous declarations and unresolved resource references are errors.
+pub fn extract_native_libs<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<Option<bool>, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::extract_native_libs(&bytes)
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ApkError {
+    #[error("命令行参数错误：{0}")]
+    InvalidArgument(String),
+    #[error("文件操作失败：{0}")]
+    Io(#[from] std::io::Error),
+    #[error("ZIP 读取失败：{0}")]
+    Zip(#[from] zip::result::ZipError),
+    #[error("JSON 处理失败：{0}")]
+    Json(#[from] serde_json::Error),
+    #[error("APK 缺少文件：{0}")]
+    Missing(String),
+    #[error("无效 AXML：{0}")]
+    Axml(String),
+    #[error("目标已存在（请使用 --force）：{0}")]
+    Exists(PathBuf),
+    #[error("无效元数据：{0}")]
+    InvalidMeta(String),
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ApkMeta {
+    pub package: String,
+    pub version_name: String,
+    pub version_code: u32,
+    pub target_sdk_version: u32,
+    pub apk_sha256: String,
+}
+#[derive(Debug)]
+pub struct Apk {
+    archive: ZipArchive<fs::File>,
+    pub meta: ApkMeta,
+}
+impl Apk {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, ApkError> {
+        use std::io::{Seek, SeekFrom};
+        let mut file = fs::File::open(path)?;
+        let apk_sha256 = hash_reader(&mut file)?.1;
+        file.seek(SeekFrom::Start(0))?;
+        let mut archive = open_unique(file)?;
+        let manifest = metadata_read::read(&mut archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+        let mut meta = axml::parse(&manifest)?;
+        meta.apk_sha256 = apk_sha256;
+        Ok(Self { archive, meta })
+    }
+
+    /// Byte-for-byte comparison of one APK entry against caller-supplied bytes.
+    ///
+    /// The entry must be a regular file inside this archive and must decompress
+    /// to exactly `candidate`. Reading one byte past the declared length forces
+    /// the CRC check, so an overlong stream cannot pass.
+    pub fn entry_matches(&mut self, source: &str, candidate: &[u8]) -> Result<bool, ApkError> {
+        const MAX_ENTRY: u64 = 128 * 1024 * 1024;
+        let entry = self.archive.by_name(source).map_err(|err| match err {
+            zip::result::ZipError::FileNotFound => ApkError::Missing(source.into()),
+            other => ApkError::Zip(other),
+        })?;
+        let size = entry.size();
+        if !entry.is_file() || size > MAX_ENTRY {
+            return Err(ApkError::InvalidMeta(format!(
+                "cannot verify APK entry {source}"
+            )));
+        }
+        if size != candidate.len() as u64 {
+            return Ok(false);
+        }
+        let mut entry = entry;
+        let mut buffer = [0_u8; 8192];
+        for chunk in candidate.chunks(buffer.len()) {
+            let block = &mut buffer[..chunk.len()];
+            entry.read_exact(block)?;
+            if block != chunk {
+                return Ok(false);
+            }
+        }
+        Ok(entry.read(&mut buffer[..1])? == 0)
+    }
+}
+pub(crate) fn hash_reader(mut reader: impl Read) -> Result<(u64, String), ApkError> {
+    let mut hasher = Sha256::new();
+    let mut size = 0;
+    let mut buffer = vec![0_u8; 65536];
+    loop {
+        let count = reader.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        size += count as u64;
+        hasher.update(&buffer[..count]);
+    }
+    Ok((size, format!("{:x}", hasher.finalize())))
+}

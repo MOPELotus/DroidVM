@@ -1,0 +1,365 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 framework class declarations for TextUtils and its parcelable creator. Fields follow source order. The 46 compile-time constants have explicit seeds.",
+  "classes": [
+    {
+      "name": "android/text/TextUtils",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/TextUtils.java",
+      "source_sha256": "bb09c981c8cebf282c88a62cbe71cb3c46e0c8c02a939977e8c6f76f82f81ad2",
+      "source_declaration": "public class TextUtils",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "TextUtils"
+        },
+        {
+          "name": "ELLIPSIS_FILLER",
+          "descriptor": "C",
+          "flags": 24,
+          "seed": 65279
+        },
+        {
+          "name": "ELLIPSIS_NORMAL",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "…"
+        },
+        {
+          "name": "ELLIPSIS_TWO_DOTS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "‥"
+        },
+        {
+          "name": "LINE_FEED_CODE_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "NBSP_CODE_POINT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 160
+        },
+        {
+          "name": "SAFE_STRING_FLAG_TRIM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "SAFE_STRING_FLAG_SINGLE_LINE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "SAFE_STRING_FLAG_FIRST_LINE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "ALIGNMENT_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "FIRST_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "FOREGROUND_COLOR_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "RELATIVE_SIZE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "SCALE_X_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "STRIKETHROUGH_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "UNDERLINE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "STYLE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "BULLET_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "QUOTE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "LEADING_MARGIN_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "URL_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "BACKGROUND_COLOR_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "TYPEFACE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 13
+        },
+        {
+          "name": "SUPERSCRIPT_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 14
+        },
+        {
+          "name": "SUBSCRIPT_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "ABSOLUTE_SIZE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "TEXT_APPEARANCE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 17
+        },
+        {
+          "name": "ANNOTATION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 18
+        },
+        {
+          "name": "SUGGESTION_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 19
+        },
+        {
+          "name": "SPELL_CHECK_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 20
+        },
+        {
+          "name": "SUGGESTION_RANGE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 21
+        },
+        {
+          "name": "EASY_EDIT_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 22
+        },
+        {
+          "name": "LOCALE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 23
+        },
+        {
+          "name": "TTS_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 24
+        },
+        {
+          "name": "ACCESSIBILITY_CLICKABLE_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 25
+        },
+        {
+          "name": "ACCESSIBILITY_URL_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 26
+        },
+        {
+          "name": "LINE_BACKGROUND_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 27
+        },
+        {
+          "name": "LINE_HEIGHT_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 28
+        },
+        {
+          "name": "ACCESSIBILITY_REPLACEMENT_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 29
+        },
+        {
+          "name": "LINE_BREAK_CONFIG_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 30
+        },
+        {
+          "name": "NO_WRITING_TOOLS_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 31
+        },
+        {
+          "name": "LAST_SPAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 31
+        },
+        {
+          "name": "CHAR_SEQUENCE_CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        },
+        {
+          "name": "CAP_MODE_CHARACTERS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4096
+        },
+        {
+          "name": "CAP_MODE_WORDS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8192
+        },
+        {
+          "name": "CAP_MODE_SENTENCES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16384
+        },
+        {
+          "name": "PARCEL_SAFE_TEXT_LENGTH",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 100000
+        },
+        {
+          "name": "sLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 10
+        },
+        {
+          "name": "sTemp",
+          "descriptor": "[C",
+          "flags": 10
+        }
+      ],
+      "initializer": "text_utils"
+    },
+    {
+      "name": "android/text/TextUtils$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/TextUtils.java",
+      "source_sha256": "bb09c981c8cebf282c88a62cbe71cb3c46e0c8c02a939977e8c6f76f82f81ad2",
+      "source_declaration": "new Parcelable.Creator<CharSequence>()",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Parcelable$Creator",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Parcelable.java",
+      "source_sha256": "02366391e65157852eb51da619eda73d021b6fb3266842235732d467b784bec1",
+      "source_declaration": "public interface Creator<T>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "constant_source": {
+    "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/InputType.java",
+    "source_sha256": "98ff97a752e27f3f150e6cae4fc1cffe5929928e894997b0f0d521a360e7e542",
+    "usage": "TextUtils.java lines 1884–1901 copy the capitalization flags from InputType.java lines 108, 117 and 128. These constants require no active use of InputType."
+  },
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Landroid/text/TextUtils;-><clinit>()V",
+      "Landroid/text/TextUtils;-><init>()V",
+      "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z",
+      "Landroid/text/TextUtils$1;-><init>()V",
+      "Landroid/text/TextUtils$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/CharSequence;",
+      "Landroid/text/TextUtils$1;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;",
+      "Landroid/text/TextUtils$1;->newArray(I)[Ljava/lang/CharSequence;",
+      "Landroid/text/TextUtils$1;->newArray(I)[Ljava/lang/Object;",
+      "Landroid/os/Parcelable$Creator;->createFromParcel(Landroid/os/Parcel;)Ljava/lang/Object;",
+      "Landroid/os/Parcelable$Creator;->newArray(I)[Ljava/lang/Object;"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms the names and descriptors of all 49 TextUtils fields and the listed methods. It omits DEX access flags and static values. Flags follow the source declarations and assume package access for the anonymous TextUtils$1 class. They have not been checked against a device boot image."
+  },
+  "limits": [
+    "TextUtils.java lines 858–1023 construct the anonymous CHAR_SEQUENCE_CREATOR. Lines 2617–2619 allocate a distinct Object for sLock and set sTemp to null.",
+    "Parcelable.java lines 212–231 declare two abstract methods on Creator with no default methods or static initialization. Constructing TextUtils$1 requires neither Parcel operations nor span creation.",
+    "TextUtils.java lines 595–597 check for null before calling CharSequence.length(). The VM handles isEmpty separately. Parcel operations and other TextUtils methods are outside this profile."
+  ]
+}

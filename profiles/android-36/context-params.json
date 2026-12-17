@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ContextParams.EMPTY and the default builder fields. No permission service or attribution registration.",
+  "classes": [
+    {
+      "name": "android/content/ContextParams",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContextParams.java",
+      "source_sha256": "daacf5912dbe59ba14fc843afca20c9a5a1faa4117ecc64722492256129fa2b3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mAttributionTag",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mNext",
+          "descriptor": "Landroid/content/AttributionSource;",
+          "flags": 18
+        },
+        {
+          "name": "mRenouncedPermissions",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 18
+        },
+        {
+          "name": "mShouldRegisterAttributionSource",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/content/ContextParams;",
+          "flags": 25
+        }
+      ],
+      "initializer": "context_params"
+    },
+    {
+      "name": "android/content/ContextParams$Builder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContextParams.java",
+      "source_sha256": "daacf5912dbe59ba14fc843afca20c9a5a1faa4117ecc64722492256129fa2b3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mAttributionTag",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mNext",
+          "descriptor": "Landroid/content/AttributionSource;",
+          "flags": 2
+        },
+        {
+          "name": "mRenouncedPermissions",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 2
+        },
+        {
+          "name": "mShouldRegisterAttributionSource",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

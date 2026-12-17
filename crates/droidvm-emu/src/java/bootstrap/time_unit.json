@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "classes": [
+    {
+      "name": "java/util/concurrent/TimeUnit",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/TimeUnit.java",
+      "source_sha256": "045808c4c1111a261f461d9b7997074ec22c08e53ec83546564121fc8926b604",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "NANOSECONDS",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "MICROSECONDS",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "MILLISECONDS",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "SECONDS",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "MINUTES",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "HOURS",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "DAYS",
+          "descriptor": "Ljava/util/concurrent/TimeUnit;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Ljava/util/concurrent/TimeUnit;",
+          "flags": 4122
+        },
+        {
+          "name": "scale",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "maxNanos",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "maxMicros",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "maxMillis",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "maxSecs",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "microRatio",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "milliRatio",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "secRatio",
+          "descriptor": "I",
+          "flags": 18
+        }
+      ],
+      "initializer": "time_unit"
+    }
+  ]
+}

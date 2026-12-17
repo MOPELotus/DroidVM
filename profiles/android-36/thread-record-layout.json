@@ -1,0 +1,300 @@
+{
+  "coverage": "Isolated declaration layout verification only; not a complete bionic build or initialized guest thread. No runtime ABI offsets are installed by this checker.",
+  "target": "aarch64-linux-android36",
+  "validated_compiler_majors": [
+    14,
+    18
+  ],
+  "probe": "Verbatim pinned pthread_internal_t/pthread_attr_t/bionic_tcb/TlsDtv, pthread_key_data_t, bionic_tls and five supporting group/passwd/mount records; Lock data declarations only. Scalar aliases and array constants are checked against pinned public/kernel headers, with no host headers.",
+  "sources": [
+    {
+      "file": "pthread-internal.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_internal.h",
+      "sha256": "453a4e9d7584361f16352fdbf840d029c2c96a22a5d4364549b2e40d7a72bee9"
+    },
+    {
+      "file": "pthread-types.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/bits/pthread_types.h",
+      "sha256": "1b727fc1200b6aae864bfd0d153516edd763a503603b49f3a00bebffb6016e35"
+    },
+    {
+      "file": "bionic-lock.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/bionic_lock.h",
+      "sha256": "6c74ec6e7811b847524f2ba1e6b9835e2ca613084c51b494e185ee61a802d831"
+    },
+    {
+      "file": "signal-types.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/bits/signal_types.h",
+      "sha256": "83e7794afd3e231f1091ec456e34bd0401775b393c5de33d5a8f8c2942a998ff"
+    },
+    {
+      "file": "kernel-signal.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/kernel/uapi/asm-generic/signal.h",
+      "sha256": "a25959c16fa69fb7923465fd171971ac1eda32ec5243a7edf0b33ff9847f44d9"
+    },
+    {
+      "file": "kernel-posix-types.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/kernel/uapi/asm-generic/posix_types.h",
+      "sha256": "07903723d5a5ec855cfcbf0e00f50a80a6b076ff7bacc94fa675171851513f53"
+    },
+    {
+      "file": "sys-types.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/sys/types.h",
+      "sha256": "c603f5fa07922140287ca9c8c0043dfa3ab45201c25c296fd7eec24116303ddf"
+    },
+    {
+      "file": "bionic-tls.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/bionic_tls.h",
+      "sha256": "59eba40a16df322e63b18a431f4014de29b005185af069652fc429e537fbced8"
+    },
+    {
+      "file": "tls-defines.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/platform/bionic/tls_defines.h",
+      "sha256": "8c69cae383ad7b35ae9e7aab052ddd3313b8c2ea1580db35c5f80a3827b9ce59"
+    },
+    {
+      "file": "bionic-elf-tls.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/bionic_elf_tls.h",
+      "sha256": "49d8755491336c287ddabf49adf096b945c11ba5111543458bf7f2157b8a10b5"
+    },
+    {
+      "file": "grp-pwd.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/private/grp_pwd.h",
+      "sha256": "dc5a46b1e41887440c4687f7eb18dfa538d0a8d61e27e3a9ae6b34a829018c75"
+    },
+    {
+      "file": "grp.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/grp.h",
+      "sha256": "a5f420ffa52f0edd393c5cd6d7a04ecd1c15c56c88c85af58940451b75ee42e5"
+    },
+    {
+      "file": "pwd.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/pwd.h",
+      "sha256": "bfc1dee3ac7526ef6c3bdd91044d8eef6996cc69840a79af3c283e09bbad046b"
+    },
+    {
+      "file": "mntent.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/mntent.h",
+      "sha256": "a6c85102096896a3c7252fc4ff47994c98f72c678a27fda9e73a2af606e9e292"
+    },
+    {
+      "file": "stdio.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/stdio.h",
+      "sha256": "7a41778a1c931aaf6db391d1b9752ad29865878a942bc385d6f5378afaa75dd5"
+    },
+    {
+      "file": "limits.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/limits.h",
+      "sha256": "8f140ad5aac2844dd425b99e3262e4b099cc8b36f18d8c81553f5ace628b95ac"
+    },
+    {
+      "file": "sys-param.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/sys/param.h",
+      "sha256": "3dec03dee3c6b9adfc907cf16e9b0c310083949679b5a010093685ed8183bce1"
+    },
+    {
+      "file": "linux-limits.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/kernel/uapi/linux/limits.h",
+      "sha256": "b67c7dc51627702441cc1761f20dc7f358e0e9cbfc1d8e690cf16890d3e1a2e7"
+    },
+    {
+      "file": "xlocale.h",
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/xlocale.h",
+      "sha256": "3223f187323107c76cb208bf14dceda3b642ec73578ae279d5b10cb4e42ee3fc"
+    }
+  ],
+  "records": {
+    "pthread_attr_t": {
+      "size": 56,
+      "data_size": 56,
+      "alignment": 8,
+      "fields": {
+        "flags": 0,
+        "stack_base": 8,
+        "stack_size": 16,
+        "guard_size": 24,
+        "sched_policy": 32,
+        "sched_priority": 36,
+        "__reserved": 40
+      },
+      "bit_fields": {}
+    },
+    "Lock": {
+      "size": 8,
+      "data_size": 5,
+      "alignment": 4,
+      "fields": {
+        "state": 0,
+        "process_shared": 4
+      },
+      "bit_fields": {}
+    },
+    "bionic_tcb": {
+      "size": 88,
+      "data_size": 88,
+      "alignment": 8,
+      "fields": {
+        "raw_slots_storage": 0
+      },
+      "bit_fields": {}
+    },
+    "pthread_internal_t": {
+      "size": 824,
+      "data_size": 817,
+      "alignment": 8,
+      "fields": {
+        "next": 0,
+        "prev": 8,
+        "tid": 16,
+        "cached_pid_": 20,
+        "vforked_": 23,
+        "attr": 24,
+        "join_state": 80,
+        "cleanup_stack": 88,
+        "start_routine": 96,
+        "start_routine_arg": 104,
+        "return_value": 112,
+        "start_mask": 120,
+        "alternate_signal_stack": 128,
+        "shadow_call_stack_guard_region": 136,
+        "stack_top": 144,
+        "terminating": 152,
+        "startup_handshake_lock": 156,
+        "mmap_base": 168,
+        "mmap_size": 176,
+        "mmap_base_unguarded": 184,
+        "mmap_size_unguarded": 192,
+        "vma_name_buffer": 200,
+        "thread_local_dtors": 232,
+        "current_dlerror": 240,
+        "dlerror_buffer": 248,
+        "bionic_tls": 760,
+        "errno_value": 768,
+        "bionic_tcb": 776,
+        "stack_mte_ringbuffer_vma_name_buffer": 784,
+        "should_allocate_stack_mte_ringbuffer": 816
+      },
+      "bit_fields": {
+        "cached_pid_": {
+          "offset_bits": 160,
+          "width_bits": 31
+        },
+        "vforked_": {
+          "offset_bits": 191,
+          "width_bits": 1
+        }
+      }
+    },
+    "TlsDtv": {
+      "size": 24,
+      "data_size": 24,
+      "alignment": 8,
+      "fields": {
+        "count": 0,
+        "next": 8,
+        "generation": 16,
+        "modules": 24
+      },
+      "bit_fields": {}
+    },
+    "pthread_key_data_t": {
+      "size": 16,
+      "data_size": 16,
+      "alignment": 8,
+      "fields": {
+        "seq": 0,
+        "data": 8
+      },
+      "bit_fields": {}
+    },
+    "group": {
+      "size": 32,
+      "data_size": 32,
+      "alignment": 8,
+      "fields": {
+        "gr_name": 0,
+        "gr_passwd": 8,
+        "gr_gid": 16,
+        "gr_mem": 24
+      },
+      "bit_fields": {}
+    },
+    "passwd": {
+      "size": 48,
+      "data_size": 48,
+      "alignment": 8,
+      "fields": {
+        "pw_name": 0,
+        "pw_passwd": 8,
+        "pw_uid": 16,
+        "pw_gid": 20,
+        "pw_gecos": 24,
+        "pw_dir": 32,
+        "pw_shell": 40
+      },
+      "bit_fields": {}
+    },
+    "mntent": {
+      "size": 40,
+      "data_size": 40,
+      "alignment": 8,
+      "fields": {
+        "mnt_fsname": 0,
+        "mnt_dir": 8,
+        "mnt_type": 16,
+        "mnt_opts": 24,
+        "mnt_freq": 32,
+        "mnt_passno": 36
+      },
+      "bit_fields": {}
+    },
+    "group_state_t": {
+      "size": 88,
+      "data_size": 88,
+      "alignment": 8,
+      "fields": {
+        "group_": 0,
+        "group_members_": 32,
+        "group_name_buffer_": 48,
+        "getgrent_idx": 80
+      },
+      "bit_fields": {}
+    },
+    "passwd_state_t": {
+      "size": 152,
+      "data_size": 152,
+      "alignment": 8,
+      "fields": {
+        "passwd_": 0,
+        "name_buffer_": 48,
+        "dir_buffer_": 80,
+        "sh_buffer_": 112,
+        "getpwent_idx": 144
+      },
+      "bit_fields": {}
+    },
+    "bionic_tls": {
+      "size": 12200,
+      "data_size": 12200,
+      "alignment": 8,
+      "fields": {
+        "key_data": 0,
+        "locale": 2080,
+        "basename_buf": 2088,
+        "dirname_buf": 6184,
+        "mntent_buf": 10280,
+        "mntent_strings": 10320,
+        "ptsname_buf": 11344,
+        "ttyname_buf": 11376,
+        "strerror_buf": 11440,
+        "strsignal_buf": 11695,
+        "group": 11952,
+        "passwd": 12040,
+        "fdtrack_disabled": 12192,
+        "bionic_systrace_disabled": 12193,
+        "padding": 12194
+      },
+      "bit_fields": {}
+    }
+  }
+}

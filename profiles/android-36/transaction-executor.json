@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 transaction executor construction only. No transaction dispatch. IntArray(6) uses ART normal region allocation.",
+  "classes": [
+    {
+      "name": "android/app/servertransaction/TransactionExecutor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/servertransaction/TransactionExecutor.java",
+      "source_sha256": "dc376140d47dc733199c85b4ac42380f207c5230a84b12319e4329bd8f8c7595",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEBUG_RESOLVER",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "TransactionExecutor"
+        },
+        {
+          "name": "mTransactionHandler",
+          "descriptor": "Landroid/app/ClientTransactionHandler;",
+          "flags": 18
+        },
+        {
+          "name": "mPendingActions",
+          "descriptor": "Landroid/app/servertransaction/PendingTransactionActions;",
+          "flags": 18
+        },
+        {
+          "name": "mHelper",
+          "descriptor": "Landroid/app/servertransaction/TransactionExecutorHelper;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/servertransaction/TransactionExecutorHelper",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/servertransaction/TransactionExecutorHelper.java",
+      "source_sha256": "31a4c56ca85fbfdd8c8a82428c425af052bc2b96294118b8a3ea8080e59e4fe9",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "DESTRUCTION_PENALTY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 10
+        },
+        {
+          "name": "ON_RESUME_PRE_EXCUTION_STATES",
+          "descriptor": "[I",
+          "flags": 26
+        },
+        {
+          "name": "mLifecycleSequence",
+          "descriptor": "Landroid/util/IntArray;",
+          "flags": 18
+        }
+      ],
+      "initializer": "transaction_executor_helper"
+    },
+    {
+      "name": "android/app/servertransaction/PendingTransactionActions",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/servertransaction/PendingTransactionActions.java",
+      "source_sha256": "dbafb7e4d023022fb5aff7ac58164b9f4277be50fc8ff4846305630eb188c23e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mRestoreInstanceState",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mCallOnPostCreate",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mOldState",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 2
+        },
+        {
+          "name": "mStopInfo",
+          "descriptor": "Landroid/app/servertransaction/PendingTransactionActions$StopInfo;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/IntArray",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/IntArray.java",
+      "source_sha256": "b34fe3e8f337b9205c6ec479eff77b270a935ee3a0728befec1b6872ac14743f",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MIN_CAPACITY_INCREMENT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 12
+        },
+        {
+          "name": "mValues",
+          "descriptor": "[I",
+          "flags": 2
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

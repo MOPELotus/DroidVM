@@ -1,0 +1,66 @@
+{
+  "coverage": "pthread_attr storage/query APIs only; no pthread_create, pthread_getattr_np, scheduler or actual stack mapping.",
+  "architecture": "AArch64 LP64",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_attr.cpp",
+      "sha256": "163f80a3d88e6d4f10d3f0f4efc162d315ad2f9e4e762274aed80f36ca8fdf81"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/pthread_internal.h",
+      "sha256": "453a4e9d7584361f16352fdbf840d029c2c96a22a5d4364549b2e40d7a72bee9"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/pthread.h",
+      "sha256": "4d771a269221b84b30fa269c87ce98547818ef89cd15436f4d30c8d6beb4c8cb"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/bits/pthread_types.h",
+      "sha256": "1b727fc1200b6aae864bfd0d153516edd763a503603b49f3a00bebffb6016e35"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/platform/bionic/page.h",
+      "sha256": "57ffaadbe25029e37a3d5c9d7835b81096901d109a45c1cc0191cccc528ea03d"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/bits/page_size.h",
+      "sha256": "4a40a2017c01deb7c884dc1e00a53d641545e6c18d6030a34b08615a01efca57"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/sched.h",
+      "sha256": "5cbe6a08805ca68083cc2cb6b2ed8a2c14fa5e2625ffe4cdcb70439036fe002d"
+    }
+  ],
+  "layout_evidence": "thread-record-layout.json; Clang 14/18 independently verify size 56, alignment 8 and member offsets.",
+  "page_model": {
+    "runtime_page_bytes": 4096,
+    "max_android_page_bytes": 16384,
+    "configuration": "Modern AArch64 bionic headers without the deprecated PAGE_SIZE macro or old NDK defines. This is the emulated libc build model, not evidence of the physical device kernel page size.",
+    "effect": "setstack checks runtime page alignment; default guard uses max_android_page_size independently."
+  },
+  "defaults": {
+    "flags": 0,
+    "stack_base": 0,
+    "stack_size": 1015808,
+    "guard_size": 16384,
+    "sched_policy": 0,
+    "sched_priority": 0
+  },
+  "semantics": [
+    "init writes named members only, preserving padding and reserved bytes; destroy writes 0x42 across all 56 bytes.",
+    "detach/inherit enums are int32; invalid values return EINVAL before touching attr; unrelated flags are retained.",
+    "getinheritsched prioritizes INHERIT, then EXPLICIT, then historical sched_policy != SCHED_NORMAL fallback.",
+    "setschedpolicy/setschedparam store int32 without validating policy or priority; they do not apply a scheduler.",
+    "setstacksize requires >=16384 but accepts unaligned sizes; setstack also requires page-aligned size and pointer.",
+    "setstack stores opaque pointers, including NULL or unmapped/aligned addresses; actual creation must validate mapping and size arithmetic.",
+    "guardsize stores any size_t without rounding; creation performs mapping decisions.",
+    "scope ignores attr: SYSTEM succeeds, PROCESS returns ENOTSUP(95), others EINVAL(22).",
+    "getters write only the declared int32 or pointer/size_t64 output; functions do not alter errno.",
+    "Guest memory permissions and address overflow are checked, with explicit errors rather than successful unmapped stores."
+  ],
+  "gaps": [
+    "No thread handles, pthread_getattr_np or main-stack RLIMIT_STACK query.",
+    "No actual scheduler, stack mappings, pthread_create or join/detach/exit lifecycle.",
+    "Full TCB/bionic_tls/DTV/ELF TLS initialization remains unavailable."
+  ]
+}

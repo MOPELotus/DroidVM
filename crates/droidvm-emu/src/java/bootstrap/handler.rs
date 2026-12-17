@@ -1,0 +1,168 @@
+//! Android 16 Handler.java:131–133,166,218–237,261–272,314–318.
+use crate::java::{
+    classes,
+    constructors::{assign, class_value::construct},
+    fields::{self, Operand},
+    instances::Construction,
+    values::Value,
+};
+use crate::{Engine, Error};
+use droidvm_apk::dex::MemberReference;
+const OWNER: &str = "android/os/Handler";
+const TY: &str = "Landroid/os/Handler;";
+const LOOPER: &str = "android/os/Looper";
+const LOOP_T: &str = "Landroid/os/Looper;";
+const QUEUE: &str = "Landroid/os/MessageQueue;";
+
+// Handler.java:95. The base implementation is empty; a DEX subclass
+// can override it. This declaration is distinct from dispatchMessage.
+pub(in crate::java) const HANDLE: &str = "(Landroid/os/Message;)V";
+pub(in crate::java) fn definition(owner: &str) -> Option<droidvm_apk::dex::Method> {
+    (owner == OWNER).then(|| droidvm_apk::dex::Method {
+        name: "handleMessage".into(),
+        descriptor: HANDLE.into(),
+        access_flags: 1,
+        code: None,
+    })
+}
+
+fn create(e: &mut Engine, looper: u64, asynchronous: bool) -> Result<u64, Error> {
+    construct(e, &[OWNER], |e, id, _| {
+        init_handler(e, id, looper, asynchronous)
+    })
+}
+
+pub(super) fn init_handler(
+    e: &mut Engine,
+    id: u64,
+    looper: u64,
+    asynchronous: bool,
+) -> Result<(), Error> {
+    let owner = OWNER;
+    let Some(Value::Reference(queue)) = e
+        .java_instances
+        .values
+        .get(&looper)
+        .filter(|v| v.class == LOOPER && v.construction == Construction::Complete)
+        .and_then(|v| {
+            v.fields
+                .get(&(LOOPER.into(), "mQueue".into(), QUEUE.into()))
+        })
+    else {
+        return Err(Error::InvalidJavaObject(
+            "Handler requires a prepared Looper".into(),
+        ));
+    };
+    let queue = *queue;
+    if !e.java_instances.values.get(&queue).is_some_and(|q| {
+        q.class == "android/os/MessageQueue" && q.construction == Construction::Complete
+    }) {
+        return Err(Error::InvalidJavaObject("invalid Looper queue".into()));
+    }
+
+    assign(e, id, owner, "mLooper", LOOP_T, Value::Reference(looper))?;
+    assign(e, id, owner, "mQueue", QUEUE, Value::Reference(queue))?;
+    assign(
+        e,
+        id,
+        owner,
+        "mAsynchronous",
+        "Z",
+        Value::Boolean(asynchronous),
+    )
+}
+
+impl Engine {
+    // Handler.java:166,261–272. Unlike the no-argument constructor,
+    // this overload never consults Looper.myLooper().
+    pub(in crate::java) fn initialize_explicit_handler(
+        &mut self,
+        id: u64,
+        argument: Option<&Value>,
+    ) -> Result<(), Error> {
+        let Some(&Value::Reference(looper)) = argument else {
+            return Err(Error::InvalidJavaObject(
+                "Handler requires a Looper reference".into(),
+            ));
+        };
+        if looper == 0 {
+            return Err(Error::UncaughtJavaException{
+                object:crate::java::constructors::throwable::null_with_message(self,"Attempt to read from field 'android.os.MessageQueue android.os.Looper.mQueue' on a null object reference")?
+            });
+        }
+        init_handler(self, id, looper, false)
+    }
+    /// Bind a callback-free handler to the calling thread's prepared loop.
+    pub fn new_thread_handler(&mut self, asynchronous: bool) -> Result<u64, Error> {
+        classes::initialize_engine(self, OWNER, self.current_tid)?;
+        let looper = self.my_looper()?;
+        create(self, looper, asynchronous)
+    }
+    /// Return the lazy process-wide handler bound to the main loop.
+    pub fn main_handler(&mut self) -> Result<u64, Error> {
+        classes::initialize_engine(self, OWNER, self.current_tid)?;
+        let slot = MemberReference {
+            owner: TY.into(),
+            name: "MAIN_THREAD_HANDLER".into(),
+            descriptor: TY.into(),
+        };
+        let Operand::Reference(cached) = fields::read(self, OWNER, &slot, 2)? else {
+            return Err(Error::InvalidJavaField(slot.name));
+        };
+        if cached != 0 {
+            return Ok(cached);
+        }
+        let main = self.main_looper()?;
+        let handler = create(self, main, false)?;
+        fields::write(
+            self,
+            OWNER,
+            "getMain",
+            &slot,
+            2,
+            Operand::Reference(handler),
+        )?;
+        Ok(handler)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{jni, QueueBuild};
+    #[test]
+    fn main_handler_is_lazy_and_local_handlers_reuse_the_loop_queue() {
+        let mut e = Engine::new().unwrap();
+        jni::start_main(&mut e).unwrap();
+        assert!(e.main_handler().is_err());
+        assert!(e.new_thread_handler(false).is_err());
+        e.configure_queue_mode(
+            QueueBuild::Combined {
+                force_legacy: Some(true),
+                force_concurrent: None,
+                robolectric_present: None,
+            },
+            None,
+        )
+        .unwrap();
+        let looper = e.prepare_main_looper().unwrap();
+        let main = e.main_handler().unwrap();
+        let local = e.new_thread_handler(true).unwrap();
+        assert_ne!(main, local);
+        assert_eq!(e.main_handler().unwrap(), main);
+        let queue = &e.java_instances.values[&looper].fields
+            [&(LOOPER.into(), "mQueue".into(), QUEUE.into())];
+        for (id, async_flag) in [(main, false), (local, true)] {
+            let fields = &e.java_instances.values[&id].fields;
+            let get = |name: &str, ty: &str| &fields[&(OWNER.into(), name.into(), ty.into())];
+            assert_eq!(get("mQueue", QUEUE), queue);
+            assert_eq!(get("mLooper", LOOP_T), &Value::Reference(looper));
+            assert_eq!(get("mAsynchronous", "Z"), &Value::Boolean(async_flag));
+            assert_eq!(get("mIsShared", "Z"), &Value::Boolean(false));
+            assert_eq!(
+                get("mCallback", "Landroid/os/Handler$Callback;"),
+                &Value::Reference(0)
+            );
+        }
+    }
+}

@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore class hierarchy for the two java.lang.System property objects. Map, Cloneable, Serializable, ConcurrentHashMap and jdk.internal.misc.Unsafe are declared by existing profiles.",
+  "classes": [
+    {
+      "name": "java/util/Dictionary",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Dictionary.java",
+      "source_sha256": "56b145c03b6581ee8c4ce8405615cd6cfa61d4f6c441535bd1454c74771ccc26",
+      "source_declaration": "public abstract class Dictionary<K,V>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Hashtable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Hashtable.java",
+      "source_sha256": "e5e817534af67c23d4b725a2aa4684e57b952279d7a26823083b3e5ecf5d06d1",
+      "source_declaration": "public class Hashtable<K,V> extends Dictionary<K,V> implements Map<K,V>, Cloneable, java.io.Serializable",
+      "parent": "java/util/Dictionary",
+      "interfaces": [
+        "java/util/Map",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "table",
+          "descriptor": "[Ljava/util/Hashtable$HashtableEntry;",
+          "flags": 130
+        },
+        {
+          "name": "count",
+          "descriptor": "I",
+          "flags": 130
+        },
+        {
+          "name": "threshold",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "loadFactor",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "modCount",
+          "descriptor": "I",
+          "flags": 130
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1421746759512286392
+        },
+        {
+          "name": "MAX_ARRAY_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2147483639
+        },
+        {
+          "name": "keySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 194
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 194
+        },
+        {
+          "name": "values",
+          "descriptor": "Ljava/util/Collection;",
+          "flags": 194
+        },
+        {
+          "name": "KEYS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "VALUES",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "ENTRIES",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Properties",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Properties.java",
+      "source_sha256": "4a52bf4d71f626be1aaf30f3fa4c3511f1f98d6d30a48a5d76353ceace8adc5c",
+      "source_declaration": "public class Properties extends Hashtable<Object,Object>",
+      "parent": "java/util/Hashtable",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 4112578634029874840
+        },
+        {
+          "name": "UNSAFE",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "defaults",
+          "descriptor": "Ljava/util/Properties;",
+          "flags": 68
+        },
+        {
+          "name": "map",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap;",
+          "flags": 194
+        }
+      ],
+      "initializer": "properties"
+    },
+    {
+      "name": "java/lang/System$PropertiesWithNonOverrideableDefaults",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a",
+      "source_declaration": "static final class PropertiesWithNonOverrideableDefaults extends Properties",
+      "parent": "java/util/Properties",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/misc/Unsafe.java",
+      "source_sha256": "9f0ba23e10345d6199bf5c43606e79302157e35a4067920b5058c09a94a73fbb"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/jdk_internal_misc_Unsafe.cc",
+      "source_sha256": "9e1af0aba542cfa4f513ddeed461f45e0f93c6bc23ce96063fafeca0921c7cbe"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/lang/System$PropertiesWithNonOverrideableDefaults;-><init>(Ljava/util/Properties;)V",
+      "Ljava/lang/System$PropertiesWithNonOverrideableDefaults;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/lang/System$PropertiesWithNonOverrideableDefaults;->remove(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Dictionary;-><init>()V",
+      "Ljava/util/Dictionary;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Dictionary;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Dictionary;->remove(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Hashtable;-><init>()V",
+      "Ljava/util/Hashtable;-><init>(I)V",
+      "Ljava/util/Hashtable;-><init>(IF)V",
+      "Ljava/util/Hashtable;-><init>(Ljava/lang/Void;)V",
+      "Ljava/util/Hashtable;-><init>(Ljava/util/Map;)V",
+      "Ljava/util/Hashtable;->ENTRIES:I",
+      "Ljava/util/Hashtable;->KEYS:I",
+      "Ljava/util/Hashtable;->MAX_ARRAY_SIZE:I",
+      "Ljava/util/Hashtable;->VALUES:I",
+      "Ljava/util/Hashtable;->containsKey(Ljava/lang/Object;)Z",
+      "Ljava/util/Hashtable;->count:I",
+      "Ljava/util/Hashtable;->entrySet:Ljava/util/Set;",
+      "Ljava/util/Hashtable;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Hashtable;->keySet:Ljava/util/Set;",
+      "Ljava/util/Hashtable;->loadFactor:F",
+      "Ljava/util/Hashtable;->modCount:I",
+      "Ljava/util/Hashtable;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Hashtable;->remove(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Hashtable;->remove(Ljava/lang/Object;Ljava/lang/Object;)Z",
+      "Ljava/util/Hashtable;->serialVersionUID:J",
+      "Ljava/util/Hashtable;->table:[Ljava/util/Hashtable$HashtableEntry;",
+      "Ljava/util/Hashtable;->threshold:I",
+      "Ljava/util/Hashtable;->values:Ljava/util/Collection;",
+      "Ljava/util/Properties;-><clinit>()V",
+      "Ljava/util/Properties;-><init>()V",
+      "Ljava/util/Properties;-><init>(I)V",
+      "Ljava/util/Properties;-><init>(Ljava/util/Properties;)V",
+      "Ljava/util/Properties;-><init>(Ljava/util/Properties;I)V",
+      "Ljava/util/Properties;->UNSAFE:Ljdk/internal/misc/Unsafe;",
+      "Ljava/util/Properties;->containsKey(Ljava/lang/Object;)Z",
+      "Ljava/util/Properties;->defaults:Ljava/util/Properties;",
+      "Ljava/util/Properties;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Properties;->getProperty(Ljava/lang/String;)Ljava/lang/String;",
+      "Ljava/util/Properties;->getProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+      "Ljava/util/Properties;->map:Ljava/util/concurrent/ConcurrentHashMap;",
+      "Ljava/util/Properties;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Properties;->remove(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Ljava/util/Properties;->remove(Ljava/lang/Object;Ljava/lang/Object;)Z",
+      "Ljava/util/Properties;->serialVersionUID:J"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms seventeen fields, eleven constructors and a single class initializer on Properties. Access flags follow the source declarations. The package-private final nested class uses 0x10 because static describes nesting. Hashtable.java lines 1383–1389 use the Android name HashtableEntry for the array component."
+  },
+  "initialization_evidence": [
+    "Dictionary.java lines 48–55 and Hashtable.java lines 136–176, 398, 643–645 and 1441–1443 define the superclass chain and five Hashtable compile-time constants. The Map interface declares defaults. Cloneable and Serializable declare none.",
+    "Properties.java lines 51 and 142–165 declare the serial version constant, the static UNSAFE reference, a volatile defaults reference and a transient volatile map. Unsafe.java lines 54–83 check the caller loader before returning THE_ONE for the bootstrap caller.",
+    "System.java lines 939–942 declare the static nested subclass with no additional fields. The constructor delegates to Properties(Properties). The enclosing System class is not its superclass."
+  ],
+  "construction_evidence": [
+    "Properties.java lines 173–211 delegate both the no-argument and defaults constructors to the private constructor with initial capacity 8. The int overload supplies the requested capacity. All call the package-private Hashtable(Void) with null. Hashtable.java lines 187–218 and 235–241 distinguish this empty path from ordinary table allocation. The inherited array remains null and primitive instance fields retain zero values.",
+    "Each Properties object creates its own ConcurrentHashMap, then stores the supplied defaults reference and invokes UNSAFE.storeFence(). Unsafe.java lines 3805–3820 and ART jdk_internal_misc_Unsafe.cc lines 574–575 implement a release fence.",
+    "ConcurrentHashMap.java lines 535, 704–706, 841–843 and 892–902 use load factor 0.75 and concurrency level 1. Initial capacity 8 yields sizeCtl 16 with a null table. The first put allocates sixteen slots and changes sizeCtl to 12 through initTable at lines 2296–2314.",
+    "Properties.java lines 1125–1129 and 1313–1331 delegate containsKey, get, synchronized put and synchronized remove to the local map. getProperty falls back to the defaults chain if the local result is absent or is not a String.",
+    "System.java lines 990–999 and 1017–1025 check defaults.containsKey before editing the child map. For a protected key, put logs and returns the existing defaults value. remove logs and returns null. Lines 1120–1147 construct the child over the existing unchangeableProps object and add only missing changeable defaults."
+  ],
+  "limits": [
+    "The null Void argument and unused HashtableEntry array do not require constructing either type. System startup populates private maps with String keys. General Hashtable operations and concurrent map writes remain unsupported."
+  ]
+}

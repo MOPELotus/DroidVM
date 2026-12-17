@@ -1,0 +1,584 @@
+//! Selected source-backed native SDK bodies; not general virtual method resolution.
+use crate::{Engine, Error};
+use droidvm_apk::dex::{MemberReference, Method};
+use serde::Deserialize;
+use std::sync::OnceLock;
+#[derive(Deserialize)]
+struct Profile {
+    schema: u32,
+    methods: Vec<Declaration>,
+}
+#[derive(Deserialize)]
+struct Declaration {
+    class_name: String,
+    name: String,
+    descriptor: String,
+    access_flags: u32,
+    backend: Backend,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Backend {
+    StringToCharArray,
+}
+fn declarations() -> &'static [Declaration] {
+    static PROFILE: OnceLock<Profile> = OnceLock::new();
+    &PROFILE
+        .get_or_init(|| {
+            let profile: Profile = serde_json::from_str(include_str!(
+                "../../../../profiles/android-36/native-methods.json"
+            ))
+            .expect("fixed SDK native declarations");
+            assert_eq!(profile.schema, 1);
+            for method in &profile.methods {
+                assert_eq!(method.access_flags, 0x101);
+                match method.backend {
+                    Backend::StringToCharArray => assert_eq!(
+                        (
+                            method.class_name.as_str(),
+                            method.name.as_str(),
+                            method.descriptor.as_str()
+                        ),
+                        ("java/lang/String", "toCharArray", "()[C")
+                    ),
+                }
+            }
+            profile
+        })
+        .methods
+}
+// Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882 and 3929.
+// charAt is native. The others have explicit VM implementations for their
+// Java bodies. No inherited method, overloaded name or static call is implied.
+const STRING_METHODS: [(&str, &str, u32); 22] = [
+    ("valueOf", "(I)Ljava/lang/String;", 9),
+    ("valueOf", "(J)Ljava/lang/String;", 9),
+    ("valueOf", "(Z)Ljava/lang/String;", 9),
+    ("valueOf", "(C)Ljava/lang/String;", 9),
+    ("valueOf", "(F)Ljava/lang/String;", 9),
+    ("valueOf", "(D)Ljava/lang/String;", 9),
+    ("valueOf", "(Ljava/lang/Object;)Ljava/lang/String;", 9),
+    ("valueOf", "([C)Ljava/lang/String;", 9),
+    ("valueOf", "([CII)Ljava/lang/String;", 9),
+    ("format", super::bytecode::string_format::DESC, 0x89),
+    ("getBytes", "()[B", 1),
+    ("getBytes", "(Ljava/nio/charset/Charset;)[B", 1),
+    ("length", "()I", 1),
+    ("isEmpty", "()Z", 1),
+    ("charAt", "(I)C", 0x101),
+    ("equals", "(Ljava/lang/Object;)Z", 1),
+    ("startsWith", "(Ljava/lang/String;)Z", 1),
+    ("startsWith", "(Ljava/lang/String;I)Z", 1),
+    ("endsWith", "(Ljava/lang/String;)Z", 1),
+    ("regionMatches", "(ILjava/lang/String;II)Z", 1),
+    ("hashCode", "()I", 1),
+    ("toString", "()Ljava/lang/String;", 1),
+];
+
+pub(super) fn string_flags(name: &str, descriptor: &str) -> Option<u32> {
+    if let Some(m) = declarations().iter().find(|m| {
+        m.class_name == "java/lang/String" && m.name == name && m.descriptor == descriptor
+    }) {
+        return Some(m.access_flags);
+    }
+    STRING_METHODS
+        .iter()
+        .find_map(|&(n, d, flags)| (name == n && descriptor == d).then_some(flags))
+}
+
+pub(super) const PACKAGE_INFO_SIG: &str = "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;";
+fn package_method(class: &str) -> Option<Method> {
+    let access_flags = match class {
+        "android/content/pm/PackageManager" => 0x401,
+        "android/app/ApplicationPackageManager" => 1,
+        _ => return None,
+    };
+    Some(Method {
+        name: "getPackageInfo".into(),
+        descriptor: PACKAGE_INFO_SIG.into(),
+        access_flags,
+        code: None,
+    })
+}
+fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
+    [
+        (
+            "getApplicationInfo",
+            "()Landroid/content/pm/ApplicationInfo;",
+        ),
+        ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"),
+        // Context.java:1454. The concrete body is ContextImpl.getFilesDir.
+        ("getFilesDir", "()Ljava/io/File;"),
+        ("getResources", "()Landroid/content/res/Resources;"),
+        ("getPackageManager", "()Landroid/content/pm/PackageManager;"),
+        ("getPackageName", "()Ljava/lang/String;"),
+        ("getContentResolver", "()Landroid/content/ContentResolver;"),
+    ]
+    .into_iter()
+    .filter(move |_| {
+        matches!(
+            class,
+            "android/content/Context"
+                | "android/content/ContextWrapper"
+                | "android/app/ContextImpl"
+        )
+    })
+    .map(move |(name, desc)| Method {
+        name: name.into(),
+        descriptor: desc.into(),
+        access_flags: if class == "android/content/Context" {
+            0x401
+        } else {
+            1
+        },
+        code: None,
+    })
+}
+
+#[allow(clippy::too_many_lines)] // Pinned declaration providers.
+pub(super) fn definitions(class: &str) -> Vec<Method> {
+    declarations()
+        .iter()
+        .filter(|method| method.class_name == class)
+        .map(|method| Method {
+            name: method.name.clone(),
+            descriptor: method.descriptor.clone(),
+            access_flags: method.access_flags,
+            code: None,
+        })
+        .chain(
+            STRING_METHODS
+                .into_iter()
+                .filter(move |_| class == "java/lang/String")
+                .map(|(name, desc, flags)| Method {
+                    name: name.into(),
+                    descriptor: desc.into(),
+                    access_flags: flags,
+                    code: None,
+                }),
+        )
+        .chain(
+            match class {
+                // Context.java:1278. The concrete implementation belongs to ContextImpl.
+                "android/content/Context" => Some((
+                    "getSharedPreferences",
+                    "(Ljava/lang/String;I)Landroid/content/SharedPreferences;",
+                )),
+                "java/lang/CharSequence" => Some(("length", "()I")),
+                "java/lang/Runnable" => Some(("run", "()V")),
+                "java/lang/Thread$UncaughtExceptionHandler" => Some((
+                    "uncaughtException",
+                    "(Ljava/lang/Thread;Ljava/lang/Throwable;)V",
+                )),
+                _ => None,
+            }
+            .map(|(name, descriptor)| Method {
+                name: name.into(),
+                descriptor: descriptor.into(),
+                access_flags: 0x401, // public abstract
+                code: None,
+            }),
+        )
+        .chain((class == "java/lang/Class").then(|| Method {
+            name: "forName".into(),
+            descriptor: "(Ljava/lang/String;)Ljava/lang/Class;".into(),
+            access_flags: 9,
+            code: None,
+        }))
+        // ContextWrapper.java:106. Protected Java body, inherited by Application.
+        .chain((class == "android/content/ContextWrapper").then(|| Method {
+            name: "attachBaseContext".into(),
+            descriptor: "(Landroid/content/Context;)V".into(),
+            access_flags: 4,
+            code: None,
+        }))
+        .chain((class == "android/content/res/Resources").then(|| Method {
+            name: "getDisplayMetrics".into(),
+            descriptor: "()Landroid/util/DisplayMetrics;".into(),
+            access_flags: 1,
+            code: None,
+        }))
+        .chain(super::object_equals::definition(class))
+        .chain(context_methods(class))
+        .chain(package_method(class))
+        .chain(super::thread_current::definitions(class))
+        .chain(super::access_controller::definition(class))
+        .chain(super::boxed::definitions(class))
+        .chain(super::dex_file::definitions(class))
+        .chain(super::dex_path::definitions(class))
+        .chain(super::dex_path::lookup::definition(class))
+        .chain(super::file_descriptor::definitions(class))
+        .chain(super::atomic::definitions(class))
+        .chain(super::bootstrap::random::definitions(class))
+        .chain(super::bootstrap::date_format::definitions(class))
+        .chain(super::builder::definitions(class))
+        .chain(super::bootstrap::hash_map::definitions(class))
+        .chain(super::map_lookup::definitions(class))
+        .chain(super::array_list::definition(class))
+        .chain(super::bytecode::cow::definitions(class))
+        .chain(super::bytecode::synchronized_list::definitions(class))
+        .chain(super::bytecode::hash_set::definitions(class))
+        .chain(super::bytecode::network_interface::definitions(class))
+        .chain(super::constructors::throwable::string_method(
+            class,
+            "getMessage",
+        ))
+        .chain(super::constructors::throwable::string_method(
+            class, "toString",
+        ))
+        .chain(super::file::definitions(class))
+        .chain(super::bootstrap::charset::definitions(class))
+        .chain(super::bootstrap::environment::definition(class))
+        .chain(super::bootstrap::handler::definition(class))
+        .chain(super::bootstrap::process_name::definition(class))
+        .chain(super::bootstrap::looper::definitions(class))
+        .chain(super::bootstrap::message::definitions(class))
+        .chain(super::bootstrap::text_utils::definition(class))
+        .chain(super::bootstrap::reentrant_lock::definitions(class))
+        .chain(super::bootstrap::uuid::definitions(class))
+        .chain(super::bootstrap::process::definitions(class))
+        .chain(super::bootstrap::settings::definition(class))
+        .chain(super::bootstrap::log::definitions(class))
+        .chain(super::bootstrap::base64::definitions(class))
+        .chain(super::system_clock::definitions(class))
+        .chain(super::system_methods::definitions(class))
+        .collect()
+}
+
+pub(super) fn check_string_declaration(
+    e: &Engine,
+    name: &str,
+    descriptor: &str,
+) -> Result<bool, Error> {
+    let Some(flags) = string_flags(name, descriptor).filter(|flags| flags & 8 == 0) else {
+        return Ok(false);
+    };
+    let class = e
+        .java_methods
+        .classes
+        .get("java/lang/String")
+        .ok_or_else(|| Error::JavaClassInitializationUnavailable("java/lang/String".into()))?;
+    if class.source.is_some()
+        || class.definition.name != "Ljava/lang/String;"
+        || class.definition.access_flags != 0x11
+        || !matches!(
+            class.bootstrap_shape.as_ref().map(|s| s.initializer),
+            Some(super::bootstrap::shapes::Initializer::String)
+        )
+    {
+        return Err(Error::InvalidJavaMethod(
+            "declaring class differs from pinned String".into(),
+        ));
+    }
+    let method = class
+        .definition
+        .methods
+        .iter()
+        .find(|m| m.name == name && m.descriptor == descriptor)
+        .ok_or_else(|| Error::JavaLinkingUnavailable("missing String method declaration".into()))?;
+    if method.access_flags != flags || method.code.is_some() {
+        return Err(Error::InvalidJavaMethod(
+            "String method declaration differs from pinned source".into(),
+        ));
+    }
+    Ok(true)
+}
+
+// Explicit JNI allowlist for Context queries, followed by validation of the
+// pinned declaration. Android 16 hiddenapi-flags.csv marks the three Context
+// getResources declarations and Resources.getDisplayMetrics as sdk.
+pub(super) fn check_context_declaration(
+    e: &Engine,
+    class: &str,
+    name: &str,
+    descriptor: &str,
+) -> Result<bool, Error> {
+    let flags = match (class, name, descriptor) {
+        ("android/content/pm/PackageManager", "getPackageInfo", PACKAGE_INFO_SIG) => 0x401,
+        ("android/app/ApplicationPackageManager", "getPackageInfo", PACKAGE_INFO_SIG)
+        | (
+            "android/content/res/Resources",
+            "getDisplayMetrics",
+            "()Landroid/util/DisplayMetrics;",
+        ) => 1,
+        (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getPackageName",
+            "()Ljava/lang/String;",
+        )
+        | (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getPackageManager",
+            "()Landroid/content/pm/PackageManager;",
+        )
+        | (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getResources",
+            "()Landroid/content/res/Resources;",
+        )
+        | (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getApplicationInfo",
+            "()Landroid/content/pm/ApplicationInfo;",
+        )
+        | (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getSystemService",
+            "(Ljava/lang/String;)Ljava/lang/Object;",
+        )
+        | (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getFilesDir",
+            "()Ljava/io/File;",
+        )
+        | (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getContentResolver",
+            "()Landroid/content/ContentResolver;",
+        ) => {
+            if class == "android/content/Context" {
+                0x401
+            } else {
+                1
+            }
+        }
+        _ => return Ok(false),
+    };
+    let owner = e
+        .java_methods
+        .classes
+        .get(class)
+        .ok_or_else(|| Error::JavaClassInitializationUnavailable(class.into()))?;
+    if owner.source.is_some() || owner.definition.name != format!("L{class};") {
+        return Err(Error::InvalidJavaMethod(format!(
+            "declaring class differs from pinned {class}"
+        )));
+    }
+    let method = owner
+        .definition
+        .methods
+        .iter()
+        .find(|m| m.name == name && m.descriptor == descriptor)
+        .ok_or_else(|| {
+            Error::JavaLinkingUnavailable(format!("missing {class}->{name} declaration"))
+        })?;
+    if method.access_flags != flags || method.code.is_some() {
+        return Err(Error::InvalidJavaMethod(format!(
+            "{class}->{name} declaration differs from pinned source"
+        )));
+    }
+    Ok(true)
+}
+
+pub(super) fn invoke_virtual(
+    engine: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+) -> Result<Option<u64>, Error> {
+    super::validate_lookup(&target.name, &target.descriptor, false)?;
+    if target.name == "<init>" {
+        return Err(Error::InvalidJavaMethod(
+            "constructor cannot be invoked virtually".into(),
+        ));
+    }
+    let owner = super::classes::name(&target.owner)?;
+    let Some(declaration) = declarations().iter().find(|method| {
+        method.class_name == owner
+            && method.name == target.name
+            && method.descriptor == target.descriptor
+    }) else {
+        return Ok(None);
+    };
+    super::archive::ensure_loaded(engine, &owner)?;
+    let class = &engine.java_methods.classes[&owner];
+    // This backend is for a public method on the exact final, source-pinned String
+    // class. It makes no guess about inheritance, overriding, interfaces, or APK bodies.
+    if class.source.is_some()
+        || class.definition.access_flags != 0x11
+        || !super::bootstrap::owns(&owner)
+    {
+        return Err(Error::InvalidJavaMethod(
+            "native SDK declaring class differs from pinned source".into(),
+        ));
+    }
+    let Some(method) = class
+        .definition
+        .methods
+        .iter()
+        .find(|method| method.name == target.name && method.descriptor == target.descriptor)
+    else {
+        return Err(Error::JavaLinkingUnavailable(
+            "native SDK method declaration missing".into(),
+        ));
+    };
+    if method.access_flags != declaration.access_flags || method.code.is_some() {
+        return Err(Error::InvalidJavaMethod(
+            "native SDK method declaration differs from pinned source".into(),
+        ));
+    }
+    if receiver == 0 {
+        return Err(Error::InvalidJavaObject(
+            "null virtual receiver; Java exception delivery unavailable".into(),
+        ));
+    }
+    match declaration.backend {
+        Backend::StringToCharArray => {
+            let contents = crate::strings::contents(engine, receiver)?;
+            super::arrays::from_chars(engine, &owner, &contents).map(Some)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn target() -> MemberReference {
+        MemberReference {
+            owner: "Ljava/lang/String;".into(),
+            name: "toCharArray".into(),
+            descriptor: "()[C".into(),
+        }
+    }
+    #[test]
+    fn string_native_returns_fresh_exact_utf16_arrays_even_for_empty_strings() {
+        let mut engine = Engine::new().unwrap();
+        for units in [
+            vec![],
+            vec![
+                0, 65, 0xff, 0x8000, 0xffff, 0xd800, 66, 0xdfff, 0xd83d, 0xde00,
+            ],
+        ] {
+            let string = engine.intern_utf16_string(&units).unwrap();
+            let first = invoke_virtual(&mut engine, &target(), string)
+                .unwrap()
+                .unwrap();
+            let second = invoke_virtual(&mut engine, &target(), string)
+                .unwrap()
+                .unwrap();
+            assert_ne!(first, second);
+            for object in [first, second] {
+                assert_eq!(
+                    super::super::arrays::descriptor(&engine, object),
+                    Some("[C")
+                );
+                assert_eq!(
+                    super::super::arrays::length(&engine, object).unwrap(),
+                    units.len()
+                );
+                for (index, &unit) in units.iter().enumerate() {
+                    assert_eq!(
+                        super::super::arrays::get_char(&engine, object, index as i32).unwrap(),
+                        unit
+                    );
+                }
+            }
+            if !units.is_empty() {
+                super::super::arrays::set_char(&mut engine, first, 0, 0xabcd).unwrap();
+                assert_eq!(
+                    super::super::arrays::get_char(&engine, second, 0).unwrap(),
+                    units[0]
+                );
+                assert_eq!(
+                    crate::strings::contents(&engine, string).unwrap().as_ref(),
+                    units
+                );
+            }
+        }
+        assert_eq!(
+            engine.java_methods.classes["java/lang/String"].state,
+            super::super::classes::State::Uninitialized
+        );
+        assert!(engine.java_methods.ids.is_empty());
+    }
+    #[test]
+    fn native_entry_rejects_wrong_receivers_and_changed_declarations_without_faking_success() {
+        let mut engine = Engine::new().unwrap();
+        let string = engine.new_utf16_string(&[65]).unwrap();
+        let object = engine.new_object(0).unwrap();
+        let array = super::super::arrays::allocate(&mut engine, "Caller", "[C", 1).unwrap();
+        for receiver in [0, object, array, u64::MAX] {
+            let cursor = engine.objects.next;
+            assert!(invoke_virtual(&mut engine, &target(), receiver).is_err());
+            assert_eq!(engine.objects.next, cursor);
+        }
+        let mut unknown = target();
+        unknown.name = "other".into();
+        assert!(invoke_virtual(&mut engine, &unknown, string)
+            .unwrap()
+            .is_none());
+        unknown = target();
+        unknown.descriptor = "()Ljava/lang/Object;".into();
+        assert!(invoke_virtual(&mut engine, &unknown, string)
+            .unwrap()
+            .is_none());
+        for flags in [1, 0x109, 0x102, 0x401] {
+            let definition = std::sync::Arc::get_mut(
+                &mut engine
+                    .java_methods
+                    .classes
+                    .get_mut("java/lang/String")
+                    .unwrap()
+                    .definition,
+            )
+            .unwrap();
+            definition.methods[0].access_flags = flags;
+            let cursor = engine.objects.next;
+            assert!(invoke_virtual(&mut engine, &target(), string).is_err());
+            assert_eq!(engine.objects.next, cursor);
+        }
+        let definition = std::sync::Arc::get_mut(
+            &mut engine
+                .java_methods
+                .classes
+                .get_mut("java/lang/String")
+                .unwrap()
+                .definition,
+        )
+        .unwrap();
+        definition.methods.clear();
+        assert!(matches!(
+            invoke_virtual(&mut engine, &target(), string),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+    }
+    #[test]
+    fn array_allocation_failure_keeps_string_and_can_be_retried() {
+        let mut engine = Engine::new().unwrap();
+        let string = engine.new_utf16_string(&[0xd800, 65]).unwrap();
+        let cursor = engine.objects.next;
+        engine.objects.next = u64::MAX;
+        assert!(invoke_virtual(&mut engine, &target(), string).is_err());
+        assert_eq!(engine.objects.next, u64::MAX);
+        assert_eq!(
+            crate::strings::contents(&engine, string).unwrap().as_ref(),
+            [0xd800, 65]
+        );
+        engine.objects.next = cursor;
+        let array = invoke_virtual(&mut engine, &target(), string)
+            .unwrap()
+            .unwrap();
+        assert_eq!(array, cursor);
+        assert_eq!(
+            super::super::arrays::get_char(&engine, array, 0).unwrap(),
+            0xd800
+        );
+        assert_eq!(
+            super::super::arrays::get_char(&engine, array, 1).unwrap(),
+            65
+        );
+    }
+}

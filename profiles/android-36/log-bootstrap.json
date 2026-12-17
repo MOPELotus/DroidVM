@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 framework declarations for Log, its default terrible failure handler and the handler interface. The eleven integer constants follow Log.java lines 88–113 and 411–415.",
+  "classes": [
+    {
+      "name": "android/util/Log",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Log.java",
+      "source_sha256": "5c56ee1b4a0b8b59624a20e3bb31b7f41bf6b3171dfce6a1c21d1cab09a205c1",
+      "source_declaration": "public final class Log",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "VERBOSE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "DEBUG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "INFO",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "WARN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "ERROR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "ASSERT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "sWtfHandler",
+          "descriptor": "Landroid/util/Log$TerribleFailureHandler;",
+          "flags": 10
+        },
+        {
+          "name": "LOG_ID_MAIN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "LOG_ID_RADIO",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "LOG_ID_EVENTS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "LOG_ID_SYSTEM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "LOG_ID_CRASH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        }
+      ],
+      "initializer": "log"
+    },
+    {
+      "name": "android/util/Log$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Log.java",
+      "source_sha256": "5c56ee1b4a0b8b59624a20e3bb31b7f41bf6b3171dfce6a1c21d1cab09a205c1",
+      "source_declaration": "new TerribleFailureHandler()",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/util/Log$TerribleFailureHandler"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/Log$TerribleFailureHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Log.java",
+      "source_sha256": "5c56ee1b4a0b8b59624a20e3bb31b7f41bf6b3171dfce6a1c21d1cab09a205c1",
+      "source_declaration": "public interface TerribleFailureHandler",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Landroid/util/Log;-><clinit>()V",
+      "Landroid/util/Log;-><init>()V",
+      "Landroid/util/Log;->sWtfHandler:Landroid/util/Log$TerribleFailureHandler;",
+      "Landroid/util/Log$1;-><init>()V",
+      "Landroid/util/Log$1;->onTerribleFailure(Ljava/lang/String;Landroid/util/Log$TerribleFailure;Z)V",
+      "Landroid/util/Log$TerribleFailureHandler;->onTerribleFailure(Ljava/lang/String;Landroid/util/Log$TerribleFailure;Z)V",
+      "Landroid/util/Log;->v(Ljava/lang/String;Ljava/lang/String;)I",
+      "Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I",
+      "Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I",
+      "Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I",
+      "Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I",
+      "Landroid/util/Log;->println_native(IILjava/lang/String;Ljava/lang/String;)I"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms all twelve Log fields, the anonymous class name, its no-argument constructor and the listed methods. The list omits DEX access flags and constant values. Flags follow the Java declarations and assume package access for Log$1. These flags have not been checked against a device boot image."
+  },
+  "native_evidence": [
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/jni/android_util_Log.cpp",
+      "source_sha256": "f005e7b0fabc2f09c377ec8db5ab1895480a279c76202a050044ede644cc9bce",
+      "usage": "Lines 74–100 check the message for null and pass the JNI UTF bytes to __android_log_buf_write. The tag may be null."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/logging/+/android-16.0.0_r1/liblog/logger_write.cpp",
+      "source_sha256": "21819e9961784b1e28734c865ae2f7c207d4ce7c7ccd2b20e45609a2443adb7c",
+      "usage": "Lines 347–395 use VERBOSE as the fallback threshold for writes. They return -EPERM for filtered messages and 1 after dispatching accepted messages."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/logging/+/android-16.0.0_r1/liblog/properties.cpp",
+      "source_sha256": "457e32e12e31d8e3fb0fed2ddbc41bec6bfc37e2a5fe52637dd20dbf970c3680",
+      "usage": "Lines 97–111 and 227–260 select the tag and process thresholds. When both are set, the lower threshold applies."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/logging/+/android-16.0.0_r1/liblog/include/log/log.h",
+      "source_sha256": "a88a797a352663075686bc6e3bf76675e1606367eaf12efd70f75706b84a595c",
+      "usage": "Line 71 sets LOGGER_ENTRY_MAX_PAYLOAD to 4068 bytes."
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/logging/+/android-16.0.0_r1/liblog/logd_writer.cpp",
+      "source_sha256": "befaf3a8c1929c6cf1c756b82dad42770cb760ab1e20cefbc92e075fae2baa52",
+      "usage": "Lines 170–187 limit the combined priority, terminated tag and terminated message to the first 4068 payload bytes."
+    }
+  ],
+  "limits": [
+    "Log.java lines 128–136 construct one Log$1 for sWtfHandler during class initialization. TerribleFailureHandler declares one abstract method. Only the callback invokes RuntimeInit.wtf.",
+    "The two-string v, d, i, w and e overloads call println_native directly on LOG_ID_MAIN. Log$PreloadHolder computes the maximum payload separately for the longer printlns path.",
+    "This profile describes class layout and initialization. The native references document Android behavior. Logging transport, throwable formatting and terrible failure callbacks are outside these declarations."
+  ]
+}

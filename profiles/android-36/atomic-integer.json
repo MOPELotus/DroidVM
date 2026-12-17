@@ -1,0 +1,31 @@
+{
+  "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicInteger.java",
+  "source_sha256": "a417fccd89e59742ac9cb615079a1ffa7d27959db8d46518a147962a34dd2326",
+  "parent": "java/lang/Number",
+  "interfaces": [
+    "java/io/Serializable"
+  ],
+  "fields": [
+    {
+      "name": "serialVersionUID",
+      "descriptor": "J",
+      "flags": 26,
+      "constant": 6214790243416807050
+    },
+    {
+      "name": "VALUE",
+      "descriptor": "Ljava/lang/invoke/VarHandle;",
+      "flags": 26
+    },
+    {
+      "name": "value",
+      "descriptor": "I",
+      "flags": 66
+    }
+  ],
+  "class": "java/util/concurrent/atomic/AtomicInteger",
+  "class_access_flags": 1,
+  "default_method_headers": [],
+  "initializer": "atomic_integer",
+  "coverage": "Android 16 AtomicInteger.java lines 55–112. The no-argument constructor retains zero. The int constructor writes the supplied signed value after Number initialization. Volatile get and set share the same field. Compound updates are not covered."
+}

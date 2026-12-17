@@ -1,0 +1,32 @@
+[package]
+name = "droidvm-emu"
+description = "ARM64 仿真内核、DEX 执行器与 JNI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+droidvm-apk = { path = "../droidvm-apk" }
+droidvm-fs = { path = "../droidvm-fs" }
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+unicorn-engine = { version = "2.1", default-features = false, features = ["arch_aarch64"] }
+goblin.workspace = true
+sha2.workspace = true
+getrandom = "0.2"
+zip.workspace = true
+tempfile = "=3.15.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+
+[lints]
+workspace = true

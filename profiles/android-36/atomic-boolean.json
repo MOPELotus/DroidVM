@@ -1,0 +1,45 @@
+{
+  "coverage": "Boot class initialization, private volatile value slot and both constructors. Volatile get and set use the same int field. Source-backed direct caller lookup and field binding use VM identities.",
+  "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicBoolean.java",
+  "source_sha256": "96e03342774bdc5ab196416f1986a56c905a4693c9a1818ee0df390b17626de2",
+  "parent": "java/lang/Object",
+  "interfaces": [
+    "java/io/Serializable"
+  ],
+  "fields": [
+    {
+      "name": "serialVersionUID",
+      "descriptor": "J",
+      "flags": 26,
+      "constant": 4654671469794556979
+    },
+    {
+      "name": "VALUE",
+      "descriptor": "Ljava/lang/invoke/VarHandle;",
+      "flags": 26
+    },
+    {
+      "name": "value",
+      "descriptor": "I",
+      "flags": 66
+    }
+  ],
+  "class_initializer": [
+    "MethodHandles.lookup() obtains a lookup with AtomicBoolean caller context.",
+    "lookup.findVarHandle(AtomicBoolean.class, \"value\", int.class) creates the actual instance-field VarHandle.",
+    "ReflectiveOperationException becomes ExceptionInInitializerError."
+  ],
+  "constructors": {
+    "(Z)V": "After Object super, assign value=1 only when the parameter is true.",
+    "()V": "Body empty after Object super; class initialization is still required."
+  },
+  "gaps": [
+    "General guest Lookup calls, Java exception delivery, compound atomic operations remain unsupported.",
+    "The field binding has no physical ART field address."
+  ],
+  "class": "java/util/concurrent/atomic/AtomicBoolean",
+  "class_access_flags": 1,
+  "dependency_evidence": "lookup-varhandle.json",
+  "default_method_headers": [],
+  "initializer": "atomic_boolean"
+}

@@ -1,0 +1,233 @@
+//! Android 16 ResourceTypes.h:906–964,1448–1548. Bounded directory
+//! inspection for one regular package. No overlays, split APKs or style spans.
+mod framework;
+pub use framework::{framework, FrameworkTable};
+mod index;
+mod resolve;
+use crate::{axml, metadata_read, ApkError};
+pub use index::{DefaultValue, Entry, ResourceLocale, Selection};
+pub use resolve::{AssetValue, ResourceValue, StaticAssets};
+use std::io::{Read, Seek};
+use zip::ZipArchive;
+
+fn invalid(reason: &str) -> ApkError {
+    ApkError::InvalidMeta(format!("resources.arsc {reason}"))
+}
+fn word(b: &[u8], at: usize) -> Result<u32, ApkError> {
+    let raw = b
+        .get(at..)
+        .and_then(|s| s.first_chunk::<4>())
+        .ok_or_else(|| invalid("字段截断"))?;
+    Ok(u32::from_le_bytes(*raw))
+}
+
+struct Chunk<'a> {
+    kind: u16,
+    header: usize,
+    data: &'a [u8],
+}
+fn take<'a>(cursor: &mut &'a [u8]) -> Result<Chunk<'a>, ApkError> {
+    let first = word(cursor, 0)?;
+    let kind = first as u16;
+    let header = (first >> 16) as usize;
+    let size = word(cursor, 4)? as usize;
+    if header < 8 || header > size || size > cursor.len() || (size | header) & 3 != 0 {
+        return Err(invalid("块边界无效"));
+    }
+    let (data, rest) = cursor.split_at(size);
+    *cursor = rest;
+    Ok(Chunk { kind, header, data })
+}
+
+impl Chunk<'_> {
+    fn pool(&self, budget: &mut usize) -> Result<Vec<String>, ApkError> {
+        if self.kind != 1 || self.header != 28 {
+            return Err(invalid("缺少字符串池"));
+        }
+        axml::pool_strings(self.data, self.header, budget, true)
+            .map_err(|error| invalid(&error.to_string()))
+    }
+}
+
+/// A logical package indexed by type and entry ID. Type IDs are one-based
+/// and may contain gaps. Qualified lookups support density and SDK only.
+#[derive(Debug)]
+pub struct Directory {
+    pub package: String,
+    pub id: u8,
+    pub strings: Vec<String>,
+    styled: Vec<bool>,
+    pub types: Vec<String>,
+    pub keys: Vec<String>,
+    pub type_specs: usize,
+    pub type_blocks: usize,
+    index: index::Index,
+}
+
+impl Directory {
+    /// A Java String cannot represent the spans of a styled `CharSequence`.
+    pub fn plain_string(&self, index: u32) -> Result<&str, ApkError> {
+        let i = index as usize;
+        if self.styled.get(i) == Some(&true) {
+            return Err(invalid("文本包含未实现的样式"));
+        }
+        self.strings
+            .get(i)
+            .map(String::as_str)
+            .ok_or_else(|| invalid("字符串索引越界"))
+    }
+}
+
+// Validate bounds before any caller can expose styled text as plain text.
+// Span ranges are inclusive UTF-16 code unit indices. Bound work even when
+// many indices share the same long run of spans.
+fn style_flags(c: &Chunk<'_>, strings: &[String]) -> Result<Vec<bool>, ApkError> {
+    style_flags_inner(c, strings, false)
+}
+
+fn style_flags_inner(
+    c: &Chunk<'_>,
+    strings: &[String],
+    sdk_empty_span: bool,
+) -> Result<Vec<bool>, ApkError> {
+    let count = word(c.data, 12)? as usize;
+    let start = word(c.data, 24)? as usize;
+    if count > strings.len() || start > c.data.len() || start % 4 != 0 {
+        return Err(invalid("样式表越界"));
+    }
+    let data = &c.data[start..];
+    let mut budget = data.len() / 4 + count;
+    let mut flags = Vec::with_capacity(count);
+    for (i, text) in strings.iter().take(count).enumerate() {
+        let offset = word(c.data, c.header + 4 * (strings.len() + i))?;
+        flags.push(offset != u32::MAX);
+        if offset == u32::MAX {
+            continue;
+        }
+        let mut at = offset as usize;
+        if at % 4 != 0 {
+            return Err(invalid("样式偏移未对齐"));
+        }
+        let len = text.encode_utf16().count();
+        loop {
+            budget = budget
+                .checked_sub(1)
+                .ok_or_else(|| invalid("样式表读取超限"))?;
+            let name = word(data, at)?;
+            if name == u32::MAX {
+                break;
+            }
+            let first = word(data, at + 4)?;
+            let last = word(data, at + 8)?;
+            // The Android 16 public SDK has one empty span with inclusive end -1.
+            // Keep the entry styled and inaccessible to plain_string.
+            let empty = sdk_empty_span && first == 0 && last == u32::MAX;
+            if name as usize >= strings.len() || (!empty && (first > last || last as usize >= len))
+            {
+                return Err(invalid("样式名称或范围越界"));
+            }
+            at += 12;
+        }
+    }
+    Ok(flags)
+}
+
+/// Direct package-local references. Zero denotes an omitted attribute.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ApplicationResources {
+    pub theme: u32,
+    pub label: u32,
+    pub icon: u32,
+    pub round_icon: u32,
+    pub full_backup: u32,
+    pub network_security: u32,
+    pub data_extraction: u32,
+}
+
+/// Require the loader package, manifest, resource table and each declared
+/// resource ID to agree. This does not select a configuration or load assets.
+pub fn application<R: Read + Seek>(
+    zip: &mut ZipArchive<R>,
+    package: &str,
+) -> Result<(ApplicationResources, Directory), ApkError> {
+    let xml = metadata_read::read(zip, "AndroidManifest.xml", crate::MAX_MANIFEST)?;
+    let refs = axml::resources::parse(&xml)?;
+    let table = directory(zip)?;
+    if package != table.package || axml::parse_application(&xml)?.0.package != package {
+        return Err(invalid("清单、资源包和加载器包名不一致"));
+    }
+    for (id, kinds) in [
+        (refs.theme, "style"),
+        (refs.label, "string"),
+        (refs.icon, "drawable mipmap"),
+        (refs.round_icon, "drawable mipmap"),
+        (refs.full_backup, "xml"),
+        (refs.network_security, "xml"),
+        (refs.data_extraction, "xml"),
+    ] {
+        if id != 0
+            && !table.entry(id).is_some_and(|entry| {
+                kinds
+                    .split_ascii_whitespace()
+                    .any(|ty| ty == entry.type_name)
+            })
+        {
+            return Err(invalid("清单引用的资源缺失或类型不符"));
+        }
+    }
+    Ok((refs, table))
+}
+
+/// Read from the same bounded ZIP snapshot as the application manifest.
+pub fn directory<R: Read + Seek>(zip: &mut ZipArchive<R>) -> Result<Directory, ApkError> {
+    let bytes = metadata_read::read(zip, "resources.arsc", 64 * 1024 * 1024)?;
+    parse(&bytes)
+}
+
+fn parse(mut data: &[u8]) -> Result<Directory, ApkError> {
+    let root = take(&mut data)?;
+    if !data.is_empty() || root.kind != 2 || root.header != 12 || word(root.data, 8)? != 1 {
+        return Err(invalid("需要单包资源表"));
+    }
+    let mut budget = 64 * 1024 * 1024;
+    let mut chunks = &root.data[root.header..];
+    let global = take(&mut chunks)?;
+    let strings = global.pool(&mut budget)?;
+    let styled = style_flags(&global, &strings)?;
+    let pkg = take(&mut chunks)?;
+    if !chunks.is_empty() || pkg.kind != 0x200 || pkg.header != 288 || word(pkg.data, 284)? != 0 {
+        return Err(invalid("不支持的资源包头"));
+    }
+    let id = u8::try_from(word(pkg.data, 8)?).map_err(|_| invalid("包 ID 越界"))?;
+    let name: Vec<_> = pkg.data[12..268]
+        .chunks_exact(2)
+        .map(|s| u16::from_le_bytes([s[0], s[1]]))
+        .collect();
+    let end = name.iter().position(|&c| c == 0).unwrap_or(name.len());
+    if id == 0 || end == 0 || name[end..].iter().any(|&c| c != 0) {
+        return Err(invalid("缺少或歧义的包身份"));
+    }
+    let package = String::from_utf16(&name[..end]).map_err(|_| invalid("无效包名"))?;
+    let mut children = &pkg.data[pkg.header..];
+    let mut pool = |field| {
+        if word(pkg.data, field)? as usize != pkg.data.len() - children.len() {
+            return Err(invalid("包内字符串池偏移不符"));
+        }
+        take(&mut children)?.pool(&mut budget)
+    };
+    let types = pool(268)?;
+    let keys = pool(276)?;
+    let index = index::Index::read(children, types.len(), keys.len(), strings.len())?;
+    let (type_specs, type_blocks) = index.counts();
+    Ok(Directory {
+        package,
+        id,
+        strings,
+        styled,
+        types,
+        keys,
+        type_specs,
+        type_blocks,
+        index,
+    })
+}

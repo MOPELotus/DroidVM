@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore Number and Integer declarations and constant fields. The Integer initializer resolves the primitive int class and creates the digit tables and string caches. IntegerCache is a separate class with lazy initialization.",
+  "classes": [
+    {
+      "name": "java/lang/Number",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Number.java",
+      "source_sha256": "adbf1de5283c98fce9ace80d7c04af1af9e8859896ee7cbc765952d437ba9701",
+      "source_declaration": "public abstract class Number implements java.io.Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -8742448824652078965
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Integer",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Integer.java",
+      "source_sha256": "c0294e90935fc00e3d91e0c45f55e6b8d87275dceae8926ac2ad88512d247d23",
+      "source_declaration": "public final class Integer extends Number implements Comparable<Integer>, Constable, ConstantDesc",
+      "parent": "java/lang/Number",
+      "interfaces": [
+        "java/lang/Comparable",
+        "java/lang/constant/Constable",
+        "java/lang/constant/ConstantDesc"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MIN_VALUE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -2147483648
+        },
+        {
+          "name": "MAX_VALUE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2147483647
+        },
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 25
+        },
+        {
+          "name": "digits",
+          "descriptor": "[C",
+          "flags": 24
+        },
+        {
+          "name": "SMALL_NEG_VALUES",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "SMALL_NONNEG_VALUES",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "DigitTens",
+          "descriptor": "[B",
+          "flags": 24
+        },
+        {
+          "name": "DigitOnes",
+          "descriptor": "[B",
+          "flags": 24
+        },
+        {
+          "name": "value",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "SIZE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "BYTES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1360826667806852920
+        }
+      ],
+      "initializer": "integer"
+    },
+    {
+      "name": "java/lang/Integer$IntegerCache",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Integer.java",
+      "source_sha256": "c0294e90935fc00e3d91e0c45f55e6b8d87275dceae8926ac2ad88512d247d23",
+      "source_declaration": "private static final class IntegerCache",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "low",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": -128
+        },
+        {
+          "name": "high",
+          "descriptor": "I",
+          "flags": 24
+        },
+        {
+          "name": "cache",
+          "descriptor": "[Ljava/lang/Integer;",
+          "flags": 24
+        },
+        {
+          "name": "archivedCache",
+          "descriptor": "[Ljava/lang/Integer;",
+          "flags": 8
+        }
+      ],
+      "initializer": "integer_cache"
+    }
+  ]
+}

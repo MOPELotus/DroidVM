@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 device framework path and initial AssetManager static state. No implicit system assets or native loads.",
+  "classes": [
+    {
+      "name": "android/content/res/AssetManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/AssetManager.java",
+      "source_sha256": "0a4f3298a8b4e1c58d594a70e0be83b3bb283881de351e757bb3df932611b896",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/AutoCloseable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "AssetManager"
+        },
+        {
+          "name": "DEBUG_REFS",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "FRAMEWORK_APK_PATH",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "FRAMEWORK_APK_PATH_DEVICE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "/system/framework/framework-res.apk"
+        },
+        {
+          "name": "FRAMEWORK_APK_PATH_RAVENWOOD",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ravenwood-data/framework-res.apk"
+        },
+        {
+          "name": "sSync",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sEmptyApkAssets",
+          "descriptor": "[Landroid/content/res/ApkAssets;",
+          "flags": 26
+        },
+        {
+          "name": "sSystem",
+          "descriptor": "Landroid/content/res/AssetManager;",
+          "flags": 8
+        },
+        {
+          "name": "sSystemApkAssets",
+          "descriptor": "[Landroid/content/res/ApkAssets;",
+          "flags": 10
+        },
+        {
+          "name": "sSystemApkAssetsSet",
+          "descriptor": "Landroid/util/ArraySet;",
+          "flags": 10
+        },
+        {
+          "name": "COOKIE_UNKNOWN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "ACCESS_UNKNOWN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "ACCESS_RANDOM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "ACCESS_STREAMING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "ACCESS_BUFFER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "mValue",
+          "descriptor": "Landroid/util/TypedValue;",
+          "flags": 18
+        },
+        {
+          "name": "mOffsets",
+          "descriptor": "[J",
+          "flags": 18
+        },
+        {
+          "name": "mObject",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mApkAssets",
+          "descriptor": "[Landroid/content/res/ApkAssets;",
+          "flags": 2
+        },
+        {
+          "name": "mOpen",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mNumRefs",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 2
+        },
+        {
+          "name": "mRefStacks",
+          "descriptor": "Ljava/util/HashMap;",
+          "flags": 2
+        },
+        {
+          "name": "mLoaders",
+          "descriptor": "[Landroid/content/res/loader/ResourcesLoader;",
+          "flags": 2
+        }
+      ],
+      "initializer": "asset_manager",
+      "declares_finalizer": true
+    },
+    {
+      "name": "android/content/res/AssetManager$Builder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/AssetManager.java",
+      "source_sha256": "0a4f3298a8b4e1c58d594a70e0be83b3bb283881de351e757bb3df932611b896",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mUserApkAssets",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "mLoaders",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "mNoInit",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/ApkAssets",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ApkAssets.java",
+      "source_sha256": "7b4baa592b213b7e4a170d1963b418f684e0cba9722fc97a4ce72e0dc3499a9f",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEBUG",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "PROPERTY_SYSTEM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "PROPERTY_DYNAMIC",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "PROPERTY_LOADER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "PROPERTY_OVERLAY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 8
+        },
+        {
+          "name": "PROPERTY_DISABLE_INCREMENTAL_HARDENING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "PROPERTY_ONLY_OVERLAYABLES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "FORMAT_APK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "FORMAT_IDMAP",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "FORMAT_ARSC",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "FORMAT_DIR",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 3
+        },
+        {
+          "name": "mNativePtr",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mStringBlock",
+          "descriptor": "Landroid/content/res/StringBlock;",
+          "flags": 2
+        },
+        {
+          "name": "mFlags",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mIsOverlay",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mAssets",
+          "descriptor": "Landroid/content/res/loader/AssetsProvider;",
+          "flags": 18
+        },
+        {
+          "name": "mName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "UPTODATE_FALSE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "UPTODATE_TRUE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "UPTODATE_ALWAYS_TRUE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "mPreviousUpToDateResult",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    },
+    {
+      "name": "android/content/res/StringBlock",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/StringBlock.java",
+      "source_sha256": "6d666b10f8ba46dd82c2bfc19badd6cf0b6d3d9a07a25a629b7886c7dc25ed65",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Closeable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "AssetManager"
+        },
+        {
+          "name": "localLOGV",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "mNative",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mUseSparse",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mOwnsNative",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mStrings",
+          "descriptor": "[Ljava/lang/CharSequence;",
+          "flags": 2
+        },
+        {
+          "name": "mSparseStrings",
+          "descriptor": "Landroid/util/SparseArray;",
+          "flags": 2
+        },
+        {
+          "name": "mOpen",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mStyleIDs",
+          "descriptor": "Landroid/content/res/StringBlock$StyleIDs;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    }
+  ]
+}

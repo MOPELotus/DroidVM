@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "coverage": "Pinned source facts; initialization support lives in collections-bootstrap.json, method/constructor execution remains incomplete.",
+  "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
+  "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",
+  "class": "java/util/ArrayList",
+  "parent": "java/util/AbstractList",
+  "interfaces": [
+    "java/util/List",
+    "java/util/RandomAccess",
+    "java/lang/Cloneable",
+    "java/io/Serializable"
+  ],
+  "declared_instance_fields": [
+    {
+      "name": "elementData",
+      "descriptor": "[Ljava/lang/Object;",
+      "access_flags": 128
+    },
+    {
+      "name": "size",
+      "descriptor": "I",
+      "access_flags": 2
+    }
+  ],
+  "declared_static_fields": [
+    {
+      "name": "serialVersionUID",
+      "descriptor": "J",
+      "access_flags": 26,
+      "value": 8683452581122892189
+    },
+    {
+      "name": "DEFAULT_CAPACITY",
+      "descriptor": "I",
+      "access_flags": 26,
+      "value": 10
+    },
+    {
+      "name": "EMPTY_ELEMENTDATA",
+      "descriptor": "[Ljava/lang/Object;",
+      "access_flags": 26,
+      "initialization": "distinct zero-length Object array"
+    },
+    {
+      "name": "DEFAULTCAPACITY_EMPTY_ELEMENTDATA",
+      "descriptor": "[Ljava/lang/Object;",
+      "access_flags": 26,
+      "initialization": "distinct zero-length Object array"
+    }
+  ],
+  "constructor_facts": [
+    {
+      "descriptor": "()V",
+      "elementData": "DEFAULTCAPACITY_EMPTY_ELEMENTDATA"
+    },
+    {
+      "descriptor": "(I)V",
+      "capacity_zero_elementData": "EMPTY_ELEMENTDATA",
+      "positive_capacity": "new Object[initialCapacity]",
+      "negative_capacity": "IllegalArgumentException"
+    }
+  ],
+  "pending": [
+    "full superclass/interface method metadata and execution",
+    "remaining constructors and collection methods",
+    "GC and Java exceptions"
+  ]
+}

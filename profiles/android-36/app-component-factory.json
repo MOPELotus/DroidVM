@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 framework AppComponentFactory declaration, default instance initialization and application startup order.",
+  "classes": [
+    {
+      "name": "android/app/AppComponentFactory",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/AppComponentFactory.java",
+      "source_sha256": "a8ae267434bd84dad61b1196218c1d01b43835b4030b8d357f68b074cdbcfb13",
+      "source_declaration": "public class AppComponentFactory",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEFAULT",
+          "descriptor": "Landroid/app/AppComponentFactory;",
+          "flags": 25
+        }
+      ],
+      "initializer": "app_component_factory"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LoadedApk.java",
+      "source_sha256": "eaee4a6d91ebe9e6d2e609d6a41f6f9a2b89daedd37397a818d4e0e2440de9a6"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Instrumentation.java",
+      "source_sha256": "e1e0d288a52f0c36e44b203bd6760ff5913c9dd8ebde3623d89cdd751a0820b6"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Application.java",
+      "source_sha256": "8188ce4d0164602b0d784d60041c9a994322f95470f7350bf4cf27869295c0ab"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5"
+    }
+  ],
+  "construction_evidence": {
+    "constructor": "AppComponentFactory.java lines 35–154 declare a public class with no explicit constructor or instance fields. Its implicit public <init>()V calls Object.<init>()V.",
+    "initializer": "Line 153 initializes the public static final DEFAULT field in <clinit>()V by constructing a new AppComponentFactory. The reference is assigned after the constructor returns.",
+    "class_loader": "Lines 38–59 return the supplied ClassLoader unchanged by default. Subclasses may select a different loader before application components or the application Context are initialized.",
+    "application": "Lines 61–77 load className through the supplied ClassLoader, call Class.newInstance() and cast the result to Application. The returned instance still needs its Context."
+  },
+  "startup_order": [
+    "LoadedApk.java lines 186–199 first call createAppFactory with the base loader. Lines 272–285 try to load and instantiate the named factory only when code is included and both the factory name and loader are non-null. A missing prerequisite selects DEFAULT. InstantiationException, IllegalAccessException and ClassNotFoundException are logged and select DEFAULT. Other failures, including ClassCastException, escape this catch.",
+    "LoadedApk.java lines 977–993 use DEFAULT when loading without code. Lines 1042–1049 and 1086–1093 select the factory again when creating the default app loader. If the main loader is absent, instantiateClassLoader receives the prepared default loader and a copy of ApplicationInfo.",
+    "LoadedApk.makeApplicationInner at lines 1415–1478 checks the existing application and package cache before selecting the process-specific application class. A forced default or a null class name selects android.app.Application. It obtains the class loader, handles context class loader setup and library resources, creates the app ContextImpl and calls NetworkSecurityConfigProvider.handleNewApplication.",
+    "LoadedApk.java lines 1479–1481 call the ActivityThread instrumentation's newApplication(ClassLoader, String, Context). Instrumentation.java lines 1343–1349 and 1446–1460 look up the package factory and call instantiateApplication, then app.attach(context). A null package or uninitialized thread selects DEFAULT. A missing package lookup uses the system context's LoadedApk.",
+    "Application.java lines 345–349 call attachBaseContext before assigning mLoadedApk from ContextImpl.getImpl(context).mPackageInfo. The static Instrumentation.newApplication(Class, Context) overload at lines 1361–1367 directly instantiates the class and attaches the context without factory selection.",
+    "LoadedApk.java lines 1481–1509 set the outer context on success, add the application to ActivityThread, assign mApplication and cache it when duplicate instances are disallowed. A non-null instrumentation argument triggers callApplicationOnCreate here.",
+    "ActivityThread.java lines 7787–7830 pass null for that argument on the application bind path. After assigning mInitialApplication, the thread installs any providers outside restricted backup mode, runs Instrumentation.onCreate and calls callApplicationOnCreate. Instrumentation.java lines 1380–1382 delegate to app.onCreate()."
+  ],
+  "limits": [
+    "The startup sequence documents the platform call sites. Custom factory overrides, class loader selection, package caches, context attachment and application lifecycle callbacks require separate runtime support."
+  ]
+}

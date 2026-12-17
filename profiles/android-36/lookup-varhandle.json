@@ -1,0 +1,146 @@
+{
+  "coverage": "Direct caller-sensitive bootstrap for AtomicBoolean. Fresh Lookup and FieldVarHandle objects, loader and access checks, field and class identities and aligned modes. No general guest invocation or reflection backend.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/MethodHandles.java",
+      "sha256": "65aacd188b87f59ddf6b0e5bc7dee068fbf509811c0086623874d9b117fc820f"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/VarHandle.java",
+      "sha256": "ebf4fb52264cec067b7136516dbc624e4db670c62060cffc9b3e842ce44f010a"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/java/lang/invoke/FieldVarHandle.java",
+      "sha256": "7315faab913edab75f102dede3a4ae55d16c5f926db9d1082cb65763fbd612f3"
+    }
+  ],
+  "lookup": {
+    "class": "java/lang/invoke/MethodHandles$Lookup",
+    "fields": [
+      {
+        "name": "lookupClass",
+        "descriptor": "Ljava/lang/Class;",
+        "flags": 18
+      },
+      {
+        "name": "allowedModes",
+        "descriptor": "I",
+        "flags": 18
+      }
+    ],
+    "factory": {
+      "owner": "java/lang/invoke/MethodHandles",
+      "name": "lookup",
+      "descriptor": "()Ljava/lang/invoke/MethodHandles$Lookup;",
+      "flags": 9,
+      "effect": "Create a fresh Lookup from Reflection.getCallerClass(), with modes PUBLIC|PRIVATE|PROTECTED|PACKAGE = 15. Preserve the real guest caller; do not substitute the bootstrap helper class."
+    },
+    "guards": [
+      "Reject java.lang.invoke.* lookup classes.",
+      "For bootstrap-loaded classes with all modes, checkUnprivilegedlookupClass applies the explicit java.* and sun.* allow-list; java.util.concurrent.* is allowed.",
+      "Do not infer bootstrap loader identity solely from package prefixes."
+    ],
+    "find_var_handle": {
+      "name": "findVarHandle",
+      "descriptor": "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/VarHandle;",
+      "flags": 1,
+      "resolution": [
+        "Search recv then superclasses using getDeclaredField(name), stopping at the first same-name declaration.",
+        "Compare the resolved field type Class identity with the requested type. A mismatch throws NoSuchFieldException; do not continue searching the parent.",
+        "Check symbolic reference class, declaring class, member flags and lookup modes/context through checkAccess.",
+        "Reject static fields with IllegalAccessException after the access check.",
+        "Create FieldVarHandle from the resolved field. Do not initialize the target as JNI GetFieldID does."
+      ],
+      "failures": [
+        "Null receiver or name requires NullPointerException. A null requested type differs from the resolved type and results in NoSuchFieldException.",
+        "NoSuchFieldException and IllegalAccessException must remain observable to the enclosing AtomicBoolean initializer."
+      ]
+    },
+    "java_source_modifiers": 25
+  },
+  "field_var_handle": {
+    "class": "java/lang/invoke/FieldVarHandle",
+    "parent": "java/lang/invoke/VarHandle",
+    "field": {
+      "name": "artField",
+      "descriptor": "J",
+      "flags": 18
+    },
+    "construction": [
+      "Use field type, final flag and declaring class as the single coordinate type.",
+      "Preserve the resolved declaring-field identity; a VM field record must not be advertised as an ART pointer.",
+      "FieldVarHandle.create returns a new object; do not intern handles by field."
+    ],
+    "java_source_modifiers": 0
+  },
+  "aligned_access_modes": {
+    "read_ordinals": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "write_ordinals": [
+      1,
+      3,
+      5,
+      7
+    ],
+    "atomic_update_ordinals": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "numeric_update_ordinals": [
+      19,
+      20,
+      21
+    ],
+    "bitwise_update_ordinals": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "final_field": "Only read modes remain.",
+    "numeric_types": [
+      "B",
+      "S",
+      "C",
+      "I",
+      "J",
+      "F",
+      "D"
+    ],
+    "bitwise_types": [
+      "Z",
+      "B",
+      "S",
+      "C",
+      "I",
+      "J"
+    ],
+    "atomic_boolean_value_int_mask": 2147483647,
+    "final_field_mask": 85,
+    "warning": "Supported-mode metadata does not implement volatile ordering, atomicity, receiver checks, signature-polymorphic calls or scheduling."
+  },
+  "implementation_gaps": [
+    "General caller-sensitive stack walking and guest access modes other than full caller lookup.",
+    "Physical ART layout and field addresses, reflection object internals and general method execution.",
+    "Atomic/volatile field operations and guest ordering, fences and thread scheduling.",
+    "Java exception delivery. Reflective failures preserve the initializer error cause as a VM diagnostic only."
+  ]
+}

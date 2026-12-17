@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 DisplayAdjustments fields and empty configuration construction. No display discovery or rendering.",
+  "classes": [
+    {
+      "name": "android/view/DisplayAdjustments",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/DisplayAdjustments.java",
+      "source_sha256": "8d2bd9f4d470d13b34ba36efca231241da9de97515c9103be21c534b1ce2f0a7",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEFAULT_DISPLAY_ADJUSTMENTS",
+          "descriptor": "Landroid/view/DisplayAdjustments;",
+          "flags": 25
+        },
+        {
+          "name": "mCompatInfo",
+          "descriptor": "Landroid/content/res/CompatibilityInfo;",
+          "flags": 66
+        },
+        {
+          "name": "mConfiguration",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 18
+        }
+      ],
+      "initializer": "display_adjustments"
+    }
+  ]
+}

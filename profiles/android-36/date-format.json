@@ -1,0 +1,393 @@
+{
+  "schema": 1,
+  "coverage": "Pattern construction and century window; localized symbols and number formatting remain explicitly unavailable.",
+  "classes": [
+    {
+      "name": "java/text/Format",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/Format.java",
+      "source_sha256": "d806e4fa58985a6e1ac7a8e3126df4658f72180ecb982fbeed209187fa830347",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Cloneable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -299282585814624189
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/text/DateFormat",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/DateFormat.java",
+      "source_sha256": "89c9eaec6b3c1c1c9a28ed1102868d561ded5363bddfc74e6785a937e20d3954",
+      "parent": "java/text/Format",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "calendar",
+          "descriptor": "Ljava/util/Calendar;",
+          "flags": 4
+        },
+        {
+          "name": "numberFormat",
+          "descriptor": "Ljava/text/NumberFormat;",
+          "flags": 4
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7218322306649953788
+        },
+        {
+          "name": "is24Hour",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 9
+        },
+        {
+          "name": "ERA_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "YEAR_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "MONTH_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "DATE_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "HOUR_OF_DAY1_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "HOUR_OF_DAY0_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "MINUTE_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "SECOND_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "MILLISECOND_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "DAY_OF_WEEK_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "DAY_OF_YEAR_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "DAY_OF_WEEK_IN_MONTH_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "WEEK_OF_YEAR_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "WEEK_OF_MONTH_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 13
+        },
+        {
+          "name": "AM_PM_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 14
+        },
+        {
+          "name": "HOUR1_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "HOUR0_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "TIMEZONE_FIELD",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 17
+        },
+        {
+          "name": "FULL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "LONG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "MEDIUM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "SHORT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "DEFAULT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/text/SimpleDateFormat",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/SimpleDateFormat.java",
+      "source_sha256": "d4589bc4c252bc60eee6fff793df7820a82dd4ae364500f27b251e16ec0d9d3a",
+      "parent": "java/text/DateFormat",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 4774881970558875024
+        },
+        {
+          "name": "currentSerialVersion",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "serialVersionOnStream",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "pattern",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "originalNumberFormat",
+          "descriptor": "Ljava/text/NumberFormat;",
+          "flags": 130
+        },
+        {
+          "name": "originalNumberPattern",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 130
+        },
+        {
+          "name": "minusSign",
+          "descriptor": "C",
+          "flags": 130
+        },
+        {
+          "name": "hasFollowingMinusSign",
+          "descriptor": "Z",
+          "flags": 130
+        },
+        {
+          "name": "forceStandaloneForm",
+          "descriptor": "Z",
+          "flags": 130
+        },
+        {
+          "name": "compiledPattern",
+          "descriptor": "[C",
+          "flags": 130
+        },
+        {
+          "name": "zeroDigit",
+          "descriptor": "C",
+          "flags": 130
+        },
+        {
+          "name": "formatData",
+          "descriptor": "Ljava/text/DateFormatSymbols;",
+          "flags": 2
+        },
+        {
+          "name": "defaultCenturyStart",
+          "descriptor": "Ljava/util/Date;",
+          "flags": 2
+        },
+        {
+          "name": "defaultCenturyStartYear",
+          "descriptor": "I",
+          "flags": 130
+        },
+        {
+          "name": "locale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 2
+        },
+        {
+          "name": "useDateFormatSymbols",
+          "descriptor": "Z",
+          "flags": 128
+        },
+        {
+          "name": "timeZoneNames",
+          "descriptor": "Lcom/android/icu/text/ExtendedTimeZoneNames;",
+          "flags": 130
+        },
+        {
+          "name": "cachedNumberFormatData",
+          "descriptor": "Ljava/util/concurrent/ConcurrentMap;",
+          "flags": 26
+        },
+        {
+          "name": "TAG_QUOTE_ASCII_CHAR",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 100
+        },
+        {
+          "name": "TAG_QUOTE_CHARS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 101
+        },
+        {
+          "name": "MILLIS_PER_MINUTE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 60000
+        },
+        {
+          "name": "GMT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "GMT"
+        },
+        {
+          "name": "PATTERN_INDEX_TO_CALENDAR_FIELD",
+          "descriptor": "[I",
+          "flags": 26
+        },
+        {
+          "name": "PATTERN_INDEX_TO_DATE_FORMAT_FIELD",
+          "descriptor": "[I",
+          "flags": 26
+        },
+        {
+          "name": "PATTERN_INDEX_TO_DATE_FORMAT_FIELD_ID",
+          "descriptor": "[Ljava/text/DateFormat$Field;",
+          "flags": 26
+        },
+        {
+          "name": "REST_OF_STYLES",
+          "descriptor": "[I",
+          "flags": 26
+        },
+        {
+          "name": "$assertionsDisabled",
+          "descriptor": "Z",
+          "flags": 4120
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Date",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Date.java",
+      "source_sha256": "c316cb9dc62917ec46e3c31b727ecf1b86c95f8df5ab5453d75938ebaad6b81b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "fastTime",
+          "descriptor": "J",
+          "flags": 130
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Locale$Category",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Locale.java",
+      "source_sha256": "8bfbe54129e0e9ed4ec13ef290bf1460e7da6d459e6c122818f0cff89ae713fc",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16409,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DISPLAY",
+          "descriptor": "Ljava/util/Locale$Category;",
+          "flags": 16409
+        },
+        {
+          "name": "FORMAT",
+          "descriptor": "Ljava/util/Locale$Category;",
+          "flags": 16409
+        }
+      ],
+      "initializer": "locale_category"
+    }
+  ]
+}

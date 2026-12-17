@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 framework class hierarchy for Application. This profile includes all instance fields of the six classes, the mutable static field of Context, the Application tag and the ComponentCallbacks2 constants.",
+  "classes": [
+    {
+      "name": "android/content/Context",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/Context.java",
+      "source_sha256": "e5d1d89661ddf54c77b875f782b32fc95ae5e94136317033bd53a3ec2f42ea4c",
+      "source_declaration": "public abstract class Context",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sLastAutofillId",
+          "descriptor": "I",
+          "flags": 10
+        }
+      ],
+      "initializer": "context"
+    },
+    {
+      "name": "android/content/ContextWrapper",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContextWrapper.java",
+      "source_sha256": "14c52067afeb4d8756b0da37f7f24f38ef60e91fcefad7e243210997fe824223",
+      "source_declaration": "public class ContextWrapper extends Context",
+      "parent": "android/content/Context",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mBase",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 0
+        },
+        {
+          "name": "mCallbacksRegisteredToSuper",
+          "descriptor": "Ljava/util/List;",
+          "flags": 1
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ComponentCallbacks",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ComponentCallbacks.java",
+      "source_sha256": "228e790f32cf39a3a1632025f9b92b13bb31be4f8624f243585a9ccd86e521b8",
+      "source_declaration": "public interface ComponentCallbacks",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ComponentCallbacks2",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ComponentCallbacks2.java",
+      "source_sha256": "9d5788cd52092d27fb0e88523a29b0d3b724ce01ede6339420e3fa15460a6d08",
+      "source_declaration": "public interface ComponentCallbacks2 extends ComponentCallbacks",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/ComponentCallbacks"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TRIM_MEMORY_COMPLETE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 80
+        },
+        {
+          "name": "TRIM_MEMORY_MODERATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 60
+        },
+        {
+          "name": "TRIM_MEMORY_BACKGROUND",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 40
+        },
+        {
+          "name": "TRIM_MEMORY_UI_HIDDEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 20
+        },
+        {
+          "name": "TRIM_MEMORY_RUNNING_CRITICAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "TRIM_MEMORY_RUNNING_LOW",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "TRIM_MEMORY_RUNNING_MODERATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ComponentCallbacksController",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ComponentCallbacksController.java",
+      "source_sha256": "119997d74fd27ffb6be6076ee47098375feadae27020d43dc6174bf86168a724",
+      "source_declaration": "public class ComponentCallbacksController",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mComponentCallbacks",
+          "descriptor": "Ljava/util/List;",
+          "flags": 2
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/Application",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Application.java",
+      "source_sha256": "8188ce4d0164602b0d784d60041c9a994322f95470f7350bf4cf27869295c0ab",
+      "source_declaration": "public class Application extends ContextWrapper implements ComponentCallbacks2",
+      "parent": "android/content/ContextWrapper",
+      "interfaces": [
+        "android/content/ComponentCallbacks2"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Application"
+        },
+        {
+          "name": "mActivityLifecycleCallbacks",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mAssistCallbacks",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mCallbacksController",
+          "descriptor": "Landroid/content/ComponentCallbacksController;",
+          "flags": 18
+        },
+        {
+          "name": "mLoadedApk",
+          "descriptor": "Landroid/app/LoadedApk;",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "constant_source": {
+    "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/View.java",
+    "source_sha256": "ceb24df845d5304ba82422d828f0bd3af8f9da93c33ce898935850df875c7ac2",
+    "usage": "Context.java line 914 initializes sLastAutofillId to View.NO_ID. View.java line 949 defines this compile-time constant as -1. Reading it requires no initialization of View."
+  },
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Landroid/app/Application;-><init>()V",
+      "Landroid/app/Application;->TAG:Ljava/lang/String;",
+      "Landroid/app/Application;->attach(Landroid/content/Context;)V",
+      "Landroid/app/Application;->mActivityLifecycleCallbacks:Ljava/util/ArrayList;",
+      "Landroid/app/Application;->mAssistCallbacks:Ljava/util/ArrayList;",
+      "Landroid/app/Application;->mCallbacksController:Landroid/content/ComponentCallbacksController;",
+      "Landroid/app/Application;->mLoadedApk:Landroid/app/LoadedApk;",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_BACKGROUND:I",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_COMPLETE:I",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_MODERATE:I",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_RUNNING_CRITICAL:I",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_RUNNING_LOW:I",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_RUNNING_MODERATE:I",
+      "Landroid/content/ComponentCallbacks2;->TRIM_MEMORY_UI_HIDDEN:I",
+      "Landroid/content/ComponentCallbacks2;->onTrimMemory(I)V",
+      "Landroid/content/ComponentCallbacks;->onConfigurationChanged(Landroid/content/res/Configuration;)V",
+      "Landroid/content/ComponentCallbacks;->onLowMemory()V",
+      "Landroid/content/ComponentCallbacksController;-><init>()V",
+      "Landroid/content/ComponentCallbacksController;->mComponentCallbacks:Ljava/util/List;",
+      "Landroid/content/ComponentCallbacksController;->mLock:Ljava/lang/Object;",
+      "Landroid/content/Context;-><clinit>()V",
+      "Landroid/content/Context;-><init>()V",
+      "Landroid/content/ContextWrapper;-><init>(Landroid/content/Context;)V",
+      "Landroid/content/ContextWrapper;->attachBaseContext(Landroid/content/Context;)V",
+      "Landroid/content/ContextWrapper;->getBaseContext()Landroid/content/Context;",
+      "Landroid/content/ContextWrapper;->mBase:Landroid/content/Context;",
+      "Landroid/content/ContextWrapper;->mCallbacksRegisteredToSuper:Ljava/util/List;",
+      "Landroid/content/ContextWrapper;->mLock:Ljava/lang/Object;",
+      "Landroid/content/Context;->sLastAutofillId:I"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 list confirms the selected field and method descriptors. It shows a class initializer only for Context among these six types. Access flags and constants follow the framework declarations. The member list omits DEX access flags and field values."
+  },
+  "limits": [
+    "Context.java declares no instance fields. This profile omits its 292 static final constants. Lookups of omitted fields remain unsupported. The source declares BIND_ALLOW_FREEZE as long and BIND_REDUCTION_FLAGS as long. The Android 16 member list omits BIND_ALLOW_FREEZE and lists BIND_REDUCTION_FLAGS as int.",
+    "ComponentCallbacks.java lines 32–66 and ComponentCallbacks2.java lines 89–191 declare only abstract callback methods. Default methods in the separate Application.ActivityLifecycleCallbacks interface do not participate in Application initialization.",
+    "The constructor evidence covers an unattached Application. Callback dispatch, context attachment and system services require separate runtime support."
+  ],
+  "constructor_evidence": {
+    "access": "Application and ContextWrapper declare public constructors. Context and ComponentCallbacksController are public classes with implicit public no-argument constructors. Each constructor has ACC_PUBLIC and ACC_CONSTRUCTOR (0x10001).",
+    "chain": "Application.java lines 233–235 call ContextWrapper(null). ContextWrapper.java lines 95–97 implicitly call Context(). Context.java line 138 declares an abstract class with no instance fields or explicit constructor. Its default constructor calls Object().",
+    "wrapper": "ContextWrapper.java lines 78–97 allocate a new Object for mLock before assigning the supplied base to mBase. mCallbacksRegisteredToSuper keeps its default null value.",
+    "application": "Application.java lines 58–68 initialize mActivityLifecycleCallbacks with a new ArrayList, explicitly set mAssistCallbacks to null and create mCallbacksController in that order. mLoadedApk stays null.",
+    "controller": "ComponentCallbacksController.java lines 40–44 initialize a separate mLock with a new Object after Object() returns. mComponentCallbacks stays null until registerCallbacks allocates an ArrayList under the lock at lines 51–57.",
+    "attachment": "Application.attach at lines 345–348 calls attachBaseContext before reading ContextImpl.getImpl(context).mPackageInfo into mLoadedApk. ContextWrapper.java lines 106–111 throw IllegalStateException when mBase is already non-null and otherwise assign the supplied base."
+  }
+}

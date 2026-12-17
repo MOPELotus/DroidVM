@@ -1,0 +1,484 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declarations for the linkage errors, bounds, array store, arithmetic, null pointer, argument, thread state, monitor state, interruption and reflective exceptions used by this VM. Throwable is declared in collections-bootstrap.json. ClassNotFoundException and ExceptionInInitializerError each initialize a one-element ObjectStreamField array for serialization, naming the Throwable field \"ex\" and \"exception\" respectively. Both getException methods read the inherited cause.",
+  "classes": [
+    {
+      "name": "java/lang/Error",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Error.java",
+      "source_sha256": "2bed16e6eb5824141ba7d838842f37f63ed32052b93ba9d994408144ad8faf98",
+      "source_declaration": "public class Error extends Throwable",
+      "parent": "java/lang/Throwable",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 4980196508277280342
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/LinkageError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/LinkageError.java",
+      "source_sha256": "dda95aed81a4c81574dbbef2b8bbdbbd1956c05d750e143a2f2e98a8febf0c76",
+      "source_declaration": "public class LinkageError extends Error",
+      "parent": "java/lang/Error",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3579600108157160122
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/NoClassDefFoundError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NoClassDefFoundError.java",
+      "source_sha256": "43cfec4c8a4568298b3720eadc6994f82d5f485f71c6f2a1db3f4bdf29e4bdfe",
+      "source_declaration": "public class NoClassDefFoundError extends LinkageError",
+      "parent": "java/lang/LinkageError",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 9095859863287012458
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ExceptionInInitializerError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ExceptionInInitializerError.java",
+      "source_sha256": "0a2c11325d1483b97b4f24e21166472c5a8d13c67c3c5643a97fee02b75c9f72",
+      "source_declaration": "public class ExceptionInInitializerError extends LinkageError",
+      "parent": "java/lang/LinkageError",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1521711792217232256
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        }
+      ],
+      "initializer": "exception_in_initializer_error"
+    },
+    {
+      "name": "java/lang/IncompatibleClassChangeError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IncompatibleClassChangeError.java",
+      "source_sha256": "0b7db9e5f56e3effae6ba9c236c45ae93b6ed322a93ffadacad92c99606deab0",
+      "source_declaration": "public class IncompatibleClassChangeError extends LinkageError",
+      "parent": "java/lang/LinkageError",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -4914975503642802119
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/NoSuchMethodError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NoSuchMethodError.java",
+      "source_sha256": "e4a31af4dd29c38390ca65c72c3ec967cb97819bd707aadcc80e142e4042092c",
+      "source_declaration": "public class NoSuchMethodError extends IncompatibleClassChangeError",
+      "parent": "java/lang/IncompatibleClassChangeError",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -3765521442372831335
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/NoSuchFieldError",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NoSuchFieldError.java",
+      "source_sha256": "b15f1b9d080dc0175cb6e3f7fc6baf98661b6f5a2df2bd0f71fe5052b4bc08c5",
+      "source_declaration": "public class NoSuchFieldError extends IncompatibleClassChangeError",
+      "parent": "java/lang/IncompatibleClassChangeError",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -3456430195886129035
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Exception",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Exception.java",
+      "source_sha256": "d3858121c341cf6b8babc190ac6b369ade54d80a615b7453d420c1ed54fea57f",
+      "source_declaration": "public class Exception extends Throwable",
+      "parent": "java/lang/Throwable",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": -3387516993124229948
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/InterruptedException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/InterruptedException.java",
+      "source_sha256": "e356770a1b834454f4b1ad203bddc8cb7ddef6565661fd61ee8d2824b05e8da1",
+      "source_declaration": "public class InterruptedException extends Exception",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6700697376100628473
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ReflectiveOperationException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ReflectiveOperationException.java",
+      "source_sha256": "30b9d3716d9662354fe8b18621db49b8294d36cd440a99fe469a58601fb0ac73",
+      "source_declaration": "public class ReflectiveOperationException extends Exception",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 123456789
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/reflect/InvocationTargetException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/reflect/InvocationTargetException.java",
+      "source_sha256": "06b38c902fbd52a4195dab2bf621fb2e25cea0190848343d8cd7a7cb5affb836",
+      "source_declaration": "public class InvocationTargetException extends ReflectiveOperationException",
+      "parent": "java/lang/ReflectiveOperationException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/NoSuchFieldException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NoSuchFieldException.java",
+      "source_sha256": "2efe5812188af1d1231a5ae1123f0fb3da4472c5a08387729eb801064419a63b",
+      "source_declaration": "public class NoSuchFieldException extends ReflectiveOperationException",
+      "parent": "java/lang/ReflectiveOperationException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -6143714805279938260
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/NoSuchMethodException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NoSuchMethodException.java",
+      "source_sha256": "1534f69abf7578d2b14930fa4e8be461059e56ce08032eea7026c277c097c995",
+      "source_declaration": "public class NoSuchMethodException extends ReflectiveOperationException",
+      "parent": "java/lang/ReflectiveOperationException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 5034388446362600923
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ClassNotFoundException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassNotFoundException.java",
+      "source_sha256": "812d66a4393c185c54b04f91052212a3df5b895a3876e45ee8d54d01eabcefc6",
+      "source_declaration": "public class ClassNotFoundException extends ReflectiveOperationException",
+      "parent": "java/lang/ReflectiveOperationException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 9176873029745254542
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        }
+      ],
+      "initializer": "class_not_found"
+    },
+    {
+      "name": "java/lang/RuntimeException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/RuntimeException.java",
+      "source_sha256": "4f04cfd6d50341c920fc01917bffe932a0b86f06179fd52ac8eba293a3078e5c",
+      "source_declaration": "public class RuntimeException extends Exception",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": -7034897190745766939
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ArithmeticException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ArithmeticException.java",
+      "source_sha256": "d2c5d28bae10d4927df3d2dafda1b349297c8a741183bc3c5efb7a4de6e1ba1e",
+      "source_declaration": "public class ArithmeticException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 2256477558314496007
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/NullPointerException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NullPointerException.java",
+      "source_sha256": "104bf3f2f10e859ce75e0f928f65ba5ffd9fb6d17e62a9fac3ba7c957e0a5316",
+      "source_declaration": "public class NullPointerException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 5162710183389028792
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/IllegalArgumentException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IllegalArgumentException.java",
+      "source_sha256": "f72e889fc1ce0122d8edae3202c883e1cc0866608344a457845899b56fdf4c2b",
+      "source_declaration": "public class IllegalArgumentException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -5365630128856068164
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/IllegalStateException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IllegalStateException.java",
+      "source_sha256": "1ad3fc80616a48ae1c3e2c370ab7295d1b37b19f3f9a20455a803af94095cf99",
+      "source_declaration": "public class IllegalStateException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": -1848914673093119416
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/IllegalThreadStateException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IllegalThreadStateException.java",
+      "source_sha256": "eaa3079ce452129ff5eba8a87d4863ffb6c7ce0e06bc830e69bbe1826d301f3d",
+      "source_declaration": "public class IllegalThreadStateException extends IllegalArgumentException",
+      "parent": "java/lang/IllegalArgumentException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -7626246362397460174
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/IllegalMonitorStateException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IllegalMonitorStateException.java",
+      "source_sha256": "b7252c0e35dfd62587c0fcad8136221d3e5756e6aa9c1401d68c25c66ba7acf9",
+      "source_declaration": "public class IllegalMonitorStateException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3713306369498869069
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/IndexOutOfBoundsException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IndexOutOfBoundsException.java",
+      "source_sha256": "3e9807e50fa2069577edda9a47c9f0e4d65dd0fa7c9efb039eccaff7baedd57e",
+      "source_declaration": "public class IndexOutOfBoundsException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 234122996006267687
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ArrayIndexOutOfBoundsException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ArrayIndexOutOfBoundsException.java",
+      "source_sha256": "665220bdc60eccfb3aff7257906fe6db296d9a46ffd8892fbb3cc15a0d0fd9d5",
+      "source_declaration": "public class ArrayIndexOutOfBoundsException extends IndexOutOfBoundsException",
+      "parent": "java/lang/IndexOutOfBoundsException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -5116101128118950844
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/StringIndexOutOfBoundsException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringIndexOutOfBoundsException.java",
+      "source_sha256": "be5eaa8b15bfbb9a220e1b7508cc859e62d6146036219bb9b86db75f529acf4a",
+      "source_declaration": "public class StringIndexOutOfBoundsException extends IndexOutOfBoundsException",
+      "parent": "java/lang/IndexOutOfBoundsException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -6762910422159637258
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ArrayStoreException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ArrayStoreException.java",
+      "source_sha256": "95f27bb4751141c863647c246d2fcc1f0d8865fe15ffa90755affc8e9f069e74",
+      "source_declaration": "public class ArrayStoreException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -4522193890499838241
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

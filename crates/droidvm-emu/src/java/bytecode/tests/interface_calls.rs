@@ -1,0 +1,385 @@
+//! Managed interface dispatch through both DEX invocation formats.
+use super::*;
+use crate::java::{
+    classes::RuntimeClass,
+    instances::{self, Construction},
+};
+use crate::Engine;
+use droidvm_apk::dex::Class;
+
+const ROOT: &str = "test/Class";
+const OBJECT: &str = "java/lang/Object";
+const BASE: &str = "test/Base";
+const IMPL: &str = "test/Impl";
+const LEFT: &str = "test/Left";
+const RIGHT: &str = "test/Right";
+
+fn body(delta: u16) -> Method {
+    // Only the callee DEX has string@6. Return the incoming v2 plus a
+    // distinct literal to identify which implementation actually ran.
+    let mut m = ordinary("(I)I", 3, 2, &[0x001a, 6, 0x00d8, (delta << 8) | 2, 0x000f]);
+    m.access_flags = 1;
+    m
+}
+
+fn abstract_method() -> Method {
+    Method {
+        name: "method".into(),
+        descriptor: "(I)I".into(),
+        access_flags: 0x401,
+        code: None,
+    }
+}
+
+// None denotes an interface, whose DEX superclass is always Object.
+fn install(
+    e: &mut Engine,
+    name: &str,
+    superclass: Option<&str>,
+    interfaces: &[&str],
+    method: Option<Method>,
+) {
+    let parent = superclass.unwrap_or(OBJECT);
+    let mut class = RuntimeClass::new(Class {
+        name: format!("L{name};"),
+        parent: Some(format!("L{parent};")),
+        interfaces: interfaces.iter().map(|n| format!("L{n};")).collect(),
+        access_flags: if superclass.is_some() { 1 } else { 0x601 },
+        static_values_offset: 0,
+        fields: vec![],
+        methods: method.into_iter().collect(),
+    })
+    .unwrap();
+    class.source = Some(Arc::new(string_literal_source(
+        "classes2.dex",
+        6,
+        name.as_bytes(),
+        name.len() as u8,
+    )));
+    e.java_methods.classes.insert(name.into(), class);
+}
+
+fn check_dispatch(e: &mut Engine, expected: Option<u32>) {
+    let object = instances::allocate(e, "test/Caller", "Ltest/Impl;").unwrap();
+    e.java_instances
+        .values
+        .get_mut(&object)
+        .unwrap()
+        .construction = Construction::Complete;
+    let source = invocation_result_source("I", true);
+    let args = [Register::Reference(object), Register::Word(40)];
+    for (registers, opcode, operands) in [(3, 0x2072, 0x21), (18, 0x0278, 16)] {
+        // Object admits the unrelated receiver into the caller frame so
+        // rejection must happen at the actual invoke-interface instruction.
+        let mut caller = ordinary(
+            "(Ljava/lang/Object;I)I",
+            registers,
+            2,
+            &[opcode, 0, operands, 0x000a, 0x000f],
+        );
+        caller.code.as_mut().unwrap().outgoing = 2;
+        let result = execute_static("test/Caller", &caller, Some(&source), &args, Some(e));
+        if let Some(word) = expected {
+            assert_eq!(result.unwrap(), Returned::Word(word));
+        } else {
+            assert!(result.is_err());
+            assert_eq!(e.java_methods.execution_steps, 1);
+        }
+        assert_eq!(e.java_methods.execution_depth, 0);
+        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(crate::jni::pending(e), None);
+    }
+}
+
+#[test]
+fn public_receiver_and_inherited_methods_take_precedence_over_defaults() {
+    for (implementation, expected) in [(Some(body(3)), 43), (None, 42)] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(body(1)));
+        install(&mut e, BASE, Some(OBJECT), &[], Some(body(2)));
+        install(&mut e, IMPL, Some(BASE), &[ROOT], implementation);
+        check_dispatch(&mut e, Some(expected));
+    }
+}
+
+#[test]
+fn matching_class_method_requires_actual_interface_membership() {
+    for implements in [false, true] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(abstract_method()));
+        let inherited = [ROOT];
+        let interfaces = if implements { &inherited[..] } else { &[] };
+        install(&mut e, BASE, Some(OBJECT), interfaces, None);
+        install(&mut e, IMPL, Some(BASE), &[], Some(body(2)));
+        check_dispatch(&mut e, implements.then_some(42));
+    }
+}
+
+#[test]
+fn subinterface_override_or_abstract_redeclaration_masks_the_ancestor_default() {
+    for (declaration, expected) in [
+        (None, Some(41)),
+        (Some(body(2)), Some(42)),
+        (Some(abstract_method()), None),
+    ] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(body(1)));
+        install(&mut e, LEFT, None, &[ROOT], declaration);
+        install(&mut e, IMPL, Some(OBJECT), &[LEFT], None);
+        check_dispatch(&mut e, expected);
+    }
+}
+
+#[test]
+fn diamond_inherits_one_default_and_a_more_specific_branch_wins() {
+    for (declaration, expected) in [(None, 41), (Some(body(2)), 42)] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(body(1)));
+        install(&mut e, LEFT, None, &[ROOT], declaration);
+        install(&mut e, RIGHT, None, &[ROOT], None);
+        install(&mut e, IMPL, Some(OBJECT), &[RIGHT, LEFT], None);
+        check_dispatch(&mut e, Some(expected));
+    }
+}
+
+#[test]
+fn unrelated_defaults_conflict_in_either_declaration_order() {
+    for interfaces in [[ROOT, RIGHT], [RIGHT, ROOT]] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(body(1)));
+        install(&mut e, RIGHT, None, &[], Some(body(2)));
+        install(&mut e, IMPL, Some(OBJECT), &interfaces, None);
+        check_dispatch(&mut e, None);
+    }
+}
+
+#[test]
+fn symbolic_interface_must_declare_or_inherit_a_virtual_method() {
+    for (declaration, expected) in [(None, Some(43)), (Some(9), None), (Some(2), None)] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, LEFT, None, &[], Some(body(3)));
+        let method = declaration.map(|flags| {
+            let mut m = body(1);
+            m.access_flags = flags;
+            m
+        });
+        install(&mut e, ROOT, None, &[LEFT], method);
+        install(&mut e, IMPL, Some(OBJECT), &[ROOT], None);
+        check_dispatch(&mut e, expected);
+    }
+    let mut e = Engine::new().unwrap();
+    install(&mut e, ROOT, None, &[], None);
+    install(&mut e, IMPL, Some(OBJECT), &[ROOT], Some(body(2)));
+    check_dispatch(&mut e, None);
+}
+
+#[test]
+fn abstract_redeclaration_suppresses_a_default_across_an_empty_intermediate_interface() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, ROOT, None, &[], Some(body(1)));
+    install(&mut e, LEFT, None, &[ROOT], None);
+    install(&mut e, RIGHT, None, &[LEFT], Some(abstract_method()));
+    install(&mut e, IMPL, Some(OBJECT), &[ROOT, RIGHT], None);
+    check_dispatch(&mut e, None);
+}
+
+fn check_interface_super(e: &mut Engine, expected: Option<u32>) {
+    let object = instances::allocate(e, IMPL, "Ltest/Impl;").unwrap();
+    e.java_instances
+        .values
+        .get_mut(&object)
+        .unwrap()
+        .construction = Construction::Complete;
+    let source = invocation_result_source("I", true);
+    let args = [Register::Reference(object), Register::Word(40)];
+    for (registers, opcode, operands) in [(3, 0x206f, 0x21), (18, 0x0275, 16)] {
+        let mut caller = ordinary("(I)I", registers, 2, &[opcode, 0, operands, 0x000a, 0x000f]);
+        caller.name = "callInterfaceSuper".into();
+        caller.access_flags = 1;
+        caller.code.as_mut().unwrap().outgoing = 2;
+        let frame = prepare_frame(
+            Cow::Borrowed(IMPL),
+            MethodRef::Borrowed(&caller),
+            Some(SourceRef::Borrowed(&source)),
+            &args,
+            Some(e),
+            false,
+        )
+        .unwrap();
+        let result = execute_entry(frame, Some(e));
+        if let Some(word) = expected {
+            assert_eq!(result.unwrap(), Returned::Word(word));
+        } else {
+            assert!(result.is_err());
+            assert_eq!(e.java_methods.execution_steps, 1);
+        }
+        assert_eq!(e.java_methods.execution_depth, 0);
+        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(crate::jni::pending(e), None);
+    }
+}
+
+#[test]
+fn interface_super_uses_only_the_named_direct_interface_and_its_ancestors() {
+    for (declaration, expected) in [(Some(body(1)), 41), (None, 42)] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, LEFT, None, &[], Some(body(2)));
+        install(&mut e, ROOT, None, &[LEFT], declaration);
+        install(&mut e, RIGHT, None, &[], Some(body(3)));
+        install(&mut e, IMPL, Some(OBJECT), &[RIGHT, ROOT], Some(body(4)));
+        // Ordinary interface dispatch returns 44. Explicit ROOT.super
+        // must bypass both that override and the sibling default (43).
+        check_dispatch(&mut e, Some(44));
+        check_interface_super(&mut e, Some(expected));
+    }
+}
+
+#[test]
+fn interface_super_rejects_indirect_owners_and_abstract_redeclarations() {
+    let mut indirect = Engine::new().unwrap();
+    install(&mut indirect, ROOT, None, &[], Some(body(1)));
+    install(&mut indirect, LEFT, None, &[ROOT], None);
+    install(&mut indirect, IMPL, Some(OBJECT), &[LEFT], Some(body(4)));
+    check_interface_super(&mut indirect, None);
+
+    let mut masked = Engine::new().unwrap();
+    install(&mut masked, LEFT, None, &[], Some(body(2)));
+    install(&mut masked, ROOT, None, &[LEFT], Some(abstract_method()));
+    install(&mut masked, IMPL, Some(OBJECT), &[ROOT], Some(body(4)));
+    check_interface_super(&mut masked, None);
+}
+
+#[test]
+fn jni_interface_method_id_selects_virtual_and_nonvirtual_bodies_in_all_argument_forms() {
+    use crate::java::{method_ids, Key};
+    use crate::{jni, RegisterARM64};
+    for (implementation, expected) in [(None, 41), (Some(body(2)), 42)] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(body(1)));
+        install(&mut e, IMPL, Some(OBJECT), &[ROOT], implementation);
+        let object = instances::allocate(&mut e, IMPL, "Ltest/Impl;").unwrap();
+        e.java_instances
+            .values
+            .get_mut(&object)
+            .unwrap()
+            .construction = Construction::Complete;
+        let key = Key {
+            class: ROOT.into(),
+            name: "method".into(),
+            descriptor: "(I)I".into(),
+            is_static: false,
+        };
+        let id = method_ids::intern(&mut e, &key).unwrap();
+        let arg = e.alloc_data(8, 8).unwrap();
+        e.write_u64(arg, 40).unwrap();
+        let list = e.alloc_data(32, 16).unwrap();
+        e.write(list, &[0; 32]).unwrap();
+        e.write_u64(list, arg).unwrap();
+        let mirror = e.intern_class(ROOT).unwrap();
+        for (slot, value) in [(49, 40), (50, list), (51, arg)] {
+            e.uc.reg_write(RegisterARM64::X1, object).unwrap();
+            e.uc.reg_write(RegisterARM64::X2, id).unwrap();
+            e.uc.reg_write(RegisterARM64::X3, value).unwrap();
+            jni::call(&mut e, slot).unwrap();
+            assert_eq!(e.reg(0).unwrap(), expected);
+            assert_eq!(jni::pending(&e), None);
+            assert!(e.java_methods.frames.is_empty());
+            e.uc.reg_write(RegisterARM64::X1, object).unwrap();
+            e.uc.reg_write(RegisterARM64::X2, mirror).unwrap();
+            e.uc.reg_write(RegisterARM64::X3, id).unwrap();
+            e.uc.reg_write(RegisterARM64::X4, value).unwrap();
+            jni::call(&mut e, slot + 30).unwrap();
+            assert_eq!(e.reg(0).unwrap(), 41);
+            assert_eq!(jni::pending(&e), None);
+            assert!(e.java_methods.frames.is_empty());
+        }
+    }
+}
+
+#[test]
+fn nonvirtual_interface_requires_a_matching_receiver_mirror_and_default() {
+    use crate::java::linking::{virtual_method, Dispatch};
+    use droidvm_apk::dex::MemberReference;
+    for (method, interfaces, mirror) in [
+        (abstract_method(), vec![ROOT], ROOT),
+        (body(1), vec![], ROOT),
+        (body(1), vec![ROOT], IMPL),
+    ] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(method));
+        install(&mut e, IMPL, Some(OBJECT), &interfaces, Some(body(2)));
+        let object = instances::allocate(&mut e, IMPL, "Ltest/Impl;").unwrap();
+        e.java_instances
+            .values
+            .get_mut(&object)
+            .unwrap()
+            .construction = Construction::Complete;
+        let mirror = e.intern_class(mirror).unwrap();
+        let target = MemberReference {
+            owner: format!("L{ROOT};"),
+            name: "method".into(),
+            descriptor: "(I)I".into(),
+        };
+        assert!(matches!(
+            virtual_method(&mut e, ROOT, &target, object, Dispatch::Nonvirtual(mirror)),
+            Err(crate::Error::InvalidJavaMethod(_))
+        ));
+    }
+}
+
+#[test]
+fn text_utils_invokes_the_actual_char_sequence_length_or_propagates_its_exception() {
+    for (units, expected) in [
+        ([0x0012, 0x000f], Some(1)),
+        ([0x2012, 0x000f], Some(0)),
+        ([0x0012, 0x0027], None),
+    ] {
+        let mut e = Engine::new().unwrap();
+        let mut length = ordinary("()I", 2, 1, &units);
+        length.access_flags = 1;
+        length.name = "length".into();
+        install(
+            &mut e,
+            IMPL,
+            Some(OBJECT),
+            &["java/lang/CharSequence"],
+            Some(length),
+        );
+        let object = instances::allocate(&mut e, IMPL, "Ltest/Impl;").unwrap();
+        e.java_instances
+            .values
+            .get_mut(&object)
+            .unwrap()
+            .construction = Construction::Complete;
+        let source = bootstrap_method_source("Landroid/text/TextUtils;", "isEmpty", "Z", "ZL");
+        for opcode in [0x1071, 0x0177] {
+            let mut caller = ordinary(
+                "(Ljava/lang/CharSequence;)Z",
+                1,
+                1,
+                &[opcode, 0, 0, 0x000a, 0x000f],
+            );
+            caller.code.as_mut().unwrap().outgoing = 1;
+            let result = execute_static(
+                OBJECT,
+                &caller,
+                Some(&source),
+                &[Register::Reference(object)],
+                Some(&mut e),
+            );
+            if let Some(value) = expected {
+                assert_eq!(result.unwrap(), Returned::Word(value));
+            } else {
+                let Err(Error::UncaughtJavaException { object: exception }) = result else {
+                    panic!("unexpected length result {result:?}")
+                };
+                assert_eq!(
+                    e.java_instances.values[&exception].class,
+                    "java/lang/NullPointerException"
+                );
+            }
+            assert_eq!(e.java_methods.execution_depth, 0);
+            assert!(e.java_methods.frames.is_empty());
+        }
+    }
+}

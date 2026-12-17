@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declarations used by String and ClassNotFoundException for their comparator and serialization fields. The String class and its initializer are defined separately. This profile supplies no executable method bodies.",
+  "initialization": {
+    "java/util/Comparator": "Reuse reflection-bootstrap.json. Comparator.java declares seven default methods, no fields and no static initializer. The interface initializes before the comparator class.",
+    "java/lang/String$CaseInsensitiveComparator": "String.java lines 1523–1565 declare a private static nested class. The bootstrap class flags omit nesting modifiers. Its only field is a compile-time long constant. There is no static block or enclosing-instance field.",
+    "java/io/ObjectStreamField": "String.java lines 233–234 allocate a zero-length array without initializing the component class. ClassNotFoundException.java lines 109–111 actively construct an ObjectStreamField. The component class has no static fields or static initializer. Its two-argument constructor delegates with unshared set to false and leaves the type signature lazy."
+  },
+  "classes": [
+    {
+      "name": "java/lang/String$CaseInsensitiveComparator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/String.java",
+      "source_sha256": "8b9fc5d6afa0037715d0a7bb390427c986accaa46eb9f12549ba81e6ce82af83",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Comparator",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 8575799808933029326
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/ObjectStreamField",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/ObjectStreamField.java",
+      "source_sha256": "51f3ad15890893dabb5e21b0275521d8dc62e5529051365941c579be77a1f4ba",
+      "source_declaration": "public class ObjectStreamField implements Comparable<Object>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Comparable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "signature",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "type",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "typeSignature",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "unshared",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "field",
+          "descriptor": "Ljava/lang/reflect/Field;",
+          "flags": 18
+        },
+        {
+          "name": "offset",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/constant/Constable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/constant/Constable.java",
+      "source_sha256": "e344bcee0e82412245fd3e0ae7c4edab37700b9568cc616af597be08206e8ed4",
+      "source_declaration": "public interface Constable",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/constant/ConstantDesc",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/constant/ConstantDesc.java",
+      "source_sha256": "590dcced490cc144b195ede306583e71c65b4cf4aff3a28818deb3bf1ed32b26",
+      "source_declaration": "public sealed interface ConstantDesc permits ClassDesc, MethodHandleDesc, MethodTypeDesc, Double, DynamicConstantDesc, Float, Integer, Long, String",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

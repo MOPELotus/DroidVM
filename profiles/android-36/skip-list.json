@@ -1,0 +1,355 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 natural-order ConcurrentSkipListSet and empty backing map. LongAdder is resolved as a field type only. Node creation, counter initialization and mutations are outside this constructor path.",
+  "classes": [
+    {
+      "name": "java/util/SequencedSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SequencedSet.java",
+      "source_sha256": "92808493e6fa6faf67c2b0f02fbf0f49b3cc1eb0e84b23f5889b782dadbd4676",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/SequencedCollection",
+        "java/util/Set"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/SortedSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SortedSet.java",
+      "source_sha256": "9e7c747ca013801ae2261f77cd3b5e98ac7debe33dfb71882515f6ef7f558def",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Set",
+        "java/util/SequencedSet"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Spliterator<E> spliterator()",
+        "default void addFirst(E e)",
+        "default void addLast(E e)",
+        "default E getFirst()",
+        "default E getLast()",
+        "default E removeFirst()",
+        "default E removeLast()",
+        "default SortedSet<E> reversed()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/NavigableSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/NavigableSet.java",
+      "source_sha256": "c696882688ee8547ec61b1c3fb0726f442930042161e847e028198ac28bd0a16",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/SortedSet"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default E removeFirst()",
+        "default E removeLast()",
+        "default NavigableSet<E> reversed()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/SortedMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SortedMap.java",
+      "source_sha256": "23eb2f63fa50c19f4906fab7993bb70e2fe3d572d782e892a6417dce4a618965",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/SequencedMap",
+        "java/util/Map"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default V putFirst(K k, V v)",
+        "default V putLast(K k, V v)",
+        "default SortedMap<K, V> reversed()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/NavigableMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/NavigableMap.java",
+      "source_sha256": "0081401b91f0e656a4abd234def48eb9b84cf23e554ab630dda0b70af0218282",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/SortedMap"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default NavigableMap<K, V> reversed()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentNavigableMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentNavigableMap.java",
+      "source_sha256": "9c045678ca1d4467c5342ab1a874127efa2b3573602975c94ac7864a3484acb9",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/ConcurrentMap",
+        "java/util/NavigableMap"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/atomic/Striped64",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/Striped64.java",
+      "source_sha256": "031635abfd877e654eaa33802712b30e58eeadb0bcb5ea39ccc0d5533d98caad",
+      "parent": "java/lang/Number",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "NCPU",
+          "descriptor": "I",
+          "flags": 24
+        },
+        {
+          "name": "cells",
+          "descriptor": "[Ljava/util/concurrent/atomic/Striped64$Cell;",
+          "flags": 192
+        },
+        {
+          "name": "base",
+          "descriptor": "J",
+          "flags": 192
+        },
+        {
+          "name": "cellsBusy",
+          "descriptor": "I",
+          "flags": 192
+        },
+        {
+          "name": "BASE",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "CELLSBUSY",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "THREAD_PROBE",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        }
+      ],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "java/util/concurrent/atomic/LongAdder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/LongAdder.java",
+      "source_sha256": "37988a472618eedad109571f74ef4c6b27dff1efa904058dfa056a5010fe0818",
+      "parent": "java/util/concurrent/atomic/Striped64",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7249069246863182397
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentSkipListMap$Node",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentSkipListMap.java",
+      "source_sha256": "367d9b34ffb2827046fab3f26bb1c7598793ca835f542e39cfb8d638c0d6570d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "key",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 16
+        },
+        {
+          "name": "val",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$Node;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentSkipListMap$Index",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentSkipListMap.java",
+      "source_sha256": "367d9b34ffb2827046fab3f26bb1c7598793ca835f542e39cfb8d638c0d6570d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "node",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$Node;",
+          "flags": 16
+        },
+        {
+          "name": "down",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$Index;",
+          "flags": 16
+        },
+        {
+          "name": "right",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$Index;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentSkipListMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentSkipListMap.java",
+      "source_sha256": "367d9b34ffb2827046fab3f26bb1c7598793ca835f542e39cfb8d638c0d6570d",
+      "parent": "java/util/AbstractMap",
+      "interfaces": [
+        "java/util/concurrent/ConcurrentNavigableMap",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -8627078645895051609
+        },
+        {
+          "name": "comparator",
+          "descriptor": "Ljava/util/Comparator;",
+          "flags": 16
+        },
+        {
+          "name": "head",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$Index;",
+          "flags": 130
+        },
+        {
+          "name": "adder",
+          "descriptor": "Ljava/util/concurrent/atomic/LongAdder;",
+          "flags": 130
+        },
+        {
+          "name": "keySet",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$KeySet;",
+          "flags": 130
+        },
+        {
+          "name": "values",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$Values;",
+          "flags": 130
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$EntrySet;",
+          "flags": 130
+        },
+        {
+          "name": "descendingMap",
+          "descriptor": "Ljava/util/concurrent/ConcurrentSkipListMap$SubMap;",
+          "flags": 130
+        },
+        {
+          "name": "EQ",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "LT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "GT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "HEAD",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "ADDER",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "NEXT",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "VAL",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "RIGHT",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        }
+      ],
+      "initializer": "skip_list_map"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentSkipListSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentSkipListSet.java",
+      "source_sha256": "3481fa64eb861bd98b65b761384f8e4bdcd3029a957c6ef0aeeee7b256c5ddb5",
+      "parent": "java/util/AbstractSet",
+      "interfaces": [
+        "java/util/NavigableSet",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -2479143111061671589
+        },
+        {
+          "name": "m",
+          "descriptor": "Ljava/util/concurrent/ConcurrentNavigableMap;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

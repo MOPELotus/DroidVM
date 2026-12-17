@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore BaseLocale runtime fields and initial constant array. Compile-time constants and dynamic lookup caches are outside this record.",
+  "classes": [
+    {
+      "name": "sun/util/locale/BaseLocale",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/util/locale/BaseLocale.java",
+      "source_sha256": "b4ea1bfb6f9fd1715f6993f9a0a827a2cc876c3b2fc724e42479fd1bcfa695a0",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "constantBaseLocales",
+          "descriptor": "[Lsun/util/locale/BaseLocale;",
+          "flags": 9
+        },
+        {
+          "name": "language",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "script",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "region",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "variant",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "hash",
+          "descriptor": "I",
+          "flags": 66
+        }
+      ],
+      "initializer": "base_locale"
+    }
+  ]
+}

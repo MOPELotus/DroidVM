@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore helper classes used by AbstractStringBuilder.inflate and StringBuilder.toString. The three integer fields are compile-time constants.",
+  "classes": [
+    {
+      "name": "java/lang/StringUTF16",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringUTF16.java",
+      "source_sha256": "222c8d46b7b4be9bf0d701446db3f099194f1679ee9a8de30e9dde04ed03ed38",
+      "source_declaration": "public final class StringUTF16",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "$assertionsDisabled",
+          "descriptor": "Z",
+          "flags": 4120
+        },
+        {
+          "name": "HI_BYTE_SHIFT",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 0
+        },
+        {
+          "name": "LO_BYTE_SHIFT",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 8
+        },
+        {
+          "name": "MAX_LENGTH",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1073741823
+        }
+      ],
+      "initializer": "string_utf16"
+    },
+    {
+      "name": "java/lang/StringLatin1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringLatin1.java",
+      "source_sha256": "f9670f8aaa0d9f00166f38a76db41fa55fbbf8dcab32dfb1dc1f91fc0a56cdaf",
+      "source_declaration": "final class StringLatin1",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/lang/StringUTF16;->$assertionsDisabled:Z",
+      "Ljava/lang/StringUTF16;->HI_BYTE_SHIFT:I",
+      "Ljava/lang/StringUTF16;->LO_BYTE_SHIFT:I",
+      "Ljava/lang/StringUTF16;->MAX_LENGTH:I",
+      "Ljava/lang/StringUTF16;-><clinit>()V",
+      "Ljava/lang/StringUTF16;-><init>()V",
+      "Ljava/lang/StringUTF16;->newString([BII)Ljava/lang/String;",
+      "Ljava/lang/StringLatin1;-><init>()V",
+      "Ljava/lang/StringLatin1;->newString([BII)Ljava/lang/String;"
+    ],
+    "compiler_reference": "https://github.com/openjdk/jdk/blob/jdk-21%2B35/src/jdk.compiler/share/classes/com/sun/tools/javac/comp/Lower.java#L2023-L2053",
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms the four fields and the StringUTF16 class initializer. StringLatin1 has neither fields nor a class initializer. Access flags follow the Java declarations and the javac static final synthetic assertion flag (0x1018). The list omits DEX access flags and static values. These effective flags have not been checked against a device boot image."
+  },
+  "assertions": {
+    "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Class.java",
+    "source_sha256": "bdae4cbee6819e395d5e57129017b623fba03a178cde5af6c7d66b30ea84ea5e",
+    "behavior": "StringUTF16.java line 56 uses an assertion. Class.java lines 3995–4006 always return false from desiredAssertionStatus on Android. The generated initializer negates that result and sets $assertionsDisabled to true."
+  },
+  "byte_order": {
+    "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/mirror/string.cc",
+    "source_sha256": "b3fd52b13d61f929dab3ab0030c4334e4a3f77662f2a86f2fbb2ae776d7e6f1f",
+    "behavior": "StringUTF16.java lines 55–68 and 1700–1719 fix the shifts to 0 and 8. Each UTF-16 code unit occupies two bytes in little-endian order on Android ARM64. ART String::FillBytesUTF16 at lines 428–442 writes compressed characters with a trailing zero byte or copies the native uint16_t units."
+  },
+  "limits": [
+    "StringUTF16.java lines 42–51 limit byte array allocation to Integer.MAX_VALUE >> 1 code units. Lines 1129–1142 pass a byte offset and a code unit count to StringFactory.newStringFromUtf16Bytes.",
+    "StringLatin1.java lines 766–770 use a zero high byte for new strings. Lines 787–789 delegate widening to StringUTF16.inflate. The listed methods document dependencies only."
+  ]
+}

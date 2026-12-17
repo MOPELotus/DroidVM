@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 boot registries, fresh keys, non-malloc accounting and explicit cleaner dispatch. No automatic garbage collection.",
+  "classes": [
+    {
+      "name": "libcore/util/NativeAllocationRegistry",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/util/NativeAllocationRegistry.java",
+      "source_sha256": "c0f9c5eb4d89a64c65f9ba0c4dec1a716b5996612483c711be822ff343cf1533",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "clazz",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "classLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 18
+        },
+        {
+          "name": "freeFunction",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "size",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "registries",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 26
+        },
+        {
+          "name": "counter",
+          "descriptor": "I",
+          "flags": 66
+        },
+        {
+          "name": "COUNTER",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        }
+      ],
+      "initializer": "native_registry"
+    },
+    {
+      "name": "libcore/util/NativeAllocationRegistry$CleanerThunk",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/util/NativeAllocationRegistry.java",
+      "source_sha256": "c0f9c5eb4d89a64c65f9ba0c4dec1a716b5996612483c711be822ff343cf1533",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Runnable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Llibcore/util/NativeAllocationRegistry;",
+          "flags": 4112
+        },
+        {
+          "name": "nativePtr",
+          "descriptor": "J",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "libcore/util/NativeAllocationRegistry$CleanerRunner",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/util/NativeAllocationRegistry.java",
+      "source_sha256": "c0f9c5eb4d89a64c65f9ba0c4dec1a716b5996612483c711be822ff343cf1533",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Runnable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "cleaner",
+          "descriptor": "Lsun/misc/Cleaner;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "classes": [
+    {
+      "name": "android/util/Base64",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Base64.java",
+      "source_sha256": "5dc2984d75cc83d3ab1ea64f59e1ab75ff5c18f7f66e8518f0a3620c2faadad2",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEFAULT",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 0
+        },
+        {
+          "name": "NO_PADDING",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1
+        },
+        {
+          "name": "NO_WRAP",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 2
+        },
+        {
+          "name": "CRLF",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 4
+        },
+        {
+          "name": "URL_SAFE",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 8
+        },
+        {
+          "name": "NO_CLOSE",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 16
+        }
+      ],
+      "initializer": "base64"
+    },
+    {
+      "name": "java/lang/NegativeArraySizeException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/NegativeArraySizeException.java",
+      "source_sha256": "3f3a2da6542007fa23a7be907acfc25cd4b3db6c25e0ce89cc6dfa1b2ad8e53a",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -8960118058596991861
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

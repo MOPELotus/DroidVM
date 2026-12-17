@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "coverage": "Selected verified boot native method declarations/backends only. Other methods and class initialization remain unavailable; not a complete SDK method table or virtual hierarchy resolver.",
+  "methods": [
+    {
+      "class_name": "java/lang/String",
+      "name": "toCharArray",
+      "descriptor": "()[C",
+      "access_flags": 257,
+      "backend": "string_to_char_array",
+      "java_source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/String.java",
+      "java_source_sha256": "8b9fc5d6afa0037715d0a7bb390427c986accaa46eb9f12549ba81e6ce82af83",
+      "native_sources": [
+        {
+          "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/java_lang_String.cc",
+          "sha256": "dbd18947f498e10cbeceff9dd6d944f4900e46eda2e98a980bcb043b19bdb7f7"
+        },
+        {
+          "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/mirror/string.cc",
+          "sha256": "b3fd52b13d61f929dab3ab0030c4334e4a3f77662f2a86f2fbb2ae776d7e6f1f"
+        }
+      ],
+      "effects": [
+        "New char[] of exact UTF-16 length on every invocation, including empty strings.",
+        "Copy all UTF-16 units; compressed-byte widening is represented by the VM canonical UTF-16 contents.",
+        "Mutating the returned array does not mutate the String or other returned arrays."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,682 @@
+//! The same method index resolves independently in each constructor's DEX.
+use super::*;
+use crate::java::{
+    classes::{RuntimeClass, State},
+    instances::Construction,
+    method_ids, Key,
+};
+use crate::{jni, Engine, RegisterARM64};
+use droidvm_apk::dex::Class;
+
+const CHILD: &str = "test/Child";
+const PARENT: &str = "base/Parent";
+const OBJECT: &str = "java/lang/Object";
+
+fn install(e: &mut Engine, child_target: &str, parent_access: u32) {
+    for (owner, parent, target, access, entry, invoke) in [
+        (PARENT, OBJECT, OBJECT, parent_access, "classes.dex", 0x0176),
+        (CHILD, PARENT, child_target, 1, "classes2.dex", 0x1070),
+    ] {
+        // v0 is this. Each method@0 references its own super constructor.
+        let mut ctor = ordinary("()V", 1, 1, &[invoke, 0, 0, 0x000e]);
+        ctor.name = "<init>".into();
+        ctor.access_flags = 0x1_0000 | access;
+        ctor.code.as_mut().unwrap().outgoing = 1;
+        let mut class = RuntimeClass::new(Class {
+            name: format!("L{owner};"),
+            parent: Some(format!("L{parent};")),
+            interfaces: vec![],
+            access_flags: 1,
+            static_values_offset: 0,
+            fields: vec![],
+            methods: vec![ctor],
+        })
+        .unwrap();
+        let mut source = bootstrap_method_source(&format!("L{target};"), "<init>", "V", "V");
+        source.entry = entry.into();
+        class.source = Some(Arc::new(source));
+        e.java_methods.classes.insert(owner.into(), class);
+    }
+}
+
+fn new_child(e: &mut Engine) -> Result<u64, Error> {
+    let class = e.intern_class(CHILD)?;
+    let key = Key {
+        class: CHILD.into(),
+        name: "<init>".into(),
+        descriptor: "()V".into(),
+        is_static: false,
+    };
+    let id = method_ids::intern(e, &key)?;
+    e.uc.reg_write(RegisterARM64::X1, class)?;
+    e.uc.reg_write(RegisterARM64::X2, id)?;
+    e.set_ret(0)?;
+    jni::call(e, 28)?;
+    e.reg(0)
+}
+
+#[test]
+fn new_object_completes_both_dex_constructors_and_object_on_the_same_receiver() {
+    for access in [1, 4] {
+        // public or protected parent constructor
+        let mut e = Engine::new().unwrap();
+        install(&mut e, PARENT, access);
+        let id = new_child(&mut e).unwrap();
+        let instance = &e.java_instances.values[&id];
+        assert_eq!(instance.class, CHILD);
+        assert_eq!(instance.construction, Construction::Complete);
+        assert_eq!(instance.constructed_owners.len(), 3);
+        for owner in [OBJECT, PARENT, CHILD] {
+            assert!(instance.constructed_owners.contains(owner));
+            assert_eq!(e.java_methods.classes[owner].state, State::Initialized);
+        }
+        assert_eq!(e.java_methods.execution_steps, 4);
+        assert_eq!(e.java_methods.execution_depth, 0);
+        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(jni::pending(&e), None);
+    }
+}
+
+#[test]
+fn skipping_the_immediate_parent_or_calling_its_private_constructor_fails_before_super() {
+    for (target, access) in [(OBJECT, 1), (PARENT, 2)] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, target, access);
+        assert!(matches!(
+            new_child(&mut e),
+            Err(Error::InvalidJavaMethod(_))
+        ));
+        assert_eq!(e.reg(0).unwrap(), 0);
+        let failed = e
+            .java_instances
+            .values
+            .values()
+            .find(|v| v.class == CHILD)
+            .unwrap();
+        assert_eq!(failed.construction, Construction::Failed);
+        assert!(failed.constructed_owners.is_empty());
+        assert_eq!(e.java_methods.execution_steps, 1);
+        assert_eq!(e.java_methods.execution_depth, 0);
+        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(jni::pending(&e), None);
+    }
+}
+
+fn install_boot_parent(e: &mut Engine, parent: &str, shorty: &str, argument: u16) {
+    let descriptor = format!("L{parent};");
+    let source = bootstrap_method_source(&descriptor, "<init>", "V", shorty);
+    let mut ctor = if shorty == "V" {
+        ordinary("()V", 1, 1, &[0x0176, 0, 0, 0x000e])
+    } else {
+        // const/4 v0, argument; invoke-direct {v1 (this), v0}, method@0
+        ordinary(
+            "()V",
+            2,
+            1,
+            &[0x0012 | argument << 12, 0x2070, 0, 1, 0x000e],
+        )
+    };
+    ctor.name = "<init>".into();
+    ctor.access_flags = 0x1_0001;
+    ctor.code.as_mut().unwrap().outgoing = shorty.len() as u16;
+    let mut class = RuntimeClass::new(Class {
+        name: format!("L{CHILD};"),
+        parent: Some(descriptor),
+        interfaces: vec![],
+        access_flags: 1,
+        static_values_offset: 0,
+        fields: vec![],
+        methods: vec![ctor],
+    })
+    .unwrap();
+    class.source = Some(Arc::new(source));
+    e.java_methods.classes.insert(CHILD.into(), class);
+}
+
+#[test]
+fn list_super_constructors_write_the_original_child_and_share_default_storage() {
+    use crate::java::values::Value;
+    const LIST: &str = "java/util/ArrayList";
+    const ABSTRACT: &str = "java/util/AbstractList";
+    const ELEMENTS: &str = "[Ljava/lang/Object;";
+    for parent in [LIST, ABSTRACT] {
+        let mut e = Engine::new().unwrap();
+        install_boot_parent(&mut e, parent, "V", 0);
+        let first = new_child(&mut e).unwrap();
+
+        // Seed a second receiver to distinguish AbstractList's explicit
+        // modCount assignment from the default zero of fresh storage.
+        let mirror = e.intern_class(CHILD).unwrap();
+        let key = Key {
+            class: CHILD.into(),
+            name: "<init>".into(),
+            descriptor: "()V".into(),
+            is_static: false,
+        };
+        let ctor = e.java_methods.ids[&key];
+        e.uc.reg_write(RegisterARM64::X1, mirror).unwrap();
+        jni::call(&mut e, 27).unwrap();
+        let second = e.reg(0).unwrap();
+        assert_ne!(first, second);
+        let count = (ABSTRACT.into(), "modCount".into(), "I".into());
+        let fields = &mut e.java_instances.values.get_mut(&second).unwrap().fields;
+        *fields.get_mut(&count).unwrap() = Value::Int(7);
+        e.uc.reg_write(RegisterARM64::X1, second).unwrap();
+        e.uc.reg_write(RegisterARM64::X2, mirror).unwrap();
+        e.uc.reg_write(RegisterARM64::X3, ctor).unwrap();
+        let next = e.objects.next;
+        jni::call(&mut e, 91).unwrap();
+        assert_eq!(e.objects.next, next);
+        for id in [first, second] {
+            let instance = &e.java_instances.values[&id];
+            assert_eq!(instance.class, CHILD);
+            assert_eq!(instance.construction, Construction::Complete);
+            assert_eq!(instance.fields[&count], Value::Int(0));
+            assert_eq!(
+                instance.constructed_owners.len(),
+                4 + usize::from(parent == LIST)
+            );
+            for owner in [OBJECT, "java/util/AbstractCollection", ABSTRACT, CHILD] {
+                assert!(instance.constructed_owners.contains(owner));
+            }
+            if parent == LIST {
+                assert!(instance.constructed_owners.contains(LIST));
+                let shared = &e.java_methods.classes[LIST].fields
+                    [&("DEFAULTCAPACITY_EMPTY_ELEMENTDATA".into(), ELEMENTS.into())];
+                assert_ne!(shared, &Value::Reference(0));
+                assert_eq!(
+                    &instance.fields[&(LIST.into(), "elementData".into(), ELEMENTS.into())],
+                    shared
+                );
+            }
+        }
+        assert_eq!(jni::pending(&e), None);
+    }
+}
+
+#[test]
+fn boolean_super_constructor_applies_both_values_to_the_child_instance() {
+    use crate::java::values::Value;
+    const ATOMIC: &str = "java/util/concurrent/atomic/AtomicBoolean";
+    for value in [0, 1] {
+        let mut e = Engine::new().unwrap();
+        install_boot_parent(&mut e, ATOMIC, "VZ", value);
+        let id = new_child(&mut e).unwrap();
+        let instance = &e.java_instances.values[&id];
+        assert_eq!(instance.class, CHILD);
+        assert_eq!(instance.construction, Construction::Complete);
+        assert_eq!(instance.constructed_owners.len(), 3);
+        for owner in [OBJECT, ATOMIC, CHILD] {
+            assert!(instance.constructed_owners.contains(owner));
+        }
+        assert_eq!(
+            instance.fields[&(ATOMIC.into(), "value".into(), "I".into())],
+            Value::Int(i32::from(value))
+        );
+        assert_eq!(jni::pending(&e), None);
+    }
+}
+
+#[test]
+fn unsupported_list_capacity_constructor_cannot_fall_back_to_the_no_arg_body() {
+    let mut e = Engine::new().unwrap();
+    // ArrayList.<init>(I)V is declared and modelled now. SparseArray still
+    // declares only its no-arg constructor, so it stays the probe for "an
+    // undeclared bootstrap constructor must never fall back to that body".
+    install_boot_parent(&mut e, "android/util/SparseArray", "VI", 1);
+    assert!(new_child(&mut e).is_err());
+    assert_eq!(e.reg(0).unwrap(), 0);
+    let failed = e
+        .java_instances
+        .values
+        .values()
+        .find(|v| v.class == CHILD)
+        .unwrap();
+    assert_eq!(failed.construction, Construction::Failed);
+    assert!(failed.constructed_owners.is_empty());
+    assert_eq!(e.java_methods.execution_depth, 0);
+    assert!(e.java_methods.frames.is_empty());
+}
+
+fn class_loader_call(
+    caller: &'static str,
+) -> impl Fn(&mut Engine, u64, u16) -> Result<Returned, Error> {
+    let source = bootstrap_method_source(
+        "Ljava/lang/Class;",
+        "getClassLoader",
+        "Ljava/lang/ClassLoader;",
+        "L",
+    );
+    move |e, mirror, opcode| {
+        let mut m = ordinary(
+            "(Ljava/lang/Class;)Ljava/lang/ClassLoader;",
+            1,
+            1,
+            &[opcode, 0, 0, 0x0c, 0x11],
+        );
+        m.code.as_mut().unwrap().outgoing = 1;
+        execute_static(
+            caller,
+            &m,
+            Some(&source),
+            &[Register::Reference(mirror)],
+            Some(e),
+        )
+    }
+}
+
+#[test]
+fn dex_get_class_loader_distinguishes_boot_primitive_and_application_mirrors() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, PARENT, 1);
+    let run = class_loader_call(CHILD);
+    for ty in ["I", "V"] {
+        let mirror = crate::java::types::resolve(&mut e, CHILD, ty).unwrap();
+        assert_eq!(run(&mut e, mirror, 0x106e).unwrap(), Returned::Reference(0));
+    }
+    assert_eq!(
+        e.java_methods.classes["java/lang/BootClassLoader"].state,
+        State::Uninitialized
+    );
+    for ty in ["java/lang/Object", "[I", "[[Ljava/lang/String;"] {
+        let mirror = e.intern_class(ty).unwrap();
+        let value = run(&mut e, mirror, 0x0174).unwrap();
+        assert_eq!(value, Returned::Reference(e.boot_class_loader().unwrap()));
+    }
+    for ty in [CHILD, "[Ltest/Child;"] {
+        let mirror = e.intern_class(ty).unwrap();
+        assert!(matches!(
+            run(&mut e, mirror, 0x106e),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+    }
+    assert_eq!(e.java_methods.classes[CHILD].state, State::Uninitialized);
+}
+
+#[test]
+fn dex_get_class_loader_returns_the_bound_loader_for_apk_classes_and_arrays() {
+    const APP: &str = "test/Class";
+    let mut e = crate::java::dex_file::loader_fixture();
+    let (loader, dex) = e
+        .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+        .unwrap();
+    e.bind_apk_class_loader(loader, dex).unwrap();
+    let boot = e.boot_class_loader().unwrap();
+    assert_ne!(loader, boot);
+    let run = class_loader_call(APP);
+    for (ty, expected) in [
+        ("[[Ltest/Class;", loader),
+        ("[Ltest/Class;", loader),
+        ("Ltest/Class;", loader),
+        ("[[Ljava/lang/String;", boot),
+        ("[I", boot),
+    ] {
+        let mirror = crate::java::types::resolve(&mut e, APP, ty).unwrap();
+        for opcode in [0x106e, 0x0174] {
+            assert_eq!(
+                run(&mut e, mirror, opcode).unwrap(),
+                Returned::Reference(expected),
+                "{ty} with opcode {opcode:#x}"
+            );
+        }
+    }
+    assert_eq!(e.java_methods.classes[APP].state, State::Uninitialized);
+    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(jni::pending(&e), None);
+    e.close_apk_dex(dex).unwrap();
+}
+
+#[test]
+fn application_super_attachment_preserves_first_non_null_context() {
+    const APP: &str = "Landroid/app/Application;";
+    let mut e = Engine::new().unwrap();
+    install(&mut e, PARENT, 1);
+    let parent = e.java_methods.classes.get_mut(PARENT).unwrap();
+    Arc::get_mut(&mut parent.definition).unwrap().parent = Some(APP.into());
+    parent.source = Some(Arc::new(bootstrap_method_source(APP, "<init>", "V", "V")));
+    let app = new_child(&mut e).unwrap();
+    let base = new_child(&mut e).unwrap();
+    let run = |e: &mut Engine, value: Option<u64>| {
+        let (mut m, source, args) = if let Some(id) = value {
+            (
+                ordinary(
+                    "(Landroid/content/Context;)V",
+                    2,
+                    2,
+                    &[0x206f, 0, 0x10, 0x0e],
+                ),
+                bootstrap_method_source(APP, "attachBaseContext", "V", "VL"),
+                vec![Register::Reference(app), Register::Reference(id)],
+            )
+        } else {
+            (
+                ordinary(
+                    "()Landroid/content/Context;",
+                    1,
+                    1,
+                    &[0x0175, 0, 0, 0x0c, 0x11],
+                ),
+                bootstrap_method_source(APP, "getBaseContext", "Landroid/content/Context;", "L"),
+                vec![Register::Reference(app)],
+            )
+        };
+        m.access_flags = 1;
+        m.code.as_mut().unwrap().outgoing = args.len() as u16;
+        let frame = prepare_frame(
+            Cow::Borrowed(PARENT),
+            MethodRef::Borrowed(&m),
+            Some(SourceRef::Borrowed(&source)),
+            &args,
+            Some(e),
+            false,
+        )?;
+        execute_entry(frame, Some(e))
+    };
+    assert_eq!(run(&mut e, None).unwrap(), Returned::Reference(0));
+    assert_eq!(run(&mut e, Some(0)).unwrap(), Returned::Void);
+    assert_eq!(run(&mut e, Some(base)).unwrap(), Returned::Void);
+    assert_eq!(run(&mut e, None).unwrap(), Returned::Reference(base));
+    let Err(Error::UncaughtJavaException { object }) = run(&mut e, Some(0)) else {
+        panic!("duplicate attach must throw")
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/IllegalStateException"
+    );
+    assert_eq!(run(&mut e, None).unwrap(), Returned::Reference(base));
+    assert!(jni::pending(&e).is_none());
+}
+
+#[test]
+fn application_attach_dispatches_override_before_storing_package() {
+    const APP: &str = "Landroid/app/Application;";
+    for fail in [false, true] {
+        let (mut e, _, pkg, _, _, ctx) = crate::java::application::context_fixture();
+        install(&mut e, PARENT, 1);
+        let parent = e.java_methods.classes.get_mut(PARENT).unwrap();
+        Arc::get_mut(&mut parent.definition).unwrap().parent = Some(APP.into());
+        parent.source = Some(Arc::new(bootstrap_method_source(APP, "<init>", "V", "V")));
+        let mut units = vec![0x206f, 0, 0x10];
+        if fail {
+            // A second super call throws IllegalStateException.
+            units.extend_from_slice(&[0x206f, 0, 0x10]);
+        }
+        units.push(0x000e);
+        let mut method = ordinary("(Landroid/content/Context;)V", 2, 2, &units);
+        method.access_flags = 4;
+        method.name = "attachBaseContext".into();
+        method.code.as_mut().unwrap().outgoing = 2;
+        Arc::get_mut(&mut parent.definition)
+            .unwrap()
+            .methods
+            .push(method);
+        let app = new_child(&mut e).unwrap();
+        // Swap the synthetic one-method DEX fixture after construction so
+        // method@0 now references Application.attachBaseContext.
+        let parent = e.java_methods.classes.get_mut(PARENT).unwrap();
+        parent.source = Some(Arc::new(bootstrap_method_source(
+            APP,
+            "attachBaseContext",
+            "V",
+            "VL",
+        )));
+        let result = e.attach_application_context(app, ctx);
+        if fail {
+            assert!(
+                matches!(result, Err(Error::UncaughtJavaException { .. })),
+                "{result:?}"
+            );
+        } else {
+            result.unwrap();
+        }
+        let fields = &e.java_instances.values[&app].fields;
+        assert_eq!(
+            fields[&(
+                "android/content/ContextWrapper".into(),
+                "mBase".into(),
+                "Landroid/content/Context;".into()
+            )],
+            crate::java::values::Value::Reference(ctx)
+        );
+        assert_eq!(
+            fields[&(
+                "android/app/Application".into(),
+                "mLoadedApk".into(),
+                "Landroid/app/LoadedApk;".into()
+            )],
+            crate::java::values::Value::Reference(if fail { 0 } else { pkg })
+        );
+        assert_eq!(e.java_methods.execution_depth, 0);
+        assert!(e.java_methods.frames.is_empty());
+    }
+}
+
+#[test]
+fn subclass_and_plain_thread_local_share_one_hash_sequence() {
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    install_boot_parent(&mut e, "java/lang/ThreadLocal", "V", 0);
+    let first = e.new_thread_local().unwrap();
+    let child = new_child(&mut e).unwrap();
+    let last = e.new_thread_local().unwrap();
+    let hash = |id| {
+        let obj = &e.java_instances.values[&id];
+        assert!(obj.constructed_owners.contains("java/lang/ThreadLocal"));
+        let crate::java::values::Value::Int(h) = obj.fields[&(
+            "java/lang/ThreadLocal".into(),
+            "threadLocalHashCode".into(),
+            "I".into(),
+        )] else {
+            panic!()
+        };
+        h
+    };
+    assert_eq!(hash(first).wrapping_add(0x61c8_8647), hash(child));
+    assert_eq!(hash(child).wrapping_add(0x61c8_8647), hash(last));
+}
+
+#[test]
+fn declared_constructor_uses_local_dex_slot_without_active_initialization() {
+    use crate::java::class_queries::reflection;
+    use crate::java::{arrays, class_queries::declared_constructor, values::Value};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    install(&mut e, PARENT, 1);
+    let child = e.java_methods.classes.get_mut(CHILD).unwrap();
+    child.source = Some(Arc::new(bootstrap_method_source(
+        "Ltest/Child;",
+        "<init>",
+        "V",
+        "V",
+    )));
+    let mirror = e.intern_class(CHILD).unwrap();
+    let empty = arrays::allocate(&mut e, CHILD, "[Ljava/lang/Class;", 0).unwrap();
+    let a = declared_constructor(&mut e, mirror, 0).unwrap();
+    let b = declared_constructor(&mut e, mirror, empty).unwrap();
+    assert_ne!(a, b);
+    let get = |id, key: &str, ty: &str| {
+        e.java_instances.values[&id].fields
+            [&("java/lang/reflect/Executable".into(), key.into(), ty.into())]
+            .clone()
+    };
+    assert_eq!(get(a, "artMethod", "J"), get(b, "artMethod", "J"));
+    assert_ne!(get(a, "artMethod", "J"), Value::Long(0));
+    assert_eq!(
+        get(a, "declaringClass", "Ljava/lang/Class;"),
+        Value::Reference(mirror)
+    );
+    assert_eq!(get(a, "accessFlags", "I"), Value::Int(0x10001));
+    assert_eq!(get(a, "dexMethodIndex", "I"), Value::Int(0));
+    assert!(!reflection::access(&e, a).unwrap());
+    reflection::set_access(&mut e, a, true).unwrap();
+    assert!(reflection::access(&e, a).unwrap());
+    assert!(!reflection::access(&e, b).unwrap());
+    reflection::set_access(&mut e, a, false).unwrap();
+    assert!(!reflection::access(&e, a).unwrap());
+    assert!(reflection::set_access(&mut e, mirror, true).is_err());
+    let params = arrays::allocate(&mut e, CHILD, "[Ljava/lang/Class;", 1).unwrap();
+    for value in [0, mirror] {
+        arrays::put_reference(&mut e, params, 0, value).unwrap();
+        let Err(Error::UncaughtJavaException { object }) =
+            declared_constructor(&mut e, mirror, params)
+        else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/NoSuchMethodException"
+        );
+    }
+    assert_eq!(e.java_methods.classes[CHILD].state, State::Uninitialized);
+}
+
+#[test]
+fn append_object_executes_the_receivers_dex_override() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, PARENT, 1);
+    let id = new_child(&mut e).unwrap();
+    let class = e.java_methods.classes.get_mut(CHILD).unwrap();
+    let mut text = ordinary("()Ljava/lang/String;", 2, 1, &[0x001a, 4, 0x0011]);
+    text.name = "toString".into();
+    text.access_flags = 1;
+    Arc::get_mut(&mut class.definition)
+        .unwrap()
+        .methods
+        .push(text);
+    class.source = Some(Arc::new(string_literal_source(
+        "classes2.dex",
+        4,
+        b"override",
+        8,
+    )));
+    let builder = crate::java::bootstrap::new_default(
+        &mut e,
+        "java/lang/StringBuilder",
+        "Ljava/lang/StringBuilder;",
+    )
+    .unwrap();
+    crate::java::builder::append_object(&mut e, builder, id).unwrap();
+    let result = crate::java::builder::to_string(&mut e, builder).unwrap();
+    assert_eq!(
+        String::from_utf16(&crate::strings::contents(&e, result).unwrap()).unwrap(),
+        "override"
+    );
+    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.execution_depth, 0);
+}
+
+#[test]
+fn declared_method_uses_exact_dex_parameters_without_initializing_owner() {
+    use crate::java::{arrays, class_queries::reflection::declared_method, values::Value};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    install(&mut e, PARENT, 1);
+    let class = e.java_methods.classes.get_mut(CHILD).unwrap();
+    let mut m = ordinary("()I", 1, 0, &[0x1012, 0x000f]);
+    m.name = "example".into();
+    m.access_flags = 9;
+    Arc::get_mut(&mut class.definition).unwrap().methods.push(m);
+    class.source = Some(Arc::new(bootstrap_method_source(
+        "Ltest/Child;",
+        "example",
+        "I",
+        "I",
+    )));
+    let mirror = e.intern_class(CHILD).unwrap();
+    let name = e.new_string("example").unwrap();
+    let first = declared_method(&mut e, mirror, name, 0).unwrap();
+    let empty = arrays::allocate(&mut e, CHILD, "[Ljava/lang/Class;", 0).unwrap();
+    let second = declared_method(&mut e, mirror, name, empty).unwrap();
+    assert_ne!(first, second);
+    let field = |id, n: &str, d: &str| {
+        e.java_instances.values[&id].fields
+            [&("java/lang/reflect/Executable".into(), n.into(), d.into())]
+            .clone()
+    };
+    assert_eq!(
+        e.java_instances.values[&first].class,
+        "java/lang/reflect/Method"
+    );
+    assert_eq!(field(first, "accessFlags", "I"), Value::Int(9));
+    assert_eq!(field(first, "dexMethodIndex", "I"), Value::Int(0));
+    assert_eq!(
+        field(first, "artMethod", "J"),
+        field(second, "artMethod", "J")
+    );
+    let params = arrays::allocate(&mut e, CHILD, "[Ljava/lang/Class;", 1).unwrap();
+    arrays::put_reference(&mut e, params, 0, mirror).unwrap();
+    let ctor = e.new_string("<init>").unwrap();
+    for (n, p, expected) in [
+        (name, params, "java/lang/NoSuchMethodException"),
+        (ctor, 0, "java/lang/NoSuchMethodException"),
+        (0, 0, "java/lang/NullPointerException"),
+    ] {
+        let Err(Error::UncaughtJavaException { object }) = declared_method(&mut e, mirror, n, p)
+        else {
+            panic!()
+        };
+        assert_eq!(e.java_instances.values[&object].class, expected);
+    }
+    assert_eq!(e.java_methods.classes[CHILD].state, State::Uninitialized);
+}
+
+#[test]
+fn public_method_search_and_invoke() {
+    use crate::java::{
+        arrays, bootstrap, boxed,
+        class_queries::reflection::{declared_method, invoke, public_method, set_access},
+    };
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    install(&mut e, PARENT, 1);
+    let class = e.java_methods.classes.get_mut(PARENT).unwrap();
+    let mut m = ordinary("()I", 1, 0, &[0x1012, 0x000f]);
+    m.name = "example".into();
+    m.access_flags = 9;
+    Arc::get_mut(&mut class.definition).unwrap().methods.push(m);
+    class.source = Some(Arc::new(bootstrap_method_source(
+        "Lbase/Parent;",
+        "example",
+        "I",
+        "I",
+    )));
+    let parent = e.intern_class(PARENT).unwrap();
+    let child = e.intern_class(CHILD).unwrap();
+    let name = e.new_string("example").unwrap();
+    public_method(&mut e, parent, name, 0).unwrap();
+    let inherited = public_method(&mut e, child, name, 0).unwrap();
+    set_access(&mut e, inherited, true).unwrap();
+    let result = invoke(&mut e, inherited, 0, 0).unwrap();
+    assert_eq!(boxed::int_value(&mut e, result).unwrap(), 1);
+    let params = arrays::allocate(&mut e, CHILD, "[Ljava/lang/Class;", 1).unwrap();
+    arrays::put_reference(&mut e, params, 0, parent).unwrap();
+    let absent = e.new_string("absent").unwrap();
+    let missing = |e: &Engine, r: Result<u64, Error>| {
+        let Err(Error::UncaughtJavaException { object }) = r else {
+            panic!("{r:?}")
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/NoSuchMethodException"
+        );
+    };
+    for r in [
+        declared_method(&mut e, child, name, 0),
+        public_method(&mut e, parent, name, params),
+        public_method(&mut e, child, absent, 0),
+    ] {
+        missing(&e, r);
+    }
+    Arc::make_mut(&mut e.java_methods.classes.get_mut(PARENT).unwrap().definition).methods[1]
+        .access_flags = 10;
+    declared_method(&mut e, parent, name, 0).unwrap();
+    let r = public_method(&mut e, parent, name, 0);
+    missing(&e, r);
+    assert!(!bootstrap::class_query_declared(
+        &e,
+        "java/lang/Class",
+        "getMethod",
+        "(Ljava/lang/String;[Ljava/lang/Class;Z)Ljava/lang/reflect/Method;"
+    )
+    .unwrap());
+}

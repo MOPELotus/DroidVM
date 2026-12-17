@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declarations for java.lang.ref.Reference and WeakReference.",
+  "classes": [
+    {
+      "name": "java/lang/ref/Reference",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/Reference.java",
+      "source_sha256": "072d83cf66231b6db0a650937881e698707fc550777f7e38809bb5a83dcde46a",
+      "source_declaration": "public abstract class Reference<T>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "disableIntrinsic",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "slowPathEnabled",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "referent",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 64
+        },
+        {
+          "name": "queue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 16
+        },
+        {
+          "name": "queueNext",
+          "descriptor": "Ljava/lang/ref/Reference;",
+          "flags": 0
+        },
+        {
+          "name": "pendingNext",
+          "descriptor": "Ljava/lang/ref/Reference;",
+          "flags": 0
+        }
+      ],
+      "initializer": "reference"
+    },
+    {
+      "name": "java/lang/ref/WeakReference",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/WeakReference.java",
+      "source_sha256": "1038aac83c1f796555e412da8da65515af7521b8b3a0a7a29174c01874b1955d",
+      "source_declaration": "public class WeakReference<T> extends Reference<T>",
+      "parent": "java/lang/ref/Reference",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/lang/ref/Reference;-><clinit>()V",
+      "Ljava/lang/ref/Reference;-><init>(Ljava/lang/Object;)V",
+      "Ljava/lang/ref/Reference;-><init>(Ljava/lang/Object;Ljava/lang/ref/ReferenceQueue;)V",
+      "Ljava/lang/ref/Reference;->clear()V",
+      "Ljava/lang/ref/Reference;->clearReferent()V",
+      "Ljava/lang/ref/Reference;->clone()Ljava/lang/Object;",
+      "Ljava/lang/ref/Reference;->disableIntrinsic:Z",
+      "Ljava/lang/ref/Reference;->enqueue()Z",
+      "Ljava/lang/ref/Reference;->get()Ljava/lang/Object;",
+      "Ljava/lang/ref/Reference;->getReferent()Ljava/lang/Object;",
+      "Ljava/lang/ref/Reference;->isEnqueued()Z",
+      "Ljava/lang/ref/Reference;->pendingNext:Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/Reference;->queue:Ljava/lang/ref/ReferenceQueue;",
+      "Ljava/lang/ref/Reference;->queueNext:Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/Reference;->reachabilityFence(Ljava/lang/Object;)V",
+      "Ljava/lang/ref/Reference;->referent:Ljava/lang/Object;",
+      "Ljava/lang/ref/Reference;->refersTo(Ljava/lang/Object;)Z",
+      "Ljava/lang/ref/Reference;->refersTo0(Ljava/lang/Object;)Z",
+      "Ljava/lang/ref/Reference;->slowPathEnabled:Z",
+      "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V",
+      "Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;Ljava/lang/ref/ReferenceQueue;)V"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms names and erased descriptors including Reference.<clinit>()V. Class and field access flags follow the libcore declarations. The member list omits DEX access flags and static values."
+  },
+  "limits": [
+    "Reference.java lines 53 and 64 explicitly assign false to both mutable static fields in the class initializer.",
+    "WeakReference.java lines 48–70 declare only two public constructors. The class has no initializer of its own and requires its superclass Reference to initialize first. Reference.java lines 223–230 store the referent and optional queue. ReferenceQueue appears as a field and parameter type without an active use during class initialization.",
+    "Reference.java lines 345–375 place the reachabilityFence state in the separate SinkHolder class. This profile supplies no method bodies, native referent operations, garbage collector processing or queue management."
+  ]
+}

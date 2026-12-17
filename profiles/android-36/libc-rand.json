@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/Android.bp",
+      "sha256": "75516a5b211f2a2c6770d3e502dc7a1d992daffd3f065ad7c9d5b44743f8fe28"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/bionic/rand.cpp",
+      "sha256": "ed77affcf9d9102044328edd4050563eab6f39c13fefe97a10bcd088b3af8337"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/upstream-netbsd/common/lib/libc/stdlib/random.c",
+      "sha256": "568d7659fb4b44570f826b0a6bd2bdfab2b83bd776f62ad07313e9c91092941b"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/include/stdlib.h",
+      "sha256": "fcd32a00a088e638ccaf902a9a5a4ceced2ded475048a25240ad55517fdfcbb4"
+    }
+  ],
+  "scope": "Process-local default TYPE_3 state shared by rand/random and srand/srandom. No initstate/setstate buffers. Separate from entropy devices and arc4random.",
+  "validation": "Eight 4096-word vectors from Clang 18 -O2 -fwrapv on the pinned random.c generator body with independent symbol names. Fingerprints in libc_rand.rs use FNV-1a over little-endian u32 words."
+}

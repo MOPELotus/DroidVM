@@ -1,0 +1,570 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declarations for ConcurrentHashMap, its default interface and the classes needed for field resolution and class literals. The existing profiles supply AbstractMap, Map, Map.Entry, Collection, Set, Serializable, ObjectStreamField and Unsafe.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/ConcurrentMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentMap.java",
+      "source_sha256": "10c6275bf933d93d9eff7ea56c47538be650578a7295c6ed571acf76903db5c5",
+      "source_declaration": "public interface ConcurrentMap<K,V> extends Map<K,V>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default V getOrDefault(Object key, V defaultValue)",
+        "default void forEach(BiConsumer<? super K, ? super V> action)",
+        "default void replaceAll(BiFunction<? super K, ? super V, ? extends V> function)",
+        "default V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction)",
+        "default V computeIfPresent(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction)",
+        "default V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction)",
+        "default V merge(K key, V value, BiFunction<? super V, ? super V, ? extends V> remappingFunction)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "public class ConcurrentHashMap<K,V> extends AbstractMap<K,V> implements ConcurrentMap<K,V>, Serializable",
+      "parent": "java/util/AbstractMap",
+      "interfaces": [
+        "java/util/concurrent/ConcurrentMap",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7249069246763182397
+        },
+        {
+          "name": "MAXIMUM_CAPACITY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1073741824
+        },
+        {
+          "name": "DEFAULT_CAPACITY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "MAX_ARRAY_SIZE",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2147483639
+        },
+        {
+          "name": "DEFAULT_CONCURRENCY_LEVEL",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "LOAD_FACTOR",
+          "descriptor": "F",
+          "flags": 26,
+          "seed": 1061158912
+        },
+        {
+          "name": "TREEIFY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 8
+        },
+        {
+          "name": "UNTREEIFY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 6
+        },
+        {
+          "name": "MIN_TREEIFY_CAPACITY",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 64
+        },
+        {
+          "name": "MIN_TRANSFER_STRIDE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "RESIZE_STAMP_BITS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "MAX_RESIZERS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 65535
+        },
+        {
+          "name": "RESIZE_STAMP_SHIFT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "MOVED",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": -1
+        },
+        {
+          "name": "TREEBIN",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": -2
+        },
+        {
+          "name": "RESERVED",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": -3
+        },
+        {
+          "name": "HASH_BITS",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2147483647
+        },
+        {
+          "name": "NCPU",
+          "descriptor": "I",
+          "flags": 24
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        },
+        {
+          "name": "table",
+          "descriptor": "[Ljava/util/concurrent/ConcurrentHashMap$Node;",
+          "flags": 192
+        },
+        {
+          "name": "nextTable",
+          "descriptor": "[Ljava/util/concurrent/ConcurrentHashMap$Node;",
+          "flags": 194
+        },
+        {
+          "name": "baseCount",
+          "descriptor": "J",
+          "flags": 194
+        },
+        {
+          "name": "sizeCtl",
+          "descriptor": "I",
+          "flags": 194
+        },
+        {
+          "name": "transferIndex",
+          "descriptor": "I",
+          "flags": 194
+        },
+        {
+          "name": "cellsBusy",
+          "descriptor": "I",
+          "flags": 194
+        },
+        {
+          "name": "counterCells",
+          "descriptor": "[Ljava/util/concurrent/ConcurrentHashMap$CounterCell;",
+          "flags": 194
+        },
+        {
+          "name": "keySet",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap$KeySetView;",
+          "flags": 130
+        },
+        {
+          "name": "values",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap$ValuesView;",
+          "flags": 130
+        },
+        {
+          "name": "entrySet",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap$EntrySetView;",
+          "flags": 130
+        },
+        {
+          "name": "U",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "SIZECTL",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "TRANSFERINDEX",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "BASECOUNT",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "CELLSBUSY",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "CELLVALUE",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "ABASE",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "ASHIFT",
+          "descriptor": "I",
+          "flags": 26
+        }
+      ],
+      "initializer": "concurrent_map"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$Node",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static class Node<K,V> implements Map.Entry<K,V>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map$Entry"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "hash",
+          "descriptor": "I",
+          "flags": 16
+        },
+        {
+          "name": "key",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 16
+        },
+        {
+          "name": "val",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 64
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap$Node;",
+          "flags": 64
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$ForwardingNode",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static final class ForwardingNode<K,V> extends Node<K,V>",
+      "parent": "java/util/concurrent/ConcurrentHashMap$Node",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "nextTable",
+          "descriptor": "[Ljava/util/concurrent/ConcurrentHashMap$Node;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$ReservationNode",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static final class ReservationNode<K,V> extends Node<K,V>",
+      "parent": "java/util/concurrent/ConcurrentHashMap$Node",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$CounterCell",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static final class CounterCell",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "value",
+          "descriptor": "J",
+          "flags": 64
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$Segment",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static class Segment<K,V> extends ReentrantLock implements Serializable",
+      "parent": "java/util/concurrent/locks/ReentrantLock",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 2249069246763182397
+        },
+        {
+          "name": "loadFactor",
+          "descriptor": "F",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$CollectionView",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "abstract static class CollectionView<K,V,E> implements Collection<E>, java.io.Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection",
+        "java/io/Serializable"
+      ],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7249069246763182397
+        },
+        {
+          "name": "map",
+          "descriptor": "Ljava/util/concurrent/ConcurrentHashMap;",
+          "flags": 16
+        },
+        {
+          "name": "OOME_MSG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Required array size too large"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$KeySetView",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "public static final class KeySetView<K,V> extends CollectionView<K,V,K> implements Set<K>, java.io.Serializable",
+      "parent": "java/util/concurrent/ConcurrentHashMap$CollectionView",
+      "interfaces": [
+        "java/util/Set",
+        "java/io/Serializable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7249069246763182397
+        },
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$ValuesView",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static final class ValuesView<K,V> extends CollectionView<K,V,V> implements Collection<V>, java.io.Serializable",
+      "parent": "java/util/concurrent/ConcurrentHashMap$CollectionView",
+      "interfaces": [
+        "java/util/Collection",
+        "java/io/Serializable"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 2249069246763182397
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/ConcurrentHashMap$EntrySetView",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "source_declaration": "static final class EntrySetView<K,V> extends CollectionView<K,V,Map.Entry<K,V>> implements Set<Map.Entry<K,V>>, java.io.Serializable",
+      "parent": "java/util/concurrent/ConcurrentHashMap$CollectionView",
+      "interfaces": [
+        "java/util/Set",
+        "java/io/Serializable"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 2249069246763182397
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/Lock",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/Lock.java",
+      "source_sha256": "5b88a5b37da7cd877f6e6510f8b6c0cfd88e3a29f1e79caf3588697d45e85e2f",
+      "source_declaration": "public interface Lock",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantLock",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantLock.java",
+      "source_sha256": "3fa6f4aaf254b75355b1dffc993a64f3ae315098f98455ad68f48e46b5faf417",
+      "source_declaration": "public class ReentrantLock implements Lock, java.io.Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/locks/Lock",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7373984872572414699
+        },
+        {
+          "name": "sync",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantLock$Sync;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/LockSupport",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/LockSupport.java",
+      "source_sha256": "c97f8ca3d6ee2f835e4410502fe2ec1eadebc6e67c91eddcb64ef9536e6c39c8",
+      "source_declaration": "public class LockSupport",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "U",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "PARKBLOCKER",
+          "descriptor": "J",
+          "flags": 26
+        }
+      ],
+      "initializer": "unavailable"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/util/concurrent/ConcurrentHashMap$CollectionView;-><init>(Ljava/util/concurrent/ConcurrentHashMap;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$CounterCell;-><init>(J)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$EntrySetView;-><init>(Ljava/util/concurrent/ConcurrentHashMap;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$ForwardingNode;-><init>([Ljava/util/concurrent/ConcurrentHashMap$Node;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$ForwardingNode;->nextTable:[Ljava/util/concurrent/ConcurrentHashMap$Node;",
+      "Ljava/util/concurrent/ConcurrentHashMap$KeySetView;-><init>(Ljava/util/concurrent/ConcurrentHashMap;Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$Node;-><init>(ILjava/lang/Object;Ljava/lang/Object;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$Node;-><init>(ILjava/lang/Object;Ljava/lang/Object;Ljava/util/concurrent/ConcurrentHashMap$Node;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$ReservationNode;-><init>()V",
+      "Ljava/util/concurrent/ConcurrentHashMap$Segment;-><init>(F)V",
+      "Ljava/util/concurrent/ConcurrentHashMap$ValuesView;-><init>(Ljava/util/concurrent/ConcurrentHashMap;)V",
+      "Ljava/util/concurrent/ConcurrentHashMap;-><clinit>()V",
+      "Ljava/util/concurrent/ConcurrentHashMap;-><init>()V",
+      "Ljava/util/concurrent/ConcurrentHashMap;-><init>(I)V",
+      "Ljava/util/concurrent/ConcurrentHashMap;-><init>(IF)V",
+      "Ljava/util/concurrent/ConcurrentHashMap;-><init>(IFI)V",
+      "Ljava/util/concurrent/ConcurrentHashMap;-><init>(Ljava/util/Map;)V",
+      "Ljava/util/concurrent/locks/LockSupport;-><clinit>()V",
+      "Ljava/util/concurrent/locks/LockSupport;-><init>()V",
+      "Ljava/util/concurrent/locks/ReentrantLock;-><init>()V",
+      "Ljava/util/concurrent/locks/ReentrantLock;-><init>(Z)V"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms the field descriptors, constructors and class initializers of all fourteen types. It omits DEX flags and static values. Flags follow the source declarations. The static modifiers on nested classes belong to InnerClass metadata. LOAD_FACTOR uses the IEEE 754 binary32 bits of 0.75."
+  },
+  "mutation_evidence": [
+    "ConcurrentHashMap.java lines 591, 625–640 and 2236–2241 construct ForwardingNode with hash MOVED (-1), null key and value, and a final nextTable reference to the destination array.",
+    "Lines 1005–1076 append new keys at the tail of an ordinary bin. Updating an existing key retains its node and returns the old value. A binCount of at least eight invokes treeifyBin before that return. Lines 2671–2694 use tryPresize below capacity 64.",
+    "Lines 2296–2362 initialize the table lazily. An uncontended insertion increments baseCount and checks for resizing when the count reaches sizeCtl, even for an empty bin. The first thresholds for a 16-slot table are 12 and 24.",
+    "Lines 2429–2519 allocate one ForwardingNode per transfer call. A single worker scans old slots in descending order and reuses that marker for all slots, including empty ones. Each chain retains its last contiguous run with the same hash bit at the old capacity. Earlier nodes are copied and prepended to their low or high chain. A final sweep precedes clearing nextTable, publishing table and updating sizeCtl.",
+    "Lines 1101–1180 unlink a matching node at the head or through its predecessor. A successful removal decrements the count with resize checks disabled. A miss leaves the count unchanged."
+  ],
+  "reflection": {
+    "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/java_lang_Class.cc",
+    "source_sha256": "85dc9d1e7ecc6bee5a56924a039fcd6f83f2eeda2b641005ad401a4264d61ef7",
+    "usage": "Unsafe.java lines 1241–1257 call getDeclaredFields. The Android 16 ART implementation at lines 219–225 forces field type resolution. This requires the key, value and entry view types and their CollectionView superclass."
+  },
+  "limits": [
+    "ConcurrentHashMap.java lines 597–613 read Runtime.availableProcessors and construct three ObjectStreamField entries for segments, segmentMask and segmentShift. The first type is Segment[] and the other two use Integer.TYPE.",
+    "Lines 6366–6392 obtain Unsafe, derive the offsets of sizeCtl, transferIndex, baseCount, cellsBusy and CounterCell.value, and compute ABASE and ASHIFT for Node[]. Offset values depend on the guest field layout and are left unseeded.",
+    "LockSupport.class and ReservationNode.class require resolution only. LockSupport.java lines 461–463 separately require the Unsafe singleton and the offset of Thread.parkBlocker when the class is initialized.",
+    "Segment extends ReentrantLock, which implements Lock and Serializable. The field type ReentrantLock$Sync and its concrete subclasses are outside this profile. The Segment[] class literal does not construct a lock.",
+    "The seven ConcurrentMap default headers describe initialization dependencies. This profile provides no method bodies, map operations or synchronization implementations."
+  ]
+}

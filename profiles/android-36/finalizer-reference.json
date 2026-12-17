@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 reference queue state and the registry of finalizable objects. Registration and garbage collection are separate lifecycle stages.",
+  "classes": [
+    {
+      "name": "java/lang/ref/PhantomReference",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/PhantomReference.java",
+      "source_sha256": "106c507a9fc7ae95eb37654167ba0774138b72804637b4dd0258f96239987f8c",
+      "source_declaration": "public class PhantomReference<T> extends Reference<T>",
+      "parent": "java/lang/ref/Reference",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ref/ReferenceQueue",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/ReferenceQueue.java",
+      "source_sha256": "62836da94d807709f30e0ca80a256787a29fcd196a4ff3230084e89e46daacea",
+      "source_declaration": "public class ReferenceQueue<T>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sQueueNextUnenqueued",
+          "descriptor": "Ljava/lang/ref/Reference;",
+          "flags": 26
+        },
+        {
+          "name": "head",
+          "descriptor": "Ljava/lang/ref/Reference;",
+          "flags": 2
+        },
+        {
+          "name": "tail",
+          "descriptor": "Ljava/lang/ref/Reference;",
+          "flags": 2
+        },
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "currentTarget",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 10
+        },
+        {
+          "name": "unenqueued",
+          "descriptor": "Ljava/lang/ref/Reference;",
+          "flags": 9
+        }
+      ],
+      "initializer": "reference_queue"
+    },
+    {
+      "name": "java/lang/ref/FinalizerReference",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/java/lang/ref/FinalizerReference.java",
+      "source_sha256": "41772cb6956c1538d55c8dece3501a515e3997b5738f6e0ce4bd4f6426b3aae1",
+      "source_declaration": "public final class FinalizerReference<T> extends Reference<T>",
+      "parent": "java/lang/ref/Reference",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "queue",
+          "descriptor": "Ljava/lang/ref/ReferenceQueue;",
+          "flags": 25
+        },
+        {
+          "name": "LIST_LOCK",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "head",
+          "descriptor": "Ljava/lang/ref/FinalizerReference;",
+          "flags": 10
+        },
+        {
+          "name": "prev",
+          "descriptor": "Ljava/lang/ref/FinalizerReference;",
+          "flags": 2
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/lang/ref/FinalizerReference;",
+          "flags": 2
+        },
+        {
+          "name": "zombie",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 2
+        }
+      ],
+      "initializer": "finalizer_reference"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ref/Reference.java",
+      "source_sha256": "072d83cf66231b6db0a650937881e698707fc550777f7e38809bb5a83dcde46a"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/java/lang/Daemons.java",
+      "source_sha256": "f34e7ebe16516435af310c1ebc867d6a6af429a6e375de89df5b268ccab142a7"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/mirror/class-alloc-inl.h",
+      "source_sha256": "e63eb3059c300efd56556b55bdeb9c776aac164afda99b2ee4b4fbf4ab02e263"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/gc/reference_processor.cc",
+      "source_sha256": "31779aec421255c5db3081b3e17817b258925185774c3cbead2bd47303565790"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/gc/reference_queue.cc",
+      "source_sha256": "4bdf837c44805564e90d3bb302bc6a8cd873d6998a78b0877cdee663544cc8d8"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/gc/heap.cc",
+      "source_sha256": "f1635ed14755bd32ad1b490ed4f1b07d12e12aa520bfb5dc565fb14be19eabe1"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/class_linker.cc",
+      "source_sha256": "17b7b002b230136f5f40d49cfad0316b9dbcda52dc5a5f2a5ad9629680289b88"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/lang/ref/FinalizerReference;-><clinit>()V",
+      "Ljava/lang/ref/FinalizerReference;-><init>(Ljava/lang/Object;Ljava/lang/ref/ReferenceQueue;)V",
+      "Ljava/lang/ref/FinalizerReference;->LIST_LOCK:Ljava/lang/Object;",
+      "Ljava/lang/ref/FinalizerReference;->add(Ljava/lang/Object;)V",
+      "Ljava/lang/ref/FinalizerReference;->clear()V",
+      "Ljava/lang/ref/FinalizerReference;->enqueueSentinelReference(Ljava/lang/ref/FinalizerReference$Sentinel;)Z",
+      "Ljava/lang/ref/FinalizerReference;->finalizeAllEnqueued(J)V",
+      "Ljava/lang/ref/FinalizerReference;->get()Ljava/lang/Object;",
+      "Ljava/lang/ref/FinalizerReference;->getReferent()Ljava/lang/Object;",
+      "Ljava/lang/ref/FinalizerReference;->head:Ljava/lang/ref/FinalizerReference;",
+      "Ljava/lang/ref/FinalizerReference;->makeCircularListIfUnenqueued()Z",
+      "Ljava/lang/ref/FinalizerReference;->next:Ljava/lang/ref/FinalizerReference;",
+      "Ljava/lang/ref/FinalizerReference;->prev:Ljava/lang/ref/FinalizerReference;",
+      "Ljava/lang/ref/FinalizerReference;->queue:Ljava/lang/ref/ReferenceQueue;",
+      "Ljava/lang/ref/FinalizerReference;->remove(Ljava/lang/ref/FinalizerReference;)V",
+      "Ljava/lang/ref/FinalizerReference;->zombie:Ljava/lang/Object;",
+      "Ljava/lang/ref/PhantomReference;-><init>(Ljava/lang/Object;Ljava/lang/ref/ReferenceQueue;)V",
+      "Ljava/lang/ref/PhantomReference;->get()Ljava/lang/Object;",
+      "Ljava/lang/ref/ReferenceQueue;-><clinit>()V",
+      "Ljava/lang/ref/ReferenceQueue;-><init>()V",
+      "Ljava/lang/ref/ReferenceQueue;->add(Ljava/lang/ref/Reference;)V",
+      "Ljava/lang/ref/ReferenceQueue;->currentTarget:Ljava/lang/Object;",
+      "Ljava/lang/ref/ReferenceQueue;->enqueue(Ljava/lang/ref/Reference;)Z",
+      "Ljava/lang/ref/ReferenceQueue;->enqueueLocked(Ljava/lang/ref/Reference;)Z",
+      "Ljava/lang/ref/ReferenceQueue;->enqueuePending(Ljava/lang/ref/Reference;Ljava/util/concurrent/atomic/AtomicInteger;)V",
+      "Ljava/lang/ref/ReferenceQueue;->getCurrentTarget()Ljava/lang/Object;",
+      "Ljava/lang/ref/ReferenceQueue;->head:Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->isEnqueued(Ljava/lang/ref/Reference;)Z",
+      "Ljava/lang/ref/ReferenceQueue;->lock:Ljava/lang/Object;",
+      "Ljava/lang/ref/ReferenceQueue;->poll()Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->reallyPollLocked()Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->remove()Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->remove(J)Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->sQueueNextUnenqueued:Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->tail:Ljava/lang/ref/Reference;",
+      "Ljava/lang/ref/ReferenceQueue;->unenqueued:Ljava/lang/ref/Reference;"
+    ],
+    "compiler_assumptions": "The Android 16 list confirms all twelve fields, the three constructors and class initializers on ReferenceQueue and FinalizerReference. Access flags follow the source declarations. None of these fields is a compile-time constant."
+  },
+  "initialization_evidence": [
+    "ART class_linker.cc lines 1147–1163 initialize FinalizerReference during early root initialization because System initialization can allocate finalizable objects. Its superclass Reference is declared in weak-reference.json.",
+    "ReferenceQueue.java lines 40–59 and 286 construct sQueueNextUnenqueued as a PhantomReference with both arguments null and leave currentTarget and unenqueued null. Each queue starts with null head and tail and a fresh Object lock. PhantomReference.java lines 50–78 delegate to Reference and always return null from get().",
+    "FinalizerReference.java lines 25–49 first construct the static queue, then a separate LIST_LOCK, then assign a null head. The static queue and the inherited instance field Reference.queue have distinct declaring classes. Reference.java lines 66–85 and 223–230 store the referent and queue, leaving queueNext and pendingNext null."
+  ],
+  "registration_evidence": [
+    "ART class_linker.cc lines 4112–4118, 4397–4399 and 6782–6786 mark classes declaring finalize()V and propagate the flag to subclasses. Lines 883–890 and 938–944 clear the flag on Object and Enum during startup without a boot image.",
+    "ART mirror/class-alloc-inl.h lines 49–74 and gc/heap.cc lines 3962–3969 call FinalizerReference.add after allocating a finalizable object and before returning it for construction. A pending exception from registration fails the allocation.",
+    "FinalizerReference.java lines 47–87 construct a fresh reference to the object and static queue. Under LIST_LOCK, add sets prev to null, next to the old head, updates the old head's prev when present and publishes the new head. Registration leaves zombie null and the FIFO queue untouched. get() reads zombie and clear() clears it."
+  ],
+  "limits": [
+    "ART gc/reference_queue.cc lines 166–192 and gc/reference_processor.cc lines 252–268 and 361–400 handle unreachable referents. ART preserves the object in zombie, clears referent and schedules cleared references for ReferenceQueue.add. ReferenceQueue.java lines 69–84, 143–159 and 236–308 distinguish the circular pending list from FIFO delivery and mark removed references with sQueueNextUnenqueued.",
+    "Daemons.java lines 243–276 and 336–394 drain pending references, remove the finalizer reference from the registry, read and clear its zombie and invoke finalize(). These declarations supply no reachability analysis, collector, daemon scheduling, Cleaner processing or finalizer invocation.",
+    "FinalizerReference.java lines 93–143 use a separate finalizable Sentinel and native synchronization for finalizeAllEnqueued. That mechanism is outside the registration path."
+  ]
+}

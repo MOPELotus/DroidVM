@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 lazy local Binder holder registry. VM-local identifiers only. No host pointers, remote transactions or binder driver.",
+  "classes": [
+    {
+      "name": "android/os/Binder$NoImagePreloadHolder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Binder.java",
+      "source_sha256": "6d14bc31568170ab09ad8ac1b69f001292b6965ff102ce1e45386fdf73348143",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sRegistry",
+          "descriptor": "Llibcore/util/NativeAllocationRegistry;",
+          "flags": 25
+        }
+      ],
+      "initializer": "binder_holder"
+    }
+  ]
+}

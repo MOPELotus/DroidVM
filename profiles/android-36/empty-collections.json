@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Collections static thresholds, lazy Random reference and three canonical empty instances. Class flags follow the bootstrap binary type model. Private static nested class modifiers belong to the source nesting metadata. No collection methods or other nested singletons are supplied.",
+  "classes": [
+    {
+      "name": "java/util/Collections",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "BINARYSEARCH_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 5000
+        },
+        {
+          "name": "REVERSE_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 18
+        },
+        {
+          "name": "SHUFFLE_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 5
+        },
+        {
+          "name": "FILL_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 25
+        },
+        {
+          "name": "ROTATE_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 100
+        },
+        {
+          "name": "COPY_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 10
+        },
+        {
+          "name": "REPLACEALL_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 11
+        },
+        {
+          "name": "INDEXOFSUBLIST_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 35
+        },
+        {
+          "name": "r",
+          "descriptor": "Ljava/util/Random;",
+          "flags": 10
+        },
+        {
+          "name": "EMPTY_SET",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 25
+        },
+        {
+          "name": "EMPTY_LIST",
+          "descriptor": "Ljava/util/List;",
+          "flags": 25
+        },
+        {
+          "name": "EMPTY_MAP",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 25
+        }
+      ],
+      "initializer": "empty_collections"
+    },
+    {
+      "name": "java/util/AbstractSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractSet.java",
+      "source_sha256": "2feaeffe82d5f34bd4a9e4b0ac8a21bd6807b6c04ece228c9c039a30637f3aa4",
+      "parent": "java/util/AbstractCollection",
+      "interfaces": [
+        "java/util/Set"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$EmptySet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/AbstractSet",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1582296315990362920
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$EmptyList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/AbstractList",
+      "interfaces": [
+        "java/util/RandomAccess",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 8842843931221139166
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$EmptyMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/AbstractMap",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6428348081105594320
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

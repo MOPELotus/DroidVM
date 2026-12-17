@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Configuration runtime fields and empty instance. Creator numbering is inferred. Parcel operations and inlined constants are excluded.",
+  "classes": [
+    {
+      "name": "android/content/res/Configuration",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Configuration.java",
+      "source_sha256": "75bfabc9cba9b2f18404fddf03dbc0a7375e23594a17deec90a548925fe00401",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable",
+        "java/lang/Comparable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 25
+        },
+        {
+          "name": "fontScale",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "mcc",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mnc",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "locale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 1
+        },
+        {
+          "name": "mLocaleList",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 2
+        },
+        {
+          "name": "userSetLocale",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "mGrammaticalGender",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "colorMode",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "screenLayout",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "fontWeightAdjustment",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "windowConfiguration",
+          "descriptor": "Landroid/app/WindowConfiguration;",
+          "flags": 17
+        },
+        {
+          "name": "touchscreen",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "keyboard",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "keyboardHidden",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "hardKeyboardHidden",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "navigation",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "navigationHidden",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "orientation",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "uiMode",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "screenWidthDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "screenHeightDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "smallestScreenWidthDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "densityDpi",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "compatScreenWidthDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "compatScreenHeightDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "compatSmallestScreenWidthDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "assetsSeq",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "seq",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "configuration"
+    },
+    {
+      "name": "android/content/res/Configuration$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Configuration.java",
+      "source_sha256": "75bfabc9cba9b2f18404fddf03dbc0a7375e23594a17deec90a548925fe00401",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

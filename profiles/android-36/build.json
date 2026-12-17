@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "coverage": "Only MODEL, MANUFACTURER, BRAND, DEVICE, BOARD, PRODUCT, HARDWARE, ID, TYPE, TAGS, FINGERPRINT and UNKNOWN are implemented. All other Build fields and methods remain unavailable.",
+  "classes": [
+    {
+      "name": "android/os/Build",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Build.java",
+      "source_sha256": "850e24a7450b7f6f67abb02cc7e787e39b7c2284ad07995e1b253e0f84a0e863",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MODEL",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "MANUFACTURER",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "BRAND",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "DEVICE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "BOARD",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "PRODUCT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "HARDWARE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "ID",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "TAGS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "FINGERPRINT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "UNKNOWN",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        }
+      ],
+      "initializer": "build"
+    }
+  ]
+}

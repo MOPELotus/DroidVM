@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "coverage": "Class shapes for the local Settings.System.getString implementation.",
+  "classes": [
+    {
+      "name": "android/provider/Settings",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/provider/Settings.java",
+      "source_sha256": "51410f16d98a087f7a31b4b7e0f98a18e49f7bb64b1230d3d36b3e6b1fc34a97",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/provider/Settings$NameValueTable",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/provider/Settings.java",
+      "source_sha256": "51410f16d98a087f7a31b4b7e0f98a18e49f7bb64b1230d3d36b3e6b1fc34a97",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/provider/BaseColumns"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/provider/BaseColumns",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/provider/BaseColumns.java",
+      "source_sha256": "e235c07ba8d869a169ea67591b74cf51a4521ca7162a8cfe3de29bcd21371b33",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/provider/Settings$System",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/provider/Settings.java",
+      "source_sha256": "51410f16d98a087f7a31b4b7e0f98a18e49f7bb64b1230d3d36b3e6b1fc34a97",
+      "parent": "android/provider/Settings$NameValueTable",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

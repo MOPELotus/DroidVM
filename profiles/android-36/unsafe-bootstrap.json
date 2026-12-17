@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ARM64 bootstrap initialization and direct managed calls from known loader identities. General Unsafe operations, raw ART heap access, native-only callers, stack walking and Java exception delivery remain unsupported.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/jdk_internal_misc_Unsafe.cc",
+      "sha256": "9e1af0aba542cfa4f513ddeed461f45e0f93c6bc23ce96063fafeca0921c7cbe"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/libdexfile/dex/primitive.h",
+      "sha256": "690639d04b673d097ce98d81ad8b117b6548d9494c770cb6e6b722d6247b63d2"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/mirror/array.h",
+      "sha256": "b0d77cf549c8bdc9da7402951150cddf22c2414c4ba73dce82d1240f67bfe130"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Class.java",
+      "sha256": "bdae4cbee6819e395d5e57129017b623fba03a178cde5af6c7d66b30ea84ea5e"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassLoader.java",
+      "sha256": "33fb3da5d1e4a45ef992fce94fc1a4d3fde9f8dc1886610afea3dbd322afafe4"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/reflect/Reflection.java",
+      "sha256": "9946e9d9b01c82e7029caf5e22dd773f36bcaa51c188ef3e9ac98435d077312e"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/dalvik/system/VMStack.java",
+      "sha256": "65944da60fdda6d15a2e7b08dbbde97993d9016cc82a780b77b3425a700cf88d"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/dalvik_system_VMStack.cc",
+      "sha256": "5ce6a5cfd5b906a1457a3cd21464ad71a43e80cf893b5194caded486e9cc5f0e"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/nth_caller_visitor.h",
+      "sha256": "23bbe96ffa2c70f27cb121acbc0d80042c96585ac0f9a787f32fd49d4e49e22d"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/misc/UnsafeConstants.java",
+      "sha256": "ba4a0ca16108f677c9622f91a5ce942eb1af4cdc29e998336507034384140d04"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/dalvik/system/VMRuntime.java",
+      "sha256": "72d8ad5628a372b56e080b9c33f52c0b0209547eb0f9e7bcd06fa14943e58af3"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/dalvik_system_VMRuntime.cc",
+      "sha256": "edc215774a815d7052caa264e59e3ac83622982c58c07fa07d1441985d142c0c"
+    }
+  ],
+  "initialization": [
+    "Unsafe.java lines 56–63 construct THE_ONE with an empty private constructor after the Object constructor. The field theUnsafe aliases that instance.",
+    "Lines 1352–1457 compute the nine base offsets in declaration order, then all nine index scales and finally ADDRESS_SIZE. INVALID_FIELD_OFFSET is a compile-time constant.",
+    "Class.getComponentType returns the immediate component. ART Array::DataOffset rounds up 12 to Primitive::ComponentSize. A reference occupies four bytes even in the 64-bit guest.",
+    "Unsafe.addressSize uses sizeof(void*) directly. Neither VMRuntime nor UnsafeConstants needs initialization on this path."
+  ],
+  "caller_check": "Unsafe.java lines 69–84 use Reflection.getCallerClass and VMStack.getStackClass2. ART counts inlined frames and skips runtime methods and upcalls. Non-null loaders must match the Unsafe loader. This direct helper requires a known managed caller. An unknown caller cannot stand in for a native thread without a Java caller.",
+  "classes": [
+    {
+      "name": "jdk/internal/misc/Unsafe",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/jdk/internal/misc/Unsafe.java",
+      "source_sha256": "9f0ba23e10345d6199bf5c43606e79302157e35a4067920b5058c09a94a73fbb",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "THE_ONE",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "theUnsafe",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "INVALID_FIELD_OFFSET",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "ARRAY_BOOLEAN_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_BYTE_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_SHORT_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_CHAR_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_INT_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_LONG_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_FLOAT_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_DOUBLE_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_OBJECT_BASE_OFFSET",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_BOOLEAN_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_BYTE_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_SHORT_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_CHAR_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_INT_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_LONG_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_FLOAT_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_DOUBLE_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ARRAY_OBJECT_INDEX_SCALE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "ADDRESS_SIZE",
+          "descriptor": "I",
+          "flags": 25
+        }
+      ],
+      "initializer": "unsafe_singleton"
+    }
+  ]
+}

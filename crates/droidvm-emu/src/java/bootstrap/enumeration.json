@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Collections.enumeration traversal",
+  "classes": [
+    {
+      "name": "java/util/Enumeration",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Enumeration.java",
+      "source_sha256": "205a0dbd43d32dbd0907507b11ca6568210430ac301d8327df7bc9c91978c42f",
+      "source_declaration": "public interface Enumeration<E>",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Iterator<E> asIterator()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$3",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "source_declaration": "return new Enumeration<>() {",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Enumeration"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "i",
+          "descriptor": "Ljava/util/Iterator;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Arrays$ArrayItr",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Arrays.java",
+      "source_sha256": "19075ac7ed59bce1a86c793c48a652c740b85a5063d60e68502ea01cd9a79894",
+      "source_declaration": "private static class ArrayItr<E> implements Iterator<E>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "cursor",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "a",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

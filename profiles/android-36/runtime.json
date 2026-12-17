@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "coverage": "Runtime singleton construction and the default libcore OS path for availableProcessors. No hook execution, shutdown, substituted OS providers, or library loading.",
+  "classes": [
+    {
+      "name": "java/lang/Runtime",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Runtime.java",
+      "source_sha256": "02d13e1dfc7e11ba91306d5c8d5c849d912a014d2be6867f96bfbfdf302f044e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "currentRuntime",
+          "descriptor": "Ljava/lang/Runtime;",
+          "flags": 26
+        },
+        {
+          "name": "shutdownHooks",
+          "descriptor": "Ljava/util/List;",
+          "flags": 2
+        },
+        {
+          "name": "finalizeOnExit",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "shuttingDown",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mLibPaths",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 66
+        }
+      ],
+      "initializer": "runtime"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/Libcore.java",
+      "source_sha256": "81b8cda1ba236ec70b88c84cc8b0fa93773c0880e2bfe40e6090740175fb289b",
+      "lines": "31-39, 55-57"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/ForwardingOs.java",
+      "source_sha256": "c5886e90f0a0b2e28788ece3b6c7d600aaebe49406518a2cebb3376bed386501",
+      "lines": "879"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/native/android_system_OsConstants.cpp",
+      "source_sha256": "11ee07bcac7575e6745359c2024da6c87559c11198a94790567922661bf07458",
+      "lines": "585"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/native/libcore_io_Linux.cpp",
+      "source_sha256": "73bed1ed0960306b0f91453a29d5901bd4163a802fe11e4451676298954a57b0",
+      "lines": "2678-2685"
+    }
+  ]
+}

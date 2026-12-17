@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore objects created by FileInputStream instance initialization. Includes the CloseGuard reporting interfaces and the IoTracker mode constants.",
+  "classes": [
+    {
+      "name": "dalvik/system/CloseGuard",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/CloseGuard.java",
+      "source_sha256": "deac183cced202df1f28b34926b1f1611e53c8c31e3fa512acb733e91291365c",
+      "source_declaration": "public final class CloseGuard",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "stackAndTrackingEnabled",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "reporter",
+          "descriptor": "Ldalvik/system/CloseGuard$Reporter;",
+          "flags": 74
+        },
+        {
+          "name": "currentTracker",
+          "descriptor": "Ldalvik/system/CloseGuard$Tracker;",
+          "flags": 74
+        },
+        {
+          "name": "MESSAGE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks."
+        },
+        {
+          "name": "closerNameOrAllocationInfo",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 2
+        }
+      ],
+      "initializer": "close_guard"
+    },
+    {
+      "name": "dalvik/system/CloseGuard$Tracker",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/CloseGuard.java",
+      "source_sha256": "deac183cced202df1f28b34926b1f1611e53c8c31e3fa512acb733e91291365c",
+      "source_declaration": "public interface Tracker",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/CloseGuard$Reporter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/CloseGuard.java",
+      "source_sha256": "deac183cced202df1f28b34926b1f1611e53c8c31e3fa512acb733e91291365c",
+      "source_declaration": "public interface Reporter",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void report(String message)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/CloseGuard$DefaultReporter",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/CloseGuard.java",
+      "source_sha256": "deac183cced202df1f28b34926b1f1611e53c8c31e3fa512acb733e91291365c",
+      "source_declaration": "private static final class DefaultReporter implements Reporter",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "dalvik/system/CloseGuard$Reporter"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "libcore/io/IoTracker",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/IoTracker.java",
+      "source_sha256": "dbe35416c2767270e08d397fbfb84eac8b997261b7759011cde4ecbe0e72e5c7",
+      "source_declaration": "public final class IoTracker",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "opCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "totalByteCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "isOpen",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mode",
+          "descriptor": "Llibcore/io/IoTracker$Mode;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "libcore/io/IoTracker$Mode",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/IoTracker.java",
+      "source_sha256": "dbe35416c2767270e08d397fbfb84eac8b997261b7759011cde4ecbe0e72e5c7",
+      "source_declaration": "public enum Mode { READ, WRITE }",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "READ",
+          "descriptor": "Llibcore/io/IoTracker$Mode;",
+          "flags": 16409
+        },
+        {
+          "name": "WRITE",
+          "descriptor": "Llibcore/io/IoTracker$Mode;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Llibcore/io/IoTracker$Mode;",
+          "flags": 4122
+        }
+      ],
+      "initializer": "io_mode"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileInputStream.java",
+      "source_sha256": "b16bdd6d564c05718eff183472312fc6390142a8834a08cb1dec7b230435d444"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Enum.java",
+      "source_sha256": "bd5a83a7145bd362b4578285b7490e8787542c0bfd180abd175f7e39e85fe75c"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ldalvik/system/CloseGuard$DefaultReporter;-><init>()V",
+      "Ldalvik/system/CloseGuard$DefaultReporter;-><init>(Ldalvik/system/CloseGuard-IA;)V",
+      "Ldalvik/system/CloseGuard$DefaultReporter;->report(Ljava/lang/String;)V",
+      "Ldalvik/system/CloseGuard$DefaultReporter;->report(Ljava/lang/String;Ljava/lang/Throwable;)V",
+      "Ldalvik/system/CloseGuard$Reporter;->report(Ljava/lang/String;)V",
+      "Ldalvik/system/CloseGuard$Reporter;->report(Ljava/lang/String;Ljava/lang/Throwable;)V",
+      "Ldalvik/system/CloseGuard$Tracker;->close(Ljava/lang/Throwable;)V",
+      "Ldalvik/system/CloseGuard$Tracker;->open(Ljava/lang/Throwable;)V",
+      "Ldalvik/system/CloseGuard;-><clinit>()V",
+      "Ldalvik/system/CloseGuard;-><init>()V",
+      "Ldalvik/system/CloseGuard;->MESSAGE:Ljava/lang/String;",
+      "Ldalvik/system/CloseGuard;->closerNameOrAllocationInfo:Ljava/lang/Object;",
+      "Ldalvik/system/CloseGuard;->currentTracker:Ldalvik/system/CloseGuard$Tracker;",
+      "Ldalvik/system/CloseGuard;->get()Ldalvik/system/CloseGuard;",
+      "Ldalvik/system/CloseGuard;->reporter:Ldalvik/system/CloseGuard$Reporter;",
+      "Ldalvik/system/CloseGuard;->stackAndTrackingEnabled:Z",
+      "Llibcore/io/IoTracker$Mode;->$VALUES:[Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker$Mode;->$values()[Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker$Mode;-><clinit>()V",
+      "Llibcore/io/IoTracker$Mode;-><init>(Ljava/lang/String;I)V",
+      "Llibcore/io/IoTracker$Mode;->READ:Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker$Mode;->WRITE:Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker$Mode;->valueOf(Ljava/lang/String;)Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker$Mode;->values()[Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker;-><init>()V",
+      "Llibcore/io/IoTracker;->isOpen:Z",
+      "Llibcore/io/IoTracker;->mode:Llibcore/io/IoTracker$Mode;",
+      "Llibcore/io/IoTracker;->opCount:I",
+      "Llibcore/io/IoTracker;->totalByteCount:I"
+    ],
+    "enum_members": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.3",
+    "compiler_assumptions": "The member list confirms all twelve fields and class initializers only on CloseGuard and IoTracker$Mode. Access flags follow source and the existing enum profile convention. Mode is public final enum (0x4011). Its constants use 0x4019 and the private static final synthetic $VALUES array uses 0x101a. The nesting modifiers private and static on DefaultReporter are omitted from the class flags. The member list includes an extra DefaultReporter constructor taking CloseGuard-IA. The source declares only a private no-argument constructor. The additional binary signature is recorded as evidence without defining a helper type."
+  },
+  "initialization_evidence": [
+    "CloseGuard.java lines 118–141 define MESSAGE as the sole compile-time constant. The class initializer enables stackAndTrackingEnabled, constructs a DefaultReporter, assigns it to reporter and sets currentTracker to null. This describes initial state before later runtime configuration.",
+    "CloseGuard.java lines 355–396 declare a default one-argument report method on Reporter. That interface initializes before DefaultReporter even though the implementation overrides both report methods. The private DefaultReporter constructor has an empty body. Tracker declares no default methods and no tracker instance is constructed.",
+    "IoTracker.java lines 59–62 declare READ first and WRITE second. Mode initialization requires the existing java.lang.Enum superclass. Enum.java lines 141–144 and 317–322 assign the name and ordinal in each constructor and initialize the shared constants cache in the superclass. Create READ at ordinal 0 and WRITE at ordinal 1, then populate $VALUES with those same two references in declaration order."
+  ],
+  "construction_evidence": [
+    "FileInputStream.java lines 91–103 and 230–258 allocate closeLock, call CloseGuard.get() and construct IoTracker before checking the descriptor argument. The descriptor constructor leaves the guard unopened.",
+    "CloseGuard.java lines 154–156, 241 and 298–301 create a new guard on every call using the private no-argument constructor. Its closerNameOrAllocationInfo starts null.",
+    "IoTracker.java lines 25–29 leave opCount and totalByteCount at zero. The implicit public constructor sets isOpen to true and reads Mode.READ into mode. Only that active use requires Mode initialization when constructing a tracker."
+  ],
+  "limits": [
+    "The member list provides names and descriptors without method bodies, enum ordinals or DEX access flags. Enum order follows the source declaration and Java enum semantics. This profile covers construction and static state only."
+  ]
+}

@@ -1,0 +1,1145 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ActivityThread startup fields and local collaborators. Stub hierarchy follows IApplicationThread.aidl and system/tools/aidl generate_java_binder.cpp lines 277–317. No transactions, method table or AMS registration. Inner classes retain their enclosing instance. IdleHandler follows the combined queue selection.",
+  "classes": [
+    {
+      "name": "android/app/ClientTransactionHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ClientTransactionHandler.java",
+      "source_sha256": "80efe48d7a327569aeff343c1257da85d7b976d76feff760a2e19e6a8ba985b0",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mIsExecutingLocalTransaction",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThreadInternal",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThreadInternal.java",
+      "source_sha256": "ad8f5e14063f93882b3f87b9a1f4aac53194b1bcf0ae796f51268b466f04763e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1536,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThread$AppBindData",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "info", "descriptor": "Landroid/app/LoadedApk;", "flags": 0 },
+        { "name": "processName", "descriptor": "Ljava/lang/String;", "flags": 0 },
+        { "name": "appInfo", "descriptor": "Landroid/content/pm/ApplicationInfo;", "flags": 0 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThread",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "android/app/ClientTransactionHandler",
+      "interfaces": [
+        "android/app/ActivityThreadInternal"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mDdmSyncStageUpdater",
+          "descriptor": "Landroid/os/DdmSyncStageUpdater;",
+          "flags": 18
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "ActivityThread"
+        },
+        {
+          "name": "localLOGV",
+          "descriptor": "Z",
+          "flags": 24,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_MESSAGES",
+          "descriptor": "Z",
+          "flags": 24,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_BROADCAST",
+          "descriptor": "Z",
+          "flags": 25,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_RESULTS",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_BACKUP",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_CONFIGURATION",
+          "descriptor": "Z",
+          "flags": 25,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_SERVICE",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_MEMORY_TRIM",
+          "descriptor": "Z",
+          "flags": 25,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_PROVIDER",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_ORDER",
+          "descriptor": "Z",
+          "flags": 25,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_APP_INFO",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "MIN_TIME_BETWEEN_GCS",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 5000
+        },
+        {
+          "name": "CONTENT_PROVIDER_RETAIN_TIME",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1000
+        },
+        {
+          "name": "SQLITE_MEM_RELEASED_EVENT_LOG_TAG",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 75003
+        },
+        {
+          "name": "SERVICE_DONE_EXECUTING_ANON",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "SERVICE_DONE_EXECUTING_START",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "SERVICE_DONE_EXECUTING_STOP",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "SERVICE_DONE_EXECUTING_REBIND",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "SERVICE_DONE_EXECUTING_UNBIND",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "VM_PROCESS_STATE_JANK_PERCEPTIBLE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "VM_PROCESS_STATE_JANK_IMPERCEPTIBLE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "REQUEST_DIRECT_ACTIONS_RETRY_TIME_MS",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 200
+        },
+        {
+          "name": "REQUEST_DIRECT_ACTIONS_RETRY_MAX_COUNT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 7
+        },
+        {
+          "name": "INVALID_PROC_STATE_SEQ",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "PROC_START_SEQ_IDENT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "seq="
+        },
+        {
+          "name": "mNetworkPolicyLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "DEFAULT_FULL_BACKUP_AGENT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "android.app.backup.FullBackupAgent"
+        },
+        {
+          "name": "BINDER_CALLBACK_THROTTLE",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 10100
+        },
+        {
+          "name": "mBinderCallbackLast",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "DEBUG_STORE_ENABLED",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "LONG_MESSAGE_THRESHOLD_MS",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "mNetworkBlockSeq",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mSystemContext",
+          "descriptor": "Landroid/app/ContextImpl;",
+          "flags": 2
+        },
+        {
+          "name": "mDisplaySystemUiContexts",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "sPackageManager",
+          "descriptor": "Landroid/content/pm/IPackageManager;",
+          "flags": 72
+        },
+        {
+          "name": "sPermissionManager",
+          "descriptor": "Landroid/permission/IPermissionManager;",
+          "flags": 74
+        },
+        {
+          "name": "mAppThread",
+          "descriptor": "Landroid/app/ActivityThread$ApplicationThread;",
+          "flags": 16
+        },
+        {
+          "name": "mLooper",
+          "descriptor": "Landroid/os/Looper;",
+          "flags": 16
+        },
+        {
+          "name": "mH",
+          "descriptor": "Landroid/app/ActivityThread$H;",
+          "flags": 16
+        },
+        {
+          "name": "mExecutor",
+          "descriptor": "Ljava/util/concurrent/Executor;",
+          "flags": 16
+        },
+        {
+          "name": "mActivities",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mPendingOverrideConfigs",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mPendingAppInfoUpdates",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mActivitiesToBeDestroyed",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 16
+        },
+        {
+          "name": "mNewActivities",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 16
+        },
+        {
+          "name": "mNumVisibleActivities",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mNumLaunchingActivities",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 18
+        },
+        {
+          "name": "mLastProcessState",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLastAssistStructures",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 16
+        },
+        {
+          "name": "mConfigurationChangedListenerController",
+          "descriptor": "Landroid/app/ConfigurationChangedListenerController;",
+          "flags": 18
+        },
+        {
+          "name": "mLastSessionId",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLastReportedDeviceId",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mServicesData",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mServices",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mBoundApplication",
+          "descriptor": "Landroid/app/ActivityThread$AppBindData;",
+          "flags": 0
+        },
+        {
+          "name": "mProfiler",
+          "descriptor": "Landroid/app/ActivityThread$Profiler;",
+          "flags": 0
+        },
+        {
+          "name": "mCurDefaultDisplayDpi",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mDensityCompatMode",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "mCompatibilityInfo",
+          "descriptor": "Landroid/content/res/CompatibilityInfo;",
+          "flags": 2
+        },
+        {
+          "name": "mConfiguration",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 0
+        },
+        {
+          "name": "mUpdateHttpProxyOnBind",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mInitialApplication",
+          "descriptor": "Landroid/app/Application;",
+          "flags": 0
+        },
+        {
+          "name": "mAllApplications",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 16
+        },
+        {
+          "name": "mBackupAgentsByUser",
+          "descriptor": "Landroid/util/SparseArray;",
+          "flags": 18
+        },
+        {
+          "name": "sCurrentActivityThread",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 74
+        },
+        {
+          "name": "mInstrumentation",
+          "descriptor": "Landroid/app/Instrumentation;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentationPackageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentationAppDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentationSplitAppDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentationLibDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentedAppDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentedSplitAppDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentedLibDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "mInstrumentingWithoutRestart",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "mSystemThread",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "mSomeActivitiesChanged",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "mPackages",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mResourcePackages",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mRelaunchingActivities",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 16
+        },
+        {
+          "name": "mPendingConfiguration",
+          "descriptor": "Landroid/content/res/Configuration;",
+          "flags": 0
+        },
+        {
+          "name": "mTransactionExecutor",
+          "descriptor": "Landroid/app/servertransaction/TransactionExecutor;",
+          "flags": 18
+        },
+        {
+          "name": "mResourcesManager",
+          "descriptor": "Landroid/app/ResourcesManager;",
+          "flags": 18
+        },
+        {
+          "name": "mRemoteCancellations",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 2
+        },
+        {
+          "name": "mProviderMap",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mProviderRefCountMap",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mLocalProviders",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mLocalProvidersByName",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mGetProviderKeys",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mOnPauseListeners",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mSplashScreenGlobal",
+          "descriptor": "Landroid/window/SplashScreen$SplashScreenManagerGlobal;",
+          "flags": 2
+        },
+        {
+          "name": "mGcIdler",
+          "descriptor": "Landroid/app/ActivityThread$GcIdler;",
+          "flags": 16
+        },
+        {
+          "name": "mPurgeIdler",
+          "descriptor": "Landroid/app/ActivityThread$PurgeIdler;",
+          "flags": 16
+        },
+        {
+          "name": "mPurgeIdlerScheduled",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "mGcIdlerScheduled",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "sMainThreadHandler",
+          "descriptor": "Landroid/os/Handler;",
+          "flags": 72
+        },
+        {
+          "name": "mStartSeq",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mCoreSettings",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 0
+        },
+        {
+          "name": "mCoreSettingsLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mContentCaptureOptionsCallback",
+          "descriptor": "Landroid/view/contentcapture/IContentCaptureOptionsCallback$Stub;",
+          "flags": 2
+        },
+        {
+          "name": "mConfigurationController",
+          "descriptor": "Landroid/app/ConfigurationController;",
+          "flags": 2
+        },
+        {
+          "name": "HEAP_FULL_COLUMN",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%13s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s"
+        },
+        {
+          "name": "HEAP_COLUMN",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%13s %8s %8s %8s %8s %8s %8s %8s %8s"
+        },
+        {
+          "name": "ONE_COUNT_COLUMN",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%21s %8d"
+        },
+        {
+          "name": "TWO_COUNT_COLUMNS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%21s %8d %21s %8d"
+        },
+        {
+          "name": "THREE_COUNT_COLUMNS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%21s %8d %21s %8d %21s %8d"
+        },
+        {
+          "name": "TWO_COUNT_COLUMN_HEADER",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%21s %8s %21s %8s"
+        },
+        {
+          "name": "ONE_ALT_COUNT_COLUMN",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "%21s %8s %21s %8d"
+        },
+        {
+          "name": "ACTIVITY_THREAD_CHECKIN_VERSION",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "sCurrentBroadcastIntent",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 26
+        }
+      ],
+      "initializer": "activity_thread"
+    },
+    {
+      "name": "java/util/concurrent/Executor",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/Executor.java",
+      "source_sha256": "110b08b72e5e8857083d5deb5e58cc31e2dda7f366fb72ca2c44593ad2ee873e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/HandlerExecutor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/HandlerExecutor.java",
+      "source_sha256": "b20df62a72fb6bf8e0b5336360fdfab2aa28a797a84fcab3249befd34088e6fe",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/Executor"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mHandler",
+          "descriptor": "Landroid/os/Handler;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ConfigurationChangedListenerController",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ConfigurationChangedListenerController.java",
+      "source_sha256": "57449f705f9b75970072c2cd3d7b36319aacbca244310878c54847cc88bab77d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mListenerContainers",
+          "descriptor": "Ljava/util/List;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/IApplicationThread",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/IApplicationThread.aidl",
+      "source_sha256": "712ef6834cf4f888f914ce87da4d5425561d356c749e1571c6f8357869166980",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/IApplicationThread$Stub",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/IApplicationThread.aidl",
+      "source_sha256": "712ef6834cf4f888f914ce87da4d5425561d356c749e1571c6f8357869166980",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/app/IApplicationThread"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThread$ApplicationThread",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "android/app/IApplicationThread$Stub",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 4112
+        },
+        {
+          "name": "DB_CONNECTION_INFO_HEADER",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "  %8s %8s %14s %5s %5s %5s  %s"
+        },
+        {
+          "name": "DB_CONNECTION_INFO_FORMAT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "  %8s %8s %14s %5d %5d %5d  %s"
+        },
+        {
+          "name": "DB_POOL_INFO_HEADER",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "  %13s %13s %13s  %s"
+        },
+        {
+          "name": "DB_POOL_INFO_FORMAT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "  %13d %13d %13d  %s"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThread$H",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "android/os/Handler",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 4112
+        },
+        {
+          "name": "BIND_APPLICATION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 110
+        },
+        {
+          "name": "EXIT_APPLICATION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 111
+        },
+        {
+          "name": "RECEIVER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 113
+        },
+        {
+          "name": "CREATE_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 114
+        },
+        {
+          "name": "SERVICE_ARGS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 115
+        },
+        {
+          "name": "STOP_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 116
+        },
+        {
+          "name": "CONFIGURATION_CHANGED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 118
+        },
+        {
+          "name": "CLEAN_UP_CONTEXT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 119
+        },
+        {
+          "name": "GC_WHEN_IDLE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 120
+        },
+        {
+          "name": "BIND_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 121
+        },
+        {
+          "name": "UNBIND_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 122
+        },
+        {
+          "name": "DUMP_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 123
+        },
+        {
+          "name": "LOW_MEMORY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 124
+        },
+        {
+          "name": "PROFILER_CONTROL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 127
+        },
+        {
+          "name": "CREATE_BACKUP_AGENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 128
+        },
+        {
+          "name": "DESTROY_BACKUP_AGENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 129
+        },
+        {
+          "name": "SUICIDE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 130
+        },
+        {
+          "name": "REMOVE_PROVIDER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 131
+        },
+        {
+          "name": "DISPATCH_PACKAGE_BROADCAST",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 133
+        },
+        {
+          "name": "SCHEDULE_CRASH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 134
+        },
+        {
+          "name": "DUMP_HEAP",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 135
+        },
+        {
+          "name": "DUMP_ACTIVITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 136
+        },
+        {
+          "name": "SLEEPING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 137
+        },
+        {
+          "name": "SET_CORE_SETTINGS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 138
+        },
+        {
+          "name": "UPDATE_PACKAGE_COMPATIBILITY_INFO",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 139
+        },
+        {
+          "name": "DUMP_PROVIDER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 141
+        },
+        {
+          "name": "UNSTABLE_PROVIDER_DIED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 142
+        },
+        {
+          "name": "REQUEST_ASSIST_CONTEXT_EXTRAS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 143
+        },
+        {
+          "name": "TRANSLUCENT_CONVERSION_COMPLETE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 144
+        },
+        {
+          "name": "INSTALL_PROVIDER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 145
+        },
+        {
+          "name": "ON_NEW_SCENE_TRANSITION_INFO",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 146
+        },
+        {
+          "name": "ENTER_ANIMATION_COMPLETE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 149
+        },
+        {
+          "name": "START_BINDER_TRACKING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 150
+        },
+        {
+          "name": "STOP_BINDER_TRACKING_AND_DUMP",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 151
+        },
+        {
+          "name": "LOCAL_VOICE_INTERACTION_STARTED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 154
+        },
+        {
+          "name": "ATTACH_AGENT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 155
+        },
+        {
+          "name": "APPLICATION_INFO_CHANGED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 156
+        },
+        {
+          "name": "RUN_ISOLATED_ENTRY_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 158
+        },
+        {
+          "name": "EXECUTE_TRANSACTION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 159
+        },
+        {
+          "name": "RELAUNCH_ACTIVITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 160
+        },
+        {
+          "name": "PURGE_RESOURCES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 161
+        },
+        {
+          "name": "ATTACH_STARTUP_AGENTS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 162
+        },
+        {
+          "name": "UPDATE_UI_TRANSLATION_STATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 163
+        },
+        {
+          "name": "SET_CONTENT_CAPTURE_OPTIONS_CALLBACK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 164
+        },
+        {
+          "name": "DUMP_GFXINFO",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 165
+        },
+        {
+          "name": "DUMP_RESOURCES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 166
+        },
+        {
+          "name": "TIMEOUT_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 167
+        },
+        {
+          "name": "PING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 168
+        },
+        {
+          "name": "INSTRUMENT_WITHOUT_RESTART",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 170
+        },
+        {
+          "name": "FINISH_INSTRUMENTATION_WITHOUT_RESTART",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 171
+        },
+        {
+          "name": "TIMEOUT_SERVICE_FOR_TYPE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 172
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/MessageQueue$IdleHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+      "source_sha256": "ea2dd7cd6af6fafcb79ef93d73e3990b065cd3624b878bc7ceec6b65d9243a90",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThread$GcIdler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/MessageQueue$IdleHandler"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityThread$PurgeIdler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/MessageQueue$IdleHandler"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

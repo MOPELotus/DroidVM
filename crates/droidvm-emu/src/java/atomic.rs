@@ -1,0 +1,161 @@
+//! Android 16 `AtomicBoolean` and `AtomicInteger` volatile get/set.
+use super::{
+    fields::{self, Operand},
+    instances::Construction,
+};
+use crate::{Engine, Error};
+use droidvm_apk::dex::{MemberReference, Method};
+
+pub(super) const BOOLEAN: &str = "java/util/concurrent/atomic/AtomicBoolean";
+pub(super) const INTEGER: &str = "java/util/concurrent/atomic/AtomicInteger";
+
+pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
+    let methods: &[(&str, &str)] = match owner {
+        BOOLEAN => &[("get", "()Z"), ("set", "(Z)V")],
+        INTEGER => &[("get", "()I"), ("set", "(I)V")],
+        _ => &[],
+    };
+    methods.iter().map(|&(name, descriptor)| Method {
+        name: name.into(),
+        descriptor: descriptor.into(),
+        access_flags: 0x11,
+        code: None,
+    })
+}
+
+fn invalid() -> Error {
+    Error::InvalidJavaMethod("unverified atomic value access".into())
+}
+
+pub(super) fn declared(e: &Engine, owner: &str, name: &str, desc: &str) -> Result<bool, Error> {
+    if !definitions(owner).any(|m| m.name == name && m.descriptor == desc) {
+        return Ok(false);
+    }
+    if !e.java_methods.classes.get(owner).is_some_and(|class| {
+        class.source.is_none()
+            && class.bootstrap_shape.is_some()
+            && class.definition.methods.iter().any(|m| {
+                m.name == name && m.descriptor == desc && m.access_flags == 0x11 && m.code.is_none()
+            })
+            && class.definition.fields.iter().any(|f| {
+                f.name == "value" && f.descriptor == "I" && f.access_flags == 0x42 && !f.is_static
+            })
+    }) {
+        return Err(invalid());
+    }
+    Ok(true)
+}
+
+pub(super) fn access(
+    e: &mut Engine,
+    owner: &str,
+    id: u64,
+    write: Option<u32>,
+) -> Result<Option<u32>, Error> {
+    if !e
+        .java_instances
+        .values
+        .get(&id)
+        .is_some_and(|v| v.construction == Construction::Complete)
+    {
+        return Err(invalid());
+    }
+    let target = MemberReference {
+        owner: format!("L{owner};"),
+        name: "value".into(),
+        descriptor: "I".into(),
+    };
+    if let Some(word) = write {
+        if owner == BOOLEAN && word > 1 {
+            return Err(invalid());
+        }
+        fields::write_instance(e, owner, "set", &target, 0, id, Operand::Word(word))?;
+        Ok(None)
+    } else {
+        let Operand::Word(value) = fields::read_instance(e, owner, &target, 0, id)? else {
+            return Err(invalid());
+        };
+        Ok(Some(if owner == BOOLEAN {
+            u32::from(value != 0)
+        } else {
+            value
+        }))
+    }
+}
+
+// Bootstrap getAndAdd has no scheduling point between read and wrapping
+// update. Require the real AtomicInteger VarHandle and completed receiver.
+pub(super) fn get_and_add(e: &mut Engine, counter: u64, increment: i32) -> Result<i32, Error> {
+    add_bound_int(e, INTEGER, "VALUE", "value", counter, increment)
+}
+
+pub(super) fn add_bound_int(
+    e: &mut Engine,
+    owner: &str,
+    handle_name: &str,
+    field: &str,
+    counter: u64,
+    increment: i32,
+) -> Result<i32, Error> {
+    use super::values::Value;
+    let Some(Value::Reference(handle)) = e.java_methods.classes.get(owner).and_then(|class| {
+        class
+            .fields
+            .get(&(handle_name.into(), "Ljava/lang/invoke/VarHandle;".into()))
+    }) else {
+        return Err(invalid());
+    };
+    let binding = e
+        .java_methods
+        .field_handles
+        .get(handle)
+        .filter(|f| {
+            f.owner == owner && f.name == field && f.descriptor == "I" && f.access_flags == 0x42
+        })
+        .ok_or_else(invalid)?;
+    let slot = e
+        .java_instances
+        .values
+        .get_mut(&counter)
+        .filter(|v| v.class == owner && v.construction == Construction::Complete)
+        .and_then(|v| {
+            v.fields.get_mut(&(
+                binding.owner.clone(),
+                binding.name.clone(),
+                binding.descriptor.clone(),
+            ))
+        });
+    let Some(Value::Int(value)) = slot else {
+        return Err(invalid());
+    };
+    let old = *value;
+    *value = old.wrapping_add(increment);
+    Ok(old)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::java::{constructors, instances};
+    #[test]
+    fn counter_wraps_and_requires_a_live_field_binding() {
+        let mut e = Engine::new().unwrap();
+        let target = MemberReference {
+            owner: format!("L{INTEGER};"),
+            name: "<init>".into(),
+            descriptor: "()V".into(),
+        };
+        let id = instances::allocate(&mut e, INTEGER, &target.owner).unwrap();
+        assert!(get_and_add(&mut e, id, 1).is_err());
+        assert!(constructors::invoke(&mut e, &target, id).unwrap());
+        assert_eq!(get_and_add(&mut e, id, i32::MAX).unwrap(), 0);
+        assert_eq!(get_and_add(&mut e, id, 1).unwrap(), i32::MAX);
+        assert_eq!(get_and_add(&mut e, id, -1).unwrap(), i32::MIN);
+        e.java_methods.field_handles.clear();
+        assert!(get_and_add(&mut e, id, 1).is_err());
+        assert_eq!(
+            access(&mut e, INTEGER, id, None).unwrap(),
+            Some(i32::MAX as u32)
+        );
+    }
+}

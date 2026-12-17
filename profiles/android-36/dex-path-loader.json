@@ -1,0 +1,295 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore file-based DEX loader declarations and construction evidence. The profile supplies field shapes and constants only.",
+  "classes": [
+    {
+      "name": "dalvik/system/BaseDexClassLoader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/BaseDexClassLoader.java",
+      "source_sha256": "6b9d1896dbf1ee9e6ff75d3e6b298224369ca127d11e6d296bdba9a4505161cf",
+      "source_declaration": "public class BaseDexClassLoader extends ClassLoader",
+      "parent": "java/lang/ClassLoader",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "reporter",
+          "descriptor": "Ldalvik/system/BaseDexClassLoader$Reporter;",
+          "flags": 74
+        },
+        {
+          "name": "pathList",
+          "descriptor": "Ldalvik/system/DexPathList;",
+          "flags": 18
+        },
+        {
+          "name": "sharedLibraryLoaders",
+          "descriptor": "[Ljava/lang/ClassLoader;",
+          "flags": 20
+        },
+        {
+          "name": "sharedLibraryLoadersAfter",
+          "descriptor": "[Ljava/lang/ClassLoader;",
+          "flags": 20
+        }
+      ],
+      "initializer": "base_dex_loader"
+    },
+    {
+      "name": "dalvik/system/PathClassLoader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/PathClassLoader.java",
+      "source_sha256": "b94b89558f98931c5c3b1336e0c9186b7238c19aa2b329efc30e130dc16c098e",
+      "source_declaration": "public class PathClassLoader extends BaseDexClassLoader",
+      "parent": "dalvik/system/BaseDexClassLoader",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/DexPathList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "source_declaration": "public final class DexPathList",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEX_SUFFIX",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": ".dex"
+        },
+        {
+          "name": "zipSeparator",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "!/"
+        },
+        {
+          "name": "definingContext",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 18
+        },
+        {
+          "name": "dexElements",
+          "descriptor": "[Ldalvik/system/DexPathList$Element;",
+          "flags": 2
+        },
+        {
+          "name": "nativeLibraryPathElements",
+          "descriptor": "[Ldalvik/system/DexPathList$NativeLibraryElement;",
+          "flags": 0
+        },
+        {
+          "name": "nativeLibraryDirectories",
+          "descriptor": "Ljava/util/List;",
+          "flags": 18
+        },
+        {
+          "name": "systemNativeLibraryDirectories",
+          "descriptor": "Ljava/util/List;",
+          "flags": 18
+        },
+        {
+          "name": "dexElementsSuppressedExceptions",
+          "descriptor": "[Ljava/io/IOException;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/DexPathList$Element",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "source_declaration": "static class Element",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "path",
+          "descriptor": "Ljava/io/File;",
+          "flags": 18
+        },
+        {
+          "name": "pathIsDirectory",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 18
+        },
+        {
+          "name": "dexFile",
+          "descriptor": "Ldalvik/system/DexFile;",
+          "flags": 18
+        },
+        {
+          "name": "urlHandler",
+          "descriptor": "Llibcore/io/ClassPathURLStreamHandler;",
+          "flags": 2
+        },
+        {
+          "name": "initialized",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "dalvik/system/DexFile",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexFile.java",
+      "source_sha256": "7fc2953762e541aee441c95a30a416feae974dedc1c0429a90de79b863bcfc1e",
+      "source_declaration": "public final class DexFile",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mCookie",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 2
+        },
+        {
+          "name": "mInternalCookie",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 2
+        },
+        {
+          "name": "mFileName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "ENFORCE_READ_ONLY_JAVA_DCL",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 218865702
+        },
+        {
+          "name": "NO_DEXOPT_NEEDED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "DEX2OAT_FROM_SCRATCH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "DEX2OAT_FOR_BOOT_IMAGE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "DEX2OAT_FOR_FILTER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/dalvik_system_DexFile.cc",
+      "source_sha256": "38a7bdd1b6188c5f3fc084e993bff8c53037b6c703267c713f7695e0fb9eae99"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ldalvik/system/BaseDexClassLoader;-><clinit>()V",
+      "Ldalvik/system/BaseDexClassLoader;-><init>(Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/BaseDexClassLoader;-><init>(Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ljava/lang/ClassLoader;Z)V",
+      "Ldalvik/system/BaseDexClassLoader;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/BaseDexClassLoader;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/BaseDexClassLoader;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;Z)V",
+      "Ldalvik/system/BaseDexClassLoader;-><init>([Ljava/nio/ByteBuffer;Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/BaseDexClassLoader;->computeClassLoaderContextsNative()[Ljava/lang/String;",
+      "Ldalvik/system/BaseDexClassLoader;->pathList:Ldalvik/system/DexPathList;",
+      "Ldalvik/system/BaseDexClassLoader;->reportClassLoaderChain()V",
+      "Ldalvik/system/BaseDexClassLoader;->reporter:Ldalvik/system/BaseDexClassLoader$Reporter;",
+      "Ldalvik/system/BaseDexClassLoader;->sharedLibraryLoaders:[Ljava/lang/ClassLoader;",
+      "Ldalvik/system/BaseDexClassLoader;->sharedLibraryLoadersAfter:[Ljava/lang/ClassLoader;",
+      "Ldalvik/system/DexFile;-><init>(Ljava/io/File;)V",
+      "Ldalvik/system/DexFile;-><init>(Ljava/io/File;Ljava/lang/ClassLoader;[Ldalvik/system/DexPathList$Element;)V",
+      "Ldalvik/system/DexFile;-><init>(Ljava/lang/String;)V",
+      "Ldalvik/system/DexFile;-><init>(Ljava/lang/String;Ljava/lang/ClassLoader;[Ldalvik/system/DexPathList$Element;)V",
+      "Ldalvik/system/DexFile;-><init>(Ljava/lang/String;Ljava/lang/String;ILjava/lang/ClassLoader;[Ldalvik/system/DexPathList$Element;)V",
+      "Ldalvik/system/DexFile;-><init>([Ljava/nio/ByteBuffer;Ljava/lang/ClassLoader;[Ldalvik/system/DexPathList$Element;)V",
+      "Ldalvik/system/DexFile;->DEX2OAT_FOR_BOOT_IMAGE:I",
+      "Ldalvik/system/DexFile;->DEX2OAT_FOR_FILTER:I",
+      "Ldalvik/system/DexFile;->DEX2OAT_FROM_SCRATCH:I",
+      "Ldalvik/system/DexFile;->ENFORCE_READ_ONLY_JAVA_DCL:J",
+      "Ldalvik/system/DexFile;->NO_DEXOPT_NEEDED:I",
+      "Ldalvik/system/DexFile;->closeDexFile(Ljava/lang/Object;)Z",
+      "Ldalvik/system/DexFile;->defineClassNative(Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/Object;Ldalvik/system/DexFile;)Ljava/lang/Class;",
+      "Ldalvik/system/DexFile;->isBackedByOatFile()Z",
+      "Ldalvik/system/DexFile;->isBackedByOatFile(Ljava/lang/Object;)Z",
+      "Ldalvik/system/DexFile;->mCookie:Ljava/lang/Object;",
+      "Ldalvik/system/DexFile;->mFileName:Ljava/lang/String;",
+      "Ldalvik/system/DexFile;->mInternalCookie:Ljava/lang/Object;",
+      "Ldalvik/system/DexFile;->openDexFileNative(Ljava/lang/String;Ljava/lang/String;ILjava/lang/ClassLoader;[Ldalvik/system/DexPathList$Element;)Ljava/lang/Object;",
+      "Ldalvik/system/DexFile;->verifyInBackgroundNative(Ljava/lang/Object;Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/DexPathList$Element;-><init>(Ldalvik/system/DexFile;)V",
+      "Ldalvik/system/DexPathList$Element;-><init>(Ldalvik/system/DexFile;Ljava/io/File;)V",
+      "Ldalvik/system/DexPathList$Element;-><init>(Ljava/io/File;)V",
+      "Ldalvik/system/DexPathList$Element;-><init>(Ljava/io/File;ZLjava/io/File;Ldalvik/system/DexFile;)V",
+      "Ldalvik/system/DexPathList$Element;->dexFile:Ldalvik/system/DexFile;",
+      "Ldalvik/system/DexPathList$Element;->initialized:Z",
+      "Ldalvik/system/DexPathList$Element;->path:Ljava/io/File;",
+      "Ldalvik/system/DexPathList$Element;->pathIsDirectory:Ljava/lang/Boolean;",
+      "Ldalvik/system/DexPathList$Element;->urlHandler:Llibcore/io/ClassPathURLStreamHandler;",
+      "Ldalvik/system/DexPathList;-><init>(Ljava/lang/ClassLoader;Ljava/lang/String;)V",
+      "Ldalvik/system/DexPathList;-><init>(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)V",
+      "Ldalvik/system/DexPathList;-><init>(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Z)V",
+      "Ldalvik/system/DexPathList;->DEX_SUFFIX:Ljava/lang/String;",
+      "Ldalvik/system/DexPathList;->definingContext:Ljava/lang/ClassLoader;",
+      "Ldalvik/system/DexPathList;->dexElements:[Ldalvik/system/DexPathList$Element;",
+      "Ldalvik/system/DexPathList;->dexElementsSuppressedExceptions:[Ljava/io/IOException;",
+      "Ldalvik/system/DexPathList;->maybeRunBackgroundVerification(Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/DexPathList;->nativeLibraryDirectories:Ljava/util/List;",
+      "Ldalvik/system/DexPathList;->nativeLibraryPathElements:[Ldalvik/system/DexPathList$NativeLibraryElement;",
+      "Ldalvik/system/DexPathList;->systemNativeLibraryDirectories:Ljava/util/List;",
+      "Ldalvik/system/DexPathList;->zipSeparator:Ljava/lang/String;",
+      "Ldalvik/system/PathClassLoader;-><init>(Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/PathClassLoader;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/PathClassLoader;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;)V",
+      "Ldalvik/system/PathClassLoader;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;[Ljava/lang/ClassLoader;)V"
+    ],
+    "compiler_assumptions": "The Android 16 list confirms all 25 fields, 23 constructors, the sole class initializer and the selected methods. Access flags and constant values follow the Java source. Element has package access. Its static nesting modifier belongs to the nesting metadata."
+  },
+  "initialization_evidence": [
+    "BaseDexClassLoader.java line 56 explicitly assigns null to the static volatile reporter. The member list includes BaseDexClassLoader.<clinit>()V. The initializer performs the volatile store before publishing class initialization.",
+    "PathClassLoader has no declared fields. DexPathList.java lines 58–59 and DexFile.java lines 76 and 507–540 declare seven compile-time constants. The member list records no class initializer for PathClassLoader, DexPathList, DexPathList$Element or DexFile. PathClassLoader initialization still depends on its superclass."
+  ],
+  "path_methods": [
+    "DexPathList.java lines 312–332. Private static splitPaths(String, boolean) returns an ArrayList of Files. Pattern.java line 1187 and String.java line 3073 govern colon splitting with a zero limit. The system-directory filter performs stat before File normalization.",
+    "DexPathList.java lines 496–516. Private static makePathElements(List) reads normalized paths in order, splits the first !/ with limit 2 and otherwise retains directories only. The array is trimmed if any entries were rejected.",
+    "The emulator supports exact uncontended ArrayList inputs containing File references. Other List implementations, subclass overrides and concurrent mutation are outside this path."
+  ],
+  "construction_evidence": {
+    "loader": "PathClassLoader.java lines 44–45, 70–71, 103–106 and 142–146 delegate to BaseDexClassLoader. BaseDexClassLoader.java lines 103–131 and 150–168 call super(parent), copy the first shared loader array when present, set pathList using this loader, then copy the second array. Background verification follows pathList assignment. Lines 177–189 skip reporting when reporter is null.",
+    "path_list": "DexPathList.java lines 132–190 require a defining loader and a non-null dexPath. The constructor builds dexElements in path order, then searches application library paths ahead of java.library.path directories. It retains suppressed I/O failures in an array only when present. Lines 312–329 and 496–515 use directory checks and support native library entries inside archives.",
+    "element": "DexPathList.java lines 372–425 and 653–690 use one Element per accepted path. A successful APK open supplies a DexFile and the archive File. A raw DEX supplies only the DexFile. A resource-only entry can retain the File alone. Both arguments cannot be null. The constructor stores a boxed directory check when a path exists and null otherwise.",
+    "dex_file": "DexFile.java lines 99–101, 126–139 and 403–412 pass absolute paths to the native open call and store the original file name. Both cookie fields initially refer to the same result. The in-memory constructor sets mFileName to null. Lines 272–279 clear mCookie on close and retain mInternalCookie when native close returns false."
+  },
+  "limits": [
+    "ART runtime/native/dalvik_system_DexFile.cc lines 104–122 and 392–400 obtain the OAT file and the ordered DEX files from the runtime and encode their pointers in a long array. A verified APK snapshot alone cannot provide the ART cookie, native class definitions or their lifetimes.",
+    "DexPathList.java lines 278–289 consult OAT backing before requesting background verification. Loader registration, verification, native reporting, filesystem and System properties, native library lookup, resources and shared loader delegation require separate runtime support. Reporter is referenced only. native-library-loader.json declares NativeLibraryElement separately.",
+    "DexFile.java lines 385–393 declare finalize(). Framework allocation registers the finalizer. Explicit no-OAT snapshots use VM-owned ordered handles and managed close semantics. These handles do not expose ART pointers. Automatic finalization remains unavailable."
+  ]
+}

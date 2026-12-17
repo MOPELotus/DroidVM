@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "coverage": "DisplayMetrics runtime density fields, zero-argument construction and setToDefaults on Android 16. Inlined constants are excluded.",
+  "classes": [
+    {
+      "name": "android/util/DisplayMetrics",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/DisplayMetrics.java",
+      "source_sha256": "ee40ead25d91fce306ee5fa1c5a23fc754200ab8e5b7e22f40e0b0fd6cd63f3f",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DENSITY_DEVICE",
+          "descriptor": "I",
+          "flags": 9
+        },
+        {
+          "name": "DENSITY_DEVICE_STABLE",
+          "descriptor": "I",
+          "flags": 25
+        },
+        {
+          "name": "widthPixels",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "heightPixels",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "density",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "densityDpi",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "scaledDensity",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "fontScaleConverter",
+          "descriptor": "Landroid/content/res/FontScaleConverter;",
+          "flags": 1
+        },
+        {
+          "name": "xdpi",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "ydpi",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "noncompatWidthPixels",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "noncompatHeightPixels",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "noncompatDensity",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "noncompatDensityDpi",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "noncompatScaledDensity",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "noncompatXdpi",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "noncompatYdpi",
+          "descriptor": "F",
+          "flags": 1
+        }
+      ],
+      "initializer": "display_metrics"
+    }
+  ]
+}

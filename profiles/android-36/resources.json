@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Resources fields and synchronized weak history. The KeySet enclosing field is inferred. No system resource singleton or garbage collection.",
+  "classes": [
+    {
+      "name": "java/util/WeakHashMap$KeySet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/WeakHashMap.java",
+      "source_sha256": "e276aae828390f2f6f025e4317d38a61d8f7ceb906a6a58a5c1f2ed4a07ae439",
+      "parent": "java/util/AbstractSet",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Ljava/util/WeakHashMap;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$SetFromMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/AbstractSet",
+      "interfaces": [
+        "java/util/Set",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "m",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 16
+        },
+        {
+          "name": "s",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 130
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 2454657854757543876
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$SynchronizedCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3053995032091335093
+        },
+        {
+          "name": "c",
+          "descriptor": "Ljava/util/Collection;",
+          "flags": 16
+        },
+        {
+          "name": "mutex",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$SynchronizedSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/Collections$SynchronizedCollection",
+      "interfaces": [
+        "java/util/Set"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 487447009682186044
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/Resources",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Resources.java",
+      "source_sha256": "1dfe203c8f3a13b9a08ed6d40abe280e7c66a562c9f3629b898c6c3a41f15b53",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ID_NULL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24,
+          "seed": "Resources"
+        },
+        {
+          "name": "sSync",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "mUpdateLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "PRELOAD_RESOURCES",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": true
+        },
+        {
+          "name": "mSystem",
+          "descriptor": "Landroid/content/res/Resources;",
+          "flags": 8
+        },
+        {
+          "name": "mResourcesImpl",
+          "descriptor": "Landroid/content/res/ResourcesImpl;",
+          "flags": 2
+        },
+        {
+          "name": "mTypedArrayPool",
+          "descriptor": "Landroid/util/Pools$SynchronizedPool;",
+          "flags": 16
+        },
+        {
+          "name": "mDrawableInflater",
+          "descriptor": "Landroid/graphics/drawable/DrawableInflater;",
+          "flags": 2
+        },
+        {
+          "name": "mTmpValueLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mTmpValue",
+          "descriptor": "Landroid/util/TypedValue;",
+          "flags": 2
+        },
+        {
+          "name": "mClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 16
+        },
+        {
+          "name": "mCallbacks",
+          "descriptor": "Landroid/content/res/Resources$UpdateCallbacks;",
+          "flags": 2
+        },
+        {
+          "name": "mThemeRefs",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "MIN_THEME_REFS_FLUSH_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 32
+        },
+        {
+          "name": "MAX_THEME_REFS_FLUSH_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 512
+        },
+        {
+          "name": "mThemeRefsNextFlushSize",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mBaseApkAssetsSize",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "sResourcesHistory",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 26
+        }
+      ],
+      "initializer": "resources"
+    },
+    {
+      "name": "java/util/Collections$SynchronizedList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/Collections$SynchronizedCollection",
+      "interfaces": [
+        "java/util/List"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -7754090372962971524
+        },
+        {
+          "name": "list",
+          "descriptor": "Ljava/util/List;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$SynchronizedRandomAccessList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/Collections$SynchronizedList",
+      "interfaces": [
+        "java/util/RandomAccess"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1530674583602358482
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/ArrayList$Itr",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
+      "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 2,
+      "default_method_headers": [],
+      "initializer": "empty",
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 4112
+        },
+        {
+          "name": "limit",
+          "descriptor": "I",
+          "flags": 4
+        },
+        {
+          "name": "cursor",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "lastRet",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "expectedModCount",
+          "descriptor": "I",
+          "flags": 0
+        }
+      ]
+    },
+    {
+      "name": "java/util/ConcurrentModificationException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ConcurrentModificationException.java",
+      "source_sha256": "9953720a70b00d6bd65d586fc57a871c7145bd9d98bdfb9d7bc045e760b13bf7",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -3666751008965953603
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

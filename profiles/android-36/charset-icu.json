@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 class declarations for the ICU charset implementation, the last lookup entry and the set of charset aliases. Existing profiles provide Charset, AbstractSet, HashMap and the referenced interfaces.",
+  "classes": [
+    {
+      "name": "com/android/icu/charset/CharsetICU",
+      "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/android_icu4j/libcore_bridge/src/java/com/android/icu/charset/CharsetICU.java",
+      "source_sha256": "3b60a402b4a7f213f4265c9b411888503e9f7d0fd83ccdb714f4378bd4c3a725",
+      "source_declaration": "public final class CharsetICU extends Charset",
+      "parent": "java/nio/charset/Charset",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "icuCanonicalName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/AbstractMap$SimpleImmutableEntry",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractMap.java",
+      "source_sha256": "22a4624d5130bf7abad012f1e4dd9ec20d3f0b1734c34161ee1371189b9578e4",
+      "source_declaration": "public static class SimpleImmutableEntry<K,V> implements Entry<K,V>, java.io.Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map$Entry",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7138329143949025153
+        },
+        {
+          "name": "key",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/HashSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashSet.java",
+      "source_sha256": "b3fe31cbf8b68eeb1ed15bff4403a75b8014e716ca7c79fc30e1bceaed592956",
+      "source_declaration": "public class HashSet<E> extends AbstractSet<E> implements Set<E>, Cloneable, java.io.Serializable",
+      "parent": "java/util/AbstractSet",
+      "interfaces": [
+        "java/util/Set",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": -5024744406713321676
+        },
+        {
+          "name": "map",
+          "descriptor": "Ljava/util/HashMap;",
+          "flags": 128
+        },
+        {
+          "name": "PRESENT",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 24
+        },
+        {
+          "name": "elements",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 2
+        }
+      ],
+      "initializer": "hash_set"
+    },
+    {
+      "name": "java/util/Collections$UnmodifiableCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "source_declaration": "static class UnmodifiableCollection<E> implements Collection<E>, Serializable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1820017752578914078
+        },
+        {
+          "name": "c",
+          "descriptor": "Ljava/util/Collection;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$UnmodifiableSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "source_declaration": "static class UnmodifiableSet<E> extends UnmodifiableCollection<E> implements Set<E>, Serializable",
+      "parent": "java/util/Collections$UnmodifiableCollection",
+      "interfaces": [
+        "java/util/Set",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -9215047833775013803
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Lcom/android/icu/charset/CharsetICU;-><init>(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)V",
+      "Lcom/android/icu/charset/CharsetICU;->icuCanonicalName:Ljava/lang/String;",
+      "Ljava/util/AbstractMap$SimpleImmutableEntry;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V",
+      "Ljava/util/AbstractMap$SimpleImmutableEntry;->key:Ljava/lang/Object;",
+      "Ljava/util/AbstractMap$SimpleImmutableEntry;->serialVersionUID:J",
+      "Ljava/util/AbstractMap$SimpleImmutableEntry;->value:Ljava/lang/Object;",
+      "Ljava/util/Collections$UnmodifiableCollection;-><init>(Ljava/util/Collection;)V",
+      "Ljava/util/Collections$UnmodifiableCollection;->c:Ljava/util/Collection;",
+      "Ljava/util/Collections$UnmodifiableCollection;->serialVersionUID:J",
+      "Ljava/util/Collections$UnmodifiableSet;-><init>(Ljava/util/Set;)V",
+      "Ljava/util/Collections$UnmodifiableSet;->serialVersionUID:J",
+      "Ljava/util/HashSet;-><clinit>()V",
+      "Ljava/util/HashSet;-><init>(I)V",
+      "Ljava/util/HashSet;->PRESENT:Ljava/lang/Object;",
+      "Ljava/util/HashSet;->map:Ljava/util/HashMap;",
+      "Ljava/util/HashSet;->serialVersionUID:J"
+    ],
+    "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
+    "compiler_assumptions": "The Android 16 member list confirms all ten field descriptors and the selected constructors. Only HashSet declares a class initializer. Flags and constant values follow the Java source. The static modifier on each nested class belongs to its inner class metadata. The member list omits DEX access flags and field values."
+  },
+  "evidence": {
+    "canonical_name": "UTF-8",
+    "icu_canonical_name": "UTF-8",
+    "alias_standards": [
+      "IANA",
+      "MIME",
+      "JAVA",
+      "WINDOWS"
+    ],
+    "aliases": [
+      "UTF-8",
+      "UTF-8",
+      "UTF-8",
+      "windows-65001",
+      "UTF-8"
+    ],
+    "sources": [
+      {
+        "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/android_icu4j/libcore_bridge/src/native/com_android_icu_charset_NativeConverter.cpp",
+        "source_sha256": "c47805f10978cd553b96cc74162f01737ecf91c63330ec44b324e711fceff6a7",
+        "usage": "Lines 65–90 and 595–668 enumerate the four standards in sequence, excluding names with a plus sign or comma. The constructor receives an array with each occurrence preserved."
+      },
+      {
+        "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/icu4c/source/data/mappings/convrtrs.txt",
+        "source_sha256": "b74b3368b9869cdb95c151dbdaea8460b03e766b47a494eaf1ba2afe8b90a3f7",
+        "usage": "Lines 142–155 mark UTF-8 as the preferred name for IANA, MIME and JAVA. WINDOWS includes UTF-8 and prefers windows-65001."
+      },
+      {
+        "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/icu4c/source/tools/gencnval/gencnval.c",
+        "source_sha256": "c741d6ee0cc8efc491d022ee3ee9bf5306c9df02dff35280a123151a8ad217a1",
+        "usage": "Lines 774–786 put the preferred name at index zero and append the other names."
+      },
+      {
+        "source": "https://android.googlesource.com/platform/external/icu/+/android-16.0.0_r1/icu4c/source/common/ucnv_io.cpp",
+        "source_sha256": "e2dcad1c2c6f9f5e71820cea69b76975f63b29e63f5e97e44574c4113c049074",
+        "usage": "Lines 784–800 and 835–863 enumerate the selected list from index zero in stored order."
+      },
+      {
+        "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/Charset.java",
+        "source_sha256": "d681de70ace519c9bf06d74fc083989032ca950863a78ce490540dc5d99842cc",
+        "usage": "Lines 333–351, 701–716 and 732–740 retain the alias array and build an unmodifiable view of a HashSet on first use. The resulting set has two distinct members. Its iteration order is unspecified."
+      }
+    ]
+  },
+  "limits": [
+    "HashSet.java lines 95–100 initialize PRESENT with a fresh Object. Lines 153–155 and 228–230 construct the backing HashMap with the requested capacity and associate each element with PRESENT.",
+    "Collections.java lines 1097–1108 and 1291–1298 store the wrapped collection in the inherited c field. AbstractMap.java lines 758–779 store the requested key and charset references in the immutable entry.",
+    "The alias sequence is derived from Android 16 ICU sources. It describes UTF-8 construction only. This profile supplies no provider lookup, conversion routines or collection method bodies."
+  ]
+}

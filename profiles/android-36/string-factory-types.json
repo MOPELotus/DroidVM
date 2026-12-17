@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore source semantics for lookup of String constructors and factories. Compiler-generated assertion fields and their initialization are excluded. No member invocation or bytecode execution is defined here.",
+  "initialization": {
+    "types": "Records marked unavailable provide type identity, direct ancestry and declared default methods for class literals. Their field lists are intentionally omitted from coverage. Resolving these types does not initialize them.",
+    "arrays": "Arrays.asList creates an Arrays$ArrayList backed by the original array. The two classes have only numeric static constants in source. Arrays$ArrayList extends AbstractList, independently of the enclosing Arrays class.",
+    "objects": "The Arrays$ArrayList constructor passes the array to Objects.requireNonNull before storing it in a. Objects has no static initialization work in source."
+  },
+  "classes": [
+    {
+      "name": "java/lang/Comparable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Comparable.java",
+      "source_sha256": "452596856e94849620871bf30b8c4def213cbf730c8dde53c61f0e4f500ea354",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "java/lang/Appendable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Appendable.java",
+      "source_sha256": "47547cc4386b5480dd27c22c384132febc0a26ed5b00fd990e1c188e453faa91",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "java/lang/CharSequence",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/CharSequence.java",
+      "source_sha256": "7a675d30d9f3d6c9e1674f493f04faa889bdf2b1806106d7588f8825105229c5",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default boolean isEmpty ( )",
+        "default IntStream chars ( )",
+        "default IntStream codePoints ( )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/AbstractStringBuilder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/AbstractStringBuilder.java",
+      "source_sha256": "9716d660a4da148cfc6689309775e8d533a8de949b855874dca0159845af3e24",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Appendable",
+        "java/lang/CharSequence"
+      ],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "value",
+          "descriptor": "[B",
+          "flags": 0
+        },
+        {
+          "name": "coder",
+          "descriptor": "B",
+          "flags": 0
+        },
+        {
+          "name": "count",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "EMPTYVALUE",
+          "descriptor": "[B",
+          "flags": 26
+        },
+        {
+          "name": "MAX_ARRAY_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2147483639
+        }
+      ],
+      "initializer": "abstract_string_builder"
+    },
+    {
+      "name": "java/lang/StringBuilder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringBuilder.java",
+      "source_sha256": "9f86d83c39ad46ba87f42afd2744bfaad8f6bfffab8cfa97802dd170f9e882b0",
+      "parent": "java/lang/AbstractStringBuilder",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Comparable",
+        "java/lang/CharSequence"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 4383685877147921099
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/StringBuffer",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringBuffer.java",
+      "source_sha256": "75bdf8369cf9ec9da7b513386964bb8b078cac80c323ce0afc101c12c2397ea3",
+      "parent": "java/lang/AbstractStringBuilder",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Comparable",
+        "java/lang/CharSequence"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "java/nio/charset/Charset",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/Charset.java",
+      "source_sha256": "d681de70ace519c9bf06d74fc083989032ca950863a78ce490540dc5d99842cc",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Comparable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "zeroAliases",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "cache1",
+          "descriptor": "Ljava/util/Map$Entry;",
+          "flags": 74
+        },
+        {
+          "name": "cache2",
+          "descriptor": "Ljava/util/HashMap;",
+          "flags": 26
+        },
+        {
+          "name": "gate",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 10
+        },
+        {
+          "name": "defaultCharset",
+          "descriptor": "Ljava/nio/charset/Charset;",
+          "flags": 74
+        },
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "aliases",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "aliasSet",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 2
+        }
+      ],
+      "initializer": "charset"
+    },
+    {
+      "name": "java/lang/ThreadLocal",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ThreadLocal.java",
+      "source_sha256": "a2715f44d9a0ac2d9101026469003718b1f532b27717ce32a1ca3003665cbd60",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "threadLocalHashCode",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "nextHashCode",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 10
+        },
+        {
+          "name": "HASH_INCREMENT",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1640531527
+        }
+      ],
+      "initializer": "thread_local"
+    },
+    {
+      "name": "java/lang/StringFactory",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/java/lang/StringFactory.java",
+      "source_sha256": "1123324da8e413fcb347a7ad04bb60733acfc3132f3457b62733547d01e7bd0c",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Objects",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Objects.java",
+      "source_sha256": "e23039ed9dce3bd70565b94657a4e316eb72ff79345c13a4ed58bc0931d34ce5",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Arrays",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Arrays.java",
+      "source_sha256": "19075ac7ed59bce1a86c793c48a652c740b85a5063d60e68502ea01cd9a79894",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MIN_ARRAY_SORT_GRAN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8192
+        },
+        {
+          "name": "INSERTIONSORT_THRESHOLD",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 7
+        },
+        {
+          "name": "DO_NOT_CLONE_IN_ARRAYS_AS_LIST",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 202956589
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Arrays$ArrayList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Arrays.java",
+      "source_sha256": "19075ac7ed59bce1a86c793c48a652c740b85a5063d60e68502ea01cd9a79894",
+      "parent": "java/util/AbstractList",
+      "interfaces": [
+        "java/util/RandomAccess",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -2764017481108945198
+        },
+        {
+          "name": "a",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

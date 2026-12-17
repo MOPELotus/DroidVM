@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 AtomicLong bootstrap and managed local 64-bit compare-and-set. No generic VarHandle invocation.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/atomic/AtomicLong",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicLong.java",
+      "source_sha256": "ec9d84e1c3e8704811fb681ac9e011ab3a967cc0d516f5331b042ab1e015f618",
+      "parent": "java/lang/Number",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "seed": 1927816293512124184,
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "VM_SUPPORTS_LONG_CAS",
+          "descriptor": "Z",
+          "flags": 24
+        },
+        {
+          "name": "VALUE",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "value",
+          "descriptor": "J",
+          "flags": 66
+        }
+      ],
+      "initializer": "atomic_long"
+    }
+  ]
+}

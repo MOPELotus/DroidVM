@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore class shapes for the two caches constructed by UnixFileSystem. Each ExpiringCache creates a separate anonymous LinkedHashMap tied to its enclosing instance. HashMap, AbstractMap and Map are declared in reflection-bootstrap.json.",
+  "classes": [
+    {
+      "name": "java/io/ExpiringCache",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/ExpiringCache.java",
+      "source_sha256": "b229dc90a6056a9f5c5b1102512bc954e5fa5ff81d5a391e913105326715b429",
+      "source_declaration": "class ExpiringCache",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "millisUntilExpiration",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "map",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 2
+        },
+        {
+          "name": "queryCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "queryOverflow",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "MAX_ENTRIES",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/ExpiringCache$1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/ExpiringCache.java",
+      "source_sha256": "b229dc90a6056a9f5c5b1102512bc954e5fa5ff81d5a391e913105326715b429",
+      "source_declaration": "new LinkedHashMap<String,Entry>()",
+      "parent": "java/util/LinkedHashMap",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Ljava/io/ExpiringCache;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/LinkedHashMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashMap.java",
+      "source_sha256": "0a579f75944f8fdcf15c0ed8716d2509892e8783ed516e824080d5c234b8239e",
+      "source_declaration": "public class LinkedHashMap<K,V> extends HashMap<K,V> implements SequencedMap<K,V>, Map<K, V>",
+      "parent": "java/util/HashMap",
+      "interfaces": [
+        "java/util/SequencedMap",
+        "java/util/Map"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3801124242820219131
+        },
+        {
+          "name": "head",
+          "descriptor": "Ljava/util/LinkedHashMap$Entry;",
+          "flags": 128
+        },
+        {
+          "name": "tail",
+          "descriptor": "Ljava/util/LinkedHashMap$Entry;",
+          "flags": 128
+        },
+        {
+          "name": "accessOrder",
+          "descriptor": "Z",
+          "flags": 16
+        },
+        {
+          "name": "PUT_NORM",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 0
+        },
+        {
+          "name": "PUT_FIRST",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "PUT_LAST",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2
+        },
+        {
+          "name": "putMode",
+          "descriptor": "I",
+          "flags": 128
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/SequencedMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SequencedMap.java",
+      "source_sha256": "9662c6adfe1520f008b80feb3140706f5c35e9a151496d87f460f8d2a0bb5a69",
+      "source_declaration": "public interface SequencedMap<K, V> extends Map<K, V>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Map"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Map.Entry<K,V> firstEntry()",
+        "default Map.Entry<K,V> lastEntry()",
+        "default Map.Entry<K,V> pollFirstEntry()",
+        "default Map.Entry<K,V> pollLastEntry()",
+        "default V putFirst(K k, V v)",
+        "default V putLast(K k, V v)",
+        "default SequencedSet<K> sequencedKeySet()",
+        "default SequencedCollection<V> sequencedValues()",
+        "default SequencedSet<Map.Entry<K, V>> sequencedEntrySet()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "anonymous_class_evidence": {
+    "source_basis": "ExpiringCache.java lines 60–76 construct an anonymous LinkedHashMap. Its removeEldestEntry reads MAX_ENTRIES from the enclosing cache instance.",
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/io/ExpiringCache$1;->this$0:Ljava/io/ExpiringCache;",
+      "Ljava/io/ExpiringCache$1;-><init>(Ljava/io/ExpiringCache;)V",
+      "Ljava/io/ExpiringCache$1;->removeEldestEntry(Ljava/util/Map$Entry;)Z"
+    ],
+    "compiler_reference": "https://github.com/openjdk/jdk/blob/jdk-21%2B35/src/jdk.compiler/share/classes/com/sun/tools/javac/comp/Lower.java#L1512",
+    "compiler_assumptions": "The Android 16 member list verifies the generated class name and member descriptors. It omits DEX access flags. This profile assumes a package-private anonymous class and the javac final synthetic outer field (0x1010). These flags have not been checked against a device boot image."
+  },
+  "limits": [
+    "Instance values belong to constructors. ExpiringCache starts with a 30000 ms lifetime, queryCount 0, queryOverflow 300 and MAX_ENTRIES 200. LinkedHashMap starts in insertion order with putMode 0 and inherits a 0.75 load factor from HashMap.",
+    "The empty maps require no entry objects or bucket arrays. This profile supplies no cache operations, entry implementations or method bodies."
+  ]
+}

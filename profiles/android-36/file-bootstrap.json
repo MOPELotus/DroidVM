@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore declarations for File and its filesystem providers. Fields follow source order. Nested classes and compiler-generated members are outside this profile. The two cache flags start false and are then read from system properties. Runtime separators, the filesystem instance and the Unsafe field offsets require class initialization.",
+  "classes": [
+    {
+      "name": "java/io/File",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/File.java",
+      "source_sha256": "c99ad577759d47848741fef9eaf3d47757058210ad7f3793b6ff61a4567dc267",
+      "source_declaration": "public class File implements Serializable, Comparable<File>",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Comparable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "fs",
+          "descriptor": "Ljava/io/FileSystem;",
+          "flags": 26
+        },
+        {
+          "name": "path",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "status",
+          "descriptor": "Ljava/io/File$PathStatus;",
+          "flags": 130
+        },
+        {
+          "name": "prefixLength",
+          "descriptor": "I",
+          "flags": 146
+        },
+        {
+          "name": "separatorChar",
+          "descriptor": "C",
+          "flags": 25
+        },
+        {
+          "name": "separator",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "pathSeparatorChar",
+          "descriptor": "C",
+          "flags": 25
+        },
+        {
+          "name": "pathSeparator",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25
+        },
+        {
+          "name": "CANONICALIZE_PARENT_OF_ROOT_DIR",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 312399441
+        },
+        {
+          "name": "PATH_OFFSET",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "PREFIX_LENGTH_OFFSET",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "UNSAFE",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 301077366599181567
+        },
+        {
+          "name": "filePath",
+          "descriptor": "Ljava/nio/file/Path;",
+          "flags": 194
+        }
+      ],
+      "initializer": "file"
+    },
+    {
+      "name": "java/io/FileSystem",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileSystem.java",
+      "source_sha256": "80bc2b715556fb26e393bef593bf61c43b9ff4044884b0384bd9a468d8ddb445",
+      "source_declaration": "abstract class FileSystem",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "BA_EXISTS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "BA_REGULAR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "BA_DIRECTORY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "BA_HIDDEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "ACCESS_READ",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "ACCESS_WRITE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "ACCESS_EXECUTE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "ACCESS_OK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "SPACE_TOTAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "SPACE_FREE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "SPACE_USABLE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "useCanonCaches",
+          "descriptor": "Z",
+          "flags": 8,
+          "seed": false
+        },
+        {
+          "name": "useCanonPrefixCache",
+          "descriptor": "Z",
+          "flags": 8,
+          "seed": false
+        }
+      ],
+      "initializer": "file_system"
+    },
+    {
+      "name": "java/io/UnixFileSystem",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/UnixFileSystem.java",
+      "source_sha256": "829686a49bb93847480db00f0c96aa8c358a704520ab0655a173b234a0298267",
+      "source_declaration": "class UnixFileSystem extends FileSystem",
+      "parent": "java/io/FileSystem",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "slash",
+          "descriptor": "C",
+          "flags": 18
+        },
+        {
+          "name": "colon",
+          "descriptor": "C",
+          "flags": 18
+        },
+        {
+          "name": "javaHome",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "userDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "cache",
+          "descriptor": "Ljava/io/ExpiringCache;",
+          "flags": 2
+        },
+        {
+          "name": "javaHomePrefixCache",
+          "descriptor": "Ljava/io/ExpiringCache;",
+          "flags": 2
+        }
+      ],
+      "initializer": "unix_file_system"
+    },
+    {
+      "name": "java/io/DefaultFileSystem",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/DefaultFileSystem.java",
+      "source_sha256": "a88b9c2973d426b64c7eb52fc3cd9bcda10ffca949d77f23848d88ae4266a0fc",
+      "source_declaration": "class DefaultFileSystem",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ],
+  "limits": [
+    "File needs DefaultFileSystem.getFileSystem(), the provider separators and the reflective offsets of path and prefixLength. The VM must obtain these offsets from its guest object layout.",
+    "FileSystem reads sun.io.useCanonCaches and sun.io.useCanonPrefixCache. UnixFileSystem.initIDs resolves File.path. UnixFileSystem instances need two ExpiringCache instances, system properties and StaticProperty values.",
+    "File$PathStatus and File$TempDirectory have separate initialization. This profile supplies no Java method bodies or native filesystem access."
+  ]
+}

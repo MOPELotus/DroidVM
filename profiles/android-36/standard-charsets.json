@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 StandardCharsets static field initialization. The six Charset values are resolved in source order through the existing restricted Charset.forName model. This does not provide ICU provider semantics or the private constructor bytecode.",
+  "classes": [
+    {
+      "name": "java/nio/charset/StandardCharsets",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/nio/charset/StandardCharsets.java",
+      "source_sha256": "9835ee9f1905bdb35b3c0f3ea47f4477ad7f2081d8e78b6216945de383738b43",
+      "source_declaration": "public final class StandardCharsets",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "US_ASCII", "descriptor": "Ljava/nio/charset/Charset;", "flags": 25 },
+        { "name": "ISO_8859_1", "descriptor": "Ljava/nio/charset/Charset;", "flags": 25 },
+        { "name": "UTF_8", "descriptor": "Ljava/nio/charset/Charset;", "flags": 25 },
+        { "name": "UTF_16BE", "descriptor": "Ljava/nio/charset/Charset;", "flags": 25 },
+        { "name": "UTF_16LE", "descriptor": "Ljava/nio/charset/Charset;", "flags": 25 },
+        { "name": "UTF_16", "descriptor": "Ljava/nio/charset/Charset;", "flags": 25 }
+      ],
+      "initializer": "standard_charsets"
+    }
+  ]
+}

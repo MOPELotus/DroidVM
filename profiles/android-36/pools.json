@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 synchronized pool with private lock, default constructor path only. Methods run through the managed engine.",
+  "classes": [
+    {
+      "name": "android/util/Pools$Pool",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Pools.java",
+      "source_sha256": "355db2f81f923ea3f4d4dab849c0eb20761858972e58ecec478e7ba74da35a4e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/Pools$SimplePool",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Pools.java",
+      "source_sha256": "355db2f81f923ea3f4d4dab849c0eb20761858972e58ecec478e7ba74da35a4e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/util/Pools$Pool"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mPool",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mPoolSize",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/Pools$SynchronizedPool",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/Pools.java",
+      "source_sha256": "355db2f81f923ea3f4d4dab849c0eb20761858972e58ecec478e7ba74da35a4e",
+      "parent": "android/util/Pools$SimplePool",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "coverage": "Local Android 16 Binder construction only. The two $$Vm names represent source lambdas inside this VM, not observed binary names. No remote calls, service dispatch or blocking policy execution.",
+  "classes": [
+    {
+      "name": "android/os/IBinder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IBinder.java",
+      "source_sha256": "9488e74d347cffaf48d898f583290e9266f75cf990e7435d9af4abf04a405562",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default IBinder getExtension()",
+        "default void addFrozenStateChangeCallback(Executor,FrozenStateChangeCallback)",
+        "default void addFrozenStateChangeCallback(FrozenStateChangeCallback)",
+        "default boolean removeFrozenStateChangeCallback(FrozenStateChangeCallback)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/IInterface",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IInterface.java",
+      "source_sha256": "6e25e646afdfbf97a76c69700951298ee04490b938f19bf5c5d1e683e6d9efa6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/function/Supplier",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/function/Supplier.java",
+      "source_sha256": "171d5ee2ab1288ee3d90379e0be7bd54f1cbae8669a8de9d2b730f67204da3a4",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/internal/os/BinderInternal$WorkSourceProvider",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/os/BinderInternal.java",
+      "source_sha256": "cdcc9cb68b0b885568618448b82cbc7ad741b7d57552ee94f1840e3a76bd20ce",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ThreadLocal$SuppliedThreadLocal",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ThreadLocal.java",
+      "source_sha256": "a2715f44d9a0ac2d9101026469003718b1f532b27717ce32a1ca3003665cbd60",
+      "parent": "java/lang/ThreadLocal",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "supplier",
+          "descriptor": "Ljava/util/function/Supplier;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Binder$$VmWarnSupplier",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Binder.java",
+      "source_sha256": "6d14bc31568170ab09ad8ac1b69f001292b6965ff102ce1e45386fdf73348143",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Supplier"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Binder$$VmWorkSource",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Binder.java",
+      "source_sha256": "6d14bc31568170ab09ad8ac1b69f001292b6965ff102ce1e45386fdf73348143",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "com/android/internal/os/BinderInternal$WorkSourceProvider"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Binder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Binder.java",
+      "source_sha256": "6d14bc31568170ab09ad8ac1b69f001292b6965ff102ce1e45386fdf73348143",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IBinder"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mExtension",
+          "descriptor": "Landroid/os/IBinder;",
+          "flags": 2
+        },
+        {
+          "name": "mObject",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mOwner",
+          "descriptor": "Landroid/os/IInterface;",
+          "flags": 2
+        },
+        {
+          "name": "mDescriptor",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mTransactionTraceNames",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicReferenceArray;",
+          "flags": 66
+        },
+        {
+          "name": "mSimpleDescriptor",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 66
+        },
+        {
+          "name": "LOG_RUNTIME_EXCEPTION",
+          "descriptor": "Z",
+          "flags": 9
+        },
+        {
+          "name": "sWarnOnBlocking",
+          "descriptor": "Z",
+          "flags": 72
+        },
+        {
+          "name": "sWarnOnBlockingOnCurrentThread",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 8
+        },
+        {
+          "name": "sWorkSourceProvider",
+          "descriptor": "Lcom/android/internal/os/BinderInternal$WorkSourceProvider;",
+          "flags": 74
+        },
+        {
+          "name": "sIsHandlingBinderTransaction",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "sStackTrackingEnabled",
+          "descriptor": "Z",
+          "flags": 74
+        },
+        {
+          "name": "sDumpDisabled",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 74
+        },
+        {
+          "name": "sTransactionTracker",
+          "descriptor": "Landroid/os/TransactionTracker;",
+          "flags": 74
+        },
+        {
+          "name": "sHeavyHitterWatcher",
+          "descriptor": "Lcom/android/internal/os/BinderCallHeavyHitterWatcher;",
+          "flags": 74
+        },
+        {
+          "name": "sObserver",
+          "descriptor": "Lcom/android/internal/os/BinderInternal$Observer;",
+          "flags": 10
+        },
+        {
+          "name": "sBinderCallback",
+          "descriptor": "Landroid/os/IBinderCallback;",
+          "flags": 10
+        }
+      ],
+      "initializer": "binder"
+    }
+  ]
+}

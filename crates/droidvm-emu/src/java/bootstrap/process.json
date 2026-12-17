@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "coverage": "SDK constants only. Private zygote, pidfd and start-time state are outside this model.",
+  "classes": [
+    {
+      "name": "android/os/Process",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Process.java",
+      "source_sha256": "c41285589c155424d8791e08a6d3487320d6994e22f6e0705dc7b11dc087ae0e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "BLUETOOTH_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1002
+        },
+        {
+          "name": "FIRST_APPLICATION_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 10000
+        },
+        {
+          "name": "INVALID_PID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -1
+        },
+        {
+          "name": "INVALID_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -1
+        },
+        {
+          "name": "LAST_APPLICATION_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 19999
+        },
+        {
+          "name": "PHONE_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1001
+        },
+        {
+          "name": "ROOT_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 0
+        },
+        {
+          "name": "SHELL_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 2000
+        },
+        {
+          "name": "SIGNAL_KILL",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 9
+        },
+        {
+          "name": "SIGNAL_QUIT",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 3
+        },
+        {
+          "name": "SIGNAL_USR1",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 10
+        },
+        {
+          "name": "SYSTEM_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1000
+        },
+        {
+          "name": "THREAD_PRIORITY_AUDIO",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -16
+        },
+        {
+          "name": "THREAD_PRIORITY_BACKGROUND",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 10
+        },
+        {
+          "name": "THREAD_PRIORITY_DEFAULT",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 0
+        },
+        {
+          "name": "THREAD_PRIORITY_DISPLAY",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -4
+        },
+        {
+          "name": "THREAD_PRIORITY_FOREGROUND",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -2
+        },
+        {
+          "name": "THREAD_PRIORITY_LESS_FAVORABLE",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1
+        },
+        {
+          "name": "THREAD_PRIORITY_LOWEST",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 19
+        },
+        {
+          "name": "THREAD_PRIORITY_MORE_FAVORABLE",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -1
+        },
+        {
+          "name": "THREAD_PRIORITY_URGENT_AUDIO",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -19
+        },
+        {
+          "name": "THREAD_PRIORITY_URGENT_DISPLAY",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -8
+        },
+        {
+          "name": "THREAD_PRIORITY_VIDEO",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": -10
+        },
+        {
+          "name": "WIFI_UID",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1010
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

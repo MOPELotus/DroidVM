@@ -1,0 +1,285 @@
+{
+  "schema": 1,
+  "coverage": "MethodHandles cache arrays and constants. MethodHandle is type-only. VarHandle initializes the boot-loader Unsafe singleton. Lookup builds canonical constants and a typed immutable String constructor mapping. Bucket layout and reflection object internals are not emulated. FieldVarHandle has no class initializer of its own. No executable method declarations or ART field addresses.",
+  "array_lengths": {
+    "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/invoke/util/Wrapper.java",
+    "source_sha256": "bf9e065795a2e9e8336adee76cb02a1ad6283fa6ea8206cc8e4a31c14a548abc",
+    "Wrapper.COUNT": 10,
+    "MethodHandles.MH_LIMIT": 12
+  },
+  "classes": [
+    {
+      "name": "java/lang/invoke/MethodHandle",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/MethodHandle.java",
+      "source_sha256": "c9f212681ddf969f625388ed51267040641c2bedce15c1c6a8ba3c97534d7609",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "java/lang/invoke/MethodHandles",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/MethodHandles.java",
+      "source_sha256": "65aacd188b87f59ddf6b0e5bc7dee068fbf509811c0086623874d9b117fc820f",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "IDENTITY_MHS",
+          "descriptor": "[Ljava/lang/invoke/MethodHandle;",
+          "flags": 26
+        },
+        {
+          "name": "ZERO_MHS",
+          "descriptor": "[Ljava/lang/invoke/MethodHandle;",
+          "flags": 26
+        },
+        {
+          "name": "MH_cast",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 0
+        },
+        {
+          "name": "MH_selectAlternative",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "MH_copyAsPrimitiveArray",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2
+        },
+        {
+          "name": "MH_fillNewTypedArray",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 3
+        },
+        {
+          "name": "MH_fillNewArray",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 4
+        },
+        {
+          "name": "MH_arrayIdentity",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 5
+        },
+        {
+          "name": "MH_countedLoopPred",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 6
+        },
+        {
+          "name": "MH_countedLoopStep",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 7
+        },
+        {
+          "name": "MH_initIterator",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 8
+        },
+        {
+          "name": "MH_iteratePred",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 9
+        },
+        {
+          "name": "MH_iterateNext",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 10
+        },
+        {
+          "name": "MH_Array_newInstance",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 11
+        },
+        {
+          "name": "MH_LIMIT",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 12
+        },
+        {
+          "name": "HANDLES",
+          "descriptor": "[Ljava/lang/invoke/MethodHandle;",
+          "flags": 26
+        }
+      ],
+      "initializer": "method_handles"
+    },
+    {
+      "name": "java/lang/invoke/MethodHandles$Lookup",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/MethodHandles.java",
+      "source_sha256": "65aacd188b87f59ddf6b0e5bc7dee068fbf509811c0086623874d9b117fc820f",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "lookupClass",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "allowedModes",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "PUBLIC",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "PRIVATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "PROTECTED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "PACKAGE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "ALL_MODES",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 15
+        },
+        {
+          "name": "PUBLIC_LOOKUP",
+          "descriptor": "Ljava/lang/invoke/MethodHandles$Lookup;",
+          "flags": 24
+        },
+        {
+          "name": "IMPL_LOOKUP",
+          "descriptor": "Ljava/lang/invoke/MethodHandles$Lookup;",
+          "flags": 24
+        },
+        {
+          "name": "STRING_TO_STRING_FACTORY",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 26
+        }
+      ],
+      "initializer": "lookup"
+    },
+    {
+      "name": "java/lang/invoke/VarHandle",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/invoke/VarHandle.java",
+      "source_sha256": "ebf4fb52264cec067b7136516dbc624e4db670c62060cffc9b3e842ce44f010a",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "UNSAFE",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "varType",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "coordinateType0",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "coordinateType1",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 18
+        },
+        {
+          "name": "accessModesBitMask",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "READ_ACCESS_MODES_BIT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 85
+        },
+        {
+          "name": "WRITE_ACCESS_MODES_BIT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 170
+        },
+        {
+          "name": "ATOMIC_UPDATE_ACCESS_MODES_BIT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 524032
+        },
+        {
+          "name": "NUMERIC_UPDATE_ACCESS_MODES_BIT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 3670016
+        },
+        {
+          "name": "BITWISE_UPDATE_ACCESS_MODES_BIT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2143289344
+        },
+        {
+          "name": "ALL_MODES_BIT_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2147483647
+        }
+      ],
+      "initializer": "var_handle"
+    },
+    {
+      "name": "java/lang/invoke/FieldVarHandle",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/libart/src/main/java/java/lang/invoke/FieldVarHandle.java",
+      "source_sha256": "7315faab913edab75f102dede3a4ae55d16c5f926db9d1082cb65763fbd612f3",
+      "parent": "java/lang/invoke/VarHandle",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "artField",
+          "descriptor": "J",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -1,0 +1,532 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 package metadata instance fields, runtime static references and Parcelable constants. Inlined framework constants of the package classes are outside this record.",
+  "classes": [
+    {
+      "name": "android/content/pm/PackageItemInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/PackageItemInfo.java",
+      "source_sha256": "ebdf1ca01c8ec0836b41a42893332edb3ed2896e28fef4c70ad04bed91e7ddb1",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "packageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "labelRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "nonLocalizedLabel",
+          "descriptor": "Ljava/lang/CharSequence;",
+          "flags": 1
+        },
+        {
+          "name": "icon",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "banner",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "logo",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "metaData",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 1
+        },
+        {
+          "name": "showUserIcon",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "isArchived",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "sForceSafeLabels",
+          "descriptor": "Z",
+          "flags": 74,
+          "seed": false
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Parcelable",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Parcelable.java",
+      "source_sha256": "02366391e65157852eb51da619eda73d021b6fb3266842235732d467b784bec1",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default int getStability ( )"
+      ],
+      "fields": [
+        {
+          "name": "PARCELABLE_WRITE_RETURN_VALUE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "PARCELABLE_ELIDE_DUPLICATES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "PARCELABLE_STABILITY_LOCAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "PARCELABLE_STABILITY_VINTF",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CONTENTS_FILE_DESCRIPTOR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/ApplicationInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ApplicationInfo.java",
+      "source_sha256": "8a01087e182b0ae32206ea71c8948a2315e4bb98025a17981fead7237c29fe3d",
+      "parent": "android/content/pm/PackageItemInfo",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "taskAffinity",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "permission",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "processName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "className",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "descriptionRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "theme",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "manageSpaceActivityName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "backupAgentName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "fullBackupContent",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "dataExtractionRulesRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "crossProfile",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "uiOptions",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "flags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "privateFlags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "privateFlagsExt",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "requiresSmallestWidthDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "compatibleWidthLimitDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "largestWidthLimitDp",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "maxAspectRatio",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "minAspectRatio",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "volumeUuid",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "storageUuid",
+          "descriptor": "Ljava/util/UUID;",
+          "flags": 1
+        },
+        {
+          "name": "scanSourceDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "scanPublicSourceDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "sourceDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "publicSourceDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "splitNames",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "splitSourceDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "splitPublicSourceDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "splitDependencies",
+          "descriptor": "Landroid/util/SparseArray;",
+          "flags": 1
+        },
+        {
+          "name": "resourceDirs",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "overlayPaths",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "seInfo",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "seInfoUser",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "sharedLibraryFiles",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "sharedLibraryInfos",
+          "descriptor": "Ljava/util/List;",
+          "flags": 1
+        },
+        {
+          "name": "optionalSharedLibraryInfos",
+          "descriptor": "Ljava/util/List;",
+          "flags": 1
+        },
+        {
+          "name": "dataDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "deviceProtectedDataDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "credentialProtectedDataDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "nativeLibraryDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "secondaryNativeLibraryDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "nativeLibraryRootDir",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "nativeLibraryRootRequiresIsa",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "primaryCpuAbi",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "secondaryCpuAbi",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "uid",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "minSdkVersion",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "targetSdkVersion",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "longVersionCode",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "versionCode",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "createTimestamp",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "compileSdkVersion",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "compileSdkVersionCodename",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "enabled",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "enabledSetting",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "installLocation",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "networkSecurityConfigRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "targetSandboxVersion",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "appComponentFactory",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "iconRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "roundIconRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "category",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mPageSizeAppCompatFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "classLoaderName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "splitClassLoaderNames",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "hiddenUntilInstalled",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "zygotePreloadName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "gwpAsanMode",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "memtagMode",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "nativeHeapZeroInitialized",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "requestRawExternalStorageAccess",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 2
+        },
+        {
+          "name": "allowCrossUidActivitySwitchFromBelow",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "mHiddenApiPolicy",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mAppClassNamesByProcess",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 2
+        },
+        {
+          "name": "localeConfigRes",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mKnownActivityEmbeddingCerts",
+          "descriptor": "Ljava/util/Set;",
+          "flags": 2
+        },
+        {
+          "name": "sForBoolean",
+          "descriptor": "Lcom/android/internal/util/Parcelling$BuiltIn$ForBoolean;",
+          "flags": 26
+        },
+        {
+          "name": "sForStringSet",
+          "descriptor": "Lcom/android/internal/util/Parcelling$BuiltIn$ForStringSet;",
+          "flags": 26
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "application_info"
+    }
+  ]
+}

@@ -1,0 +1,423 @@
+//! Android 16 ContextWrapper.java lines 106–117. Application inherits both methods.
+use super::super::{Register, Returned};
+use crate::java::{
+    assignability,
+    constructors::throwable,
+    fields::{self, Operand},
+    instances::Construction,
+};
+use crate::{Engine, Error};
+use droidvm_apk::dex::MemberReference;
+const WRAPPER: &str = "android/content/ContextWrapper";
+const BASE: &str = "Landroid/content/Context;";
+
+pub(super) fn invoke_super(
+    e: &mut Engine,
+    caller: &str,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if !matches!(
+        target.owner.as_str(),
+        "Landroid/app/Application;" | "Landroid/content/ContextWrapper;"
+    ) {
+        return Ok(None);
+    }
+    let attach = match (target.name.as_str(), target.descriptor.as_str()) {
+        ("getBaseContext", "()Landroid/content/Context;") => false,
+        ("attachBaseContext", "(Landroid/content/Context;)V") => true,
+        _ => return Ok(None),
+    };
+    // Only dispatch from a direct subclass. Skipping a DEX override in an
+    // intervening class would silently change application startup.
+    let class = e
+        .java_methods
+        .classes
+        .get(caller)
+        .ok_or_else(|| Error::InvalidJavaMethod("unknown context caller".into()))?;
+    if class.definition.parent.as_deref() != Some(&target.owner)
+        || class.source.is_none()
+        || receiver == 0
+        || !assignability::reference(e, receiver, &format!("L{caller};"))?
+    {
+        return Err(Error::InvalidJavaMethod(
+            "invalid context super call".into(),
+        ));
+    }
+    apply(e, receiver, args, attach).map(Some)
+}
+
+fn apply(
+    e: &mut Engine,
+    receiver: u64,
+    args: &[Register],
+    attach: bool,
+) -> Result<Returned, Error> {
+    let field = MemberReference {
+        owner: format!("L{WRAPPER};"),
+        name: "mBase".into(),
+        descriptor: BASE.into(),
+    };
+    let Operand::Reference(current) = fields::read_instance(e, WRAPPER, &field, 2, receiver)?
+    else {
+        return Err(Error::InvalidJavaObject(
+            "invalid base context field".into(),
+        ));
+    };
+    let base = match (attach, args) {
+        (false, []) => return Ok(Returned::Reference(current)),
+        (true, [Register::Word(0)]) => 0,
+        (true, [Register::Reference(id)]) if assignability::reference(e, *id, BASE)? => *id,
+        _ => return Err(Error::InvalidJavaMethod("invalid context arguments".into())),
+    };
+    if current != 0 {
+        let message = e.new_string("Base context already set")?;
+        let object = throwable::from_reference(e, throwable::ILLEGAL_STATE, message)?;
+        return Err(Error::UncaughtJavaException { object });
+    }
+    fields::write_instance(
+        e,
+        WRAPPER,
+        "attachBaseContext",
+        &field,
+        2,
+        receiver,
+        Operand::Reference(base),
+    )?;
+    Ok(Returned::Void)
+}
+
+// Application.java:345–349. Only a direct ContextImpl is accepted here.
+// A DEX override may throw after mutating mBase. Its writes must survive.
+impl Engine {
+    pub fn attach_application_context(&mut self, app: u64, context: u64) -> Result<(), Error> {
+        use crate::java::{
+            instances::Construction,
+            linking::{virtual_method, Dispatch},
+        };
+        const APP: &str = "android/app/Application";
+        const CONTEXT: &str = "android/app/ContextImpl";
+        const PACKAGE: &str = "Landroid/app/LoadedApk;";
+        let complete = |id| {
+            self.java_instances
+                .values
+                .get(&id)
+                .filter(|o| o.construction == Construction::Complete)
+        };
+        if complete(app).is_none() || complete(context).is_none_or(|o| o.class != CONTEXT) {
+            return Err(Error::InvalidJavaObject(
+                "invalid application or context".into(),
+            ));
+        }
+        let target = MemberReference {
+            owner: format!("L{APP};"),
+            name: "attachBaseContext".into(),
+            descriptor: format!("({BASE})V"),
+        };
+        let args = [Register::Reference(app), Register::Reference(context)];
+        let (owner, index) = virtual_method(self, APP, &target, app, Dispatch::Virtual)?;
+        let result = if owner == WRAPPER {
+            apply(self, app, &args[1..], true)?
+        } else {
+            let frame = super::resolved_frame(self, owner, index, &args)?;
+            super::super::execute_entry(frame, Some(self))?
+        };
+        if !matches!(result, Returned::Void) {
+            return Err(Error::InvalidJavaMethod(
+                "non-void attachBaseContext".into(),
+            ));
+        }
+        let field = |owner: &str, name: &str| MemberReference {
+            owner: format!("L{owner};"),
+            name: name.into(),
+            descriptor: PACKAGE.into(),
+        };
+        let package =
+            fields::read_instance(self, APP, &field(CONTEXT, "mPackageInfo"), 2, context)?;
+        fields::write_instance(
+            self,
+            APP,
+            "attach",
+            &field(APP, "mLoadedApk"),
+            2,
+            app,
+            package,
+        )
+    }
+}
+
+const IMPL: &str = "android/app/ContextImpl";
+const PKG: &str = "android/app/LoadedApk";
+const INFO: &str = "Landroid/content/pm/ApplicationInfo;";
+const FILE: &str = "Ljava/io/File;";
+
+pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
+    if matches!(
+        target.owner.as_str(),
+        "Landroid/content/pm/PackageManager;" | "Landroid/app/ApplicationPackageManager;"
+    ) {
+        return target.name == "getPackageInfo"
+            && target.descriptor == crate::java::native_methods::PACKAGE_INFO_SIG;
+    }
+    if target.owner == "Landroid/content/res/Resources;" {
+        return target.name == "getDisplayMetrics"
+            && target.descriptor == "()Landroid/util/DisplayMetrics;";
+    }
+    matches!(
+        (target.name.as_str(), target.descriptor.as_str()),
+        (
+            "getApplicationInfo",
+            "()Landroid/content/pm/ApplicationInfo;"
+        ) | ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;")
+            | ("getFilesDir", "()Ljava/io/File;")
+            | ("getResources", "()Landroid/content/res/Resources;")
+            | ("getPackageManager", "()Landroid/content/pm/PackageManager;")
+            | ("getPackageName", "()Ljava/lang/String;")
+            | ("getContentResolver", "()Landroid/content/ContentResolver;")
+    ) && matches!(
+        target.owner.as_str(),
+        "Landroid/content/Context;"
+            | "Landroid/content/ContextWrapper;"
+            | "Landroid/app/Application;"
+            | "Landroid/app/ContextImpl;"
+    )
+}
+
+fn read_ref(
+    e: &mut Engine,
+    id: u64,
+    owner: &str,
+    name: &str,
+    descriptor: &str,
+) -> Result<u64, Error> {
+    let field = MemberReference {
+        owner: format!("L{owner};"),
+        name: name.into(),
+        descriptor: descriptor.into(),
+    };
+    match fields::read_instance(e, owner, &field, 2, id)? {
+        Operand::Reference(value) => Ok(value),
+        _ => Err(Error::InvalidJavaField(name.into())),
+    }
+}
+
+fn content_resolver(e: &mut Engine, context: u64) -> Result<Returned, Error> {
+    const CLASS: &str = "android/app/ContextImpl$ApplicationContentResolver";
+    let id = read_ref(
+        e,
+        context,
+        IMPL,
+        "mContentResolver",
+        "Landroid/app/ContextImpl$ApplicationContentResolver;",
+    )?;
+    if !e.java_instances.values.get(&id).is_some_and(|object| {
+        object.class == CLASS && object.construction == Construction::Complete
+    }) {
+        return Err(Error::JavaLinkingUnavailable(
+            "ContextImpl without an initialized mContentResolver".into(),
+        ));
+    }
+    Ok(Returned::Reference(id))
+}
+
+// ContextWrapper delegates Context queries to its base via virtual dispatch.
+pub(super) fn query(
+    frame: &mut super::Frame<'_>,
+    e: &mut Engine,
+    target: &MemberReference,
+    mut id: u64,
+    args: &[Register],
+    dispatch: super::Dispatch,
+) -> Result<Option<super::Frame<'static>>, Error> {
+    use crate::java::linking::{virtual_method, Dispatch};
+    let base = MemberReference {
+        owner: BASE.into(),
+        name: target.name.clone(),
+        descriptor: target.descriptor.clone(),
+    };
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        let (caller, method, kind) = if seen.is_empty() {
+            (frame.class.as_ref(), target, dispatch)
+        } else {
+            (WRAPPER, &base, Dispatch::Virtual)
+        };
+        if id == 0 {
+            super::check_null_virtual(e, method)?;
+        }
+        if !seen.insert(id) {
+            return Err(Error::JavaLinkingUnavailable(
+                "cyclic ContextWrapper".into(),
+            ));
+        }
+        let (owner, index) = virtual_method(e, caller, method, id, kind)?;
+        if owner == packages::MANAGER && target.name == "getPackageInfo" {
+            frame.pending_result = Some(packages::info(e, args)?);
+            return Ok(None);
+        }
+        if owner == "android/content/res/Resources" && target.name == "getDisplayMetrics" {
+            frame.pending_result = Some(Returned::Reference(e.resource_metrics(id)?));
+            return Ok(None);
+        }
+        if owner != IMPL && owner != WRAPPER {
+            let mut forwarded = vec![Register::Reference(id)];
+            forwarded.extend_from_slice(args);
+            return super::resolved_frame(e, owner, index, &forwarded).map(Some);
+        }
+        let class = &e.java_methods.classes[&owner];
+        let m = &class.definition.methods[index];
+        if class.source.is_some()
+            || class.bootstrap_shape.is_none()
+            || m.access_flags != 1
+            || m.code.is_some()
+        {
+            return Err(Error::InvalidJavaMethod(
+                "unexpected Context query implementation".into(),
+            ));
+        }
+        if owner == WRAPPER {
+            id = read_ref(e, id, WRAPPER, "mBase", BASE)?;
+            continue;
+        }
+        frame.pending_result = Some(impl_query(e, id, target, args)?);
+        return Ok(None);
+    }
+}
+
+// SystemServiceRegistry.CachedServiceFetcher.getService, Android 16 lines
+// 2298–2312. A miss requires the fetcher initialization protocol.
+fn cached_service(e: &mut Engine, id: u64, args: &[Register]) -> Result<u64, Error> {
+    let key = match args {
+        [Register::Reference(name)] if *name != 0 => crate::strings::contents(e, *name)?,
+        [Register::Word(0) | Register::Reference(0)] => {
+            return Err(Error::JavaLinkingUnavailable(
+                "null system service name".into(),
+            ))
+        }
+        _ => {
+            return Err(Error::InvalidJavaMethod(
+                "invalid system service name".into(),
+            ))
+        }
+    };
+    let index = *e.cached_service_indices.get(key.as_ref()).ok_or_else(|| {
+        // Report a known public service constant without logging arbitrary guest strings.
+        let reason = if key.iter().copied().eq("activity".encode_utf16()) {
+            "missing Context.ACTIVITY_SERVICE cache binding"
+        } else {
+            "unknown system service cache binding"
+        };
+        Error::JavaLinkingUnavailable(reason.into())
+    })?;
+    let cache = read_ref(e, id, IMPL, "mServiceCache", "[Ljava/lang/Object;")?;
+    let gates = read_ref(e, id, IMPL, "mServiceInitializationStateArray", "[I")?;
+    services::resolve(e, id, index, cache, gates)
+}
+// The JNI call path has no DEX frame, so it answers a Context query directly.
+// It resolves the receiver to its `ContextImpl` the same way `query` does and
+// then runs the framework query without entering managed code.
+pub(in crate::java::bytecode) fn jni_query(
+    e: &mut Engine,
+    target: &MemberReference,
+    mut id: u64,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    use crate::java::linking::{virtual_method, Dispatch};
+    if target.owner == "Landroid/content/res/Resources;" {
+        return e.resource_metrics(id).map(Returned::Reference);
+    }
+    if target.name == "getPackageInfo" {
+        let (owner, _) = virtual_method(e, WRAPPER, target, id, Dispatch::Virtual)?;
+        if owner != packages::MANAGER {
+            return Err(Error::JavaLinkingUnavailable(
+                "unsupported package manager override".into(),
+            ));
+        }
+        return packages::info(e, args);
+    }
+    let base = MemberReference {
+        owner: BASE.into(),
+        name: target.name.clone(),
+        descriptor: target.descriptor.clone(),
+    };
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        if id == 0 {
+            return Err(Error::InvalidJavaObject("null Context receiver".into()));
+        }
+        if !seen.insert(id) {
+            return Err(Error::JavaLinkingUnavailable(
+                "cyclic ContextWrapper".into(),
+            ));
+        }
+        let (owner, index) = virtual_method(e, WRAPPER, &base, id, Dispatch::Virtual)?;
+        if owner != IMPL && owner != WRAPPER {
+            return Err(Error::JavaLinkingUnavailable(
+                "Context query resolved outside the framework shapes".into(),
+            ));
+        }
+        let class = &e.java_methods.classes[&owner];
+        let m = &class.definition.methods[index];
+        if class.source.is_some()
+            || class.bootstrap_shape.is_none()
+            || m.access_flags != 1
+            || m.code.is_some()
+        {
+            return Err(Error::InvalidJavaMethod(
+                "unexpected Context query implementation".into(),
+            ));
+        }
+        if owner == WRAPPER {
+            id = read_ref(e, id, WRAPPER, "mBase", BASE)?;
+            continue;
+        }
+        return impl_query(e, id, target, args);
+    }
+}
+mod packages;
+fn impl_query(
+    e: &mut Engine,
+    id: u64,
+    target: &MemberReference,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    if target.name == "getPackageManager" {
+        return packages::manager(e, id);
+    }
+    if target.name == "getSystemService" {
+        return Ok(Returned::Reference(cached_service(e, id, args)?));
+    }
+    if target.name == "getResources" {
+        return e.context_resources(id).map(Returned::Reference);
+    }
+    if target.name == "getContentResolver" {
+        return content_resolver(e, id);
+    }
+    let package = read_ref(e, id, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
+    if package == 0 {
+        return Err(Error::JavaLinkingUnavailable(
+            "ContextImpl without a package".into(),
+        ));
+    }
+    if target.name == "getPackageName" {
+        return read_ref(e, package, PKG, "mPackageName", "Ljava/lang/String;")
+            .map(Returned::Reference);
+    }
+    if target.name == "getFilesDir" {
+        let data = read_ref(e, package, PKG, "mDataDirFile", FILE)?;
+        if data == 0 {
+            return Err(Error::JavaLinkingUnavailable(
+                "ContextImpl without a data directory".into(),
+            ));
+        }
+        let name = e.new_string("files")?;
+        let child = crate::java::instances::allocate(e, IMPL, FILE)?;
+        crate::java::file::initialize_child(e, child, data, name)?;
+        return Ok(Returned::Reference(child));
+    }
+    let info = read_ref(e, package, PKG, "mApplicationInfo", INFO)?;
+    Ok(Returned::Reference(info))
+}
+
+mod services;

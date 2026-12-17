@@ -1,0 +1,641 @@
+//! Android 16 ArrayList.java:238–252,488–505. Internal, single-threaded
+//! access to exact bootstrap `ArrayList` instances.
+use super::{arrays, bootstrap, instances::Construction, is_reference_or_null, values::Value};
+use crate::{Engine, Error};
+
+const LIST: &str = "java/util/ArrayList";
+const BASE: &str = "java/util/AbstractList";
+const ARRAY: &str = "[Ljava/lang/Object;";
+
+pub(super) const ADD: &str = "(Ljava/lang/Object;)Z";
+
+pub(super) fn definition(owner: &str) -> Option<droidvm_apk::dex::Method> {
+    let access_flags = match owner {
+        "java/util/List" => 0x401,
+        LIST => 1,
+        _ => return None,
+    };
+    Some(droidvm_apk::dex::Method {
+        name: "add".into(),
+        descriptor: ADD.into(),
+        access_flags,
+        code: None,
+    })
+}
+
+pub(super) fn new(e: &mut Engine) -> Result<u64, Error> {
+    bootstrap::new_default(e, LIST, "Ljava/util/ArrayList;")
+}
+
+fn invalid(reason: &str) -> Error {
+    Error::InvalidJavaObject(reason.into())
+}
+
+fn key(owner: &str, name: &str, ty: &str) -> (String, String, String) {
+    (owner.into(), name.into(), ty.into())
+}
+
+struct Storage {
+    data: u64,
+    size: i32,
+    capacity: usize,
+    mod_count: i32,
+}
+
+fn storage(e: &Engine, id: u64) -> Result<Storage, Error> {
+    if !e.java_methods.classes.get(LIST).is_some_and(|class| {
+        class.source.is_none()
+            && matches!(
+                class
+                    .bootstrap_shape
+                    .as_ref()
+                    .map(|shape| shape.initializer),
+                Some(bootstrap::shapes::Initializer::ArrayListEmptyArrays)
+            )
+    }) {
+        return Err(invalid("missing bootstrap ArrayList"));
+    }
+    let fields = &e
+        .java_instances
+        .values
+        .get(&id)
+        .filter(|v| v.class == LIST && v.construction == Construction::Complete)
+        .ok_or_else(|| invalid("expected a constructed ArrayList"))?
+        .fields;
+    let (Some(&Value::Reference(data)), Some(&Value::Int(size)), Some(&Value::Int(mod_count))) = (
+        fields.get(&key(LIST, "elementData", ARRAY)),
+        fields.get(&key(LIST, "size", "I")),
+        fields.get(&key(BASE, "modCount", "I")),
+    ) else {
+        return Err(invalid("invalid ArrayList fields"));
+    };
+    let capacity = arrays::length(e, data)?;
+    if arrays::descriptor(e, data) != Some(ARRAY) || size < 0 || size as usize > capacity {
+        return Err(invalid("invalid ArrayList size or backing array"));
+    }
+    Ok(Storage {
+        data,
+        size,
+        capacity,
+        mod_count,
+    })
+}
+
+// ArraysSupport.java:695,738–762, specialized for one additional slot.
+fn next_capacity(old: i32) -> Result<i32, Error> {
+    const SOFT_MAX: i32 = i32::MAX - 8;
+    let minimum = old
+        .checked_add(1)
+        .ok_or_else(|| invalid("ArrayList capacity overflow"))?;
+    Ok(old
+        .checked_add((old >> 1).max(1))
+        .filter(|&n| n <= SOFT_MAX)
+        .unwrap_or_else(|| minimum.max(SOFT_MAX)))
+}
+
+fn grow(e: &mut Engine, list: &Storage) -> Result<u64, Error> {
+    // Only the zero-argument constructor's shared array starts at ten.
+    let capacity = if list.size == 0 {
+        let Some(&Value::Reference(default)) = e.java_methods.classes[LIST]
+            .fields
+            .get(&("DEFAULTCAPACITY_EMPTY_ELEMENTDATA".into(), ARRAY.into()))
+        else {
+            return Err(invalid("missing ArrayList default storage"));
+        };
+        if list.data == default {
+            10
+        } else {
+            1
+        }
+    } else {
+        next_capacity(list.size)?
+    };
+    let copy = arrays::allocate(e, LIST, ARRAY, capacity)?;
+    for index in 0..list.size {
+        let item = arrays::get_reference(e, list.data, index)?;
+        arrays::put_reference(e, copy, index, item)?;
+    }
+    Ok(copy)
+}
+
+pub(super) fn append(e: &mut Engine, id: u64, item: u64) -> Result<(), Error> {
+    let list = storage(e, id)?;
+    if !is_reference_or_null(e, item)
+        || e.java_instances.values.get(&item).is_some_and(|v| {
+            v.construction != Construction::Complete
+                && v.construction != Construction::Running(e.current_tid)
+        })
+    {
+        return Err(invalid("invalid ArrayList item"));
+    }
+    // add increments modCount before attempting to grow.
+    e.java_instances.values.get_mut(&id).unwrap().fields.insert(
+        key(BASE, "modCount", "I"),
+        Value::Int(list.mod_count.wrapping_add(1)),
+    );
+    let data = if list.size as usize == list.capacity {
+        let copy = grow(e, &list)?;
+        e.java_instances
+            .values
+            .get_mut(&id)
+            .unwrap()
+            .fields
+            .insert(key(LIST, "elementData", ARRAY), Value::Reference(copy));
+        copy
+    } else {
+        list.data
+    };
+    arrays::put_reference(e, data, list.size, item)?;
+    e.java_instances
+        .values
+        .get_mut(&id)
+        .unwrap()
+        .fields
+        .insert(key(LIST, "size", "I"), Value::Int(list.size + 1));
+    Ok(())
+}
+
+pub(super) fn contents(e: &Engine, id: u64) -> Result<Vec<u64>, Error> {
+    let list = storage(e, id)?;
+    let mut items = Vec::new();
+    items
+        .try_reserve_exact(list.size as usize)
+        .map_err(|_| Error::Allocation("ArrayList contents".into()))?;
+    for index in 0..list.size {
+        items.push(arrays::get_reference(e, list.data, index)?);
+    }
+    Ok(items)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn appends_keep_order_identity_and_only_replace_full_arrays() {
+        let mut e = Engine::new().unwrap();
+        let id = new(&mut e).unwrap();
+        let other = new(&mut e).unwrap();
+        let mut previous = storage(&e, id).unwrap().data;
+        assert_eq!(previous, storage(&e, other).unwrap().data);
+        assert!(e.java_instances.values[&id]
+            .constructed_owners
+            .contains(BASE));
+        let string = e.new_string("item").unwrap();
+        let mut expected = Vec::new();
+        for n in 1..=16 {
+            let item = [string, 0, id, string][(n - 1) as usize % 4];
+            append(&mut e, id, item).unwrap();
+            expected.push(item);
+            let list = storage(&e, id).unwrap();
+            assert_eq!((list.size, list.mod_count), (n, n));
+            assert_eq!(list.data != previous, matches!(n, 1 | 11 | 16));
+            assert_eq!(
+                list.capacity,
+                match n {
+                    1..=10 => 10,
+                    11..=15 => 15,
+                    _ => 22,
+                }
+            );
+            assert_eq!(contents(&e, id).unwrap(), expected);
+            previous = list.data;
+        }
+        assert_eq!(arrays::get_reference(&e, previous, 16).unwrap(), 0);
+        assert!(contents(&e, other).unwrap().is_empty());
+        assert_eq!(storage(&e, other).unwrap().capacity, 0);
+    }
+
+    #[test]
+    fn nondefault_empty_array_grows_by_one_and_mod_count_wraps() {
+        let mut e = Engine::new().unwrap();
+        let id = new(&mut e).unwrap();
+        let empty = e.java_methods.classes[LIST].fields
+            [&("EMPTY_ELEMENTDATA".into(), ARRAY.into())]
+            .clone();
+        let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+        fields.insert(key(LIST, "elementData", ARRAY), empty);
+        fields.insert(key(BASE, "modCount", "I"), Value::Int(i32::MAX));
+        append(&mut e, id, 0).unwrap();
+        let list = storage(&e, id).unwrap();
+        assert_eq!((list.capacity, list.mod_count), (1, i32::MIN));
+        assert_eq!(contents(&e, id).unwrap(), [0]);
+        assert_eq!(next_capacity(i32::MAX - 20).unwrap(), i32::MAX - 8);
+        assert_eq!(next_capacity(i32::MAX - 1).unwrap(), i32::MAX);
+        assert!(next_capacity(i32::MAX).is_err());
+    }
+
+    #[test]
+    fn rejects_wrong_receivers_invalid_references_and_impossible_size() {
+        let mut e = Engine::new().unwrap();
+        let id = new(&mut e).unwrap();
+        let raw = crate::java::instances::allocate(&mut e, LIST, "Ljava/util/ArrayList;").unwrap();
+        for invalid in [0, raw, e.new_string("other").unwrap()] {
+            assert!(append(&mut e, invalid, id).is_err());
+            assert!(contents(&e, invalid).is_err());
+        }
+        assert!(append(&mut e, id, u64::MAX).is_err());
+        assert!(append(&mut e, id, raw).is_err());
+        assert_eq!(storage(&e, id).unwrap().mod_count, 0);
+        for size in [-1, 1] {
+            e.java_instances
+                .values
+                .get_mut(&id)
+                .unwrap()
+                .fields
+                .insert(key(LIST, "size", "I"), Value::Int(size));
+            assert!(contents(&e, id).is_err());
+            assert!(append(&mut e, id, 0).is_err());
+        }
+    }
+}
+
+#[test]
+fn capacity_constructor_shares_zero_but_allocates_positive_and_rejects_negative() {
+    use crate::java::{constructors, instances};
+    use droidvm_apk::dex::MemberReference;
+
+    let mut e = Engine::new().unwrap();
+    let ctor = |descriptor: &str| MemberReference {
+        owner: "Ljava/util/ArrayList;".into(),
+        name: "<init>".into(),
+        descriptor: descriptor.into(),
+    };
+    let construct = |e: &mut Engine, descriptor: &str, capacity: Option<i32>| {
+        let target = ctor(descriptor);
+        let id = instances::allocate(e, LIST, &target.owner).unwrap();
+        let result = match capacity {
+            None => constructors::invoke(e, &target, id),
+            Some(n) => constructors::invoke_with_int(e, &target, id, n),
+        };
+        (id, result)
+    };
+    let storage_of = |e: &Engine, id: u64| storage(e, id).unwrap();
+
+    // The two empty sentinels stay distinct: grow() picks 10 for the no-arg
+    // one and 1 for the explicit zero, which only identity can tell apart.
+    let (default, built) = construct(&mut e, "()V", None);
+    assert!(built.unwrap());
+    let (zero, built) = construct(&mut e, "(I)V", Some(0));
+    assert!(built.unwrap());
+    assert_ne!(
+        storage_of(&e, default).data,
+        storage_of(&e, zero).data,
+        "()V and (0)V must not share"
+    );
+    assert_eq!(storage_of(&e, default).capacity, 0);
+
+    // A positive capacity allocates a real array of exactly that length.
+    for capacity in [1, 8, 10] {
+        let (id, built) = construct(&mut e, "(I)V", Some(capacity));
+        assert!(built.unwrap(), "capacity {capacity}");
+        let s = storage_of(&e, id);
+        assert_eq!(s.capacity, capacity as usize);
+        assert_eq!(s.size, 0);
+        assert_eq!(s.mod_count, 0);
+        for index in 0..capacity {
+            assert_eq!(arrays::get_reference(&e, s.data, index).unwrap(), 0);
+        }
+        // Two positive constructions never share a backing array.
+        let (other, built) = construct(&mut e, "(I)V", Some(capacity));
+        assert!(built.unwrap());
+        assert_ne!(s.data, storage_of(&e, other).data);
+    }
+    // Explicit zero shares the sentinel across constructions.
+    let (again, built) = construct(&mut e, "(I)V", Some(0));
+    assert!(built.unwrap());
+    assert_eq!(storage_of(&e, again).data, storage_of(&e, zero).data);
+
+    // A negative capacity throws with the signed value in the message and
+    // leaves the receiver failed rather than constructed.
+    for capacity in [-1, i32::MIN] {
+        let (id, built) = construct(&mut e, "(I)V", Some(capacity));
+        let Err(Error::UncaughtJavaException { object }) = built else {
+            panic!("capacity {capacity} must throw")
+        };
+        assert_eq!(
+            e.java_instances.values[&id].construction,
+            Construction::Failed
+        );
+        let message = e.java_instances.values[&object]
+            .fields
+            .get(&(
+                "java/lang/Throwable".into(),
+                "detailMessage".into(),
+                "Ljava/lang/String;".into(),
+            ))
+            .cloned()
+            .expect("exception message");
+        let Value::Reference(message) = message else {
+            panic!("message is not a String")
+        };
+        assert_eq!(
+            String::from_utf16(&crate::strings::contents(&e, message).unwrap()).unwrap(),
+            format!("Illegal Capacity: {capacity}")
+        );
+    }
+}
+
+#[test]
+fn explicit_capacity_drives_the_real_grow_sequence() {
+    use crate::java::{constructors, instances};
+    use droidvm_apk::dex::MemberReference;
+
+    let mut e = Engine::new().unwrap();
+    let target = MemberReference {
+        owner: "Ljava/util/ArrayList;".into(),
+        name: "<init>".into(),
+        descriptor: "(I)V".into(),
+    };
+    let id = instances::allocate(&mut e, LIST, &target.owner).unwrap();
+    assert!(constructors::invoke_with_int(&mut e, &target, id, 8).unwrap());
+    let first = storage(&e, id).unwrap().data;
+    let item = e.new_string("x").unwrap();
+    // The first eight appends fit the declared capacity without replacing it.
+    for expected in 1..=8_usize {
+        append(&mut e, id, item).unwrap();
+        let s = storage(&e, id).unwrap();
+        assert_eq!(s.data, first);
+        assert_eq!(s.size as usize, expected);
+        assert_eq!(s.capacity, 8);
+    }
+    // The ninth grows to 12 and keeps the earlier references in order.
+    append(&mut e, id, item).unwrap();
+    let s = storage(&e, id).unwrap();
+    assert_ne!(s.data, first);
+    assert_eq!(s.capacity, 12);
+    assert_eq!(s.size, 9);
+    assert_eq!(s.mod_count, 9);
+    assert!(contents(&e, id).unwrap().into_iter().all(|v| v == item));
+    // An explicit zero grows by one at a time, never to the default ten.
+    let zero = instances::allocate(&mut e, LIST, &target.owner).unwrap();
+    assert!(constructors::invoke_with_int(&mut e, &target, zero, 0).unwrap());
+    for expected in 1..=3_usize {
+        append(&mut e, zero, item).unwrap();
+        let s = storage(&e, zero).unwrap();
+        assert_eq!(s.capacity, expected);
+        assert_eq!(s.size as usize, expected);
+    }
+}
+
+const ITR: &str = "java/util/ArrayList$Itr";
+pub(in crate::java) fn invoke(
+    e: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    id: u64,
+    args: &[super::bytecode::Register],
+    interface: bool,
+) -> Result<Option<super::bytecode::Returned>, Error> {
+    use super::{
+        bytecode::{synchronized_list, Register, Returned},
+        linking::{self, Dispatch},
+    };
+    let Some(class) = e.java_instances.values.get(&id).map(|o| o.class.clone()) else {
+        return Ok(None);
+    };
+    if class != LIST && class != ITR {
+        return Ok(None);
+    }
+    let supported = if class == ITR {
+        matches!(
+            (target.name.as_str(), target.descriptor.as_str()),
+            ("hasNext", "()Z") | ("next", "()Ljava/lang/Object;")
+        )
+    } else {
+        matches!(
+            (target.name.as_str(), target.descriptor.as_str()),
+            ("contains" | "add", "(Ljava/lang/Object;)Z")
+                | ("clear", "()V")
+                | ("iterator", "()Ljava/util/Iterator;")
+        )
+    };
+    if !supported {
+        return Ok(None);
+    }
+    let (resolved, _) = linking::virtual_method(
+        e,
+        caller,
+        target,
+        id,
+        if interface {
+            Dispatch::Interface
+        } else {
+            Dispatch::Virtual
+        },
+    )?;
+    if resolved != class {
+        return Err(invalid("ArrayList dispatch mismatch"));
+    }
+    if target.name != "add" {
+        synchronized_list::declared(e, &class, &target.name, &target.descriptor)?;
+    }
+    if class == ITR {
+        return iterator_step(e, id, &target.name).map(Some);
+    }
+    let s = storage(e, id)?;
+    match (target.name.as_str(), args) {
+        ("add", [Register::Reference(item)]) => {
+            append(e, id, *item)?;
+            Ok(Some(Returned::Word(1)))
+        }
+        ("add", [Register::Word(0)]) => {
+            append(e, id, 0)?;
+            Ok(Some(Returned::Word(1)))
+        }
+        ("contains", [arg]) => {
+            let item = match arg {
+                Register::Reference(v) => *v,
+                Register::Word(0) => 0,
+                _ => return Err(invalid("contains argument")),
+            };
+            for index in 0..s.size {
+                let element = arrays::get_reference(e, s.data, index)?;
+                let equal = search_equals(e, item, element)?;
+                if equal {
+                    return Ok(Some(Returned::Word(1)));
+                }
+            }
+            Ok(Some(Returned::Word(0)))
+        }
+        ("clear", []) => {
+            let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+            fields.insert(
+                key(BASE, "modCount", "I"),
+                Value::Int(s.mod_count.wrapping_add(1)),
+            );
+            fields.insert(key(LIST, "size", "I"), Value::Int(0));
+            for i in 0..s.size {
+                arrays::put_reference(e, s.data, i, 0)?;
+            }
+            Ok(Some(Returned::Void))
+        }
+        ("iterator", []) => new_iterator(e, id, &s).map(|it| Some(Returned::Reference(it))),
+        _ => Err(invalid("invalid ArrayList operation arguments")),
+    }
+}
+
+#[test]
+fn iterator_limits_clear_storage_and_fail_fast() {
+    use super::bytecode::{Register, Returned};
+    use droidvm_apk::dex::MemberReference;
+    let mut e = Engine::new().unwrap();
+    let list = new(&mut e).unwrap();
+    let call = |e: &mut Engine, id, name: &str, desc: &str, args: &[Register]| {
+        let owner = if name == "hasNext" || name == "next" {
+            "Ljava/util/Iterator;"
+        } else {
+            "Ljava/util/List;"
+        };
+        invoke(
+            e,
+            "java/lang/Object",
+            &MemberReference {
+                owner: owner.into(),
+                name: name.into(),
+                descriptor: desc.into(),
+            },
+            id,
+            args,
+            true,
+        )
+    };
+    let Returned::Reference(empty) = call(&mut e, list, "iterator", "()Ljava/util/Iterator;", &[])
+        .unwrap()
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert!(matches!(
+        call(&mut e, empty, "hasNext", "()Z", &[]).unwrap(),
+        Some(Returned::Word(0))
+    ));
+    append(&mut e, list, 0).unwrap();
+    let old = storage(&e, list).unwrap();
+    let Returned::Reference(it) = call(&mut e, list, "iterator", "()Ljava/util/Iterator;", &[])
+        .unwrap()
+        .unwrap()
+    else {
+        panic!()
+    };
+    call(&mut e, list, "clear", "()V", &[]).unwrap();
+    let cleared = storage(&e, list).unwrap();
+    assert_eq!(cleared.data, old.data);
+    assert_eq!(cleared.mod_count, old.mod_count.wrapping_add(1));
+    assert_eq!(arrays::get_reference(&e, old.data, 0).unwrap(), 0);
+    let Err(Error::UncaughtJavaException { object }) =
+        call(&mut e, it, "next", "()Ljava/lang/Object;", &[])
+    else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/util/ConcurrentModificationException"
+    );
+    let Returned::Reference(it) = call(&mut e, list, "iterator", "()Ljava/util/Iterator;", &[])
+        .unwrap()
+        .unwrap()
+    else {
+        panic!()
+    };
+    let Err(Error::UncaughtJavaException { object }) =
+        call(&mut e, it, "next", "()Ljava/lang/Object;", &[])
+    else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/util/NoSuchElementException"
+    );
+}
+
+fn iterator_step(e: &mut Engine, id: u64, name: &str) -> Result<super::bytecode::Returned, Error> {
+    use super::{bytecode::Returned, constructors::throwable};
+    let o = &e.java_instances.values[&id];
+    if o.construction != Construction::Complete {
+        return Err(invalid("unconstructed ArrayList iterator"));
+    }
+    let Some(Value::Reference(list)) = o.fields.get(&key(ITR, "this$0", "Ljava/util/ArrayList;"))
+    else {
+        return Err(invalid("missing iterator list"));
+    };
+    let read = |name| match o.fields.get(&key(ITR, name, "I")) {
+        Some(Value::Int(v)) => Ok(*v),
+        _ => Err(invalid("invalid iterator fields")),
+    };
+    let (cursor, limit, expected) = (read("cursor")?, read("limit")?, read("expectedModCount")?);
+    let s = storage(e, *list)?;
+    if cursor < 0 || limit < 0 || cursor > limit {
+        return Err(invalid("invalid iterator bounds"));
+    }
+    if name == "hasNext" {
+        return Ok(Returned::Word(u32::from(cursor < limit)));
+    }
+    let exception = if expected != s.mod_count {
+        Some("java/util/ConcurrentModificationException")
+    } else if cursor >= limit {
+        Some("java/util/NoSuchElementException")
+    } else if cursor as usize >= s.capacity {
+        Some("java/util/ConcurrentModificationException")
+    } else {
+        None
+    };
+    if let Some(class) = exception {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::from_reference(e, class, 0)?,
+        });
+    }
+    let item = arrays::get_reference(e, s.data, cursor)?;
+    let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+    fields.insert(key(ITR, "cursor", "I"), Value::Int(cursor + 1));
+    fields.insert(key(ITR, "lastRet", "I"), Value::Int(cursor));
+    Ok(Returned::Reference(item))
+}
+
+fn search_equals(e: &mut Engine, item: u64, element: u64) -> Result<bool, Error> {
+    use super::linking::{self, Dispatch};
+    Ok(if item == 0 {
+        element == 0
+    } else if crate::strings::is_string(e, item) {
+        crate::strings::is_string(e, element)
+            && crate::strings::contents(e, item)? == crate::strings::contents(e, element)?
+    } else {
+        let target = droidvm_apk::dex::MemberReference {
+            owner: "Ljava/lang/Object;".into(),
+            name: "equals".into(),
+            descriptor: "(Ljava/lang/Object;)Z".into(),
+        };
+        let (owner, _) = linking::virtual_method(e, LIST, &target, item, Dispatch::Virtual)?;
+        if owner != "java/lang/Object" {
+            return Err(Error::JavaLinkingUnavailable(
+                "ArrayList.contains requires unsupported custom equals".into(),
+            ));
+        }
+        item == element
+    })
+}
+
+fn new_iterator(e: &mut Engine, id: u64, s: &Storage) -> Result<u64, Error> {
+    use super::constructors::{assign, class_value::construct};
+    super::classes::initialize_engine(e, ITR, e.current_tid)?;
+    let it = construct(e, &[ITR], |e, it, _| {
+        assign(
+            e,
+            it,
+            ITR,
+            "this$0",
+            "Ljava/util/ArrayList;",
+            Value::Reference(id),
+        )?;
+        for (name, v) in [
+            ("limit", s.size),
+            ("cursor", 0),
+            ("lastRet", -1),
+            ("expectedModCount", s.mod_count),
+        ] {
+            assign(e, it, ITR, name, "I", Value::Int(v))?;
+        }
+        Ok(())
+    })?;
+    Ok(it)
+}

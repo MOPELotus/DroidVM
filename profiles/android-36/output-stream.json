@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 libcore output stream classes used to construct the standard output and error streams, through BufferedOutputStream.",
+  "classes": [
+    {
+      "name": "java/io/Flushable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/Flushable.java",
+      "source_sha256": "daac5d0940a111ef0262dac9b7c1df1551ec3eec65b519db9f8cbbf1ea3f80e6",
+      "source_declaration": "public interface Flushable",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/OutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/OutputStream.java",
+      "source_sha256": "7920e0f829a319368ca975aa5890365b11ce67a2a9d542ca5a2585dc96c19dec",
+      "source_declaration": "public abstract class OutputStream implements Closeable, Flushable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Closeable",
+        "java/io/Flushable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/FileOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileOutputStream.java",
+      "source_sha256": "f16972f1f1d4b059e2a4d4fda1fb1d432f645e80f7c96d6fd4b2c719917ad139",
+      "source_declaration": "public class FileOutputStream extends OutputStream",
+      "parent": "java/io/OutputStream",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "fd",
+          "descriptor": "Ljava/io/FileDescriptor;",
+          "flags": 18
+        },
+        {
+          "name": "channel",
+          "descriptor": "Ljava/nio/channels/FileChannel;",
+          "flags": 66
+        },
+        {
+          "name": "path",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "closeLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "closed",
+          "descriptor": "Z",
+          "flags": 66
+        },
+        {
+          "name": "guard",
+          "descriptor": "Ldalvik/system/CloseGuard;",
+          "flags": 18
+        },
+        {
+          "name": "isFdOwner",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "tracker",
+          "descriptor": "Llibcore/io/IoTracker;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    },
+    {
+      "name": "java/io/FilterOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FilterOutputStream.java",
+      "source_sha256": "0f13a8eecd14329a600fc93f8f7a262030b8a91d14e52645e9561b0aef8714a3",
+      "source_declaration": "public class FilterOutputStream extends OutputStream",
+      "parent": "java/io/OutputStream",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "out",
+          "descriptor": "Ljava/io/OutputStream;",
+          "flags": 4
+        },
+        {
+          "name": "closed",
+          "descriptor": "Z",
+          "flags": 66
+        },
+        {
+          "name": "closeLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/BufferedOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedOutputStream.java",
+      "source_sha256": "eb61e4399f7c65af48cca9d78c8b47a7bf4ba40381c0fe331edab7b8845a7eb2",
+      "source_declaration": "public class BufferedOutputStream extends FilterOutputStream",
+      "parent": "java/io/FilterOutputStream",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "buf",
+          "descriptor": "[B",
+          "flags": 4
+        },
+        {
+          "name": "count",
+          "descriptor": "I",
+          "flags": 4
+        }
+      ],
+      "initializer": "empty"
+    }
+  ],
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/System.java",
+      "source_sha256": "2e6beed122da807ea8b2ce3ad68c3062962887a03687e36e505b1beb5a4dcf2a"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/CloseGuard.java",
+      "source_sha256": "deac183cced202df1f28b34926b1f1611e53c8c31e3fa512acb733e91291365c"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/io/IoTracker.java",
+      "source_sha256": "dbe35416c2767270e08d397fbfb84eac8b997261b7759011cde4ecbe0e72e5c7"
+    }
+  ],
+  "member_evidence": {
+    "android_release": "https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces#android-16",
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "member_list_sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "members": [
+      "Ljava/io/BufferedOutputStream;-><init>(Ljava/io/OutputStream;)V",
+      "Ljava/io/BufferedOutputStream;-><init>(Ljava/io/OutputStream;I)V",
+      "Ljava/io/BufferedOutputStream;->buf:[B",
+      "Ljava/io/BufferedOutputStream;->count:I",
+      "Ljava/io/BufferedOutputStream;->flush()V",
+      "Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V",
+      "Ljava/io/FileOutputStream;-><init>(Ljava/io/File;Z)V",
+      "Ljava/io/FileOutputStream;-><init>(Ljava/io/FileDescriptor;)V",
+      "Ljava/io/FileOutputStream;-><init>(Ljava/io/FileDescriptor;Z)V",
+      "Ljava/io/FileOutputStream;-><init>(Ljava/lang/String;)V",
+      "Ljava/io/FileOutputStream;-><init>(Ljava/lang/String;Z)V",
+      "Ljava/io/FileOutputStream;->channel:Ljava/nio/channels/FileChannel;",
+      "Ljava/io/FileOutputStream;->close()V",
+      "Ljava/io/FileOutputStream;->closeLock:Ljava/lang/Object;",
+      "Ljava/io/FileOutputStream;->closed:Z",
+      "Ljava/io/FileOutputStream;->fd:Ljava/io/FileDescriptor;",
+      "Ljava/io/FileOutputStream;->finalize()V",
+      "Ljava/io/FileOutputStream;->guard:Ldalvik/system/CloseGuard;",
+      "Ljava/io/FileOutputStream;->isFdOwner:Z",
+      "Ljava/io/FileOutputStream;->path:Ljava/lang/String;",
+      "Ljava/io/FileOutputStream;->tracker:Llibcore/io/IoTracker;",
+      "Ljava/io/FilterOutputStream;-><init>(Ljava/io/OutputStream;)V",
+      "Ljava/io/FilterOutputStream;->close()V",
+      "Ljava/io/FilterOutputStream;->closeLock:Ljava/lang/Object;",
+      "Ljava/io/FilterOutputStream;->closed:Z",
+      "Ljava/io/FilterOutputStream;->flush()V",
+      "Ljava/io/FilterOutputStream;->out:Ljava/io/OutputStream;",
+      "Ljava/io/Flushable;->flush()V",
+      "Ljava/io/OutputStream;-><init>()V",
+      "Ljava/io/OutputStream;->close()V",
+      "Ljava/io/OutputStream;->flush()V"
+    ],
+    "compiler_assumptions": "The Android 16 member list confirms all thirteen instance fields, ten constructors and FileOutputStream.finalize()V. None of these five types has a class initializer. Access flags and direct interfaces follow the Java source."
+  },
+  "initialization_evidence": [
+    "Flushable.java lines 37–46 declare only an abstract flush method. OutputStream.java lines 48–52 and 180–198 define an empty public constructor and empty flush and close methods. The closed field on lines 71–94 belongs to the anonymous class returned by nullOutputStream().",
+    "FileOutputStream.java lines 85–87 and 577–587 comment out fdAccess and the initIDs static block. FilterOutputStream.java lines 44–70 and BufferedOutputStream.java lines 37–75 declare only instance fields. The default buffer size is a literal constructor argument."
+  ],
+  "construction_evidence": [
+    "System.java lines 1809–1817 construct FileInputStream(FileDescriptor.in), FileOutputStream(FileDescriptor.out) and FileOutputStream(FileDescriptor.err) in that order. After wrapping standard input, System assigns out before err. Lines 1785–1792 wrap each output stream in a fresh 128-byte BufferedOutputStream with automatic flushing enabled on the outer print stream. A missing encoding selects the default constructor path. An unsupported encoding retries with a fresh buffer and the same underlying file stream.",
+    "FileOutputStream.java lines 94–119 and 309–337 create closeLock, guard and tracker in that order before checking the descriptor for null. The single-descriptor constructor delegates with isFdOwner false. It preserves the descriptor identity, leaves path and channel null and closed false, and never opens the guard. Only the owning descriptor overload calls IoUtils.setFdOwner.",
+    "CloseGuard.java lines 154–156 return a fresh guard. IoTracker.java lines 25–29 initialize both counters to zero, isOpen to true and mode to READ even for output streams. FileOutputStream.java lines 425–436 pass WRITE to the tracker on a write.",
+    "FilterOutputStream.java lines 44–71 create a separate closeLock, leave closed false and assign out, including a possible null. BufferedOutputStream.java lines 37–76 call that constructor first, reject nonpositive sizes, allocate a fresh byte array and leave count zero. The single-argument overload supplies 8192 bytes."
+  ],
+  "limits": [
+    "FileOutputStream.java lines 561–575 check the guard and skip a null descriptor during finalization. Identity with FileDescriptor.out or FileDescriptor.err selects the inherited empty flush method. Other descriptors select close. Lines 459–489 mark the stream closed under closeLock, close the guard and any channel, and close the descriptor through IoBridge only if owned. Finalizer registration still applies to the standard streams.",
+    "FileOutputStream.java lines 240–278 open paths through IoBridge, record ownership and open the guard. Path opening, stream I/O, finalizer execution, PrintStream construction and character encoding are outside this declaration profile."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "coverage": "Only the four public fields backed by the verified process property snapshot. Full SDK, preview, codename lists, patch level and other Build fields remain unavailable.",
+  "classes": [
+    {
+      "name": "android/os/Build$VERSION",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Build.java",
+      "source_sha256": "850e24a7450b7f6f67abb02cc7e787e39b7c2284ad07995e1b253e0f84a0e863",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "INCREMENTAL", "descriptor": "Ljava/lang/String;", "flags": 25 },
+        { "name": "RELEASE", "descriptor": "Ljava/lang/String;", "flags": 25 },
+        { "name": "SDK", "descriptor": "Ljava/lang/String;", "flags": 25 },
+        { "name": "SDK_INT", "descriptor": "I", "flags": 25 }
+      ],
+      "initializer": "build_version"
+    }
+  ]
+}

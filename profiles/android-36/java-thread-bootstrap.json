@@ -1,0 +1,301 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "Android 16 source declarations and primitive constants for thread peers. Thread and ThreadGroup require runtime initialization. Field declarations do not specify ART offsets or executable methods.",
+  "classes": [
+    {
+      "name": "java/lang/Runnable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Runnable.java",
+      "source_sha256": "10c0490912bd25986be16412166c39953717049ab87b0feeaab6b3efb9c59b19",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Thread$UncaughtExceptionHandler",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Thread.java",
+      "source_sha256": "5dfd5f51ae67db87fb0fb0b92245eccf3ce2293aa904f2895bcd355bf6cd1436",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/Thread",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Thread.java",
+      "source_sha256": "5dfd5f51ae67db87fb0fb0b92245eccf3ce2293aa904f2895bcd355bf6cd1436",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Runnable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "nativePeer",
+          "descriptor": "J",
+          "flags": 66
+        },
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 66
+        },
+        {
+          "name": "priority",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "single_step",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "daemon",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "stillborn",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "eetop",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "target",
+          "descriptor": "Ljava/lang/Runnable;",
+          "flags": 2
+        },
+        {
+          "name": "group",
+          "descriptor": "Ljava/lang/ThreadGroup;",
+          "flags": 2
+        },
+        {
+          "name": "contextClassLoader",
+          "descriptor": "Ljava/lang/ClassLoader;",
+          "flags": 2
+        },
+        {
+          "name": "inheritedAccessControlContext",
+          "descriptor": "Ljava/security/AccessControlContext;",
+          "flags": 2
+        },
+        {
+          "name": "threadInitNumber",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "threadLocals",
+          "descriptor": "Ljava/lang/ThreadLocal$ThreadLocalMap;",
+          "flags": 0
+        },
+        {
+          "name": "inheritableThreadLocals",
+          "descriptor": "Ljava/lang/ThreadLocal$ThreadLocalMap;",
+          "flags": 0
+        },
+        {
+          "name": "stackSize",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "unparkedBeforeStart",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "tid",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "threadSeqNumber",
+          "descriptor": "J",
+          "flags": 10
+        },
+        {
+          "name": "systemDaemon",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "started",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "parkBlocker",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 64
+        },
+        {
+          "name": "blocker",
+          "descriptor": "Lsun/nio/ch/Interruptible;",
+          "flags": 66
+        },
+        {
+          "name": "blockerLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "MIN_PRIORITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "NORM_PRIORITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "MAX_PRIORITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "NO_INHERIT_THREAD_LOCALS",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 4
+        },
+        {
+          "name": "EMPTY_STACK_TRACE",
+          "descriptor": "[Ljava/lang/StackTraceElement;",
+          "flags": 26
+        },
+        {
+          "name": "SUBCLASS_IMPLEMENTATION_PERMISSION",
+          "descriptor": "Ljava/lang/RuntimePermission;",
+          "flags": 26
+        },
+        {
+          "name": "uncaughtExceptionHandler",
+          "descriptor": "Ljava/lang/Thread$UncaughtExceptionHandler;",
+          "flags": 66
+        },
+        {
+          "name": "defaultUncaughtExceptionHandler",
+          "descriptor": "Ljava/lang/Thread$UncaughtExceptionHandler;",
+          "flags": 74
+        },
+        {
+          "name": "uncaughtExceptionPreHandler",
+          "descriptor": "Ljava/lang/Thread$UncaughtExceptionHandler;",
+          "flags": 74
+        },
+        {
+          "name": "threadLocalRandomSeed",
+          "descriptor": "J",
+          "flags": 0
+        },
+        {
+          "name": "threadLocalRandomProbe",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "threadLocalRandomSecondarySeed",
+          "descriptor": "I",
+          "flags": 0
+        }
+      ],
+      "initializer": "thread"
+    },
+    {
+      "name": "java/lang/ThreadGroup",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ThreadGroup.java",
+      "source_sha256": "c312155095ce6fa40bd140426a5bd717f6e60353d04d1e238116a211e9e05d4b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Thread$UncaughtExceptionHandler"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "systemThreadGroup",
+          "descriptor": "Ljava/lang/ThreadGroup;",
+          "flags": 24
+        },
+        {
+          "name": "mainThreadGroup",
+          "descriptor": "Ljava/lang/ThreadGroup;",
+          "flags": 24
+        },
+        {
+          "name": "parent",
+          "descriptor": "Ljava/lang/ThreadGroup;",
+          "flags": 18
+        },
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "maxPriority",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "destroyed",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "daemon",
+          "descriptor": "Z",
+          "flags": 0
+        },
+        {
+          "name": "nUnstartedThreads",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "nthreads",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "threads",
+          "descriptor": "[Ljava/lang/Thread;",
+          "flags": 0
+        },
+        {
+          "name": "ngroups",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "groups",
+          "descriptor": "[Ljava/lang/ThreadGroup;",
+          "flags": 0
+        }
+      ],
+      "initializer": "thread_group"
+    }
+  ]
+}

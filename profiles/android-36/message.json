@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Message initialization and no-arg construction. Anonymous Creator name and access inferred from source. Supports two obtain overloads and checked recycling into the shared pool. Parcel operations are outside this profile.",
+  "classes": [
+    {
+      "name": "android/os/Message",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Message.java",
+      "source_sha256": "1c1e0e4b46e208f1b1031492bcb94755f949530e4071c15f53d3920e6023a03b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "what",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "arg1",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "arg2",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "sendingUid",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "workSourceUid",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "obj",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 1
+        },
+        {
+          "name": "replyTo",
+          "descriptor": "Landroid/os/Messenger;",
+          "flags": 1
+        },
+        {
+          "name": "mSendingThreadName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "flags",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "when",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "mInsertSeq",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "data",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 0
+        },
+        {
+          "name": "target",
+          "descriptor": "Landroid/os/Handler;",
+          "flags": 0
+        },
+        {
+          "name": "callback",
+          "descriptor": "Ljava/lang/Runnable;",
+          "flags": 0
+        },
+        {
+          "name": "next",
+          "descriptor": "Landroid/os/Message;",
+          "flags": 0
+        },
+        {
+          "name": "UID_NONE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "FLAG_IN_USE",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "FLAGS_TO_CLEAR_ON_COPY_FROM",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "FLAG_ASYNCHRONOUS",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2
+        },
+        {
+          "name": "sPoolSync",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 25
+        },
+        {
+          "name": "sPool",
+          "descriptor": "Landroid/os/Message;",
+          "flags": 10
+        },
+        {
+          "name": "sPoolSize",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "MAX_POOL_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 50
+        },
+        {
+          "name": "gCheckRecycle",
+          "descriptor": "Z",
+          "flags": 10
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "message"
+    },
+    {
+      "name": "android/os/Message$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Message.java",
+      "source_sha256": "1c1e0e4b46e208f1b1031492bcb94755f949530e4071c15f53d3920e6023a03b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

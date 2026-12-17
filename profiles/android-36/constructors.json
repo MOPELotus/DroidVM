@@ -1,0 +1,822 @@
+{
+  "schema": 1,
+  "coverage": "Selected source-backed DEX constructor bodies, including both AtomicBoolean overloads and the Integer(int) superclass chain. Active class initialization remains a prerequisite. JNI NewObject is separate.",
+  "constructors": [
+    {
+      "class": "android/os/Handler",
+      "descriptor": "(Landroid/os/Looper;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Handler.java",
+      "source_sha256": "1945369c50f0f61f15382de6b4cd54f5d5901d7064a854756df6757c773dfe6b",
+      "effects": [
+        "Bind the supplied Looper and its queue with no callback, asynchronous delivery or sharing."
+      ]
+    },
+    {
+      "class": "java/lang/ThreadLocal",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ThreadLocal.java",
+      "source_sha256": "a2715f44d9a0ac2d9101026469003718b1f532b27717ce32a1ca3003665cbd60",
+      "effects": [
+        "Set threadLocalHashCode to the previous value of the shared atomic counter and advance it by HASH_INCREMENT."
+      ]
+    },
+    {
+      "class": "java/lang/Object",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": null,
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Object.java",
+      "source_sha256": "43ec675b826efa75ad7f5995043dce4123251a4c208d4c12ea3c65af255685d1",
+      "effects": []
+    },
+    {
+      "class": "dalvik/system/DexPathList$Element",
+      "descriptor": "(Ljava/io/File;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "effects": [
+        "Retain the resource path and cache the boxed directory test. Reject a null path when no DexFile was supplied."
+      ]
+    },
+    {
+      "class": "dalvik/system/DexPathList$Element",
+      "descriptor": "(Ldalvik/system/DexFile;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "effects": [
+        "Retain the non-null DexFile with no path or cached directory result."
+      ]
+    },
+    {
+      "class": "dalvik/system/DexPathList$Element",
+      "descriptor": "(Ldalvik/system/DexFile;Ljava/io/File;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "effects": [
+        "Retain both references, rejecting two nulls. Cache the boxed directory result only for a supplied path."
+      ]
+    },
+    {
+      "class": "dalvik/system/DexPathList$NativeLibraryElement",
+      "descriptor": "(Ljava/io/File;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "effects": [
+        "Retain the directory reference without a filesystem query. Leave zipDir null."
+      ]
+    },
+    {
+      "class": "dalvik/system/DexPathList$NativeLibraryElement",
+      "descriptor": "(Ljava/io/File;Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/dalvik/src/main/java/dalvik/system/DexPathList.java",
+      "source_sha256": "57a659d39cacc8e76ed1cfdbd0460640bf575da56cc303f756d89d42e2b80e08",
+      "effects": [
+        "Store path and zipDir, then throw IllegalArgumentException if zipDir is null."
+      ]
+    },
+    {
+      "class": "java/lang/Runtime",
+      "descriptor": "()V",
+      "access_flags": 2,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Runtime.java",
+      "source_sha256": "02d13e1dfc7e11ba91306d5c8d5c849d912a014d2be6867f96bfbfdf302f044e",
+      "effects": [
+        "After Object construction, create an empty ArrayList for shutdownHooks and set the volatile mLibPaths to null."
+      ]
+    },
+    {
+      "class": "java/lang/StringBuilder",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/lang/AbstractStringBuilder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringBuilder.java",
+      "source_sha256": "9f86d83c39ad46ba87f42afd2744bfaad8f6bfffab8cfa97802dd170f9e882b0",
+      "effects": [
+        "Invoke AbstractStringBuilder(int) with length + 16, then append the String."
+      ]
+    },
+    {
+      "class": "java/lang/StringBuilder",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/AbstractStringBuilder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringBuilder.java",
+      "source_sha256": "9f86d83c39ad46ba87f42afd2744bfaad8f6bfffab8cfa97802dd170f9e882b0",
+      "effects": [
+        "Invoke AbstractStringBuilder(int) with capacity 16."
+      ]
+    },
+    {
+      "class": "java/lang/AbstractStringBuilder",
+      "descriptor": "(I)V",
+      "access_flags": 0,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/AbstractStringBuilder.java",
+      "source_sha256": "9716d660a4da148cfc6689309775e8d533a8de949b855874dca0159845af3e24",
+      "effects": [
+        "Allocate a byte array with the requested capacity and set the compact coder."
+      ]
+    },
+    {
+      "class": "java/lang/Number",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Number.java",
+      "source_sha256": "adbf1de5283c98fce9ace80d7c04af1af9e8859896ee7cbc765952d437ba9701",
+      "effects": []
+    },
+    {
+      "class": "java/lang/Boolean",
+      "descriptor": "(Z)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Boolean.java",
+      "source_sha256": "647511e9594124f137fe0fe6cbf7bdc160bada44cae8231eb6cd7075d03d9abe",
+      "effects": [
+        "Assign the primitive argument to the final value field after Object construction."
+      ]
+    },
+    {
+      "class": "java/lang/Integer",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/lang/Number",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Integer.java",
+      "source_sha256": "c0294e90935fc00e3d91e0c45f55e6b8d87275dceae8926ac2ad88512d247d23",
+      "effects": [
+        "After Number super, assign the signed 32-bit argument to the final instance field value."
+      ]
+    },
+    {
+      "class": "java/util/AbstractCollection",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractCollection.java",
+      "source_sha256": "f3c2650a00d909071ebf4c6f39cc93b7237bfc329fd81506e96e1a6b57a9a5b6",
+      "effects": []
+    },
+    {
+      "class": "java/util/AbstractList",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/util/AbstractCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractList.java",
+      "source_sha256": "7a4b157239ed75833370e47fe4bbe5a5c0c62d7adccd7a4bf5cb2839c4096170",
+      "effects": [
+        "modCount:I = 0 after super"
+      ]
+    },
+    {
+      "class": "java/util/concurrent/ConcurrentHashMap",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/AbstractMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "effects": []
+    },
+    {
+      "class": "java/util/concurrent/ConcurrentHashMap",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/util/AbstractMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/ConcurrentHashMap.java",
+      "source_sha256": "2b9813cab1857a914512a715e4bed22398b5c8c8ebc1a1d6d47de0fd02fd3f20",
+      "effects": [
+        "Reject negative capacity. Set sizeCtl using the default load factor and concurrency level one. Leave table unallocated."
+      ]
+    },
+    {
+      "class": "java/util/ArrayList",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/AbstractList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
+      "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",
+      "effects": [
+        "elementData:[Ljava/lang/Object; = DEFAULTCAPACITY_EMPTY_ELEMENTDATA after super"
+      ]
+    },
+    {
+      "class": "java/util/ArrayList",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/util/AbstractList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
+      "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",
+      "effects": [
+        "ArrayList.java:161-170. After super, a positive capacity allocates Object[initialCapacity].",
+        "A zero capacity shares EMPTY_ELEMENTDATA, which is a different array than the no-arg one.",
+        "A negative capacity throws IllegalArgumentException(\"Illegal Capacity: \" + initialCapacity)."
+      ]
+    },
+    {
+      "class": "android/util/SparseArray",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/SparseArray.java",
+      "source_sha256": "70ec0d466bd9832d49caef5ae49633ebd1143bd7ae81862e4016282ba36d74b8",
+      "effects": [
+        "Specialized this(0) delegation: Object super then mGarbage=false, initialize EmptyArray, copy INT and OBJECT shared arrays, mSize=0. General (I)V / positive capacities unavailable."
+      ]
+    },
+    {
+      "class": "java/util/concurrent/atomic/AtomicBoolean",
+      "descriptor": "(Z)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicBoolean.java",
+      "source_sha256": "96e03342774bdc5ab196416f1986a56c905a4693c9a1818ee0df390b17626de2",
+      "effects": [
+        "After Object super, assign value=1 only when the parameter is true."
+      ]
+    },
+    {
+      "class": "java/util/concurrent/atomic/AtomicBoolean",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicBoolean.java",
+      "source_sha256": "96e03342774bdc5ab196416f1986a56c905a4693c9a1818ee0df390b17626de2",
+      "effects": [
+        "Body empty after Object super; class initialization is still required."
+      ]
+    },
+    {
+      "class": "java/util/concurrent/atomic/AtomicInteger",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Number",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicInteger.java",
+      "source_sha256": "a417fccd89e59742ac9cb615079a1ffa7d27959db8d46518a147962a34dd2326",
+      "effects": [
+        "After Number super, leave value at its allocation default of zero."
+      ]
+    },
+    {
+      "class": "java/util/concurrent/atomic/AtomicInteger",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/lang/Number",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicInteger.java",
+      "source_sha256": "a417fccd89e59742ac9cb615079a1ffa7d27959db8d46518a147962a34dd2326",
+      "effects": [
+        "After Number super, write initialValue to the volatile value field."
+      ]
+    },
+    {
+      "class": "java/util/AbstractSet",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/util/AbstractCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractSet.java",
+      "source_sha256": "2feaeffe82d5f34bd4a9e4b0ac8a21bd6807b6c04ece228c9c039a30637f3aa4",
+      "effects": []
+    },
+    {
+      "class": "java/util/concurrent/CopyOnWriteArrayList",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/CopyOnWriteArrayList.java",
+      "source_sha256": "98eb05435074cd7b090257784630941836b056a0984651240f71fa8b07cbd01a",
+      "effects": [
+        "Construct a new lock object and publish a fresh zero-length Object array via setArray."
+      ]
+    },
+    {
+      "class": "java/util/HashSet",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/AbstractSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashSet.java",
+      "source_sha256": "b3fe31cbf8b68eeb1ed15bff4403a75b8014e716ca7c79fc30e1bceaed592956",
+      "effects": [
+        "Allocate a fresh default HashMap for this set."
+      ]
+    },
+    {
+      "class": "java/util/AbstractMap",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractMap.java",
+      "source_sha256": "22a4624d5130bf7abad012f1e4dd9ec20d3f0b1734c34161ee1371189b9578e4",
+      "effects": []
+    },
+    {
+      "class": "java/util/HashMap",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/AbstractMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashMap.java",
+      "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
+      "effects": [
+        "Use the default load factor and leave table allocation until the first insertion."
+      ]
+    },
+    {
+      "class": "java/util/LinkedHashMap",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/HashMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashMap.java",
+      "source_sha256": "0a579f75944f8fdcf15c0ed8716d2509892e8783ed516e824080d5c234b8239e",
+      "effects": [
+        "Use insertion order and normal put mode after the HashMap constructor."
+      ]
+    },
+    {
+      "class": "java/io/FileSystem",
+      "descriptor": "()V",
+      "access_flags": 0,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileSystem.java",
+      "source_sha256": "80bc2b715556fb26e393bef593bf61c43b9ff4044884b0384bd9a468d8ddb445",
+      "effects": []
+    },
+    {
+      "class": "android/content/Context",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/Context.java",
+      "source_sha256": "e5d1d89661ddf54c77b875f782b32fc95ae5e94136317033bd53a3ec2f42ea4c",
+      "effects": []
+    },
+    {
+      "class": "android/content/ContextWrapper",
+      "descriptor": "(Landroid/content/Context;)V",
+      "access_flags": 1,
+      "super": "android/content/Context",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContextWrapper.java",
+      "source_sha256": "14c52067afeb4d8756b0da37f7f24f38ef60e91fcefad7e243210997fe824223",
+      "effects": [
+        "Allocate a new lock and retain the supplied base context."
+      ]
+    },
+    {
+      "class": "android/content/ComponentCallbacksController",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ComponentCallbacksController.java",
+      "source_sha256": "119997d74fd27ffb6be6076ee47098375feadae27020d43dc6174bf86168a724",
+      "effects": [
+        "Create a new lock without allocating a callback list."
+      ]
+    },
+    {
+      "class": "android/app/Application",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/content/ContextWrapper",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Application.java",
+      "source_sha256": "8188ce4d0164602b0d784d60041c9a994322f95470f7350bf4cf27869295c0ab",
+      "effects": [
+        "Pass null to ContextWrapper, initialize the lifecycle callback list and create a controller before attachment."
+      ]
+    },
+    {
+      "class": "android/content/res/Configuration",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Configuration.java",
+      "source_sha256": "75bfabc9cba9b2f18404fddf03dbc0a7375e23594a17deec90a548925fe00401",
+      "effects": [
+        "Create separate window bounds and unset the configuration using the shared empty locale list."
+      ]
+    },
+    {
+      "class": "android/view/DisplayAdjustments",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/DisplayAdjustments.java",
+      "source_sha256": "8d2bd9f4d470d13b34ba36efca231241da9de97515c9103be21c534b1ce2f0a7",
+      "effects": [
+        "Share default compatibility info and construct a separate copy of the empty configuration."
+      ]
+    },
+    {
+      "class": "java/util/WeakHashMap",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/AbstractMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/WeakHashMap.java",
+      "source_sha256": "e276aae828390f2f6f025e4317d38a61d8f7ceb906a6a58a5c1f2ed4a07ae439",
+      "effects": [
+        "Create a reference queue and an empty sixteen-slot entry array with a 0.75 load factor."
+      ]
+    },
+    {
+      "class": "android/util/ArraySet",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/ArraySet.java",
+      "source_sha256": "319d43d9e4c24fdb7df6e53f2a5c1fb071f0534eb39e75722bf56b46473053d1",
+      "effects": [
+        "Use shared empty arrays without allocating cache entries."
+      ]
+    },
+    {
+      "class": "android/os/Message",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Message.java",
+      "source_sha256": "1c1e0e4b46e208f1b1031492bcb94755f949530e4071c15f53d3920e6023a03b",
+      "effects": [
+        "Initialize sendingUid and workSourceUid to UID_NONE."
+      ]
+    },
+    {
+      "class": "android/util/TypedValue",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/TypedValue.java",
+      "source_sha256": "f4766a69d87dff13e9d036bca19d4bbaae9664b84db907f338f9af2306e1d8af",
+      "effects": [
+        "Initialize changingConfigurations to -1 and leave other fields at the JVM defaults."
+      ]
+    },
+    {
+      "class": "android/util/DisplayMetrics",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/DisplayMetrics.java",
+      "source_sha256": "ee40ead25d91fce306ee5fa1c5a23fc754200ab8e5b7e22f40e0b0fd6cd63f3f",
+      "effects": [
+        "Keep all instance measurements at zero until an explicit update."
+      ]
+    },
+    {
+      "class": "android/graphics/Rect",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Rect.java",
+      "source_sha256": "175ec43489dd1bb46993bfa05fb442dd91924801e84a3d672d365c3068dd5694",
+      "effects": [
+        "Retain the four zero coordinates after Object construction."
+      ]
+    },
+    {
+      "class": "android/app/WindowConfiguration",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/WindowConfiguration.java",
+      "source_sha256": "10bb467c4fe0180b0cec09c6dcafea53551376def221428f5c1024a12b456334",
+      "effects": [
+        "Allocate distinct bounds and max bounds, unset both rotations and leave application bounds null."
+      ]
+    },
+    {
+      "class": "android/content/pm/ApplicationInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/content/pm/PackageItemInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ApplicationInfo.java",
+      "source_sha256": "8a01087e182b0ae32206ea71c8948a2315e4bb98025a17981fead7237c29fe3d",
+      "effects": [
+        "Apply instance defaults and sample SystemClock.uptimeMillis for createTimestamp."
+      ]
+    },
+    {
+      "class": "android/content/pm/PackageItemInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/PackageItemInfo.java",
+      "source_sha256": "ebdf1ca01c8ec0836b41a42893332edb3ed2896e28fef4c70ad04bed91e7ddb1",
+      "effects": [
+        "Set showUserIcon to UserHandle.USER_NULL."
+      ]
+    },
+    {
+      "class": "android/app/AppComponentFactory",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/AppComponentFactory.java",
+      "source_sha256": "a8ae267434bd84dad61b1196218c1d01b43835b4030b8d357f68b074cdbcfb13",
+      "effects": []
+    },
+    {
+      "class": "java/lang/ClassLoader",
+      "descriptor": "(Ljava/lang/ClassLoader;)V",
+      "access_flags": 4,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassLoader.java",
+      "source_sha256": "33fb3da5d1e4a45ef992fce94fc1a4d3fde9f8dc1886610afea3dbd322afafe4",
+      "effects": [
+        "Create independent proxy and synchronized package maps, then assign the unnamed loader and its parent."
+      ]
+    },
+    {
+      "class": "java/lang/BootClassLoader",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/ClassLoader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassLoader.java",
+      "source_sha256": "33fb3da5d1e4a45ef992fce94fc1a4d3fde9f8dc1886610afea3dbd322afafe4",
+      "effects": [
+        "Pass null to ClassLoader."
+      ]
+    },
+    {
+      "class": "java/io/FileDescriptor",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileDescriptor.java",
+      "source_sha256": "6fe22932a13770f3e1e62414228f648d87ab1e816cab457e6ba5945b143dd340",
+      "effects": [
+        "Create a fresh release lock and set the descriptor to -1."
+      ]
+    },
+    {
+      "class": "java/io/FileDescriptor",
+      "descriptor": "(I)V",
+      "access_flags": 2,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileDescriptor.java",
+      "source_sha256": "6fe22932a13770f3e1e62414228f648d87ab1e816cab457e6ba5945b143dd340",
+      "effects": [
+        "Create a fresh release lock, store the descriptor and snapshot the native append flag."
+      ]
+    },
+    {
+      "class": "java/util/concurrent/atomic/AtomicReferenceFieldUpdater",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicReferenceFieldUpdater.java",
+      "source_sha256": "18efa46a0017fbc18b42b3eac7063790702742db60d3d18a5faf71781b942f5f",
+      "effects": []
+    },
+    {
+      "class": "java/io/InputStream",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/InputStream.java",
+      "source_sha256": "b9ace60f809c4962d0d2170cacd2ef9b912e984a64c05e47c3db765d33778b1a",
+      "effects": []
+    },
+    {
+      "class": "java/io/FileInputStream",
+      "descriptor": "(Ljava/io/FileDescriptor;)V",
+      "access_flags": 1,
+      "super": "java/io/InputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileInputStream.java",
+      "source_sha256": "b16bdd6d564c05718eff183472312fc6390142a8834a08cb1dec7b230435d444",
+      "effects": [
+        "Allocate a close lock, guard and I/O tracker before checking the supplied descriptor. Retain it without taking ownership."
+      ]
+    },
+    {
+      "class": "java/io/FilterInputStream",
+      "descriptor": "(Ljava/io/InputStream;)V",
+      "access_flags": 4,
+      "super": "java/io/InputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FilterInputStream.java",
+      "source_sha256": "ea8daf70bfa8c9b3cbc1e92745f1d59365cfcb821cc3a57003384101cf5563b0",
+      "effects": [
+        "Retain the wrapped stream."
+      ]
+    },
+    {
+      "class": "java/io/BufferedInputStream",
+      "descriptor": "(Ljava/io/InputStream;)V",
+      "access_flags": 1,
+      "super": "java/io/FilterInputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedInputStream.java",
+      "source_sha256": "f4477b58f606d7b2e8d7ebd15affacfe49c64fd8e5848948620a0973da0c9477",
+      "effects": [
+        "Set markpos to -1 and allocate a fresh buffer of the requested or default size."
+      ]
+    },
+    {
+      "class": "java/io/BufferedInputStream",
+      "descriptor": "(Ljava/io/InputStream;I)V",
+      "access_flags": 1,
+      "super": "java/io/FilterInputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedInputStream.java",
+      "source_sha256": "f4477b58f606d7b2e8d7ebd15affacfe49c64fd8e5848948620a0973da0c9477",
+      "effects": [
+        "Set markpos to -1 and allocate a fresh buffer of the requested or default size."
+      ]
+    },
+    {
+      "class": "java/io/OutputStream",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/OutputStream.java",
+      "source_sha256": "7920e0f829a319368ca975aa5890365b11ce67a2a9d542ca5a2585dc96c19dec",
+      "effects": [
+        "No field assignments."
+      ]
+    },
+    {
+      "class": "java/io/FileOutputStream",
+      "descriptor": "(Ljava/io/FileDescriptor;)V",
+      "access_flags": 1,
+      "super": "java/io/OutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileOutputStream.java",
+      "source_sha256": "f16972f1f1d4b059e2a4d4fda1fb1d432f645e80f7c96d6fd4b2c719917ad139",
+      "effects": [
+        "Initialize the lock, guard and tracker before checking and retaining the non-owned descriptor."
+      ]
+    },
+    {
+      "class": "java/io/FilterOutputStream",
+      "descriptor": "(Ljava/io/OutputStream;)V",
+      "access_flags": 1,
+      "super": "java/io/OutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FilterOutputStream.java",
+      "source_sha256": "0f13a8eecd14329a600fc93f8f7a262030b8a91d14e52645e9561b0aef8714a3",
+      "effects": [
+        "Create the close lock and retain the wrapped stream."
+      ]
+    },
+    {
+      "class": "java/io/BufferedOutputStream",
+      "descriptor": "(Ljava/io/OutputStream;)V",
+      "access_flags": 1,
+      "super": "java/io/FilterOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedOutputStream.java",
+      "source_sha256": "eb61e4399f7c65af48cca9d78c8b47a7bf4ba40381c0fe331edab7b8845a7eb2",
+      "effects": [
+        "Initialize the filter, reject nonpositive capacity and allocate a fresh buffer."
+      ]
+    },
+    {
+      "class": "java/io/BufferedOutputStream",
+      "descriptor": "(Ljava/io/OutputStream;I)V",
+      "access_flags": 1,
+      "super": "java/io/FilterOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedOutputStream.java",
+      "source_sha256": "eb61e4399f7c65af48cca9d78c8b47a7bf4ba40381c0fe331edab7b8845a7eb2",
+      "effects": [
+        "Initialize the filter, reject nonpositive capacity and allocate a fresh buffer."
+      ]
+    },
+    {
+      "class": "java/io/PrintStream",
+      "descriptor": "(Ljava/io/OutputStream;)V",
+      "access_flags": 1,
+      "super": "java/io/FilterOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/PrintStream.java",
+      "source_sha256": "25a061375e2bbe594f0e2b3858f3aafc9c8925261ca5ec42a687ff530fcafbcc",
+      "effects": [
+        "Reject a null stream before superclass construction. Store autoFlush and defer character writer construction."
+      ]
+    },
+    {
+      "class": "java/io/PrintStream",
+      "descriptor": "(Ljava/io/OutputStream;Z)V",
+      "access_flags": 1,
+      "super": "java/io/FilterOutputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/PrintStream.java",
+      "source_sha256": "25a061375e2bbe594f0e2b3858f3aafc9c8925261ca5ec42a687ff530fcafbcc",
+      "effects": [
+        "Reject a null stream before superclass construction. Store autoFlush and defer character writer construction."
+      ]
+    },
+    {
+      "class": "java/util/Dictionary",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Dictionary.java",
+      "source_sha256": "56b145c03b6581ee8c4ce8405615cd6cfa61d4f6c441535bd1454c74771ccc26",
+      "effects": [
+        "No field assignments."
+      ]
+    },
+    {
+      "class": "java/util/Hashtable",
+      "descriptor": "(Ljava/lang/Void;)V",
+      "access_flags": 0,
+      "super": "java/util/Dictionary",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Hashtable.java",
+      "source_sha256": "e5e817534af67c23d4b725a2aa4684e57b952279d7a26823083b3e5ecf5d06d1",
+      "effects": [
+        "Leave the unused table and counters at their allocation defaults."
+      ]
+    },
+    {
+      "class": "java/util/Properties",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/Hashtable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Properties.java",
+      "source_sha256": "4a52bf4d71f626be1aaf30f3fa4c3511f1f98d6d30a48a5d76353ceace8adc5c",
+      "effects": [
+        "Initialize the unused Hashtable base via the Void overload. Construct the local concurrent map, store defaults and issue the release fence."
+      ]
+    },
+    {
+      "class": "java/util/Properties",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/util/Hashtable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Properties.java",
+      "source_sha256": "4a52bf4d71f626be1aaf30f3fa4c3511f1f98d6d30a48a5d76353ceace8adc5c",
+      "effects": [
+        "Initialize the unused Hashtable base via the Void overload. Construct the local concurrent map, store defaults and issue the release fence."
+      ]
+    },
+    {
+      "class": "java/util/Properties",
+      "descriptor": "(Ljava/util/Properties;)V",
+      "access_flags": 1,
+      "super": "java/util/Hashtable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Properties.java",
+      "source_sha256": "4a52bf4d71f626be1aaf30f3fa4c3511f1f98d6d30a48a5d76353ceace8adc5c",
+      "effects": [
+        "Initialize the unused Hashtable base via the Void overload. Construct the local concurrent map, store defaults and issue the release fence."
+      ]
+    },
+    {
+      "class": "java/text/Format",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/Format.java",
+      "source_sha256": "d806e4fa58985a6e1ac7a8e3126df4658f72180ecb982fbeed209187fa830347",
+      "effects": [
+        "Construct superclass chain; retain explicit unavailable symbol/number/calendar slots for SimpleDateFormat."
+      ]
+    },
+    {
+      "class": "java/text/DateFormat",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/text/Format",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/DateFormat.java",
+      "source_sha256": "89c9eaec6b3c1c1c9a28ed1102868d561ded5363bddfc74e6785a937e20d3954",
+      "effects": [
+        "Construct superclass chain; retain explicit unavailable symbol/number/calendar slots for SimpleDateFormat."
+      ]
+    },
+    {
+      "class": "java/text/SimpleDateFormat",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/text/DateFormat",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/SimpleDateFormat.java",
+      "source_sha256": "d4589bc4c252bc60eee6fff793df7820a82dd4ae364500f27b251e16ec0d9d3a",
+      "effects": [
+        "Construct superclass chain; retain explicit unavailable symbol/number/calendar slots for SimpleDateFormat."
+      ]
+    },
+    {
+      "class": "java/text/SimpleDateFormat",
+      "descriptor": "(Ljava/lang/String;Ljava/util/Locale;)V",
+      "access_flags": 1,
+      "super": "java/text/DateFormat",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/SimpleDateFormat.java",
+      "source_sha256": "d4589bc4c252bc60eee6fff793df7820a82dd4ae364500f27b251e16ec0d9d3a",
+      "effects": [
+        "Construct superclass chain; retain explicit unavailable symbol/number/calendar slots for SimpleDateFormat."
+      ]
+    },
+    {
+      "class": "java/util/Date",
+      "descriptor": "(J)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Date.java",
+      "source_sha256": "c316cb9dc62917ec46e3c31b727ecf1b86c95f8df5ab5453d75938ebaad6b81b",
+      "effects": [
+        "Construct superclass chain; retain explicit unavailable symbol/number/calendar slots for SimpleDateFormat."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "coverage": "Default LongSparseArray construction for the Android 16 ART TLAB allocator only. No deletion or garbage collection.",
+  "classes": [
+    {
+      "name": "android/util/LongSparseArray",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/LongSparseArray.java",
+      "source_sha256": "9a1e0554af8e349d82b0500ca96b59f4cb6ed9a69e99c4849c4846e338ccdc16",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DELETED",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "mGarbage",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mKeys",
+          "descriptor": "[J",
+          "flags": 2
+        },
+        {
+          "name": "mValues",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 2
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "sparse_array_sentinel"
+    }
+  ]
+}

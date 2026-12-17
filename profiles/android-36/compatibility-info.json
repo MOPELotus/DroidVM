@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 CompatibilityInfo default instance, mutable overrides and creator identity. Anonymous numbering is inferred from declaration order. Excludes Parcel operations and compile-time constants.",
+  "classes": [
+    {
+      "name": "android/content/res/CompatibilityInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/CompatibilityInfo.java",
+      "source_sha256": "50c4c6799b08ccf6f0de97ca3a1423f4897380fcf82b365199da0ebd8a8d3d54",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DEFAULT_COMPATIBILITY_INFO",
+          "descriptor": "Landroid/content/res/CompatibilityInfo;",
+          "flags": 25
+        },
+        {
+          "name": "mCompatibilityFlags",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "applicationDensity",
+          "descriptor": "I",
+          "flags": 17
+        },
+        {
+          "name": "applicationScale",
+          "descriptor": "F",
+          "flags": 17
+        },
+        {
+          "name": "applicationInvertedScale",
+          "descriptor": "F",
+          "flags": 17
+        },
+        {
+          "name": "applicationDensityScale",
+          "descriptor": "F",
+          "flags": 17
+        },
+        {
+          "name": "applicationDensityInvertedScale",
+          "descriptor": "F",
+          "flags": 17
+        },
+        {
+          "name": "applicationDisplayRotation",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "sOverrideInvertedScale",
+          "descriptor": "F",
+          "flags": 10
+        },
+        {
+          "name": "sOverrideDensityInvertScale",
+          "descriptor": "F",
+          "flags": 10
+        },
+        {
+          "name": "sOverrideDisplayRotation",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "compatibility_info"
+    },
+    {
+      "name": "android/content/res/CompatibilityInfo$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/CompatibilityInfo.java",
+      "source_sha256": "50c4c6799b08ccf6f0de97ca3a1423f4897380fcf82b365199da0ebd8a8d3d54",
+      "parent": "android/content/res/CompatibilityInfo",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/CompatibilityInfo$2",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/CompatibilityInfo.java",
+      "source_sha256": "50c4c6799b08ccf6f0de97ca3a1423f4897380fcf82b365199da0ebd8a8d3d54",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

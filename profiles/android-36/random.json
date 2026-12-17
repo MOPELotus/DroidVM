@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Random, including default and seeded construction, serialization fields and unbounded nextInt. No subclasses or serialization I/O.",
+  "classes": [
+    {
+      "name": "java/util/random/RandomGenerator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/random/RandomGenerator.java",
+      "source_sha256": "ceae66daea797243320d4f1982de24ce57fc99a91a2c43724ca1f96a94d46013",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default boolean isDeprecated()",
+        "default DoubleStream doubles()",
+        "default DoubleStream doubles(double randomNumberOrigin, double randomNumberBound)",
+        "default DoubleStream doubles(long streamSize)",
+        "default DoubleStream doubles(long streamSize, double randomNumberOrigin, double randomNumberBound)",
+        "default IntStream ints()",
+        "default IntStream ints(int randomNumberOrigin, int randomNumberBound)",
+        "default IntStream ints(long streamSize)",
+        "default IntStream ints(long streamSize, int randomNumberOrigin, int randomNumberBound)",
+        "default LongStream longs()",
+        "default LongStream longs(long randomNumberOrigin, long randomNumberBound)",
+        "default LongStream longs(long streamSize)",
+        "default LongStream longs(long streamSize, long randomNumberOrigin, long randomNumberBound)",
+        "default boolean nextBoolean()",
+        "default void nextBytes(byte[] bytes)",
+        "default float nextFloat()",
+        "default float nextFloat(float bound)",
+        "default float nextFloat(float origin, float bound)",
+        "default double nextDouble()",
+        "default double nextDouble(double bound)",
+        "default double nextDouble(double origin, double bound)",
+        "default int nextInt()",
+        "default int nextInt(int bound)",
+        "default int nextInt(int origin, int bound)",
+        "default long nextLong(long bound)",
+        "default long nextLong(long origin, long bound)",
+        "default double nextGaussian()",
+        "default double nextGaussian(double mean, double stddev)",
+        "default double nextExponential()"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Random",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Random.java",
+      "source_sha256": "d84c4b0335791391c97083acea1b2f1b598e2fa141bd40b16e90d418f8271a3c",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/random/RandomGenerator",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "seed": 3905348978240129619,
+          "descriptor": "J",
+          "flags": 24
+        },
+        {
+          "name": "seed",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;",
+          "flags": 18
+        },
+        {
+          "name": "seedUniquifier",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicLong;",
+          "flags": 26
+        },
+        {
+          "name": "nextNextGaussian",
+          "descriptor": "D",
+          "flags": 2
+        },
+        {
+          "name": "haveNextNextGaussian",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        },
+        {
+          "name": "unsafe",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "seedOffset",
+          "descriptor": "J",
+          "flags": 26
+        }
+      ],
+      "initializer": "random"
+    }
+  ]
+}

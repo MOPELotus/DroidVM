@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "Android 16 permission declarations, RuntimePermission serialVersionUID and AccessController.getContext types. BasicPermission forwards an empty name. AccessControlContext has no fields.",
+  "classes": [
+    {
+      "name": "java/security/Guard",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/Guard.java",
+      "source_sha256": "6716b5eaae326fd45d115182bd61f26d91be54a0c458cbce3698cc142aa52bc7",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/Permission",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/Permission.java",
+      "source_sha256": "e18766bac526b844ed6b8ade6b6addc1ae9b81744e1c2e33030512187318efb8",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/security/Guard",
+        "java/io/Serializable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "name",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/BasicPermission",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/BasicPermission.java",
+      "source_sha256": "5373f07b4332abcdd1edf1e00b26bcd82fe49c469598867e11d21a5721b011b5",
+      "parent": "java/security/Permission",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/RuntimePermission",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/RuntimePermission.java",
+      "source_sha256": "38fe42e169301269615ac47a0071515a85c2bb3854094b50f029bcd064b4357d",
+      "parent": "java/security/BasicPermission",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7399184964622342223
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/AccessController",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/AccessController.java",
+      "source_sha256": "b52568812f6ddf8bc8a34b311fbb393a04cc1fbfb5f895bdf78358d1bb6faa02",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/AccessControlContext",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/AccessControlContext.java",
+      "source_sha256": "960e2d553f6eb40ae6e45c0b524b14b419c2c60dba068297cb7996390a845c22",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

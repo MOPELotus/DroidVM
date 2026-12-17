@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 lock and condition construction. LockSupport is linked by class literal only. No parking or waiter execution.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/locks/Condition",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/Condition.java",
+      "source_sha256": "efabd3a9ea1bca3dde612d77b8623e0726b6622c85a3387ae3b7fd874dd3523c",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/AbstractOwnableSynchronizer",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/AbstractOwnableSynchronizer.java",
+      "source_sha256": "1883e4f1e03d8926619e7d5588c59bceec8f5dafd401131fdf2fb7287c5d4592",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3737899427754241961
+        },
+        {
+          "name": "exclusiveOwnerThread",
+          "descriptor": "Ljava/lang/Thread;",
+          "flags": 130
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/AbstractQueuedSynchronizer",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/AbstractQueuedSynchronizer.java",
+      "source_sha256": "e0fef4ed7852938ed3f7813c152b9beae5a7527b5fb1d64114fde49443ee0358",
+      "parent": "java/util/concurrent/locks/AbstractOwnableSynchronizer",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7373984972572414691
+        },
+        {
+          "name": "WAITING",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "CANCELLED",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": -2147483648
+        },
+        {
+          "name": "COND",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 2
+        },
+        {
+          "name": "head",
+          "descriptor": "Ljava/util/concurrent/locks/AbstractQueuedSynchronizer$Node;",
+          "flags": 194
+        },
+        {
+          "name": "tail",
+          "descriptor": "Ljava/util/concurrent/locks/AbstractQueuedSynchronizer$Node;",
+          "flags": 194
+        },
+        {
+          "name": "state",
+          "descriptor": "I",
+          "flags": 66
+        },
+        {
+          "name": "U",
+          "descriptor": "Ljdk/internal/misc/Unsafe;",
+          "flags": 26
+        },
+        {
+          "name": "STATE",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "HEAD",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "TAIL",
+          "descriptor": "J",
+          "flags": 26
+        }
+      ],
+      "initializer": "queued_synchronizer"
+    },
+    {
+      "name": "java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/AbstractQueuedSynchronizer.java",
+      "source_sha256": "e0fef4ed7852938ed3f7813c152b9beae5a7527b5fb1d64114fde49443ee0358",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/locks/Condition",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 1173984872572414699
+        },
+        {
+          "name": "firstWaiter",
+          "descriptor": "Ljava/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionNode;",
+          "flags": 130
+        },
+        {
+          "name": "lastWaiter",
+          "descriptor": "Ljava/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionNode;",
+          "flags": 130
+        },
+        {
+          "name": "OOME_COND_WAIT_DELAY",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 10000000
+        },
+        {
+          "name": "this$0",
+          "descriptor": "Ljava/util/concurrent/locks/AbstractQueuedSynchronizer;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantLock$Sync",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantLock.java",
+      "source_sha256": "3fa6f4aaf254b75355b1dffc993a64f3ae315098f98455ad68f48e46b5faf417",
+      "parent": "java/util/concurrent/locks/AbstractQueuedSynchronizer",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -5179523762034025860
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantLock$NonfairSync",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantLock.java",
+      "source_sha256": "3fa6f4aaf254b75355b1dffc993a64f3ae315098f98455ad68f48e46b5faf417",
+      "parent": "java/util/concurrent/locks/ReentrantLock$Sync",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 7316153563782823691
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/locks/ReentrantLock$FairSync",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/locks/ReentrantLock.java",
+      "source_sha256": "3fa6f4aaf254b75355b1dffc993a64f3ae315098f98455ad68f48e46b5faf417",
+      "parent": "java/util/concurrent/locks/ReentrantLock$Sync",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -3000897897090466540
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "coverage": "LocaleList bootstrap state and the fixed, normalized static locales only. Anonymous numbering is inferred. No dynamic locale lookup, soft-reference caches or default locale selection.",
+  "classes": [
+    {
+      "name": "android/os/LocaleList",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/LocaleList.java",
+      "source_sha256": "e06cdccc28bed22981fae81bc97431f73918a618a6051253e4a6e34f25000ff9",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mList",
+          "descriptor": "[Ljava/util/Locale;",
+          "flags": 18
+        },
+        {
+          "name": "mStringRepresentation",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "sEmptyList",
+          "descriptor": "[Ljava/util/Locale;",
+          "flags": 26
+        },
+        {
+          "name": "sEmptyLocaleList",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 26
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        },
+        {
+          "name": "LOCALE_EN_XA",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 26
+        },
+        {
+          "name": "LOCALE_AR_XB",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 26
+        },
+        {
+          "name": "EN_LATN",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 26
+        },
+        {
+          "name": "sLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sLastExplicitlySetLocaleList",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 10
+        },
+        {
+          "name": "sDefaultLocaleList",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 10
+        },
+        {
+          "name": "sDefaultAdjustedLocaleList",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 10
+        },
+        {
+          "name": "sLastDefaultLocale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 10
+        }
+      ],
+      "initializer": "locale_list"
+    },
+    {
+      "name": "android/os/LocaleList$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/LocaleList.java",
+      "source_sha256": "e06cdccc28bed22981fae81bc97431f73918a618a6051253e4a6e34f25000ff9",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

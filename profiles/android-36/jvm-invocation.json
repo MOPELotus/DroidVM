@@ -1,0 +1,99 @@
+{
+  "coverage": "Default JNI invocation ABI, stable VM/shared function tables, per-VM-managed-thread environment identities and explicit missing lifecycle operations. Includes main-group attachment on running guest pthreads and partial ART Thread/JNIEnvExt images.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/jni/java_vm_ext.cc",
+      "sha256": "9df185cc3b9dca4a41ed7b5a6e8c1efbfd3abb8d5329cd458ee4a660e90acb3f"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/jni/jni_env_ext.cc",
+      "sha256": "814cc7e71a802c3e15290a4758fd70169fe0630d67b220b4f5a8910cf9837a3a"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/thread.h",
+      "sha256": "82c16e0c1175c706833331540db99464c24901169d33cf9a43c4f8962037252e"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/thread_state.h",
+      "sha256": "d14b4cab784c561e613694d3884c341c86d1d6d3f2f2b529f45b647e2627c419"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/thread-current-inl.h",
+      "sha256": "3489ddfb022950489eb02ed9347f4cf423da84cef51b17a217232d90d45b29ac"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/thread.cc",
+      "sha256": "4bf68f778167fc35309b57f95ab43ba3d769b1c6edbd9446cf638b1821d91822"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/thread_list.cc",
+      "sha256": "ef1f730092fe19c65fdf08b4f2bdee68d055139593291f3553c15edd3536e3c2"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/jni/jni_env_ext.h",
+      "sha256": "3c30debdc5e20e9456775886f4963ac8ba93f3dad3d02df0908fd327863a6565"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/platform/bionic/tls_defines.h",
+      "sha256": "8c69cae383ad7b35ae9e7aab052ddd3313b8c2ea1580db35c5f80a3827b9ce59"
+    }
+  ],
+  "arm64_managed_prefixes": {
+    "tls": "TPIDR_EL0 + 56 holds art::Thread* while managed. Clear on secondary detach.",
+    "jni_env_ext": "functions +0, self_ +8, vm_ +16",
+    "thread": "Native entry state 92 << 24 at +0, suspend count +4, thin lock ID +8, Linux TID +12, daemon +16, throwing_OutOfMemoryError +20.",
+    "limits": "The first 24 bytes of each image end at an inaccessible page. At most 1024 concurrent environments and 65536 installations per engine. Thin lock IDs recycle from the lowest available positive value. Mappings expire on detach."
+  },
+  "jni_on_load": {
+    "source": "java_vm_ext.cc lines 67-69 and 1133-1146",
+    "accepted_jni_versions": ["1.2", "1.4", "1.6"],
+    "return": "Read the low 32 bits as jint. JNI_ERR is a load failure distinct from an unsupported version."
+  },
+  "get_env": {
+    "accepted_jni_versions": [
+      "1.1",
+      "1.2",
+      "1.4",
+      "1.6"
+    ],
+    "null_vm_or_out": "JNI_ERR(-1), without output store.",
+    "unattached": "Write NULL, return JNI_EDETACHED(-2), before checking version.",
+    "bad_version_attached": "JNI_EVERSION(-3), output untouched.",
+    "success": "Current thread environment pointer; latest supported table regardless of requested older version.",
+    "extension_hooks": "No JVMTI/plugin environment providers are implemented; accepted versions describe the default JNI handler only."
+  },
+  "attach": {
+    "already_attached": "Return existing environment and JNI_OK, ignoring raw args/version and daemon request.",
+    "args_lp64": "jni.h JavaVMAttachArgs offsets 0/8/16. Check version before reading name or group. Decode valid JNI modified UTF-8 and require a live global reference to a constructed ThreadGroup for non-null group.",
+    "new_native_thread": "Bad attach version returns JNI_EVERSION. Support 1.2/1.4/1.6 or NULL args on a started pthread after main peer startup. Create an ART prefix and Java Thread in the main group, use Palette priority and the slot 7 daemon flag, and publish the JNIEnv after enrollment.",
+    "null_vm_or_out": "JNI_ERR(-1)."
+  },
+  "detach_destroy": {
+    "unattached_detach": "JNI_ERR(-1).",
+    "null_vm": "JNI_ERR(-1).",
+    "secondary_detach": "Secondary environments release local frames, reservations and environment identity. Attached peers leave the main group and clear nativePeer when the join monitor is idle. Active JNI native frames cause guest abort. Pending exceptions need uncaught exception dispatch, still unsupported, and are retained. Global references survive.",
+    "main_detach_or_destroy": "Explicit UnsupportedJvm; no silent lifecycle success."
+  },
+  "tables": {
+    "vm_reserved_null_slots": [
+      0,
+      1,
+      2
+    ],
+    "env_reserved_null_slots": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "stability": "One cached JavaVM per Engine. One shared JNI function table, one stable environment object per explicitly VM-managed guest TID. Repeated native invocations reuse addresses/hooks and do not reallocate tables.",
+    "native_entry_validation": "JNI slot calls validate that X0 matches the active managed thread environment. Native unattached thread cannot enter managed JNI_OnLoad."
+  },
+  "abi": "jint arguments/results use low32 bits; output pointer is8 bytes; guest memory permissions remain checked.",
+  "gaps": [
+    "Other groups, waiter notification, uncaught exception dispatch, VM destruction, shutdown and full class loader startup.",
+    "ART Thread and JNIEnvExt fields past byte 23, managed state transitions, runtime image and native GC integration.",
+    "Local/global references/GC, pending exceptions and JNI frames require complete per-thread lifecycle.",
+    "JVMTI/environment plugin hooks."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Boolean.java lines 63–114, 162–184. Primitive constructor, canonical static instances, valueOf(boolean) and booleanValue().",
+  "classes": [
+    {
+      "name": "java/lang/Boolean",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Boolean.java",
+      "source_sha256": "647511e9594124f137fe0fe6cbf7bdc160bada44cae8231eb6cd7075d03d9abe",
+      "source_declaration": "public final class Boolean implements java.io.Serializable, Comparable<Boolean>, Constable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Comparable",
+        "java/lang/constant/Constable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TRUE",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 25
+        },
+        {
+          "name": "FALSE",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 25
+        },
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 25
+        },
+        {
+          "name": "value",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -3665804199014368530
+        }
+      ],
+      "initializer": "boolean"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "AOSP Android 16 Object initialization shape. JNI method lookup and virtual dispatch also support getClass()Ljava/lang/Class;, notify()V, notifyAll()V, wait()V, wait(J)V and wait(JI)V declared on Object.",
+  "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Object.java",
+  "source_sha256": "43ec675b826efa75ad7f5995043dce4123251a4c208d4c12ea3c65af255685d1",
+  "class": {
+    "name": "java/lang/Object",
+    "parent": null,
+    "access_flags": 1,
+    "has_clinit": false,
+    "static_fields": [],
+    "instance_fields": [
+      {
+        "name": "shadow$_klass_",
+        "descriptor": "Ljava/lang/Class;",
+        "access_flags": 130
+      },
+      {
+        "name": "shadow$_monitor_",
+        "descriptor": "I",
+        "access_flags": 130
+      }
+    ]
+  }
+}

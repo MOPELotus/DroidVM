@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Locale static initialization and constant identities. No default language selection, dynamic cache, deserialization or extension support.",
+  "classes": [
+    {
+      "name": "java/util/Locale",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Locale.java",
+      "source_sha256": "8bfbe54129e0e9ed4ec13ef290bf1460e7da6d459e6c122818f0cff89ae713fc",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "ENGLISH",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "FRENCH",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "GERMAN",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "ITALIAN",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "JAPANESE",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "KOREAN",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "CHINESE",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "SIMPLIFIED_CHINESE",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "TRADITIONAL_CHINESE",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "FRANCE",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "GERMANY",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "ITALY",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "JAPAN",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "KOREA",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "UK",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "US",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "CANADA",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "CANADA_FRENCH",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "ROOT",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "CHINA",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "PRC",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "TAIWAN",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 25
+        },
+        {
+          "name": "CONSTANT_LOCALES",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 26
+        },
+        {
+          "name": "baseLocale",
+          "descriptor": "Lsun/util/locale/BaseLocale;",
+          "flags": 130
+        },
+        {
+          "name": "localeExtensions",
+          "descriptor": "Lsun/util/locale/LocaleExtensions;",
+          "flags": 130
+        },
+        {
+          "name": "hashCodeValue",
+          "descriptor": "I",
+          "flags": 130
+        },
+        {
+          "name": "defaultDisplayLocale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 74
+        },
+        {
+          "name": "defaultFormatLocale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 74
+        },
+        {
+          "name": "languageTag",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 194
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        }
+      ],
+      "initializer": "locale"
+    }
+  ]
+}

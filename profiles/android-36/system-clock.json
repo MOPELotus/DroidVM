@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 device uptime and elapsed clocks only. No alarm or network time services.",
+  "sources": [
+    {
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/jni/android_os_SystemClock.cpp",
+      "source_sha256": "e123d7ec32927f6ef9d66ad43100c2803b1910fe8ff8c8b29000d8f8b2e3be96"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/core/+/android-16.0.0_r1/libutils/SystemClock.cpp",
+      "source_sha256": "2e4d1d550d9bcabf52ea11a3aef4bb05928cdc0875266fdb715afb23e7803da7"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/system/core/+/android-16.0.0_r1/libutils/Timers.cpp",
+      "source_sha256": "43657a80d3cac5edc1d88a7933ed8970a0c3f6a2542cb9892cd904003704f745"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/native/System.c",
+      "source_sha256": "d42cc02cafcab7dda072ed1c34c304df76f48c255079c55f08d8769afc7ef059"
+    }
+  ],
+  "classes": [
+    {
+      "name": "android/os/SystemClock",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/SystemClock.java",
+      "source_sha256": "684a2ac171f35187f9b1722a81f9454bb3f9f2363a84faf7f1fc6eee6bb515bb",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "SystemClock"
+        },
+        {
+          "name": "sIAlarmManager",
+          "descriptor": "Landroid/app/IAlarmManager;",
+          "flags": 74
+        },
+        {
+          "name": "sITimeDetectorService",
+          "descriptor": "Landroid/app/timedetector/ITimeDetectorService;",
+          "flags": 74
+        },
+        {
+          "name": "sAnchorNanoTime$ravenwood",
+          "descriptor": "J",
+          "flags": 26
+        }
+      ],
+      "initializer": "system_clock"
+    }
+  ]
+}

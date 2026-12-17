@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "classes": [
+    {
+      "name": "android/content/pm/PackageManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/PackageManager.java",
+      "source_sha256": "4bd16dbdb215dfa58144c649eb1999e3acd53f80dc9118b12f823654037053d1",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ApplicationPackageManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ApplicationPackageManager.java",
+      "source_sha256": "60c81d143f1d5d4fc57eccede69be9a8cb08baa58ab7978d3ef82784533ce99c",
+      "parent": "android/content/pm/PackageManager",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/PackageInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/PackageInfo.java",
+      "source_sha256": "0b191e4d588ef23a4fa8872fbc03ab75c2381ee5188cfdb70293d374f5b635fe",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "packageName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "versionName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "versionCode",
+          "descriptor": "I",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/util/AndroidException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/AndroidException.java",
+      "source_sha256": "61ebef0943f7cff7dfd17e689994f11f9709b1c3a6d378c69bfea140f484041b",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/PackageManager$NameNotFoundException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/PackageManager.java",
+      "source_sha256": "4bd16dbdb215dfa58144c649eb1999e3acd53f80dc9118b12f823654037053d1",
+      "parent": "android/util/AndroidException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

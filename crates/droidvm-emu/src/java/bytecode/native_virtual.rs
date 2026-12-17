@@ -103,6 +103,7 @@ impl<'a> Frame<'a> {
         args: &[Register],
     ) -> Result<Option<Frame<'a>>, Error> {
         const MAP: &str = "java/util/Map";
+        const SEQUENCE: &str = "java/lang/CharSequence";
         use crate::java::bootstrap::reentrant_lock;
         use crate::java::{bootstrap::hash_map, constructors::throwable, linking, types};
         if target.owner == "Ljava/util/concurrent/locks/Lock;"
@@ -128,6 +129,9 @@ impl<'a> Frame<'a> {
             return Ok(None);
         }
         let interface = match target.owner.as_str() {
+            "Ljava/lang/CharSequence;" if target.name == "length" && target.descriptor == "()I" => {
+                SEQUENCE
+            }
             "Ljava/util/Map;"
                 if hash_map::definitions(MAP)
                     .any(|m| m.name == target.name && m.descriptor == target.descriptor) =>
@@ -163,12 +167,20 @@ impl<'a> Frame<'a> {
                 object: throwable::null_with_message(e, &msg)?,
             });
         }
-        let (owner, index) =
-            linking::virtual_method(e, &self.class, target, receiver, Dispatch::Interface)?;
-        if e.java_methods.classes[&owner].source.is_some() {
-            return resolved_frame(e, owner, index, args).map(Some);
-        }
-        if interface != MAP {
+        // CharSequence.java:67 and String.java:797–811. String references
+        // use the UTF-16 string store instead of java_instances. Builders
+        // and user-defined implementations still require virtual lookup.
+        let owner = if interface == SEQUENCE && crate::strings::is_string(e, receiver) {
+            "java/lang/String".to_owned()
+        } else {
+            let (owner, index) =
+                linking::virtual_method(e, &self.class, target, receiver, Dispatch::Interface)?;
+            if e.java_methods.classes[&owner].source.is_some() {
+                return resolved_frame(e, owner, index, args).map(Some);
+            }
+            owner
+        };
+        if interface != MAP && interface != SEQUENCE {
             self.pending_result = Some(crate::java::preferences::invoke(
                 e,
                 receiver,
@@ -184,7 +196,7 @@ impl<'a> Frame<'a> {
         };
         let result = super::jni_virtual::invoke(e, &implementation, receiver, &args[1..])?
             .ok_or_else(|| {
-                Error::JavaLinkingUnavailable("unsupported Map implementation".into())
+                Error::JavaLinkingUnavailable(format!("unsupported {interface} implementation"))
             })?;
         self.pending_result = Some(result);
         Ok(None)

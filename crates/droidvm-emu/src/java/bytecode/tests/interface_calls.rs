@@ -383,3 +383,54 @@ fn text_utils_invokes_the_actual_char_sequence_length_or_propagates_its_exceptio
         }
     }
 }
+
+#[test]
+fn char_sequence_length_dispatches_to_strings_builders_and_dex() {
+    let mut e = Engine::new().unwrap();
+    let mut length = ordinary("()I", 2, 1, &[0x5012, 0x000f]);
+    length.access_flags = 1;
+    length.name = "length".into();
+    install(
+        &mut e,
+        IMPL,
+        Some(OBJECT),
+        &["java/lang/CharSequence"],
+        Some(length),
+    );
+    let object = instances::allocate(&mut e, IMPL, "Ltest/Impl;").unwrap();
+    e.java_instances
+        .values
+        .get_mut(&object)
+        .unwrap()
+        .construction = Construction::Complete;
+    let text = e.new_string("a😀").unwrap();
+    let builder = crate::java::bootstrap::new_default(
+        &mut e,
+        "java/lang/StringBuilder",
+        "Ljava/lang/StringBuilder;",
+    )
+    .unwrap();
+    let src = bootstrap_method_source("Ljava/lang/CharSequence;", "length", "I", "I");
+    for opcode in [0x1072, 0x0178] {
+        let mut caller = ordinary(
+            "(Ljava/lang/CharSequence;)I",
+            1,
+            1,
+            &[opcode, 0, 0, 0x000a, 0x000f],
+        );
+        caller.code.as_mut().unwrap().outgoing = 1;
+        let mut run = |id| {
+            execute_static(
+                OBJECT,
+                &caller,
+                Some(&src),
+                &[Register::Reference(id)],
+                Some(&mut e),
+            )
+        };
+        for (id, n) in [(text, 3), (builder, 0), (object, 5)] {
+            assert_eq!(run(id).unwrap(), Returned::Word(n));
+        }
+        assert!(matches!(run(0), Err(Error::UncaughtJavaException { .. })));
+    }
+}

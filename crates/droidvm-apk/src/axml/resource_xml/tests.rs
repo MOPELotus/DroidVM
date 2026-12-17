@@ -85,7 +85,15 @@ const KEY: [u32; 5] = [3, 0, 6, 0x0300_0008, 6];
 fn element_order_namespace_and_compiled_types_survive_decoding() {
     for (kind, data) in [(0x10, 14), (0x12, u32::MAX), (1, 0x7f09_0017)] {
         let xml = document(&[KEY, [3, 1, NONE, (kind << 24) | 8, data]], 5);
-        let nodes = parse(&xml).unwrap();
+        let document = parse(&xml).unwrap();
+        assert_eq!(document.name_indices, [4, 5]);
+        assert_eq!(document.strings[4], "Root");
+        assert_eq!(document.strings[5], "Child");
+        let nodes = document.elements;
+        assert_eq!(
+            document.strings[nodes[1].attributes[0].data as usize],
+            "example"
+        );
         assert_eq!(nodes.len(), 2);
         assert_eq!((nodes[0].depth, nodes[0].name.as_str()), (0, "Root"));
         assert_eq!((nodes[1].depth, nodes[1].name.as_str()), (1, "Child"));

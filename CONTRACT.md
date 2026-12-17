@@ -560,7 +560,7 @@ UncaughtJavaException { object: u64 }
 
 AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配且没有本地资源引用时，可读取应用元数据。需要实际资源目录的调用仍须失败。
 
-`Directory::read_xml` 按单包的密度、SDK 和语言配置解析 xml 资源。读取同一 APK 内的编译 XML，返回元素深度、属性命名空间、资源 ID、编译类型与值。仅接受无命名空间的元素和无正文的树结构，拒绝越界、闭合错误及未知节点。
+`Directory::read_xml` 按单包的密度、SDK 和语言配置解析 xml 资源。读取同一 APK 内的编译 XML，返回元素深度、属性命名空间、资源 ID、编译类型与值。仅接受无命名空间的元素和无正文的树结构，拒绝越界、闭合错误及未知节点。`read_xml_document` 额外保留原始字符串池和各元素的名称索引。
 
 `Context.getString(int)` 通过虚调用依次取得 Resources 和字符串。`Resources.getString(int)` 通过当前 Resources 实例的资源表、密度和语言返回普通字符串，资源缺失抛出客体 Resources.NotFoundException。格式化重载、富文本与非字符串强制转换尚未实现。
 

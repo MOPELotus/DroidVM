@@ -12,6 +12,15 @@ use std::{
 };
 use zip::ZipArchive;
 
+/// Decoded XML with its private string pool. The parallel name indices
+/// preserve the identity of repeated tags for Android's `StringBlock` cache.
+#[derive(Debug, PartialEq, Eq)]
+pub struct XmlDocument {
+    pub strings: Vec<String>,
+    pub name_indices: Vec<u32>,
+    pub elements: Vec<XmlElement>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct XmlElement {
     pub depth: usize,
@@ -41,6 +50,20 @@ impl Directory {
         sdk: u16,
         locale: Option<ResourceLocale>,
     ) -> Result<Vec<XmlElement>, ApkError> {
+        Ok(self
+            .read_xml_document(zip, id, density, sdk, locale)?
+            .elements)
+    }
+
+    /// Like `read_xml`, retaining the XML pool for a pull parser.
+    pub fn read_xml_document<R: Read + Seek>(
+        &self,
+        zip: &mut ZipArchive<R>,
+        id: u32,
+        density: u16,
+        sdk: u16,
+        locale: Option<ResourceLocale>,
+    ) -> Result<XmlDocument, ApkError> {
         let table = [self];
         let resolved = StaticAssets::new(&table)?
             .resolve_config(id, density, sdk, locale)?
@@ -126,7 +149,7 @@ fn attributes(
     Ok(values)
 }
 
-fn parse(data: &[u8]) -> Result<Vec<XmlElement>, ApkError> {
+fn parse(data: &[u8]) -> Result<XmlDocument, ApkError> {
     if u32_at(data, 0)? != 0x0008_0003 || u32_at(data, 4)? as usize != data.len() {
         return Err(invalid("invalid XML resource header"));
     }
@@ -136,6 +159,7 @@ fn parse(data: &[u8]) -> Result<Vec<XmlElement>, ApkError> {
     let mut namespaces = Vec::new();
     let mut stack = Vec::new();
     let mut elements = Vec::new();
+    let mut name_indices = Vec::new();
     let mut budget = BUDGET;
     while !input.is_empty() {
         let kind = u16_at(input, 0)?;
@@ -196,6 +220,7 @@ fn parse(data: &[u8]) -> Result<Vec<XmlElement>, ApkError> {
                     return Err(invalid("invalid XML attribute bounds"));
                 }
                 let attributes = attributes(&attrs, &namespaces, &mut budget)?;
+                name_indices.push(name);
                 elements.push(XmlElement {
                     depth,
                     name: copy(text, &mut budget)?,
@@ -210,7 +235,11 @@ fn parse(data: &[u8]) -> Result<Vec<XmlElement>, ApkError> {
     if elements.is_empty() || !stack.is_empty() || !namespaces.is_empty() {
         return Err(invalid("incomplete XML resource"));
     }
-    Ok(elements)
+    Ok(XmlDocument {
+        strings: pool.ok_or_else(|| invalid("missing XML string pool"))?,
+        name_indices,
+        elements,
+    })
 }
 
 #[cfg(test)]

@@ -254,3 +254,32 @@ fn regular_seek_failures_preserve_position_and_distinguish_enxio_from_einval() {
         assert_eq!(raw(&mut e, 62, &[fd, 0, CUR]), 1);
     }
 }
+
+#[test]
+fn writable_reads_follow_the_shared_cursor_and_validate_the_whole_vector() {
+    let mut e = Engine::new().unwrap();
+    let path = "/data/databases/file.db";
+    e.mount_writable(b"/data/databases").unwrap();
+    e.seed_writable_file(path, b"abcdef").unwrap();
+    let fd = super::open_path(&mut e, path.as_bytes(), 2)
+        .unwrap()
+        .unwrap() as u64;
+    let alias = call(&mut e, "dup", &[fd]);
+    let buf = e.alloc_data(48, 8).unwrap();
+    assert_eq!(call(&mut e, "read", &[fd, buf, 2]), 2);
+    assert_eq!(raw(&mut e, 63, &[alias, buf + 2, 2]), 2);
+    assert_eq!(call(&mut e, "pread64", &[alias, buf + 4, 2, 1]), 2);
+    assert_eq!(e.read(buf, 6).unwrap(), b"abcdbc");
+    assert_eq!(call(&mut e, "lseek", &[fd, 0, CUR]), 4);
+    assert_eq!(call(&mut e, "lseek", &[alias, 9, SET]), 9);
+    assert_eq!(call(&mut e, "read", &[fd, buf, 1]), 0);
+    let end = i64::MAX as u64 - 1;
+    assert_eq!(call(&mut e, "lseek", &[fd, end, SET]), end);
+    for (i, item) in [buf, 1, buf + 1, 1].iter().enumerate() {
+        e.write(buf + 8 + i as u64 * 8, &item.to_le_bytes())
+            .unwrap();
+    }
+    assert_eq!(raw(&mut e, 65, &[alias, buf + 8, 2]), -i64::from(EINVAL));
+    assert_eq!(raw(&mut e, 63, &[alias, buf, 2]), -i64::from(EINVAL));
+    assert_eq!(call(&mut e, "lseek", &[fd, 0, CUR]), end);
+}

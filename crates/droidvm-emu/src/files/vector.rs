@@ -60,7 +60,7 @@ pub(super) fn transfer(
     if desc.target == Target::Null || total == 0 {
         return engine.set_ret(if write { total } else { 0 });
     }
-    let start = engine.descriptors.snapshot_position(fd).unwrap_or(0);
+    let start = super::file_position(engine, fd);
     if total > i64::MAX as u64 - start {
         return abi.failure(engine, 22);
     }

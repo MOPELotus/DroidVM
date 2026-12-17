@@ -57,6 +57,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 客体可写文件的目录项和已打开的文件对象分开保存。同目录重命名、替换和删除后，原描述符继续访问原对象。各次打开共享内容，独立维护游标，dup 共享游标。删除后的空间在最后一个引用关闭时释放。
 
+可写文件的顺序读取遵循共享偏移，定位读取独立于当前偏移。readv 在读取前校验向量总范围。
+
 文件读取使用客体 IOException 和 FileNotFoundException 的受检异常继承链。ErrnoException 保留系统调用名与 errno 的字段声明，不提供无参或仅字符串的构造器。
 
 `FileInputStream(String)` 从客体文件系统打开路径，支持 read(byte[], int, int) 和 close。已知缺失与未建模路径分开处理，流仅关闭自身拥有的描述符，拒绝误用已复用的槽位。 CloseGuard 分别管理各个实例的开启和关闭，未实现的自定义追踪器回调显式报错。

@@ -421,9 +421,7 @@ fn read_at(
     if !descriptor.readable() {
         return abi.failure(engine, 9);
     }
-    let start = position
-        .or_else(|| engine.descriptors.snapshot_position(fd))
-        .unwrap_or(0);
+    let start = position.unwrap_or_else(|| file_position(engine, fd));
     match descriptor.target {
         // vfs_read checks access_ok before rw_verify_area, even at EOF.
         _ if !user_range(buffer, count) => abi.failure(engine, 14),
@@ -494,6 +492,14 @@ pub(crate) fn memory_fault(error: &Error) -> bool {
                     | unicorn_engine::uc_error::WRITE_PROT
             )
     )
+}
+
+fn file_position(engine: &Engine, fd: i32) -> u64 {
+    engine
+        .descriptors
+        .snapshot_position(fd)
+        .or_else(|| engine.descriptors.writable_position(fd))
+        .unwrap_or(0)
 }
 
 fn read_fault(engine: &mut Engine, completed: u64, abi: Abi) -> Result<(), Error> {

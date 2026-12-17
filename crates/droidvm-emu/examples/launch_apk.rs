@@ -252,7 +252,7 @@ fn install_framework(e: &mut Engine, loader: u64, path: &Path) -> Result<()> {
         .context("install_framework_resources")
 }
 
-fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> Result<()> {
+fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> Result<Engine> {
     let expand = |s: &str| s.replace("{package}", package);
     let apk = expand(&g.apk_path);
     let data = expand(&g.data_dir);
@@ -306,9 +306,7 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
     }
     e.call_application_on_create(app)
         .context("call_application_on_create")?;
-    e.drain_guest_preference_writes()
-        .context("drain_guest_preference_writes")?;
-    Ok(())
+    Ok(e)
 }
 
 #[test]
@@ -381,8 +379,20 @@ fn main() -> Result<()> {
     if let Some((path, hash)) = sqlite {
         install_sqlite(&mut e, path, hash)?;
     }
-    run(e, g, package, framework)?;
+    let mut e = run(e, g, package, framework)?;
     println!("{package} {sha} Application.onCreate returned");
+    if e.pending_java_threads() != 0 {
+        let completed = e
+            .run_pending_java_threads(32)
+            .context("run_pending_java_threads")?;
+        println!("{completed} Java threads completed");
+        anyhow::ensure!(
+            e.pending_java_threads() == 0,
+            "Java thread budget exhausted"
+        );
+    }
+    e.drain_guest_preference_writes()
+        .context("drain_guest_preference_writes")?;
     Ok(())
 }
 

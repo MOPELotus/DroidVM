@@ -228,6 +228,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `Executors.defaultThreadFactory()` 根据当前客体线程组创建工厂。工厂共享线程池序号，各自维护线程序号。创建工厂不启动线程。
 
+launch_apk 在 onCreate 返回后单独调度最多 32 个 Java 线程。线程失败或仍有排队任务时返回错误。
+
 SDK 线程探针检查父子线程身份、零调度额度、重复启动异常和退出后的状态。
 
 DEX Thread.isAlive 在启动后、调度前已可观察到存活的客体线程，解绑后返回 false。

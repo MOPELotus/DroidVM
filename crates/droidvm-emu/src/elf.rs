@@ -30,6 +30,20 @@ pub(super) struct Input<'a> {
 }
 
 impl<'a> Input<'a> {
+    // A separately supplied system library has its own caller-pinned digest.
+    // Never relax the APK entry checks for app-provided images.
+    pub(super) fn sqlite(bytes: &'a [u8], expected: &[u8; 32]) -> Result<Self, Error> {
+        const NAME: &str = "libdroidvm_sqlite.so";
+        if &<[u8; 32]>::from(Sha256::digest(bytes)) != expected {
+            return Err(Error::Elf("SQLite library SHA-256 mismatch".into()));
+        }
+        let elf = Elf::parse(bytes).map_err(|e| Error::Elf(e.to_string()))?;
+        if elf.soname != Some(NAME) {
+            return Err(Error::Elf("unexpected SQLite SONAME".into()));
+        }
+        Ok(Self { name: NAME, bytes })
+    }
+
     pub(super) fn new(engine: &Engine, name: &'a str, bytes: &'a [u8]) -> Result<Self, Error> {
         engine.java_methods.verify_library(name, bytes)?;
         Ok(Self { name, bytes })

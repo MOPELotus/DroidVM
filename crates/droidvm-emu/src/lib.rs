@@ -64,6 +64,7 @@ mod pthread_cleanup;
 mod random;
 mod scheduler;
 mod signal_mask;
+mod sqlite;
 mod stack_guard;
 mod startup;
 mod stdio;
@@ -349,6 +350,7 @@ pub struct Engine {
     uc: Unicorn<'static, ()>,
     modules: Vec<Module>,
     startup: HashMap<u64, startup::Image>,
+    sqlite: Option<sqlite::Library>,
     arguments: Option<[u64; 3]>,
     auxv: Option<auxv::Vector>,
     properties: properties::Store,
@@ -443,6 +445,7 @@ impl Engine {
             uc,
             modules: Vec::new(),
             startup: HashMap::new(),
+            sqlite: None,
             arguments: None,
             auxv: None,
             properties: properties::Store::default(),

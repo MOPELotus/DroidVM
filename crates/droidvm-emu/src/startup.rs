@@ -79,7 +79,7 @@ impl Image {
         }
     }
 
-    fn executable(&self, address: u64) -> bool {
+    pub(super) fn executable(&self, address: u64) -> bool {
         // Use the final page mapping, not the union of original PF_X spans.
         // BSS and file padding belong to no verified instruction range.
         address

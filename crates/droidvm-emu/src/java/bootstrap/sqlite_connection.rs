@@ -67,10 +67,38 @@ fn parameters(e: &mut Engine, config: u64, path: u64) -> Result<NativeOpen, Erro
     })
 }
 
-fn native_open(_e: &mut Engine, _args: NativeOpen) -> Result<u64, Error> {
-    Err(Error::JavaLinkingUnavailable(
-        "SQLiteConnection.nativeOpen".into(),
-    ))
+fn native_open(e: &mut Engine, args: &NativeOpen) -> Result<u64, Error> {
+    use crate::java::constructors::throwable;
+    let name = crate::strings::encode_art_utf8(&crate::strings::contents(e, args.path)?);
+    crate::strings::contents(e, args.label)?;
+    match e.open_sqlite_file(
+        &name,
+        args.open_flags,
+        args.lookaside_slot_size,
+        args.lookaside_slot_count,
+    )? {
+        Ok(ptr) => {
+            // android_database_SQLiteConnection.cpp:185–190. Opening SQLite
+            // does not by itself register Android functions and ICU collators.
+            e.close_sqlite_file(ptr)?;
+            Err(Error::JavaLinkingUnavailable(
+                "SQLiteConnection.nativeOpen requires register_android_functions".into(),
+            ))
+        }
+        Err(code) => {
+            let class = if code & 255 == 14 {
+                throwable::SQLITE_CANT_OPEN
+            } else {
+                throwable::SQLITE
+            };
+            let object = throwable::construct_native(
+                e,
+                class,
+                throwable::Message::Text(&format!("could not open database (code {code})")),
+            )?;
+            Err(Error::UncaughtJavaException { object })
+        }
+    }
 }
 
 // SQLiteConnection.java:112–123,186–198,215–224,235–242.
@@ -142,7 +170,7 @@ pub(in crate::java) fn open(
     let path = text(e, config, "path")?;
     let _cookie = begin_open(e, log)?;
     let args = parameters(e, config, path)?;
-    let ptr = native_open(e, args)?;
+    let ptr = native_open(e, &args)?;
     assign(
         e,
         connection,

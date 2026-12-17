@@ -140,6 +140,7 @@ pub enum Construction {
 
 规则：
 
+- R8 内联构造器可对新分配的 DEX 子类直接调用 `Object.<init>()V`。必须验证完整的 DEX 继承链，不可跳过框架父类构造器。
 - `Allocated` 的实例**不得**被普通 DEX 代码当完整对象使用。
   只有宿主发起的 native 调用可以拿它当 receiver。
 - `Running(tid)` 只允许 `tid` 线程重入（构造器委托 / 父类构造器）。

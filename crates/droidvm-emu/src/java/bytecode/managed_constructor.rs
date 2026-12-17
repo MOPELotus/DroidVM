@@ -15,6 +15,55 @@ fn invalid(reason: &str) -> Error {
     Error::InvalidJavaMethod(reason.into())
 }
 
+// Android 16 ART runtime/verifier/method_verifier.cc:3655–3679 explicitly
+// permits R8 to inline DEX constructors and call Object.<init> on the new
+// subclass. Only the invoked body runs. Never skip a framework superclass.
+pub(super) fn initialize_object(vm: &mut Engine, id: u64) -> Result<(), Error> {
+    const OBJECT: &str = "java/lang/Object";
+    let instance = vm
+        .java_instances
+        .values
+        .get(&id)
+        .ok_or_else(|| invalid("unknown Object constructor receiver"))?;
+    if instance.construction != Construction::Allocated || !instance.constructed_owners.is_empty() {
+        return Err(invalid("Object constructor needs a fresh allocation"));
+    }
+    let mut owner = instance.class.clone();
+    let mut depth = 0;
+    while owner != OBJECT {
+        let class = vm
+            .java_methods
+            .classes
+            .get(&owner)
+            .ok_or_else(|| invalid("unknown inlined constructor owner"))?;
+        if depth >= 128
+            || class.source.is_none()
+            || bootstrap::owns(&owner)
+            || class.definition.access_flags & 0x200 != 0
+            || (depth == 0 && class.definition.access_flags & 0x400 != 0)
+        {
+            return Err(invalid("invalid inlined DEX constructor hierarchy"));
+        }
+        owner = classes::name(
+            class
+                .definition
+                .parent
+                .as_deref()
+                .ok_or_else(|| invalid("missing inlined constructor superclass"))?,
+        )?;
+        depth += 1;
+    }
+    vm.java_instances.values.get_mut(&id).unwrap().construction =
+        Construction::Running(vm.current_tid);
+    let result = crate::java::constructors::invoke_super(vm, id, OBJECT, "()V", None);
+    vm.java_instances.values.get_mut(&id).unwrap().construction = if result.is_ok() {
+        Construction::Complete
+    } else {
+        Construction::Failed
+    };
+    result
+}
+
 // Resolve only fresh allocations through ancestors; super()/this() remain exact.
 fn declaration(
     vm: &mut Engine,
@@ -61,21 +110,7 @@ fn declaration(
         // Object is represented by the pinned bootstrap constructor inventory,
         // not a fabricated DEX method. Run its existing checked implementation.
         if inherit && declaring == "java/lang/Object" && target.descriptor == "()V" {
-            vm.java_instances.values.get_mut(&id).unwrap().construction =
-                Construction::Running(vm.current_tid);
-            let result = crate::java::constructors::invoke_super(
-                vm,
-                id,
-                &declaring,
-                &target.descriptor,
-                None,
-            );
-            vm.java_instances.values.get_mut(&id).unwrap().construction = if result.is_ok() {
-                Construction::Complete
-            } else {
-                Construction::Failed
-            };
-            result?;
+            initialize_object(vm, id)?;
             return Ok(None);
         }
         let next = class
@@ -366,6 +401,40 @@ mod tests {
             .constructed_owners
             .contains("test/Empty"));
     }
+    #[test]
+    fn inlined_object_constructor_runs_once_for_the_actual_dex_receiver() {
+        for opcode in [0x1070, 0x0176] {
+            let (mut e, id) = setup(true, None, false);
+            let mut method = super::super::tests::method(1, &[opcode, 0, 0, 0x000e]);
+            method.code.as_mut().unwrap().outgoing = 1;
+            let mut f = super::super::tests::frame(&method);
+            f.source = Some(SourceRef::Loaded(Arc::new(source("Ljava/lang/Object;"))));
+            f.registers[0] = Register::Reference(id);
+            f.run_with_engine(Some(&mut e)).unwrap();
+            let instance = &e.java_instances.values[&id];
+            assert_eq!(instance.class, "test/Empty");
+            assert_eq!(instance.construction, Construction::Complete);
+            assert_eq!(instance.constructed_owners.len(), 1);
+            assert!(instance.constructed_owners.contains("java/lang/Object"));
+            assert!(initialize_object(&mut e, id).is_err());
+        }
+    }
+
+    #[test]
+    fn inlined_object_constructor_cannot_skip_bootstrap_or_resume_failed_objects() {
+        let (mut e, id) = setup(false, None, false);
+        for state in [Construction::Running(e.current_tid), Construction::Failed] {
+            e.java_instances.values.get_mut(&id).unwrap().construction = state;
+            assert!(initialize_object(&mut e, id).is_err());
+        }
+        let list = instances::allocate(&mut e, "test/Caller", "Ljava/util/ArrayList;").unwrap();
+        assert!(initialize_object(&mut e, list).is_err());
+        assert_eq!(
+            e.java_instances.values[&list].construction,
+            Construction::Allocated
+        );
+    }
+
     #[test]
     fn pinned_object_constructor_completes_empty_subclass() {
         let (mut e, id) = setup(true, None, false);

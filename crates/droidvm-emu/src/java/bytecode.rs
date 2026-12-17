@@ -586,6 +586,17 @@ impl<'a> Frame<'a> {
                 .collect::<Result<Vec<_>, _>>()?;
             return managed_constructor::prepare(engine, Some(self), &target, &arguments);
         }
+        if owner == "java/lang/Object"
+            && target.descriptor == "()V"
+            && engine
+                .java_instances
+                .values
+                .get(&receiver)
+                .is_some_and(|v| v.class != owner)
+        {
+            managed_constructor::initialize_object(engine, receiver)?;
+            return Ok(None);
+        }
         if owner == super::constructors::throwable::ILLEGAL_STATE
             && matches!(target.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
         {

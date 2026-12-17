@@ -1,4 +1,4 @@
-//! Android 16 SQLiteDatabase.java:828–884 and SQLiteSession.java:307–493,
+//! Android 16 SQLiteDatabase.java:680–682,828–918 and SQLiteSession.java:247–272,307–493,
 //! 1030–1079. The helper uses exclusive transactions without listeners.
 //! Only the outer transaction owns a connection and issues SQL.
 use super::super::{sqlite_database, sqlite_operation, weak_map};
@@ -13,14 +13,14 @@ const LISTENER: &str = "Landroid/database/sqlite/SQLiteTransactionListener;";
 const STACK: &str = "mTransactionStack";
 const POOL: &str = "mTransactionPool";
 
-fn with_database(
+fn with_database<T>(
     e: &mut Engine,
     db: u64,
-    action: impl FnOnce(&mut Engine) -> Result<(), Error>,
-) -> Result<(), Error> {
+    action: impl FnOnce(&mut Engine) -> Result<T, Error>,
+) -> Result<T, Error> {
     sqlite_database::acquire_reference(e, db)?;
     let result = action(e);
-    if matches!(result, Ok(()) | Err(Error::UncaughtJavaException { .. })) {
+    if matches!(result, Ok(_) | Err(Error::UncaughtJavaException { .. })) {
         sqlite_database::release_reference(e, db)?;
     }
     result
@@ -56,6 +56,23 @@ fn unmarked(e: &mut Engine, id: u64) -> Result<(), Error> {
 fn session_of(e: &mut Engine, db: u64) -> Result<u64, Error> {
     let key = reference(e, db, "mThreadSession", "Ljava/lang/ThreadLocal;")?;
     e.thread_local_get(key)
+}
+
+pub(in crate::java) fn in_transaction(e: &mut Engine, db: u64) -> Result<bool, Error> {
+    with_database(e, db, |e| {
+        let session = session_of(e, db)?;
+        Ok(reference(e, session, STACK, TYPE)? != 0)
+    })
+}
+
+pub(in crate::java) fn is_db_locked_by_current_thread(
+    e: &mut Engine,
+    db: u64,
+) -> Result<bool, Error> {
+    with_database(e, db, |e| {
+        let session = session_of(e, db)?;
+        Ok(reference(e, session, "mConnection", CONN)? != 0)
+    })
 }
 
 fn current(e: &mut Engine, session: u64) -> Result<u64, Error> {

@@ -4,6 +4,7 @@ use super::{context, Dispatch, Frame, Register};
 use crate::java::{
     bootstrap::sqlite_database::{exec_sql, version, DB_METHODS},
     bootstrap::sqlite_open_helper::{build, open, CALLBACK, MIGRATE, OWNER, WRITABLE},
+    bootstrap::sqlite_session,
     bytecode::Returned,
     constructors::{assign, throwable},
     linking::virtual_method,
@@ -72,6 +73,24 @@ pub(super) fn invoke(
                 exec_sql(e, id, sql)?;
                 Returned::Void
             }
+            ("beginTransaction", [_]) => {
+                sqlite_session::begin_transaction(e, id)?;
+                Returned::Void
+            }
+            ("setTransactionSuccessful", [_]) => {
+                sqlite_session::set_transaction_successful(e, id)?;
+                Returned::Void
+            }
+            ("endTransaction", [_]) => {
+                sqlite_session::end_transaction(e, id)?;
+                Returned::Void
+            }
+            ("inTransaction", [_]) => {
+                Returned::Word(u32::from(sqlite_session::in_transaction(e, id)?))
+            }
+            ("isDbLockedByCurrentThread", [_]) => Returned::Word(u32::from(
+                sqlite_session::is_db_locked_by_current_thread(e, id)?,
+            )),
             ("getVersion", [_]) => Returned::Word(version::get(e, id)? as u32),
             ("setVersion", [_, Register::Word(v)]) => {
                 version::set(e, id, *v as i32)?;

@@ -10,6 +10,7 @@ use crate::java::{
 };
 
 const DB: &str = "Landroid/database/sqlite/SQLiteDatabase;";
+mod transaction;
 
 fn setup(throws: &str) -> (Engine, u64) {
     use sha2::{Digest, Sha256};

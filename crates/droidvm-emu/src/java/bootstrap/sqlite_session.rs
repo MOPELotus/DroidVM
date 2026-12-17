@@ -91,7 +91,8 @@ mod pool;
 mod transaction;
 use super::sqlite_connection::statement;
 pub(in crate::java) use transaction::{
-    begin_transaction, end_transaction, set_transaction_successful,
+    begin_transaction, end_transaction, in_transaction, is_db_locked_by_current_thread,
+    set_transaction_successful,
 };
 const CONN: &str = "Landroid/database/sqlite/SQLiteConnection;";
 

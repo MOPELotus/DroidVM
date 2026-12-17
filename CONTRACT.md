@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+SQLiteDatabase 的 beginTransaction、setTransactionSuccessful、endTransaction 使用当前客体线程的会话。inTransaction 与 isDbLockedByCurrentThread 分别查询事务与连接持有状态。
+
 DEX 的 SQLiteDatabase.execSQL(String) 使用当前会话执行语句。结构变更后推进数据库序号，清理空闲辅助连接，并让借出连接在后续使用时识别过期缓存。
 
 原生执行错误在下一次 step 或 reset 前提取扩展错误码和消息。Java 异常按主码选择类型，保留扩展名和编译 SQL，未实现的客体模式仍显式停止。

@@ -307,6 +307,8 @@ fn peer_sessions_share_the_pool_but_only_the_main_looper_is_interactive() {
     assert_eq!(flags, 5);
     assert_eq!(session_flags(&mut e, db, false).unwrap(), (main, 6));
     let conn = acquire(&mut e, main, flags).unwrap();
+    assert!(is_db_locked_by_current_thread(&mut e, db).unwrap());
+    assert!(!in_transaction(&mut e, db).unwrap());
     assert_eq!(
         weak_map::get(&e, conn, "mOnlyAllowReadOnlyOperations", "Z").unwrap(),
         Value::Boolean(true)
@@ -320,6 +322,8 @@ fn peer_sessions_share_the_pool_but_only_the_main_looper_is_interactive() {
     e.prepare_looper().unwrap();
     let (worker, flags) = session_flags(&mut e, db, false).unwrap();
     assert_ne!(main, worker);
+    assert!(!is_db_locked_by_current_thread(&mut e, db).unwrap());
+    assert!(!in_transaction(&mut e, db).unwrap());
     assert_eq!(flags, 2);
     assert_eq!(
         reference(&e, main, "mConnectionPool", POOL).unwrap(),

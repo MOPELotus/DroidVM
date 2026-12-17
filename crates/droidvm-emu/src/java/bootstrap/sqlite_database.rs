@@ -15,6 +15,11 @@ pub(in crate::java) use dispose::{close, release_reference};
 use droidvm_apk::dex::Method;
 
 pub(in crate::java) const DB_METHODS: &[(&str, &str)] = &[
+    ("beginTransaction", "()V"),
+    ("setTransactionSuccessful", "()V"),
+    ("endTransaction", "()V"),
+    ("inTransaction", "()Z"),
+    ("isDbLockedByCurrentThread", "()Z"),
     ("getVersion", "()I"),
     ("setVersion", "(I)V"),
     ("execSQL", "(Ljava/lang/String;)V"),

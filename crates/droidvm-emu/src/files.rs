@@ -20,6 +20,7 @@ pub(crate) mod procfs;
 mod test_support;
 #[cfg(test)]
 mod truncate_tests;
+mod unlink;
 mod vector;
 #[cfg(test)]
 mod vector_tests;
@@ -50,6 +51,7 @@ pub(crate) fn supports(name: &str) -> bool {
             | "openat64"
             | "mkdir"
             | "mkdirat"
+            | "unlink"
             | "read"
             | "write"
             | "readv"
@@ -1345,6 +1347,7 @@ pub(crate) fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
                 Abi::Libc,
             )
         }
+        "unlink" => return unlink::call(engine),
         "readlink" => return crate::syscall::newfstatat::readlink(engine, 0, Abi::Libc),
         "stat" | "lstat" => {
             let pointer = engine.reg(0)?;

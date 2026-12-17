@@ -155,6 +155,11 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
+    if target.name == "registerReceiver"
+        && target.descriptor == crate::java::native_methods::REGISTER_RECEIVER
+    {
+        return true;
+    }
     if target.name == "startForegroundService"
         && target.descriptor == crate::java::native_methods::START_FOREGROUND
     {
@@ -502,6 +507,7 @@ pub(in crate::java::bytecode) fn jni_query(
     }
 }
 mod packages;
+mod receiver;
 mod text;
 mod theme;
 fn impl_query(
@@ -510,6 +516,9 @@ fn impl_query(
     target: &MemberReference,
     args: &[Register],
 ) -> Result<Returned, Error> {
+    if target.name == "registerReceiver" {
+        return receiver::register(e, id, args);
+    }
     if target.name == "getPackageManager" {
         return packages::manager(e, id);
     }

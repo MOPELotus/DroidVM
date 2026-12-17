@@ -137,6 +137,8 @@ fn package_method(class: &str) -> impl Iterator<Item = Method> {
             code: None,
         })
 }
+pub(super) const REGISTER_RECEIVER: &str =
+    "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;";
 pub(super) const START_FOREGROUND: &str =
     "(Landroid/content/Intent;)Landroid/content/ComponentName;";
 const CONTEXT_METHODS: &[(&str, &str)] = &[
@@ -160,6 +162,8 @@ const CONTEXT_METHODS: &[(&str, &str)] = &[
     ("getContentResolver", "()Landroid/content/ContentResolver;"),
     // Context.java:3866, ContextWrapper.java:859–860, ContextImpl.java:2007–2009.
     ("startForegroundService", START_FOREGROUND),
+    // Context.java:3392–3393, ContextWrapper.java:777–779, ContextImpl.java:1851–1853.
+    ("registerReceiver", REGISTER_RECEIVER),
 ];
 
 fn context_flags(class: &str) -> u32 {

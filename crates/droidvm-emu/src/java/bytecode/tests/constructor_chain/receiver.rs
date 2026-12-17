@@ -122,3 +122,76 @@ fn missing_registration_trace_releases_binder_and_leaves_no_dispatcher_entry() {
     assert!(e.release_local_binder_holder(id, token as u64).is_err());
     assert_ne!(e.primary_receiver_dispatcher(ctx, receiver, 0).unwrap(), id);
 }
+
+#[test]
+fn wrapper_registers_locally_before_attempting_ams_and_never_returns_a_fake_sticky_result() {
+    use crate::java::{
+        bootstrap::new_default,
+        bytecode::{native_virtual::context, Register},
+        native_methods::REGISTER_RECEIVER,
+    };
+    let (mut e, _, pkg, _, app, receiver) = published();
+    let filter = new_default(&mut e, CHILD, "Landroid/content/IntentFilter;").unwrap();
+    let target = droidvm_apk::dex::MemberReference {
+        owner: "Landroid/content/Context;".into(),
+        name: "registerReceiver".into(),
+        descriptor: REGISTER_RECEIVER.into(),
+    };
+    assert!(context::is_query(&target));
+    let query =
+        |e: &mut Engine, r, f| context::jni_query(e, &target, app, &[r, Register::Reference(f)]);
+    let maps = reference(&e, pkg, "mReceivers");
+    assert!(
+        matches!(query(&mut e,Register::Word(0),filter), Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("BroadcastStickyCache"))
+    );
+    assert!(matches!(
+        query(&mut e, Register::Reference(receiver), receiver),
+        Err(Error::InvalidJavaObject(_))
+    ));
+    assert_eq!(field(&e, maps, "mSize"), Value::Int(0));
+    for _ in 0..2 {
+        assert!(
+            matches!(query(&mut e,Register::Reference(receiver),filter), Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("IActivityManager.registerReceiverWithFeature"))
+        );
+        assert_eq!(field(&e, maps, "mSize"), Value::Int(1));
+        assert_eq!(
+            e.java_instances
+                .values
+                .values()
+                .filter(|o| o.class == INNER)
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn only_a_matching_handler_revives_a_forgotten_dispatcher() {
+    let (mut e, at, _, ctx, _, receiver) = published();
+    let binder = e.primary_receiver_dispatcher(ctx, receiver, 0).unwrap();
+    let rd = reference(&e, reference(&e, binder, "mDispatcher"), "referent");
+    let location = reference(&e, rd, "mLocation");
+    crate::java::constructors::assign(
+        &mut e,
+        rd,
+        "android/app/LoadedApk$ReceiverDispatcher",
+        "mForgotten",
+        "Z",
+        Value::Boolean(true),
+    )
+    .unwrap();
+    let other = e.new_thread_handler(false).unwrap();
+    assert!(matches!(
+        e.primary_receiver_dispatcher(ctx, receiver, other),
+        Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("differing handler")
+    ));
+    assert_eq!(field(&e, rd, "mForgotten"), Value::Boolean(true));
+    let original = reference(&e, at, "mH");
+    assert_eq!(
+        e.primary_receiver_dispatcher(ctx, receiver, original)
+            .unwrap(),
+        binder
+    );
+    assert_eq!(field(&e, rd, "mForgotten"), Value::Boolean(false));
+    assert_eq!(reference(&e, rd, "mLocation"), location);
+}

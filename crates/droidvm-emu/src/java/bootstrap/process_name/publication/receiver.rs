@@ -1,4 +1,5 @@
 //! Android 16 ContextImpl.java:1903–1924 and LoadedApk.java:1608–1635.
+//! ActivityThread.java:2985–2987,3202–3210 supply the handler, thread and instrumentation.
 //! Only the local, registered case on a published primary application.
 use super::{
     array_map, monitor, read, thread, Construction, Engine, Error, APP, BASE, CONTEXT, DATA,

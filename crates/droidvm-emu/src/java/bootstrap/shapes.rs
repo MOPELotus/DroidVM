@@ -1727,46 +1727,23 @@ mod tests {
         } else {
             1
         };
-        let start = find("startForegroundService");
-        assert_eq!(
-            start.descriptor,
-            "(Landroid/content/Intent;)Landroid/content/ComponentName;"
-        );
-        assert_eq!(start.access_flags, expected_flags);
-        assert!(start.code.is_none());
-        let service = find("getSystemService");
-        assert_eq!(service.descriptor, "(Ljava/lang/String;)Ljava/lang/Object;");
-        assert_eq!(service.access_flags, expected_flags);
-        assert!(service.code.is_none());
-        let context = find("getApplicationContext");
-        assert_eq!(context.descriptor, "()Landroid/content/Context;");
-        assert_eq!(context.access_flags, expected_flags);
-        assert!(context.code.is_none());
-        let info = find("getApplicationInfo");
-        assert_eq!(info.descriptor, "()Landroid/content/pm/ApplicationInfo;");
-        assert_eq!(info.access_flags, expected_flags);
-        assert!(info.code.is_none());
-        // Context.java:1454. Declared on all three context shapes.
-        let cache = find("getCacheDir");
-        assert_eq!(cache.descriptor, "()Ljava/io/File;");
-        assert_eq!(cache.access_flags, expected_flags);
-        assert!(cache.code.is_none());
-        let files = find("getFilesDir");
-        assert_eq!(files.descriptor, "()Ljava/io/File;");
-        assert_eq!(files.access_flags, expected_flags);
-        assert!(files.code.is_none());
-        let theme = find("getTheme");
-        assert_eq!(theme.descriptor, "()Landroid/content/res/Resources$Theme;");
-        assert_eq!(theme.access_flags, expected_flags);
-        assert!(theme.code.is_none());
-        let resources = find("getResources");
-        assert_eq!(resources.descriptor, "()Landroid/content/res/Resources;");
-        assert_eq!(resources.access_flags, expected_flags);
-        assert!(resources.code.is_none());
-        let resolver = find("getContentResolver");
-        assert_eq!(resolver.descriptor, "()Landroid/content/ContentResolver;");
-        assert_eq!(resolver.access_flags, expected_flags);
-        assert!(resolver.code.is_none());
+        for (method, descriptor) in [
+            ("registerReceiver", "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;"),
+            ("startForegroundService", "(Landroid/content/Intent;)Landroid/content/ComponentName;"),
+            ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"),
+            ("getApplicationContext", "()Landroid/content/Context;"),
+            ("getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;"),
+            ("getCacheDir", "()Ljava/io/File;"),
+            ("getFilesDir", "()Ljava/io/File;"),
+            ("getTheme", "()Landroid/content/res/Resources$Theme;"),
+            ("getResources", "()Landroid/content/res/Resources;"),
+            ("getContentResolver", "()Landroid/content/ContentResolver;"),
+        ] {
+            let declaration = find(method);
+            assert_eq!(declaration.descriptor, descriptor, "{name}.{method}");
+            assert_eq!(declaration.access_flags, expected_flags, "{name}.{method}");
+            assert!(declaration.code.is_none(), "{name}.{method}");
+        }
         let attachment = class
             .definition
             .methods
@@ -1785,6 +1762,7 @@ mod tests {
         }
         // No other declaration may ride along with the pinned ones.
         let pinned = [
+            "registerReceiver",
             "startForegroundService",
             "getSystemService",
             "getApplicationInfo",

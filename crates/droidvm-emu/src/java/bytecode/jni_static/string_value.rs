@@ -59,7 +59,7 @@ pub(super) fn invoke(e: &mut Engine, desc: &str, args: &[Register]) -> Result<u6
             let units = jni_new::chars(e, *id, Some((*start, *len)))?;
             return e.new_utf16_string(&units);
         }
-        ("(F)Ljava/lang/String;", [Word(bits)]) => floating(f64::from(f32::from_bits(*bits)), true),
+        ("(F)Ljava/lang/String;", [Word(bits)]) => float_text(*bits),
         ("(D)Ljava/lang/String;", [Word(l), Word(h)]) => {
             floating(f64::from_bits(wide(*l, *h)), false)
         }
@@ -70,6 +70,11 @@ pub(super) fn invoke(e: &mut Engine, desc: &str, args: &[Register]) -> Result<u6
         }
     };
     e.new_string(&text)
+}
+
+// Android 16 Float.java:307–309 is shared by String.valueOf and XML attributes.
+pub(in crate::java) fn float_text(bits: u32) -> String {
+    floating(f64::from(f32::from_bits(bits)), true)
 }
 
 fn floating(x: f64, single: bool) -> String {
@@ -119,9 +124,22 @@ fn floating(x: f64, single: bool) -> String {
 fn float_digits(x: f32) -> (String, i32) {
     for p in 1..=8 {
         let s = format!("{x:.p$e}");
-        if s.parse::<f32>() == Ok(x) {
+        let rounded = s.parse::<f32>().unwrap();
+        if rounded.to_bits() == x.to_bits() {
             let (d, e) = s.split_once('e').unwrap();
             return (d.replace('.', ""), e.parse().unwrap());
+        }
+        // FloatToDecimal.java:259–307. Normal powers of two have an
+        // asymmetric rounding interval. The nearest decimal can lie below
+        // it even when the next larger decimal of this precision fits.
+        if rounded < x && x.to_bits().trailing_zeros() >= 23 {
+            let (d, e) = s.split_once('e').unwrap();
+            let exponent = e.parse::<i32>().unwrap() - p as i32;
+            let upper = d.replace('.', "").parse::<u32>().unwrap() + 1;
+            if format!("{upper}e{exponent}").parse::<f32>() == Ok(x) {
+                let digits = upper.to_string();
+                return (digits, exponent + upper.ilog10() as i32);
+            }
         }
     }
     unreachable!("nine significant digits suffice for binary32")
@@ -218,4 +236,22 @@ fn complement(tail: &str) -> String {
         bytes.insert(0, b'1');
     }
     String::from_utf8(bytes).unwrap()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn java_float_uses_the_shortest_decimal_inside_an_asymmetric_interval() {
+        for (bits, expected) in [
+            (0x0f80_0000, "1.2621775E-29"),
+            (0x6b00_0000, "1.5474251E26"),
+            (0x6c80_0000, "1.2379401E27"),
+        ] {
+            assert_eq!(super::float_text(bits), expected);
+            assert_eq!(
+                super::float_text(bits | 0x8000_0000),
+                format!("-{expected}")
+            );
+        }
+    }
 }

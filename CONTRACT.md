@@ -248,6 +248,8 @@ pub enum Returned { Void, Word(u32), Wide(u64), Reference(u64) }
 
 DEX 单精度和双精度指令支持比较、取负、数值转换及两种编码的四则运算和余数。除零遵循浮点规则。转换到有符号整数时向零截断，越界饱和，NaN 转为 0。比较 NaN 时 cmpl 返回 -1，cmpg 返回 1。
 
+`String.valueOf(float)` 在正规二次幂附近同时检查较大的十进制邻值，避免因两侧舍入区间不对称而输出多余数字。
+
 ---
 
 ## 3. 宿主入口（API 签名稳定）

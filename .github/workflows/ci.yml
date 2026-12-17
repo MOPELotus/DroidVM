@@ -26,14 +26,14 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Test AArch64 ELF linking
-        env:
-          DROIDVM_TEST_CLANG: clang
-          DROIDVM_TEST_LD: ld.lld
         run: |
-          if ! command -v ld.lld >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends lld
+          ndk_version=28.2.13676358
+          tools="$ANDROID_HOME/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [[ ! -x "$tools/clang" || ! -x "$tools/ld.lld" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk_version"
           fi
+          export DROIDVM_TEST_CLANG="$tools/clang"
+          export DROIDVM_TEST_LD="$tools/ld.lld"
           cargo test --locked -p droidvm-emu --test elf_linking -- --ignored
 
       - name: Build and run the application lifecycle APK

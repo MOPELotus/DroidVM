@@ -11,12 +11,17 @@ void droidvm_unsupported_unicode_collation(void) {
 }
 
 static int (*compare)(void *, int, const void *, int, const void *);
+static int registrations, fail_at;
+static const char *names[] = {"UNICODE", "LOCALIZED", "PHONEBOOK"};
+
 int sqlite3_create_collation_v2(sqlite3 *db, const char *name, int encoding, void *arg,
                                int (*fn)(void *, int, const void *, int, const void *),
                                void (*destroy)(void *)) {
-    assert(!db && !strcmp(name, "UNICODE") && encoding == SQLITE_UTF8 && !arg && !destroy);
+    assert(!db && encoding == SQLITE_UTF8 && !arg && !destroy);
+    assert(registrations < 3 && !strcmp(name, names[registrations]));
+    if (registrations == 2) assert(compare == fn);
     compare = fn;
-    return SQLITE_BUSY; // Registration failures must propagate.
+    return ++registrations == fail_at ? SQLITE_BUSY : SQLITE_OK;
 }
 
 static void reject(int byte, int right) {
@@ -37,8 +42,21 @@ static unsigned get16(void) {
     return (unsigned)hi * 256 + (unsigned)lo;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    assert(argc == 3);
+    fail_at = 1;
     assert(guest_register_unicode(NULL) == SQLITE_BUSY && compare);
+    if (!strcmp(argv[2], "primary")) {
+        for (int stop = 2; stop <= 4; ++stop) {
+            registrations = 1;
+            fail_at = stop;
+            int rc = droidvm_sqlite_register_localized_collators_v1(NULL, argv[1]);
+            assert(rc == (stop == 4 ? SQLITE_OK : SQLITE_BUSY));
+            assert(registrations == (stop == 2 ? 2 : 3));
+        }
+    } else {
+        assert(!strcmp(argv[2], "tertiary"));
+    }
     for (int i = 0; i < 256; ++i) {
         if (i >= 32 && i <= 126) continue;
         reject(i, 0);

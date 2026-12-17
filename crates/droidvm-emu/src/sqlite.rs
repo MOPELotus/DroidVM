@@ -10,6 +10,7 @@ pub(super) struct Library {
     close: u64,
     abort_open: u64,
     statement: u64,
+    localized: u64,
 }
 
 impl Engine {
@@ -34,6 +35,7 @@ impl Engine {
             close: entry("droidvm_sqlite_close_v1")?,
             abort_open: entry("droidvm_sqlite_abort_open_v1")?,
             statement: entry("droidvm_sqlite_statement_v1")?,
+            localized: entry("droidvm_sqlite_register_localized_collators_v1")?,
         });
         Ok(())
     }
@@ -96,6 +98,33 @@ impl Engine {
         result
     }
 
+    // Android 16 android_database_SQLiteConnection.cpp:383–394. ASCII is
+    // byte-identical under GetStringUTFChars and the guest C interface.
+    pub(crate) fn register_sqlite_localized_collators(
+        &mut self,
+        ptr: u64,
+        locale: &str,
+    ) -> Result<i32, Error> {
+        if !matches!(locale, "en_US" | "en-US") {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "SQLite localized collators for {locale:?}"
+            )));
+        }
+        let api = self
+            .sqlite
+            .ok_or_else(|| Error::Elf("missing guest SQLite library".into()))?;
+        self.require_idle_execution()?;
+        let slot = heap::allocate(self, locale.len() as u64 + 1)?
+            .ok_or_else(|| Error::Elf("SQLite locale allocation failed".into()))?;
+        let result = (|| {
+            self.write(slot, locale.as_bytes())?;
+            self.write(slot + locale.len() as u64, &[0])?;
+            self.sqlite_call(api.localized, &[ptr, slot])
+        })();
+        heap::release(self, slot)?;
+        result
+    }
+
     // Used exclusively for an unpublished connection abandoned by the VM.
     pub(crate) fn abort_sqlite_open(&mut self, ptr: u64) -> Result<(), Error> {
         let api = self
@@ -124,6 +153,51 @@ impl Engine {
 mod tests {
     use super::*;
     use sha2::{Digest, Sha256};
+
+    #[test]
+    #[ignore = "run tests/sqlite/build.sh first"]
+    fn localized_collations_use_primary_strength_on_one_connection() {
+        let bytes = std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../target/sqlite/libdroidvm_sqlite.so"),
+        )
+        .unwrap();
+        let mut e = Engine::new().unwrap();
+        e.install_sqlite_library(&bytes, &Sha256::digest(&bytes).into())
+            .unwrap();
+        let open = |e: &mut Engine| {
+            e.open_sqlite_file(b":memory:", 0x1000_0000, -1, -1)
+                .unwrap()
+                .unwrap()
+        };
+        let db = open(&mut e);
+        let other = open(&mut e);
+        let query: Vec<_> = concat!(
+            "SELECT 'W' = 'w' COLLATE LOCALIZED",
+            " AND 'Az' = 'aZ' COLLATE PHONEBOOK",
+            " AND 'Z' > 'aa' COLLATE LOCALIZED",
+            " AND '_' < '-' COLLATE PHONEBOOK",
+            " AND 'A' < 'aa' COLLATE LOCALIZED",
+        )
+        .encode_utf16()
+        .collect();
+        for name in ["en", "de_DE", "", "en_US\0x", "en_US_POSIX"] {
+            assert!(matches!(
+                e.register_sqlite_localized_collators(db, name),
+                Err(Error::JavaLinkingUnavailable(_))
+            ));
+        }
+        assert!(e.sqlite_prepare(db, &query).is_err());
+        for name in ["en_US", "en-US"] {
+            assert_eq!(e.register_sqlite_localized_collators(db, name).unwrap(), 0);
+            let stmt = e.sqlite_prepare(db, &query).unwrap();
+            assert_eq!(e.sqlite_long(db, stmt.ptr).unwrap(), 1);
+            e.sqlite_finalize(db, stmt.ptr).unwrap();
+            assert!(e.sqlite_prepare(other, &query).is_err());
+        }
+        e.close_sqlite_file(other).unwrap();
+        e.close_sqlite_file(db).unwrap();
+    }
 
     #[test]
     #[ignore = "run tests/sqlite/build.sh first"]

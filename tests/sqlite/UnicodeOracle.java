@@ -14,10 +14,11 @@ import java.util.List;
 final class UnicodeOracle {
     public static void main(String[] args) throws Exception {
         RuleBasedCollator icu = (RuleBasedCollator)
-                Collator.getInstance(ULocale.forLanguageTag(args[0]));
+                Collator.getInstance(new ULocale(args[0]));
         if (icu.getStrength() != Collator.TERTIARY || icu.getNumericCollation()
                 || icu.isAlternateHandlingShifted() || icu.isCaseLevel() || icu.isUpperCaseFirst())
             throw new AssertionError("unexpected collator settings");
+        if (args[1].equals("primary")) icu.setStrength(Collator.PRIMARY);
         UnicodeSet contractions = new UnicodeSet();
         icu.getContractionsAndExpansions(contractions, new UnicodeSet(), true);
         for (String s : contractions)

@@ -89,10 +89,10 @@ fn finalize(e: &mut Engine, conn: u64, stmt: u64) -> Result<(), Error> {
 mod tests;
 
 // Android 16 SQLiteConnection.java:739–766,782–810,827–855. Only null
-// bindArgs and a null CancellationSignal are supplied by these callers.
+// or one String argument and a null CancellationSignal are supplied by these callers.
 use crate::java::{bootstrap::sqlite_operation as log, constructors::throwable};
 
-fn check(e: &Engine, conn: u64, stmt: u64) -> Result<(), Error> {
+fn check(e: &mut Engine, conn: u64, stmt: u64, binding: Option<u64>) -> Result<(), Error> {
     if flag(e, conn, OWNER, "mOnlyAllowReadOnlyOperations")?
         && !flag(e, stmt, PREPARED, "mReadOnly")?
     {
@@ -100,10 +100,23 @@ fn check(e: &Engine, conn: u64, stmt: u64) -> Result<(), Error> {
             "SQLiteConnection.nativeUpdatesTempOnly".into(),
         ));
     }
-    if objects::int(e, stmt, PREPARED, "mNumParameters")? != 0 {
-        return Err(Error::JavaLinkingUnavailable(
-            "SQLiteBindOrColumnIndexOutOfRangeException".into(),
-        ));
+    // SQLiteConnection.java:1236–1276. The arity check precedes any bind.
+    let expected = objects::int(e, stmt, PREPARED, "mNumParameters")?;
+    let supplied = i32::from(binding.is_some());
+    if expected != supplied {
+        let message = e.new_string(&format!(
+            "Expected {expected} bind arguments but {supplied} were provided."
+        ))?;
+        return Err(Error::UncaughtJavaException {
+            object: throwable::from_reference(e, throwable::SQLITE_BIND, message)?,
+        });
+    }
+    if let Some(value) = binding {
+        e.sqlite_bind_first_text(
+            db(e, conn)?,
+            ptr(e, stmt)?,
+            &crate::strings::contents(e, value)?,
+        )?;
     }
     // SQLiteConnection.java:1308–1316. In-memory DBs bypass BlockGuard.
     // The guest's default lax policy has no read or write callback effects.
@@ -119,6 +132,7 @@ fn run<T>(
     conn: u64,
     sql: u64,
     kind: &str,
+    binding: Option<u64>,
     action: impl FnOnce(&mut Engine, u64, u64, bool) -> Result<T, Error>,
 ) -> Result<T, Error> {
     if sql == 0 {
@@ -126,13 +140,16 @@ fn run<T>(
             object: throwable::argument_with_message(e, "sql must not be null.")?,
         });
     }
-    let cookie = log::begin(e, conn, kind, sql)?;
+    let cookie = match binding {
+        Some(value) => log::begin_with_string(e, conn, kind, sql, value)?,
+        None => log::begin(e, conn, kind, sql)?,
+    };
     let result = (|| {
         let pragma =
             kind == "execute" && e.sqlite_statement_type(sql)? == sql_type::STATEMENT_PRAGMA;
         let stmt = acquire(e, conn, sql)?;
-        let result =
-            check(e, conn, stmt).and_then(|()| action(e, db(e, conn)?, ptr(e, stmt)?, pragma));
+        let result = check(e, conn, stmt, binding)
+            .and_then(|()| action(e, db(e, conn)?, ptr(e, stmt)?, pragma));
         if matches!(result, Ok(_) | Err(Error::UncaughtJavaException { .. })) {
             release(e, conn, stmt)?;
         }
@@ -156,16 +173,23 @@ pub(in crate::java::bootstrap) fn execute(
     conn: u64,
     sql: u64,
 ) -> Result<(), Error> {
-    run(e, conn, sql, "execute", |e, db, stmt, pragma| {
-        e.sqlite_execute(db, stmt, pragma)
-    })
+    run(e, conn, sql, "execute", None, Engine::sqlite_execute)
 }
+pub(in crate::java::bootstrap) fn execute_with_string(
+    e: &mut Engine,
+    conn: u64,
+    sql: u64,
+    value: u64,
+) -> Result<(), Error> {
+    run(e, conn, sql, "execute", Some(value), Engine::sqlite_execute)
+}
+
 pub(in crate::java::bootstrap) fn execute_for_long(
     e: &mut Engine,
     conn: u64,
     sql: u64,
 ) -> Result<i64, Error> {
-    run(e, conn, sql, "executeForLong", |e, db, stmt, _| {
+    run(e, conn, sql, "executeForLong", None, |e, db, stmt, _| {
         let value = e.sqlite_long(db, stmt)?;
         log::set_result_long(e, conn, value)?;
         Ok(value)
@@ -176,7 +200,7 @@ pub(in crate::java::bootstrap) fn execute_for_string(
     conn: u64,
     sql: u64,
 ) -> Result<u64, Error> {
-    run(e, conn, sql, "executeForString", |e, db, stmt, _| {
+    run(e, conn, sql, "executeForString", None, |e, db, stmt, _| {
         let value = match e.sqlite_string(db, stmt)? {
             Some(units) => e.new_utf16_string(&units)?,
             None => 0,

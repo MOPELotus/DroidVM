@@ -19,6 +19,7 @@ enum Action {
     Pragma,
     Long,
     String,
+    BindFirstText,
 }
 
 impl Engine {
@@ -41,7 +42,7 @@ impl Engine {
             .ok_or_else(|| Error::Elf("SQLite statement allocation failed".into()))?;
         let result = (|| {
             self.write(out, &[0; 24])?;
-            if matches!(action, Action::Prepare) {
+            if matches!(action, Action::Prepare | Action::BindFirstText) {
                 let buf: Vec<_> = sql
                     .iter()
                     .copied()
@@ -97,6 +98,18 @@ impl Engine {
     pub(crate) fn sqlite_reset(&mut self, db: u64, ptr: u64) -> Result<(), Error> {
         self.statement_call(db, Action::Reset, ptr, &[]).map(drop)
     }
+    // Android 16 android_database_SQLiteConnection.cpp:543–556.
+    // The current Java caller binds exactly one string at index 1.
+    pub(crate) fn sqlite_bind_first_text(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        text: &[u16],
+    ) -> Result<(), Error> {
+        self.statement_call(db, Action::BindFirstText, ptr, text)
+            .map(drop)
+    }
+
     pub(crate) fn sqlite_execute(
         &mut self,
         db: u64,
@@ -156,6 +169,16 @@ mod tests {
             e.sqlite_prepare(db, &s.encode_utf16().collect::<Vec<_>>())
                 .unwrap()
         };
+        let bound = prepare(&mut e, "SELECT ?");
+        for text in ["", "fr_CA", "a\0汉😀"] {
+            let units = text.encode_utf16().collect::<Vec<_>>();
+            e.sqlite_bind_first_text(db, bound.ptr, &units).unwrap();
+            assert_eq!(e.sqlite_string(db, bound.ptr).unwrap(), Some(units));
+            e.sqlite_reset(db, bound.ptr).unwrap();
+            assert_eq!(e.sqlite_string(db, bound.ptr).unwrap(), None);
+            e.sqlite_reset(db, bound.ptr).unwrap();
+        }
+        e.sqlite_finalize(db, bound.ptr).unwrap();
         let meta = prepare(&mut e, "SELECT ?2, ?1, :abc");
         assert_eq!((meta.params, meta.read_only, meta.columns), (3, true, 3));
         e.sqlite_finalize(db, meta.ptr).unwrap();

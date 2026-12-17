@@ -5,14 +5,15 @@ mod wal;
 use super::{assign, configuration, statement, Engine, Error, Value, CONFIG, OWNER};
 use crate::java::instances::Construction;
 
-struct Connection {
+pub(super) struct Connection {
+    pub(super) ptr: u64,
     id: u64,
-    config: u64,
-    read_only: bool,
+    pub(super) config: u64,
+    pub(super) read_only: bool,
 }
 
 impl Connection {
-    fn read(e: &Engine, id: u64) -> Result<Self, Error> {
+    pub(super) fn read(e: &Engine, id: u64) -> Result<Self, Error> {
         let invalid = || Error::InvalidJavaObject("expected an opened SQLiteConnection".into());
         let instance = e
             .java_instances
@@ -39,6 +40,7 @@ impl Connection {
         }
         Ok(Self {
             id,
+            ptr: *ptr as u64,
             config: *config,
             read_only: *read_only,
         })
@@ -76,7 +78,7 @@ impl Connection {
     }
 }
 
-fn literal(e: &mut Engine, text: &str) -> Result<u64, Error> {
+pub(super) fn literal(e: &mut Engine, text: &str) -> Result<u64, Error> {
     e.intern_utf16_string(&text.encode_utf16().collect::<Vec<_>>())
 }
 
@@ -111,4 +113,4 @@ pub(super) fn configure(e: &mut Engine, id: u64) -> Result<(), Error> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

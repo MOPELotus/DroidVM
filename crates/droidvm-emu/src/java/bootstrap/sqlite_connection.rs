@@ -1,6 +1,7 @@
 //! Android 16 SQLiteConnection.java:105–110,200–211.
 mod cache;
 mod diagnose;
+mod locale;
 mod pragma;
 mod sql_type;
 pub(super) mod statement;
@@ -243,8 +244,9 @@ fn dispose_handle(e: &mut Engine, connection: u64, ptr: u64) -> Result<(), Error
 
 fn configure(e: &mut Engine, connection: u64) -> Result<u64, Error> {
     pragma::configure(e, connection)?;
+    locale::configure(e, connection)?;
     Err(Error::JavaLinkingUnavailable(
-        "SQLiteConnection.setLocaleFromConfiguration".into(),
+        "SQLiteConnection.setCustomFunctionsFromConfiguration".into(),
     ))
 }
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLException.java:23–33, SQLiteException.java:25–35 and SQLiteCantOpenDatabaseException.java:19–29. The no-argument and message constructors delegate to the runtime exception chain.",
+  "coverage": "Android 16 SQLException.java:23–33, SQLiteException.java:25–35, SQLiteCantOpenDatabaseException.java:19–29 and SQLiteBindOrColumnIndexOutOfRangeException.java:22–27. The no-argument and message constructors delegate to the runtime exception chain.",
   "classes": [
     {
       "name": "android/database/SQLException",
@@ -18,6 +18,17 @@
       "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteException.java",
       "source_sha256": "884ea86e993130e2b6bbf5a631ebbf8bbee145f6ee089a63794f814557112565",
       "parent": "android/database/SQLException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteBindOrColumnIndexOutOfRangeException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteBindOrColumnIndexOutOfRangeException.java",
+      "source_sha256": "6cfee1cb077376c12b067f22658c2eea0b592682c6fb5d2446f458fde5fcb868",
+      "parent": "android/database/sqlite/SQLiteException",
       "interfaces": [],
       "flags": 1,
       "default_method_headers": [],

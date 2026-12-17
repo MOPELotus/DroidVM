@@ -1,14 +1,14 @@
 use super::*;
 use crate::java::{constructors::throwable, monitor};
 
-fn setup() -> (Engine, u64, u64, u64) {
+fn setup(debug: bool) -> (Engine, u64, u64, u64) {
     let mut e = fixture();
     e.configure_java_properties(crate::java_properties::fixture_plan(&[
         "user.language=en".into()
     ]))
     .unwrap();
     e.configure_application_uid(10_000).unwrap();
-    e.configure_build_debuggable(false).unwrap();
+    e.configure_build_debuggable(debug).unwrap();
     e.configure_android_log("example", Some(2)).unwrap();
     e.configure_database_trace_enabled(false).unwrap();
     let path = e.new_string(":memory:").unwrap();
@@ -41,7 +41,7 @@ fn setup() -> (Engine, u64, u64, u64) {
 
 #[test]
 fn slow_statement_results_and_exception_are_scoped_to_the_current_operation() {
-    let (mut e, conn, log, slots) = setup();
+    let (mut e, conn, log, slots) = setup(false);
     e.properties
         .test_property("db.log.slow_query_threshold", "0")
         .unwrap();
@@ -77,7 +77,7 @@ fn slow_statement_results_and_exception_are_scoped_to_the_current_operation() {
 
 #[test]
 fn overwritten_cookie_cannot_fail_or_end_the_reused_slot() {
-    let (mut e, conn, log, slots) = setup();
+    let (mut e, conn, log, slots) = setup(false);
     let sql = e.new_string("SELECT 1").unwrap();
     let ex =
         throwable::construct_native(&mut e, throwable::SQLITE, throwable::Message::Text("busy"))
@@ -108,4 +108,40 @@ fn overwritten_cookie_cannot_fail_or_end_the_reused_slot() {
     assert_eq!(field(&e, op, "mResultLong"), Value::Long(i64::MIN));
     assert!(e.main_log.records().is_empty());
     assert!(monitor::unlocked(&e, slots).unwrap());
+}
+
+#[test]
+fn one_string_argument_is_retained_until_slot_reuse_and_only_logged_in_detailed_mode() {
+    use crate::java::array_list;
+    for (debug, property) in [(false, "true"), (true, "false"), (true, "true")] {
+        let (mut e, conn, _, slots) = setup(debug);
+        e.properties
+            .test_property("db.log.slow_query_threshold", "0")
+            .unwrap();
+        e.properties
+            .test_property("db.log.detailed", property)
+            .unwrap();
+        let sql = e.new_string("SELECT ?").unwrap();
+        let value = e.new_string("en_US").unwrap();
+        let cookie = begin_with_string(&mut e, conn, "execute", sql, value).unwrap();
+        end(&mut e, conn, cookie).unwrap();
+        let op = arrays::get_reference(&e, slots, 0).unwrap();
+        let list = reference(&e, op, "mBindArgs");
+        assert_eq!(array_list::contents(&e, list).unwrap(), vec![value]);
+        let args = if debug && property == "true" {
+            ", bindArgs=[\"en_US\"]"
+        } else {
+            ""
+        };
+        let expected=format!("\x03SQLiteConnection\0execute took 0ms - succeeded, sql=\"SELECT ?\"{args}, path=:memory:\0");
+        assert_eq!(e.main_log.records(), &[expected.into_bytes()]);
+        let plain = e.new_string("SELECT 1").unwrap();
+        for _ in 1..=20 {
+            let cookie = begin(&mut e, conn, "execute", plain).unwrap();
+            end(&mut e, conn, cookie).unwrap();
+        }
+        assert_eq!(arrays::get_reference(&e, slots, 0).unwrap(), op);
+        assert_eq!(reference(&e, op, "mBindArgs"), list);
+        assert_eq!(array_list::contents(&e, list).unwrap(), Vec::<u64>::new());
+    }
 }

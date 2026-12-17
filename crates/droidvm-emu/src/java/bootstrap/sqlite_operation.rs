@@ -1,4 +1,5 @@
 //! Android 16 SQLiteConnection.java:186–191,1650–1673,1919–1944.
+mod arguments;
 mod end;
 pub(super) use end::end_open;
 mod open;
@@ -168,7 +169,7 @@ pub(super) fn new_log(e: &mut Engine, connection: u64) -> Result<u64, Error> {
 }
 
 // SQLiteConnection.java:1675–1705,1736–1754,1779–1785. These paths have
-// no bind arguments. Results belong to the log until a slow operation is logged.
+// no arguments or one string argument. Results belong to the log until a slow operation is logged.
 const STRING: &str = "Ljava/lang/String;";
 const EXCEPTION: &str = "Ljava/lang/Exception;";
 
@@ -211,7 +212,19 @@ fn check_string(e: &Engine, id: u64) -> Result<(), Error> {
 pub(super) fn begin(e: &mut Engine, connection: u64, kind: &str, sql: u64) -> Result<i32, Error> {
     let log = recent(e, connection)?;
     check_string(e, sql)?;
-    open::begin(e, log, kind, sql)
+    open::begin(e, log, kind, sql, None)
+}
+pub(super) fn begin_with_string(
+    e: &mut Engine,
+    connection: u64,
+    kind: &str,
+    sql: u64,
+    value: u64,
+) -> Result<i32, Error> {
+    let log = recent(e, connection)?;
+    check_string(e, sql)?;
+    check_string(e, value)?;
+    open::begin(e, log, kind, sql, Some(value))
 }
 
 pub(super) fn set_result_long(e: &mut Engine, connection: u64, value: i64) -> Result<(), Error> {

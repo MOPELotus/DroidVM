@@ -2,6 +2,7 @@
 // The caller verifies the guest default locale is en or en-US. Only the
 // UTF-8 storage path and printable ASCII have been checked against ICU 76.1.
 #include <stdint.h>
+#include <string.h>
 #include <stddef.h>
 #include "sqlite3.h"
 
@@ -33,8 +34,7 @@ static void check_text(const unsigned char *s, int n) {
     }
 }
 
-static int collate(void *context, int n1, const void *v1, int n2, const void *v2) {
-    (void)context;
+static int compare_text(int primary_only, int n1, const void *v1, int n2, const void *v2) {
     const unsigned char *a = v1, *b = v2;
     // Validate both complete inputs even if an early difference decides order.
     check_text(a, n1);
@@ -49,9 +49,30 @@ static int collate(void *context, int n1, const void *v1, int n2, const void *v2
         if (!tertiary && x != y) tertiary = (x & 255) < (y & 255) ? -1 : 1;
     }
     if (n1 != n2) return n1 < n2 ? -1 : 1;
-    return tertiary;
+    return primary_only ? 0 : tertiary;
+}
+
+static int collate(void *context, int n1, const void *v1, int n2, const void *v2) {
+    (void)context;
+    return compare_text(0, n1, v1, n2, v2);
 }
 
 int guest_register_unicode(sqlite3 *db) {
     return sqlite3_create_collation_v2(db, "UNICODE", SQLITE_UTF8, NULL, collate, NULL);
+}
+
+// Android 16 android_database_SQLiteConnection.cpp:383–394 and
+// sqlite3_android.cpp:431–507. Both named collations use UCOL_PRIMARY.
+static int primary(void *context, int n1, const void *v1, int n2, const void *v2) {
+    (void)context;
+    return compare_text(1, n1, v1, n2, v2);
+}
+
+__attribute__((visibility("default")))
+int droidvm_sqlite_register_localized_collators_v1(sqlite3 *db, const char *locale) {
+    if (!locale || (strcmp(locale, "en_US") && strcmp(locale, "en-US")))
+        droidvm_unsupported_unicode_collation();
+    int rc = sqlite3_create_collation_v2(db, "LOCALIZED", SQLITE_UTF8, NULL, primary, NULL);
+    if (rc != SQLITE_OK) return rc;
+    return sqlite3_create_collation_v2(db, "PHONEBOOK", SQLITE_UTF8, NULL, primary, NULL);
 }

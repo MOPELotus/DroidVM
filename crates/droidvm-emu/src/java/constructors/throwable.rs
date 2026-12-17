@@ -10,8 +10,17 @@ use crate::java::{
 use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
 
+const OBJECT: &str = "java/lang/Object";
+const ERROR: &str = "java/lang/Error";
+const LINKAGE: &str = "java/lang/LinkageError";
+const EXCEPTION: &str = "java/lang/Exception";
+const RUNTIME: &str = "java/lang/RuntimeException";
+const REFLECTIVE: &str = "java/lang/ReflectiveOperationException";
+const INDEX: &str = "java/lang/IndexOutOfBoundsException";
 const SQL: &str = "android/database/SQLException";
 pub(in crate::java) const SQLITE: &str = "android/database/sqlite/SQLiteException";
+pub(in crate::java) const SQLITE_BIND: &str =
+    "android/database/sqlite/SQLiteBindOrColumnIndexOutOfRangeException";
 pub(in crate::java) const SQLITE_CANT_OPEN: &str =
     "android/database/sqlite/SQLiteCantOpenDatabaseException";
 const IO: &str = "java/io/IOException";
@@ -153,10 +162,19 @@ pub(in crate::java) fn sqlite_cant_open(
     message: u64,
     cause: u64,
 ) -> Result<u64, Error> {
+    sqlite_with_cause(e, SQLITE_CANT_OPEN, message, cause)
+}
+
+pub(in crate::java) fn sqlite_with_cause(
+    e: &mut Engine,
+    leaf: &str,
+    message: u64,
+    cause: u64,
+) -> Result<u64, Error> {
     if cause == 0 || !crate::java::is_throwable(e, cause)? {
-        return Err(super::invalid("missing SQLite open exception cause"));
+        return Err(super::invalid("missing SQLite exception cause"));
     }
-    let object = from_reference(e, SQLITE_CANT_OPEN, message)?;
+    let object = from_reference(e, leaf, message)?;
     store(e, object, "cause", "Ljava/lang/Throwable;", cause)?;
     Ok(object)
 }
@@ -260,19 +278,21 @@ pub(in crate::java) enum Message<'a> {
 // without the corresponding public ()V and (String)V overloads.
 // ClassNotFoundException disables initCause in both constructors.
 fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
-    const OBJECT: &str = "java/lang/Object";
-    const ERROR: &str = "java/lang/Error";
-    const LINKAGE: &str = "java/lang/LinkageError";
-    const EXCEPTION: &str = "java/lang/Exception";
-    const RUNTIME: &str = "java/lang/RuntimeException";
-    const REFLECTIVE: &str = "java/lang/ReflectiveOperationException";
-    const INDEX: &str = "java/lang/IndexOutOfBoundsException";
     Some(match leaf {
         THROWABLE => &[OBJECT, THROWABLE],
         ERROR => &[OBJECT, THROWABLE, ERROR],
         RUNTIME => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME],
         SQL => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL],
         SQLITE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL, SQLITE],
+        SQLITE_BIND => &[
+            OBJECT,
+            THROWABLE,
+            EXCEPTION,
+            RUNTIME,
+            SQL,
+            SQLITE,
+            SQLITE_BIND,
+        ],
         SQLITE_CANT_OPEN => &[
             OBJECT,
             THROWABLE,

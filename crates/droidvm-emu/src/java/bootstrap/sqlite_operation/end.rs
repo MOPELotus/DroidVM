@@ -1,5 +1,5 @@
 //! Android 16 SQLiteConnection.java:1745–1751,1787–1837,1994–2057.
-//! Open and statements without bind arguments share the same ring buffer.
+//! Open and SQL statements share the same ring buffer.
 mod describe;
 mod long;
 use super::{

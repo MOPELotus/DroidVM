@@ -29,6 +29,7 @@ fn timestamp(e: &mut Engine, op: u64) -> Result<(), Error> {
     ] {
         assign(e, op, OP, name, ty, Value::Reference(0))?;
     }
+    super::arguments::clear(e, op)?;
     for name in ["mFinished", "mTraced"] {
         assign(e, op, OP, name, "Z", Value::Boolean(false))?;
     }
@@ -38,10 +39,16 @@ fn timestamp(e: &mut Engine, op: u64) -> Result<(), Error> {
 }
 
 pub(in crate::java::bootstrap) fn begin_open(e: &mut Engine, log: u64) -> Result<i32, Error> {
-    begin(e, log, "open", 0)
+    begin(e, log, "open", 0, None)
 }
 
-pub(super) fn begin(e: &mut Engine, log: u64, kind: &str, sql: u64) -> Result<i32, Error> {
+pub(super) fn begin(
+    e: &mut Engine,
+    log: u64,
+    kind: &str,
+    sql: u64,
+    argument: Option<u64>,
+) -> Result<i32, Error> {
     let kind = e.intern_utf16_string(&kind.encode_utf16().collect::<Vec<_>>())?;
     let obj = e
         .java_instances
@@ -91,16 +98,6 @@ pub(super) fn begin(e: &mut Engine, log: u64, kind: &str, sql: u64) -> Result<i3
             {
                 return Err(invalid());
             }
-            if obj.fields.get(&(
-                OP.into(),
-                "mBindArgs".into(),
-                "Ljava/util/ArrayList;".into(),
-            )) != Some(&Value::Reference(0))
-            {
-                return Err(Error::JavaLinkingUnavailable(
-                    "SQLite log reuse with bound arguments".into(),
-                ));
-            }
         }
         timestamp(e, op)?;
         let cookie = (generation << 8) | index;
@@ -116,6 +113,9 @@ pub(super) fn begin(e: &mut Engine, log: u64, kind: &str, sql: u64) -> Result<i3
         assign(e, log, LOG, "mIndex", "I", Value::Int(index))?;
         assign(e, op, OP, "mKind", STRING, Value::Reference(kind))?;
         assign(e, op, OP, "mSql", STRING, Value::Reference(sql))?;
+        if let Some(value) = argument {
+            super::arguments::append(e, op, value)?;
+        }
         let traced = trace::database_enabled(e)?;
         assign(e, op, OP, "mTraced", "Z", Value::Boolean(traced))?;
         if traced {

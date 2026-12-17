@@ -14,7 +14,12 @@ fi
 echo "732cdf18121b1642899da1f5e37e52cc7f48e3ec07fa737105d4603976781b33  $jar" | sha256sum --check
 cc -std=c11 -O2 -Wall -Wextra -Werror -I"$out" tests/sqlite/unicode_check.c -o "$work/check"
 javac -cp "$jar" -d "$work" tests/sqlite/UnicodeOracle.java
-for tag in en en-US; do
-    echo "Checking $tag"
-    java -Duser.language=en -Duser.country=US -cp "$jar:$work" UnicodeOracle "$tag" | "$work/check"
-done
+verify() {
+    echo "Checking $1 $2"
+    java -Duser.language=en -Duser.country=US -cp "$jar:$work" UnicodeOracle "$1" "$2" |
+        "$work/check" "$1" "$2"
+}
+verify en tertiary
+verify en-US tertiary
+verify en_US primary
+verify en-US primary

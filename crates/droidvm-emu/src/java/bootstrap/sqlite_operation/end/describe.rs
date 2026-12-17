@@ -47,6 +47,7 @@ pub(super) fn write(e: &mut Engine, op: u64, elapsed: i64, config: u64) -> Resul
         append_sql(&mut text, &crate::strings::contents(e, sql)?);
         text.push(34);
     }
+    super::super::arguments::describe(e, op, &mut text)?;
     let Value::Reference(path) = configuration::field(e, config, "path", STRING)? else {
         return Err(invalid("path"));
     };

@@ -1,10 +1,10 @@
-// Android 16 android_database_SQLiteConnection.cpp:396–458,576–666.
+// Android 16 android_database_SQLiteConnection.cpp:396–458,543–556,576–666.
 // The result occupies three little-endian words in the emulated address space.
 #include <stdint.h>
 #include <stddef.h>
 #include "sqlite3.h"
 
-enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING };
+enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING, BIND_FIRST_TEXT };
 
 static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
     sqlite3_stmt *statement = NULL;
@@ -21,6 +21,9 @@ static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
 __attribute__((visibility("default")))
 int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
                                 uint64_t *out, const void *sql, int bytes) {
+    if (action == BIND_FIRST_TEXT) {
+        return sqlite3_bind_text16(stmt, 1, sql, bytes, SQLITE_TRANSIENT);
+    }
     if (action == PREPARE) return prepare(db, sql, bytes, out);
     if (!stmt) return SQLITE_MISUSE;
     sqlite3_stmt *cursor = NULL;

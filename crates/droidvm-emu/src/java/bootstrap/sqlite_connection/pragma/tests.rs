@@ -44,7 +44,10 @@ fn pending(path: &str, flags: i32) -> (Engine, u64) {
     (e, id)
 }
 
-fn opened(path: &str, flags: i32) -> (Engine, u64, u64) {
+pub(in crate::java::bootstrap::sqlite_connection) fn opened(
+    path: &str,
+    flags: i32,
+) -> (Engine, u64, u64) {
     let (mut e, id) = pending(path, flags);
     let bytes = std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

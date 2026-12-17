@@ -114,3 +114,37 @@ fn guest_cache_reuses_valid_entries_and_defers_finalizing_busy_evictions() {
     lru::remove(&mut e, conn, cache, c).unwrap();
     e.close_sqlite_file(db).unwrap();
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn guest_execute_binds_metadata_and_releases_after_arity_exception() {
+    let (mut e, conn, db) = super::super::pragma::tests::opened(":memory:", 0x1000_0000);
+    let cache = cache_id(&e, conn).unwrap();
+    let [create, insert, select, locale] = [
+        "CREATE TABLE android_metadata(locale TEXT)",
+        "INSERT INTO android_metadata(locale) VALUES(?)",
+        "SELECT locale FROM android_metadata",
+        "zh_汉😀",
+    ]
+    .map(|s| e.new_string(s).unwrap());
+    execute(&mut e, conn, create).unwrap();
+    let Err(Error::UncaughtJavaException { object }) = execute(&mut e, conn, insert) else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        throwable::SQLITE_BIND
+    );
+    let (stmt, _) = lru::get(&mut e, cache, insert).unwrap();
+    assert!(!flag(&e, stmt, PREPARED, "mInUse").unwrap());
+    execute_with_string(&mut e, conn, insert, locale).unwrap();
+    let result = execute_for_string(&mut e, conn, select).unwrap();
+    assert_eq!(
+        crate::strings::contents(&e, result).unwrap(),
+        crate::strings::contents(&e, locale).unwrap()
+    );
+    for sql in [insert, select] {
+        lru::remove(&mut e, conn, cache, sql).unwrap();
+    }
+    e.close_sqlite_file(db).unwrap();
+}

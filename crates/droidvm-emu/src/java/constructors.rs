@@ -305,6 +305,7 @@ fn apply_body(
         | "java/io/FileSystem"
         | "java/lang/Number"
         | "java/util/AbstractCollection"
+        | "java/util/AbstractQueue"
         | "java/util/AbstractSet"
         | "java/util/LinkedHashSet"
         | "java/util/concurrent/atomic/AtomicReferenceFieldUpdater"
@@ -333,6 +334,7 @@ fn apply_body(
         "java/lang/AbstractStringBuilder" => {
             builder_buffer(engine, object, declaration, argument.as_ref())?;
         }
+        super::bootstrap::blocking_queue::OWNER => super::bootstrap::blocking_queue::initialize(engine, object)?,
         "java/util/concurrent/CopyOnWriteArrayList" => copy_on_write_list(engine, object)?,
         "java/util/HashSet" if declaration.descriptor == "(IFZ)V" => {
             super::bytecode::hash_set::linked::initialize(engine, object, argument.as_ref())?;

@@ -362,6 +362,26 @@
       ]
     },
     {
+      "class": "java/util/AbstractQueue",
+      "descriptor": "()V",
+      "access_flags": 4,
+      "super": "java/util/AbstractCollection",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractQueue.java",
+      "source_sha256": "7c040e049d447d948eb3b2add8e332d1f07d3bf832f69e0fac6ec7f39967390b",
+      "effects": []
+    },
+    {
+      "class": "java/util/concurrent/LinkedBlockingQueue",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/AbstractQueue",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/LinkedBlockingQueue.java",
+      "source_sha256": "4a9324b661fce49ea4e39dc6c5f4ce2071aa5e434dedff14bca5fae19a12de4b",
+      "effects": [
+        "LinkedBlockingQueue.java:123-167,244-259. Delegate to capacity Integer.MAX_VALUE. Initialize count, paired locks and conditions, and a shared null head and tail node."
+      ]
+    },
+    {
       "class": "java/util/AbstractSet",
       "descriptor": "()V",
       "access_flags": 4,

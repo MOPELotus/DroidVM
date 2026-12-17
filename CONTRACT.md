@@ -182,6 +182,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `Executors.defaultThreadFactory()` 根据当前客体线程组创建工厂。工厂共享线程池序号，各自维护线程序号。创建工厂不启动线程。
 
+`LinkedBlockingQueue()` 初始化容量为 Integer.MAX_VALUE 的空队列，首尾共用初始哑节点，读写两侧有独立的锁和条件队列。
+
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
 
 `JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。

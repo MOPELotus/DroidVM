@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 LinkedBlockingQueue no-argument construction, including the initial empty node, two locks and their conditions.",
+  "classes": [
+    {
+      "name": "java/util/Queue",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Queue.java",
+      "source_sha256": "68b2bb247a632ced5554350256a09b04de59d88b7dbfd329021eef6aa2f6d3a5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Collection"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/BlockingQueue",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/BlockingQueue.java",
+      "source_sha256": "c3446fc10c6ba8337162de34b6f8c6704dca52e24766dcdf3e6792baf06cfb36",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Queue"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/AbstractQueue",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractQueue.java",
+      "source_sha256": "7c040e049d447d948eb3b2add8e332d1f07d3bf832f69e0fac6ec7f39967390b",
+      "parent": "java/util/AbstractCollection",
+      "interfaces": [
+        "java/util/Queue"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/LinkedBlockingQueue$Node",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/LinkedBlockingQueue.java",
+      "source_sha256": "4a9324b661fce49ea4e39dc6c5f4ce2071aa5e434dedff14bca5fae19a12de4b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "item",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/concurrent/LinkedBlockingQueue$Node;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/LinkedBlockingQueue",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/LinkedBlockingQueue.java",
+      "source_sha256": "4a9324b661fce49ea4e39dc6c5f4ce2071aa5e434dedff14bca5fae19a12de4b",
+      "parent": "java/util/AbstractQueue",
+      "interfaces": [
+        "java/util/concurrent/BlockingQueue",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -6903933977591709194
+        },
+        {
+          "name": "capacity",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "count",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 18
+        },
+        {
+          "name": "head",
+          "descriptor": "Ljava/util/concurrent/LinkedBlockingQueue$Node;",
+          "flags": 128
+        },
+        {
+          "name": "last",
+          "descriptor": "Ljava/util/concurrent/LinkedBlockingQueue$Node;",
+          "flags": 130
+        },
+        {
+          "name": "takeLock",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantLock;",
+          "flags": 18
+        },
+        {
+          "name": "notEmpty",
+          "descriptor": "Ljava/util/concurrent/locks/Condition;",
+          "flags": 18
+        },
+        {
+          "name": "putLock",
+          "descriptor": "Ljava/util/concurrent/locks/ReentrantLock;",
+          "flags": 18
+        },
+        {
+          "name": "notFull",
+          "descriptor": "Ljava/util/concurrent/locks/Condition;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

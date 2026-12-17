@@ -17,6 +17,7 @@ mod atomic_long;
 mod attribution;
 mod binder;
 pub(in crate::java) mod binder_holder;
+pub(super) mod blocking_queue;
 pub(super) mod boolean;
 pub(super) mod build;
 mod build_version;

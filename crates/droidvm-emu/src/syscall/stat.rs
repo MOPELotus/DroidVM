@@ -25,9 +25,6 @@ const S_IFMT: u32 = 0xf000;
 const S_IFDIR: u32 = 0x4000;
 const S_IFREG: u32 = 0x8000;
 
-/// Permission bits reported for a modeled node. A guest file in a writable
-/// root is private to its application, so owner read/write only.
-const REGULAR_PERMISSIONS: u32 = 0o600;
 const DIRECTORY_PERMISSIONS: u32 = droidvm_fs::Writable::DEFAULT_DIRECTORY_PERMISSIONS;
 
 /// What the VM knows about one resolved path.
@@ -37,10 +34,17 @@ pub(crate) enum Node {
     Character,
     Pipe,
     Link { size: u64 },
-    Regular { size: u64 },
+    Regular { size: u64, permissions: u32 },
 }
 
 impl Node {
+    pub(super) const fn regular(size: u64) -> Self {
+        Self::Regular {
+            size,
+            permissions: droidvm_fs::Writable::DEFAULT_FILE_PERMISSIONS,
+        }
+    }
+
     pub(crate) const DEFAULT_DIRECTORY: Self = Self::Directory {
         permissions: DIRECTORY_PERMISSIONS,
     };
@@ -72,7 +76,7 @@ pub(crate) fn publish(
         Node::Pipe => (0o010_000, 0),
         Node::Link { size } => (0o120_777, size),
         Node::Directory { permissions } => (S_IFDIR | permissions, 0),
-        Node::Regular { size } => (S_IFREG | REGULAR_PERMISSIONS, size),
+        Node::Regular { size, permissions } => (S_IFREG | permissions, size),
     };
     // st_mode occupies bytes 16..20 as a u32; the surrounding words stay zero.
     bytes[0x10..0x14].copy_from_slice(&mode.to_le_bytes());
@@ -134,9 +138,36 @@ mod tests {
     }
 
     #[test]
+    fn stat_tracks_the_mode_of_the_named_file_and_the_original_open_inode() {
+        let mut e = Engine::new().unwrap();
+        let path = "/data/test";
+        e.mount_writable(b"/data").unwrap();
+        e.seed_writable_file(path, b"open").unwrap();
+        let fd = crate::files::open_path(&mut e, path.as_bytes(), 0)
+            .unwrap()
+            .unwrap();
+        let root = e.writable_root(path.as_bytes()).unwrap().clone();
+        root.set_file_permissions(path.as_bytes(), 0o660).unwrap();
+        let node = super::super::newfstatat::node(&e, path.as_bytes()).unwrap();
+        let out = invoke(&mut e, node).unwrap();
+        assert_eq!(word(&e, out, 0x10), u64::from(S_IFREG | 0o660));
+        root.unlink(path.as_bytes()).unwrap();
+        e.seed_writable_file(path, b"new").unwrap();
+        for (name, size, mode) in [
+            (path.to_string(), 3, 0o600),
+            (format!("/proc/self/fd/{fd}"), 4, 0o660),
+        ] {
+            let node = super::super::newfstatat::node(&e, name.as_bytes()).unwrap();
+            let out = invoke(&mut e, node).unwrap();
+            assert_eq!(word(&e, out, 0x10), u64::from(S_IFREG | mode));
+            assert_eq!(word(&e, out, 0x30), size);
+        }
+    }
+
+    #[test]
     fn a_regular_file_reports_its_real_length() {
         let mut e = Engine::new().unwrap();
-        let buffer = invoke(&mut e, Some(Node::Regular { size: 4097 })).unwrap();
+        let buffer = invoke(&mut e, Some(Node::regular(4097))).unwrap();
         let mode = u32::from_le_bytes(e.read(buffer + 0x10, 4).unwrap().try_into().unwrap());
         assert_eq!(mode & S_IFMT, S_IFREG);
         assert_eq!(word(&e, buffer, 0x30), 4097);
@@ -145,7 +176,7 @@ mod tests {
     #[test]
     fn every_field_the_vm_cannot_derive_stays_zero() {
         let mut e = Engine::new().unwrap();
-        let buffer = invoke(&mut e, Some(Node::Regular { size: 8 })).unwrap();
+        let buffer = invoke(&mut e, Some(Node::regular(8))).unwrap();
         for offset in [
             0x00_u64, 0x08, 0x20, 0x28, 0x40, 0x48, 0x50, 0x58, 0x60, 0x68, 0x70,
         ] {

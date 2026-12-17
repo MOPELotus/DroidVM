@@ -104,9 +104,7 @@ pub(crate) fn lookup(
     use super::stat::Node;
     use droidvm_fs::Target;
     if let Some(data) = engine.properties.cpu_node(path)? {
-        return Ok(Some(Node::Regular {
-            size: data.len() as u64,
-        }));
+        return Ok(Some(Node::regular(data.len() as u64)));
     }
     if let Some(name) = path.strip_prefix(b"/proc/self/fd/") {
         let Some((fd, target)) = descriptor(engine, name) else {
@@ -121,28 +119,37 @@ pub(crate) fn lookup(
             Target::Standard(_) => Node::Pipe,
             Target::Null | Target::Urandom => Node::Character,
             Target::ProcSelfFd => Node::DEFAULT_DIRECTORY,
-            Target::Regular | Target::Snapshot | Target::Writable => {
+            Target::Writable => {
+                let (size, permissions) =
+                    engine.descriptors.writable_metadata(fd).ok_or_else(|| {
+                        Error::UnsupportedImport(format!("missing writable metadata for fd {fd}"))
+                    })?;
+                Node::Regular {
+                    size: size as u64,
+                    permissions,
+                }
+            }
+            Target::Regular | Target::Snapshot => {
                 let size = engine
                     .descriptors
                     .snapshot_at(fd, 0)
                     .map(<[u8]>::len)
-                    .or_else(|| engine.descriptors.writable_length(fd))
                     .ok_or_else(|| Error::UnsupportedImport(format!("unknown size for fd {fd}")))?;
-                Node::Regular { size: size as u64 }
+                Node::regular(size as u64)
             }
         };
         return Ok(Some(node));
     }
     match path {
         b"/proc/meminfo" => {
-            return Ok(Some(Node::Regular {
-                size: crate::files::procfs::meminfo(engine)?.len() as u64,
-            }));
+            return Ok(Some(Node::regular(
+                crate::files::procfs::meminfo(engine)?.len() as u64,
+            )));
         }
         b"/proc/mounts" | b"/proc/self/mounts" => {
-            return Ok(Some(Node::Regular {
-                size: crate::files::procfs::mounts(engine).len() as u64,
-            }));
+            return Ok(Some(Node::regular(
+                crate::files::procfs::mounts(engine).len() as u64,
+            )));
         }
         b"/proc/self/fd" => return Ok(Some(Node::DEFAULT_DIRECTORY)),
         b"/dev/null" | b"/dev/urandom" => return Ok(Some(Node::Character)),
@@ -160,14 +167,17 @@ pub(crate) fn lookup(
             return Ok(Some(super::stat::Node::Directory { permissions }));
         }
         return Ok(writable
-            .length(path)
-            .map(|size| super::stat::Node::Regular { size: size as u64 }));
+            .file_metadata(path)
+            .map(|(size, permissions)| Node::Regular {
+                size: size as u64,
+                permissions,
+            }));
     }
     match engine.mounts.lookup(path) {
         Some(Ok(droidvm_fs::Mounted::Directory)) => Ok(Some(super::stat::Node::DEFAULT_DIRECTORY)),
-        Some(Ok(droidvm_fs::Mounted::File(bytes))) => Ok(Some(super::stat::Node::Regular {
-            size: bytes.len() as u64,
-        })),
+        Some(Ok(droidvm_fs::Mounted::File(bytes))) => {
+            Ok(Some(super::stat::Node::regular(bytes.len() as u64)))
+        }
         Some(Ok(droidvm_fs::Mounted::Lazy(_))) => Err(Error::UnsupportedImport(
             "stat on an unread lazy guest file".into(),
         )),
@@ -206,7 +216,7 @@ mod tests {
         let file = name.as_bytes();
         assert_eq!(crate::files::access_path(e, file, 0).unwrap(), Ok(()));
         assert!(
-            matches!(node(e,file).unwrap(),Some(super::super::stat::Node::Regular{size}) if size==expected.len() as u64)
+            matches!(node(e,file).unwrap(),Some(super::super::stat::Node::Regular{size,..}) if size==expected.len() as u64)
         );
         let fd = crate::files::open_path(e, file, 0).unwrap().unwrap();
         let buf = e.alloc_data(32, 1).unwrap();
@@ -271,7 +281,7 @@ mod tests {
         let name = format!("/proc/self/fd/{fd}");
         assert_eq!(
             lookup(e, name.as_bytes(), false).unwrap(),
-            Some(Node::Regular { size })
+            Some(Node::regular(size))
         );
         assert_eq!(
             lookup(e, name.as_bytes(), true).unwrap(),
@@ -411,7 +421,7 @@ mod tests {
         );
         assert_eq!(
             node(&e, b"/data/user/0/app/files/state").unwrap(),
-            Some(super::super::stat::Node::Regular { size: 4 })
+            Some(super::super::stat::Node::regular(4))
         );
         // A name the root does not hold does not exist.
         assert_eq!(node(&e, b"/data/user/0/app/files/absent").unwrap(), None);

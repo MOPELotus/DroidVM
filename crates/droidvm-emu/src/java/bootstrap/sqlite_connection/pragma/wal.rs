@@ -20,7 +20,7 @@ fn reaches_threshold(e: &mut Engine, path: u64, threshold: i64) -> Result<bool, 
         return Ok(false);
     }
     let bytes = strings::encode_art_utf8(&strings::contents(e, file::path(e, id)?)?);
-    let Some(Node::Regular { size }) = newfstatat::node(e, &bytes)? else {
+    let Some(Node::Regular { size, .. }) = newfstatat::node(e, &bytes)? else {
         return Err(Error::InvalidJavaObject(
             "missing WAL file after isFile".into(),
         ));

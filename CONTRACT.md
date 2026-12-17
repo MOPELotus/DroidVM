@@ -172,6 +172,8 @@ pub enum Construction {
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。
 
+内部 ThreadLocal.withInitial 共用供应器登记逻辑。供应器为 null 时先分配线程本地哈希，再抛出空指针异常。
+
 `AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。 get 读取 volatile 引用。compareAndSet 校验字段句柄并按引用身份比较，比较与写回之间不让出执行权。
 
 `Engine::new_rate_limiting_cache` 和 `rate_limited_value` 使用客体时钟、限额与随机偏移。回调重入时用引用比较交换保留胜出的条目。

@@ -41,23 +41,36 @@ pub(super) fn create(e: &mut Engine) -> Result<u64, Error> {
     })
 }
 
+// ThreadLocal.java:87–107,142–150,295–305. The superclass allocates a
+// hash before requireNonNull. The supplier runs only on an unbound get.
+pub(in crate::java) fn with_initial(e: &mut Engine, supplier: u64) -> Result<u64, Error> {
+    if !crate::java::assignability::reference(e, supplier, TYPE)? {
+        return Err(invalid());
+    }
+    construct(e, &[LOCAL, SUPPLIED], |e, id, owner| {
+        if owner == LOCAL {
+            return super::initialize_key(e, id);
+        }
+        if supplier == 0 {
+            return Err(Error::UncaughtJavaException {
+                object: crate::java::constructors::throwable::throw_null(e)?,
+            });
+        }
+        assign(
+            e,
+            id,
+            SUPPLIED,
+            "supplier",
+            TYPE,
+            Value::Reference(supplier),
+        )
+    })
+}
+
 impl Engine {
     pub fn new_resource_lookup_local(&mut self) -> Result<u64, Error> {
         let supplier = construct(self, &[SUPPLIER], |_, _, _| Ok(()))?;
-        construct(self, &[LOCAL, SUPPLIED], |e, id, owner| {
-            if owner == LOCAL {
-                super::initialize_key(e, id)
-            } else {
-                assign(
-                    e,
-                    id,
-                    SUPPLIED,
-                    "supplier",
-                    TYPE,
-                    Value::Reference(supplier),
-                )
-            }
-        })
+        with_initial(self, supplier)
     }
 
     /// Run one synchronous drawable lookup and unwind its ID on either Result path.
@@ -136,4 +149,26 @@ fn nested_ids_grow_unwind_and_reset() {
     let fresh = e.thread_local_get(key).unwrap();
     assert_ne!(fresh, first);
     assert_ne!(fresh, 0);
+}
+
+#[test]
+fn null_supplier_throws_after_consuming_the_superclass_hash() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let before = e.new_thread_local().unwrap();
+    let Err(Error::UncaughtJavaException { object }) = with_initial(&mut e, 0) else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/NullPointerException"
+    );
+    assert!(with_initial(&mut e, before).is_err());
+    let after = e.new_thread_local().unwrap();
+    assert_eq!(
+        super::hash(&e, after).unwrap(),
+        super::hash(&e, before)
+            .unwrap()
+            .wrapping_add(0x61c8_8647_i32.wrapping_mul(2))
+    );
 }

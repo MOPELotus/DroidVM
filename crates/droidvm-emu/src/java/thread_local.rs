@@ -1,6 +1,7 @@
 //! Android 16 ThreadLocal.java:161–265, 329–393, 440–535, 623–745.
 //! Plain keys and the framework lookup stack supplier. No inherited values or GC.
 mod lookup;
+pub(super) use lookup::with_initial;
 #[cfg(test)]
 mod tests;
 use super::{

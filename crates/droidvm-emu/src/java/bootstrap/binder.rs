@@ -11,26 +11,13 @@ use crate::{Engine, Error};
 pub(in crate::java) use methods::{definitions, invoke};
 
 pub(in crate::java) const OWNER: &str = "android/os/Binder";
-const LOCAL: &str = "java/lang/ThreadLocal";
+#[cfg(test)]
 const SUPPLIED: &str = "java/lang/ThreadLocal$SuppliedThreadLocal";
 const PROVIDER: &str = "Lcom/android/internal/os/BinderInternal$WorkSourceProvider;";
 
 pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
     let supplier = construct(e, &["android/os/Binder$$VmWarnSupplier"], |_, _, _| Ok(()))?;
-    let local = construct(e, &[LOCAL, SUPPLIED], |e, id, owner| {
-        if owner == LOCAL {
-            crate::java::thread_local::initialize_key(e, id)
-        } else {
-            assign(
-                e,
-                id,
-                SUPPLIED,
-                "supplier",
-                "Ljava/util/function/Supplier;",
-                Value::Reference(supplier),
-            )
-        }
-    })?;
+    let local = crate::java::thread_local::with_initial(e, supplier)?;
     store(
         e,
         OWNER,

@@ -1858,6 +1858,20 @@ mod tests {
             assert_eq!(declaration.access_flags, expected_flags, "{name}.{method}");
             assert!(declaration.code.is_none(), "{name}.{method}");
         }
+        for descriptor in [
+            crate::java::native_methods::REGISTER_FLAGS,
+            crate::java::native_methods::REGISTER_PERMISSION,
+            crate::java::native_methods::REGISTER_PERMISSION_FLAGS,
+        ] {
+            assert!(class
+                .definition
+                .methods
+                .iter()
+                .any(|m| m.name == "registerReceiver"
+                    && m.descriptor == descriptor
+                    && m.access_flags == expected_flags
+                    && m.code.is_none()));
+        }
         let attachment = class
             .definition
             .methods

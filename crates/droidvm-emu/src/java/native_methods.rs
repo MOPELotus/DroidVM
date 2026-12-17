@@ -142,6 +142,16 @@ fn package_method(class: &str) -> impl Iterator<Item = Method> {
 }
 pub(super) const REGISTER_RECEIVER: &str =
     "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;";
+pub(super) const REGISTER_FLAGS: &str =
+    "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)Landroid/content/Intent;";
+pub(super) const REGISTER_PERMISSION: &str = concat!(
+    "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;",
+    "Ljava/lang/String;Landroid/os/Handler;)Landroid/content/Intent;"
+);
+pub(super) const REGISTER_PERMISSION_FLAGS: &str = concat!(
+    "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;",
+    "Ljava/lang/String;Landroid/os/Handler;I)Landroid/content/Intent;"
+);
 // Android 16 IActivityManager.aidl:179–181,214–216. These are abstract methods
 // on the AIDL interface, implemented by an explicitly bound guest service.
 pub(super) const ACTIVITY_MANAGER: &str = "android/app/IActivityManager";
@@ -198,6 +208,10 @@ const CONTEXT_METHODS: &[(&str, &str)] = &[
     ("startForegroundService", START_FOREGROUND),
     // Context.java:3392–3393, ContextWrapper.java:777–779, ContextImpl.java:1851–1853.
     ("registerReceiver", REGISTER_RECEIVER),
+    // Context.java:3440,3492,3545. ContextWrapper.java:782–799.
+    ("registerReceiver", REGISTER_FLAGS),
+    ("registerReceiver", REGISTER_PERMISSION),
+    ("registerReceiver", REGISTER_PERMISSION_FLAGS),
 ];
 
 fn context_flags(class: &str) -> u32 {

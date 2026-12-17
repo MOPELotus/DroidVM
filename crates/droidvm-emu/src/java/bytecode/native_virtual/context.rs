@@ -155,9 +155,7 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
-    if target.name == "registerReceiver"
-        && target.descriptor == crate::java::native_methods::REGISTER_RECEIVER
-    {
+    if target.name == "registerReceiver" && receiver::matches(&target.descriptor) {
         return true;
     }
     if matches!(
@@ -539,7 +537,7 @@ fn impl_query(
     args: &[Register],
 ) -> Result<Returned, Error> {
     if target.name == "registerReceiver" {
-        return receiver::register(e, id, args);
+        return receiver::register(e, id, &target.descriptor, args);
     }
     if target.name == "getPackageManager" {
         return packages::manager(e, id);

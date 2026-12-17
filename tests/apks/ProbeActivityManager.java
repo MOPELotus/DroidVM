@@ -27,6 +27,8 @@ public final class ProbeActivityManager implements IActivityManager {
     private static String previousId;
     private static int registrations;
     private static Intent sticky;
+    private static int expectedFlags;
+    private static String expectedPermission;
 
     @Override public Intent registerReceiverWithFeature(IApplicationThread caller,
             String callerPackage, String callingFeatureId, String receiverId,
@@ -34,7 +36,7 @@ public final class ProbeActivityManager implements IActivityManager {
             int userId, int flags) {
         if (caller != null && "org.droidvm.lifecycle".equals(callerPackage) &&
                 callingFeatureId == null && receiver != null && filter == expectedFilter &&
-                permission == null && userId == 0 && flags == 0 &&
+                permission == expectedPermission && userId == 0 && flags == expectedFlags &&
                 receiverId.startsWith("org.droidvm.lifecycle.ProbeActivityManager$ProbeReceiver@")) {
             if (registrations == 0 || (dispatcher == receiver && previousId.equals(receiverId))) {
                 registrations++;
@@ -71,6 +73,26 @@ public final class ProbeActivityManager implements IActivityManager {
         context.registerReceiver(first, expectedFilter);
         if (dispatcher != initial || registrations != 13) return 4;
         return 0;
+    }
+
+    public static int registerOptions(Context context) {
+        ProbeReceiver receiver = new ProbeReceiver();
+        expectedFilter = new IntentFilter();
+        expectedFlags = Context.RECEIVER_NOT_EXPORTED;
+        context.registerReceiver(receiver, expectedFilter, expectedFlags);
+        if (registrations != 1) return 1;
+        expectedFlags = 0;
+        expectedPermission = "org.example.permission.PROBE";
+        context.registerReceiver(receiver, expectedFilter, expectedPermission, null);
+        if (registrations != 2) return 2;
+        expectedFlags = Context.RECEIVER_EXPORTED;
+        context.registerReceiver(receiver, expectedFilter, expectedPermission, null, expectedFlags);
+        if (registrations != 3) return 3;
+        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        ProbeReceiver second = new ProbeReceiver();
+        context.registerReceiver(second, expectedFilter, expectedPermission, handler, expectedFlags);
+        context.registerReceiver(second, expectedFilter, expectedPermission, handler, expectedFlags);
+        return registrations == 4 ? 0 : 4;
     }
 
     public static int schemes(Context context, String equivalent) {

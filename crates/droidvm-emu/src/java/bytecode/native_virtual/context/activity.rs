@@ -135,14 +135,13 @@ fn receiver_id(e: &mut Engine, receiver: u64) -> Result<u64, Error> {
     e.new_utf16_string(&units)
 }
 
-// ContextImpl.java:1934–1948. Only the two-argument overload enters here.
+// ContextImpl.java:1934–1948. Each overload passes its resolved arguments.
 pub(super) fn register(
     e: &mut Engine,
     ctx: u64,
-    receiver: u64,
     dispatcher: u64,
-    filter: u64,
     user: u32,
+    request: &super::receiver::Registration,
 ) -> Result<Returned, Error> {
     use Register::{Reference, Word};
     let service = e.activity_manager_service()?;
@@ -150,7 +149,7 @@ pub(super) fn register(
     let base = read_ref(e, ctx, IMPL, "mBasePackageName", STRING)?;
     let state = attribution(e, ctx)?;
     let feature = read_ref(e, state, STATE, "attributionTag", STRING)?;
-    let receiver_name = receiver_id(e, receiver)?;
+    let receiver_name = receiver_id(e, request.receiver)?;
     let args = [
         Reference(service),
         Reference(client),
@@ -158,10 +157,10 @@ pub(super) fn register(
         Reference(feature),
         Reference(receiver_name),
         Reference(dispatcher),
-        Reference(filter),
-        Reference(0),
+        Reference(request.filter),
+        Reference(request.permission),
         Word(user),
-        Word(0),
+        Word(request.flags),
     ];
     let result = call(
         e,

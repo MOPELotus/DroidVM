@@ -620,3 +620,17 @@ fn background_service_forwards_the_mode_and_catches_its_policy_denial() -> Resul
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn registration_overloads_forward_flags_and_permission_and_bind_the_scheduler() -> Result<()> {
+    let (mut e, app) = with_local_activity_manager("default.apk")?;
+    let result = e.call_static_java(
+        MANAGER,
+        "registerOptions",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

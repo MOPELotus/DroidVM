@@ -164,6 +164,8 @@ pub enum Construction {
 - `Failed` 不可重试，且已写入的字段必须保留。
 - 虚分派前必须检查 receiver 状态，状态不符则报错，不得静默放行。
 
+`Character.isWhitespace(char)` 与 `isSpaceChar(char)` 按 Android 的 BMP 规则判断。类初始化发布 char 类型镜像和方向表。
+
 `CharSequence.length()` 支持 DEX 接口调用的普通和范围寄存器形式。String 按 UTF-16 单元计数，其他接收者走虚分派。 charAt 按有符号索引读取 UTF-16 单元。String 越界时 DEX 和 JNI 均产生包含长度与索引的 StringIndexOutOfBoundsException。
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。

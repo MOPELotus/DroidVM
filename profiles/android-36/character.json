@@ -1,0 +1,463 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Character.java:204-705,8994-8998,12260-12268. Primitive constants, TYPE and the ICU directionality lookup table. CharacterCache remains outside this profile.",
+  "classes": [
+    {
+      "name": "java/lang/Character",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Character.java",
+      "source_sha256": "d46c981c3a3d56e743305c577edec1c35fb6b80d59e1fc134693fcaf5f12c8da",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Comparable",
+        "java/lang/constant/Constable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MIN_RADIX",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "MAX_RADIX",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 36
+        },
+        {
+          "name": "MIN_VALUE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "MAX_VALUE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 65535
+        },
+        {
+          "name": "TYPE",
+          "descriptor": "Ljava/lang/Class;",
+          "flags": 25
+        },
+        {
+          "name": "UNASSIGNED",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "UPPERCASE_LETTER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "LOWERCASE_LETTER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "TITLECASE_LETTER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "MODIFIER_LETTER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "OTHER_LETTER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "NON_SPACING_MARK",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "ENCLOSING_MARK",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "COMBINING_SPACING_MARK",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "DECIMAL_DIGIT_NUMBER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "LETTER_NUMBER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "OTHER_NUMBER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "SPACE_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "LINE_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 13
+        },
+        {
+          "name": "PARAGRAPH_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 14
+        },
+        {
+          "name": "CONTROL",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "FORMAT",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "PRIVATE_USE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 18
+        },
+        {
+          "name": "SURROGATE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 19
+        },
+        {
+          "name": "DASH_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 20
+        },
+        {
+          "name": "START_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 21
+        },
+        {
+          "name": "END_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 22
+        },
+        {
+          "name": "CONNECTOR_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 23
+        },
+        {
+          "name": "OTHER_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 24
+        },
+        {
+          "name": "MATH_SYMBOL",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 25
+        },
+        {
+          "name": "CURRENCY_SYMBOL",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 26
+        },
+        {
+          "name": "MODIFIER_SYMBOL",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 27
+        },
+        {
+          "name": "OTHER_SYMBOL",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 28
+        },
+        {
+          "name": "INITIAL_QUOTE_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 29
+        },
+        {
+          "name": "FINAL_QUOTE_PUNCTUATION",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 30
+        },
+        {
+          "name": "ERROR",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": -1
+        },
+        {
+          "name": "DIRECTIONALITY_UNDEFINED",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "DIRECTIONALITY_LEFT_TO_RIGHT",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "DIRECTIONALITY_RIGHT_TO_LEFT",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "DIRECTIONALITY_EUROPEAN_NUMBER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "DIRECTIONALITY_EUROPEAN_NUMBER_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "DIRECTIONALITY_EUROPEAN_NUMBER_TERMINATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "DIRECTIONALITY_ARABIC_NUMBER",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "DIRECTIONALITY_COMMON_NUMBER_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "DIRECTIONALITY_NONSPACING_MARK",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "DIRECTIONALITY_BOUNDARY_NEUTRAL",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "DIRECTIONALITY_PARAGRAPH_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "DIRECTIONALITY_SEGMENT_SEPARATOR",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "DIRECTIONALITY_WHITESPACE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "DIRECTIONALITY_OTHER_NEUTRALS",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 13
+        },
+        {
+          "name": "DIRECTIONALITY_LEFT_TO_RIGHT_EMBEDDING",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 14
+        },
+        {
+          "name": "DIRECTIONALITY_LEFT_TO_RIGHT_OVERRIDE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 17
+        },
+        {
+          "name": "DIRECTIONALITY_POP_DIRECTIONAL_FORMAT",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 18
+        },
+        {
+          "name": "DIRECTIONALITY_LEFT_TO_RIGHT_ISOLATE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 19
+        },
+        {
+          "name": "DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 20
+        },
+        {
+          "name": "DIRECTIONALITY_FIRST_STRONG_ISOLATE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 21
+        },
+        {
+          "name": "DIRECTIONALITY_POP_DIRECTIONAL_ISOLATE",
+          "descriptor": "B",
+          "flags": 25,
+          "seed": 22
+        },
+        {
+          "name": "MIN_HIGH_SURROGATE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 55296
+        },
+        {
+          "name": "MAX_HIGH_SURROGATE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 56319
+        },
+        {
+          "name": "MIN_LOW_SURROGATE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 56320
+        },
+        {
+          "name": "MAX_LOW_SURROGATE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 57343
+        },
+        {
+          "name": "MIN_SURROGATE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 55296
+        },
+        {
+          "name": "MAX_SURROGATE",
+          "descriptor": "C",
+          "flags": 25,
+          "seed": 57343
+        },
+        {
+          "name": "MIN_SUPPLEMENTARY_CODE_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 65536
+        },
+        {
+          "name": "MIN_CODE_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "MAX_CODE_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1114111
+        },
+        {
+          "name": "DIRECTIONALITY",
+          "descriptor": "[B",
+          "flags": 26
+        },
+        {
+          "name": "value",
+          "descriptor": "C",
+          "flags": 18
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3786198910865385080
+        },
+        {
+          "name": "SIZE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "BYTES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        }
+      ],
+      "initializer": "character"
+    }
+  ]
+}

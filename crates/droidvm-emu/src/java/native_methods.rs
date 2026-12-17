@@ -306,6 +306,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::atomic::definitions(class))
         .chain(super::bootstrap::random::definitions(class))
         .chain(super::bootstrap::date_format::definitions(class))
+        .chain(super::bootstrap::character::definitions(class))
         .chain(super::builder::definitions(class))
         .chain(super::bootstrap::hash_map::definitions(class))
         .chain(super::map_lookup::definitions(class))

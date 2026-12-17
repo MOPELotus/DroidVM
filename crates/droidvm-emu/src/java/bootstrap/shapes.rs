@@ -75,6 +75,7 @@ pub(in crate::java) enum Initializer {
     Attribution,
     AtomicLong,
     WideNumber,
+    Character,
     LongCache,
     Random,
     Message,
@@ -318,6 +319,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/random.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
+    include_str!("../../../../../profiles/android-36/character.json"),
     include_str!("../../../../../profiles/android-36/atomic-long.json"),
     include_str!("../../../../../profiles/android-36/atomic-reference.json"),
     include_str!("../../../../../profiles/android-36/executors.json"),
@@ -567,6 +569,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Executors => super::executors::initialize(engine, name),
         Initializer::LongCache => super::wide_number::initialize_cache(engine, name),
         Initializer::WideNumber => super::wide_number::initialize(engine, name),
+        Initializer::Character => super::character::initialize(engine, name),
         Initializer::Random => super::random::initialize(engine),
         Initializer::Message => super::message::initialize(engine),
         Initializer::Looper => super::looper::initialize(engine),
@@ -1844,6 +1847,7 @@ mod tests {
             .chain(crate::java::bootstrap::streams::input::definitions(name))
             .chain(crate::java::arrays::copy_of::definitions(name))
             .chain(crate::java::bootstrap::readers::definitions(name))
+            .chain(crate::java::bootstrap::character::definitions(name))
             .chain(crate::java::bootstrap::provider::definitions(name))
             .chain(crate::java::bootstrap::bundle::definitions(name))
             .chain(crate::java::asset_tables::xml::definitions(name))
@@ -2205,7 +2209,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 473);
+        assert_eq!(count, 474);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

@@ -264,7 +264,7 @@ fn collection_or_path(
     if crate::java::dex_path::declared(e, class, &method.name, &method.descriptor)? {
         return path_method(e, &method.name, arguments).map(Some);
     }
-    box_primitive(e, class, method, arguments)
+    primitive_method(e, class, method, arguments)
 }
 
 fn setting_value(e: &mut Engine, arguments: &[super::Register]) -> Result<Returned, Error> {
@@ -331,12 +331,15 @@ fn path_method(e: &mut Engine, name: &str, args: &[super::Register]) -> Result<R
     Ok(Returned::Reference(result))
 }
 
-fn box_primitive(
+fn primitive_method(
     e: &mut Engine,
     class: &str,
     method: &droidvm_apk::dex::Method,
     arguments: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
+    if crate::java::bootstrap::character::declared(e, class, &method.name, &method.descriptor)? {
+        return crate::java::bootstrap::character::invoke(&method.name, arguments).map(Some);
+    }
     if !crate::java::boxed::declared(e, class, &method.name, &method.descriptor, true)? {
         return Ok(None);
     }

@@ -1556,6 +1556,7 @@ mod tests {
     mod boolean_boxing;
     mod boxing;
     mod builder;
+    mod character;
     mod constructor_chain;
     mod dex_file_calls;
     mod enum_access;
@@ -3515,6 +3516,7 @@ mod tests {
                     "VL" if owner == "Landroid/os/Handler;" => "Landroid/os/Looper;",
                     "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
                     "VZ" => "Z",
+                    "ZC" => "C",
                     "ZL" if matches!(name, "add" | "contains") => "Ljava/lang/Object;",
                     "ZL" if owner == "Landroid/text/TextUtils;" => "Ljava/lang/CharSequence;",
                     _ => "I",
@@ -3569,7 +3571,7 @@ mod tests {
                     b'L' if name == "attachBaseContext" => 1,
                     b'L' if owner == "Landroid/text/TextUtils;" && shorty == "ZL" => 1_u16,
                     b'L' => 0_u16,
-                    b'I' | b'Z' => 1,
+                    b'I' | b'Z' | b'C' => 1,
                     _ => panic!("unexpected fixture parameter"),
                 };
                 bytes.extend_from_slice(&index.to_le_bytes());

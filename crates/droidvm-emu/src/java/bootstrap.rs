@@ -5,6 +5,7 @@ pub(super) mod array_map;
 mod art_offsets;
 pub(super) mod base64;
 mod base_locale;
+pub(super) mod character;
 pub(super) mod charset;
 pub(super) use charset::table::mutation as hash_map;
 mod class_not_found;

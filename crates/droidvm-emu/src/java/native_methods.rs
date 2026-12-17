@@ -139,8 +139,14 @@ fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
     })
 }
 
-#[allow(clippy::too_many_lines)] // Pinned declaration providers.
 pub(super) fn definitions(class: &str) -> Vec<Method> {
+    // Collect in batches to bound nested Chain frames on small host stacks.
+    let mut methods = core_definitions(class);
+    methods.extend(additional_definitions(class));
+    methods
+}
+
+fn core_definitions(class: &str) -> Vec<Method> {
     declarations()
         .iter()
         .filter(|method| method.class_name == class)
@@ -218,7 +224,12 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         .chain(super::bytecode::jni_static::preference_manager::definitions(class))
         .chain(package_method(class))
         .chain(super::thread_current::definitions(class))
-        .chain(super::access_controller::definition(class))
+        .collect()
+}
+
+fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
+    super::access_controller::definition(class)
+        .into_iter()
         .chain(super::boxed::definitions(class))
         .chain(super::dex_file::definitions(class))
         .chain(super::dex_path::definitions(class))
@@ -260,7 +271,6 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         .chain(super::bootstrap::base64::definitions(class))
         .chain(super::system_clock::definitions(class))
         .chain(super::system_methods::definitions(class))
-        .collect()
 }
 
 pub(super) fn check_string_declaration(

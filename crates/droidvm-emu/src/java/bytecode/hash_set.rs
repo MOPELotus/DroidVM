@@ -7,6 +7,8 @@
 //! order, which is a legal order for `HashSet` and keeps runs reproducible.
 //!
 //! Source: Android 16 libcore `HashSet.java`, `HashMap.java`.
+mod iteration;
+pub(in crate::java) use iteration::Iterations;
 pub(in crate::java) mod linked;
 pub(in crate::java) mod snapshot;
 use super::Returned;
@@ -47,6 +49,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
     } else if owner == INTERFACE {
         // public abstract, the shape an interface declaration carries.
         &[
+            ("iterator", "()Ljava/util/Iterator;", 0x401),
             ("addAll", "(Ljava/util/Collection;)Z", 0x401),
             ("add", "(Ljava/lang/Object;)Z", 0x401),
             ("contains", "(Ljava/lang/Object;)Z", 0x401),
@@ -61,6 +64,12 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             ("size", "()I", 0x401),
             ("isEmpty", "()Z", 0x401),
         ]
+    } else if owner == "java/lang/Iterable" {
+        &[("iterator", "()Ljava/util/Iterator;", 0x401)]
+    } else if matches!(owner, iteration::BASE | iteration::LINKED_BASE) {
+        &[("hasNext", "()Z", 0x11)]
+    } else if matches!(owner, iteration::KEY | iteration::LINKED_KEY) {
+        &[("next", "()Ljava/lang/Object;", 0x11)]
     } else {
         &[]
     };
@@ -214,6 +223,11 @@ fn add_all(
 /// instance field in that state is rejected. `HashMap`'s declaration stays
 /// untouched as well; this models the set's element identity directly.
 fn republish(e: &mut Engine, id: u64, order: &[u64]) {
+    // Only structural changes reach republish. A clear counts even if empty.
+    let old = e.hash_set_elements.get(&id).map_or(0, Vec::len);
+    e.java_methods
+        .set_iteration
+        .changed(id, order.len().saturating_sub(old).max(1));
     e.hash_set_elements.insert(id, order.to_vec());
 }
 
@@ -290,6 +304,9 @@ pub(in crate::java) fn invoke_call(
     args: &[super::Register],
     interface: bool,
 ) -> Result<Option<Returned>, Error> {
+    if let Some(result) = iteration::invoke(e, caller, target, id, args, interface)? {
+        return Ok(Some(result));
+    }
     if e.java_instances
         .values
         .get(&id)
@@ -329,11 +346,6 @@ pub(in crate::java) fn invoke_call(
         }
         "size" => Returned::Word(current.len() as u32),
         "isEmpty" => Returned::Word(u32::from(current.is_empty())),
-        "iterator" => {
-            return Err(Error::InvalidJavaMethod(
-                "HashSet.iterator is not modeled".into(),
-            ))
-        }
         "addAll" => {
             let collection = argument
                 .ok_or_else(|| Error::InvalidJavaMethod("set collection expected".into()))?;

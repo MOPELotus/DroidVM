@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "coverage": "Forward set key iteration only. Plain HashSet uses its VM element order and cursor. LinkedHashSet follows LinkedHashMap entries. Iterator.remove is unsupported.",
+  "classes": [
+    {
+      "name": "java/util/HashMap$HashIterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashMap.java",
+      "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Ljava/util/HashMap;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/HashMap$KeyIterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashMap.java",
+      "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
+      "parent": "java/util/HashMap$HashIterator",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/LinkedHashMap$LinkedHashIterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashMap.java",
+      "source_sha256": "0a579f75944f8fdcf15c0ed8716d2509892e8783ed516e824080d5c234b8239e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Ljava/util/LinkedHashMap;",
+          "flags": 4112
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/LinkedHashMap$Entry;",
+          "flags": 0
+        },
+        {
+          "name": "current",
+          "descriptor": "Ljava/util/LinkedHashMap$Entry;",
+          "flags": 0
+        },
+        {
+          "name": "expectedModCount",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "reversed",
+          "descriptor": "Z",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/LinkedHashMap$LinkedKeyIterator",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashMap.java",
+      "source_sha256": "0a579f75944f8fdcf15c0ed8716d2509892e8783ed516e824080d5c234b8239e",
+      "parent": "java/util/LinkedHashMap$LinkedHashIterator",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -159,6 +159,8 @@ mod tests {
         const ITEM: &str = "android/content/pm/PackageItemInfo";
         const INFO: &str = "android/content/pm/ApplicationInfo";
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         assert!(assignability::subtype(&mut e, INFO, ITEM).unwrap());
         assert!(assignability::subtype(&mut e, INFO, "android/os/Parcelable").unwrap());
         assert!(!assignability::subtype(&mut e, ITEM, "android/os/Parcelable").unwrap());

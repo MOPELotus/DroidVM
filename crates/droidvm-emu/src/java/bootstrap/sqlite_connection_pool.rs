@@ -199,6 +199,8 @@ mod tests {
     use crate::java::{array_list, instances::Construction};
     pub(super) fn setup() -> (Engine, u64) {
         let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         e.configure_java_properties(crate::java_properties::fixture_plan(&[
             "user.language=en".into()

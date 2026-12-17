@@ -213,6 +213,8 @@ mod tests {
     #[test]
     fn failed_construction_releases_the_application_binder() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         jni::start_main(&mut e).unwrap();
         e.configure_queue_mode(
             QueueBuild::Combined {
@@ -239,6 +241,8 @@ mod tests {
     #[test]
     fn detached_graph_uses_callers_loop_and_never_registers_with_ams() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         jni::start_main(&mut e).unwrap();
         e.configure_queue_mode(
             QueueBuild::Combined {

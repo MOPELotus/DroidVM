@@ -85,6 +85,8 @@ mod tests {
     #[test]
     fn local_sources_share_one_token_and_have_independent_empty_chains() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let package = e.new_string("example.app").unwrap();
         assert!(e.new_default_attribution_source(package).is_err());

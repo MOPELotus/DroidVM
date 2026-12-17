@@ -34,6 +34,8 @@ mod tests {
     fn registry_counter_requires_the_matching_receiver_and_binding() {
         use crate::java::atomic::add_bound_int;
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let id = e.new_boot_native_registry(123, 500).unwrap();
         assert!(add_bound_int(&mut e, OWNER, "COUNTER", "size", id, 1).is_err());

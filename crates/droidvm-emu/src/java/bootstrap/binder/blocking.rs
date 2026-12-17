@@ -79,6 +79,8 @@ mod tests {
     #[test]
     fn null_and_descriptorless_binders_are_quiet_and_detached_descriptors_warn() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         assert_eq!(e.allow_blocking_local_binder(0).unwrap(), 0);
         let token = e.new_local_binder(0).unwrap();

@@ -149,6 +149,8 @@ mod tests {
     use super::*;
     fn setup() -> (Engine, u64, u64) {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let registry = e.new_boot_native_registry(0x1234, 500).unwrap();
         let object = e.new_string("allocation owner").unwrap();

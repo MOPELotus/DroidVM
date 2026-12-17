@@ -433,6 +433,8 @@ mod tests {
     #[test]
     fn enum_keys_use_stable_identity_and_invalid_bins_fail_before_resize() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         let map = crate::java::bootstrap::new_default(&mut e, MAP, "Ljava/util/HashMap;").unwrap();
         let owner = "java/io/File$PathStatus";
         crate::java::classes::initialize_engine(&mut e, owner, 1).unwrap();

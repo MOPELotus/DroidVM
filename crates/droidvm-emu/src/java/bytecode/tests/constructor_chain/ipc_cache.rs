@@ -16,6 +16,8 @@ const SYS: &str = "android/app/PropertyInvalidatedCache$NonceSysprop";
 
 fn setup(shared: bool, isolation: Option<bool>, statistics: Option<bool>) -> (Engine, u64) {
     let mut e = fixture();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     jni::start_main(&mut e).unwrap();
     e.configure_ipc_cache_flags(IpcCacheFlags {
         application_shared_memory_enabled: Some(shared),

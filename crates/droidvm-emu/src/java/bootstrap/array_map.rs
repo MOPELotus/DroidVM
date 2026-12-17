@@ -212,6 +212,8 @@ mod tests {
     #[test]
     fn identity_entries_survive_growth_and_recycled_arrays_are_cleared() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let id = create(&mut e, 4).unwrap();
         let four = backing(&e, id);

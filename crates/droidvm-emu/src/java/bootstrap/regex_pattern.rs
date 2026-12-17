@@ -180,6 +180,8 @@ mod tests {
     use super::*;
     fn engine() -> Engine {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         e
     }

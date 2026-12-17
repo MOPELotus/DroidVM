@@ -188,6 +188,8 @@ impl Engine {
 fn resource_history_and_optional_manager_list_are_distinct() {
     use crate::java::arrays;
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     crate::jni::start_main(&mut e).unwrap();
     let loader = e.boot_class_loader().unwrap();
     let a = create(&mut e, loader, false).unwrap();

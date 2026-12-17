@@ -104,6 +104,8 @@ mod tests {
     #[test]
     fn local_holder_ownership_and_registry_lifetime_are_separate() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let [a, b] = [(); 2]
             .map(|()| new_default(&mut e, "java/lang/Object", "Ljava/lang/Object;").unwrap());

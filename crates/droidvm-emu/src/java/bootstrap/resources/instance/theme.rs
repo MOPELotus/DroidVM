@@ -150,6 +150,8 @@ mod tests {
     use super::*;
     fn setup() -> (Engine, u64, u64, u64, u64) {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         e.configure_display_properties(Some(420), None).unwrap();
         let manager = e.empty_test_asset_manager().unwrap();

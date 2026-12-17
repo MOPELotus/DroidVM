@@ -128,9 +128,13 @@ impl Engine {
         let methods = &mut self.java_methods;
         // Android 16 runtime/mirror/object.cc:44,174–181 and lock_word.h:127.
         // Initialize the standalone sequence lazily at the first request.
-        let mut seed = match methods.next_hash {
-            Some(seed) => seed,
-            None => 987_654_321_u32.wrapping_add(crate::clocks::read_clock(0)?.0 as u32),
+        let mut seed = if let Some(seed) = methods.next_hash {
+            seed
+        } else {
+            let (wall, _) = self.guest_clock.ok_or_else(|| {
+                Error::Clock("identity hashing requires Engine::configure_clock".into())
+            })?;
+            987_654_321_u32.wrapping_add(wall.as_secs() as u32)
         };
         let hash = loop {
             let value = seed & 0x0fff_ffff;
@@ -210,6 +214,24 @@ mod tests {
             .classes
             .insert(name.into(), RuntimeClass::new(definition).unwrap());
     }
+    #[test]
+    fn first_guest_hash_seeds_from_whole_wall_seconds_and_does_not_reseed() {
+        use std::time::Duration;
+        let mut e = Engine::new().unwrap();
+        let a = e.intern_class("java/lang/Object").unwrap();
+        let b = e.intern_class("java/lang/Class").unwrap();
+        assert!(matches!(e.class_identity_hash(a), Err(Error::Clock(_))));
+        assert_eq!(e.java_methods.next_hash, None);
+        e.configure_clock(Duration::from_millis(1_700_000_001_999), Duration::ZERO)
+            .unwrap();
+        let seed = 987_654_321_u32.wrapping_add(1_700_000_001);
+        assert_eq!(e.class_identity_hash(a).unwrap(), seed & 0x0fff_ffff);
+        e.configure_clock(Duration::from_secs(21), Duration::from_secs(3))
+            .unwrap();
+        let next = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        assert_eq!(e.class_identity_hash(b).unwrap(), next & 0x0fff_ffff);
+    }
+
     #[test]
     fn class_hash_skips_zero_and_reuses_the_first_value_without_advancing() {
         let mut e = Engine::new().unwrap();

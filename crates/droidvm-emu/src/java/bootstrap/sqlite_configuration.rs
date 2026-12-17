@@ -127,6 +127,8 @@ mod tests {
     use super::*;
     pub(super) fn engine() -> Engine {
         let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         e.configure_java_properties(crate::java_properties::fixture_plan(&[
             "user.language=en".into()
@@ -210,6 +212,8 @@ mod tests {
     #[test]
     fn null_path_throws_and_missing_properties_do_not_fall_back_to_format() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let Err(Error::UncaughtJavaException { object }) = new(&mut e, 0, 0) else {
             panic!()

@@ -81,6 +81,8 @@ fn new_object_completes_both_dex_constructors_and_object_on_the_same_receiver() 
 fn map_identity_keys_require_unmodified_object_methods_through_both_dex_files() {
     use crate::java::bootstrap::{hash_map, new_default};
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     install(&mut e, PARENT, 1);
     let first = new_child(&mut e).unwrap();
     let other = new_child(&mut e).unwrap();

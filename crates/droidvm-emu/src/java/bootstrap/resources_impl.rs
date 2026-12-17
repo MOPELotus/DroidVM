@@ -46,6 +46,8 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 fn color_and_layout_direction_caches_have_distinct_long_maps() {
     use crate::java::{classes::initialize_engine, values::Value};
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     crate::jni::start_main(&mut e).unwrap();
     let tid = e.current_tid;
     initialize_engine(&mut e, OWNER, tid).unwrap();

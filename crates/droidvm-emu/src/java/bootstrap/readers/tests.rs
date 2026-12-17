@@ -87,6 +87,8 @@ fn null_locks_and_unsupported_dependencies_fail_before_publication() {
 
 fn opened(data: &[u8]) -> (Engine, u64, u64) {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     e.configure_java_file_properties("/", Some("/runtime"), None, None)
         .unwrap();
     e.mount_read_only(b"/guest", [(b"text".to_vec(), std::sync::Arc::from(data))])

@@ -1285,6 +1285,8 @@ fn hash_map_contains_key_observes_null_values_and_class_identity() {
         types,
     };
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     let class = e.intern_class("java/util/HashMap").unwrap();
     let id = lookup(&mut e, class, "containsKey", "(Ljava/lang/Object;)Z").unwrap();
     assert_ne!(id, 0);

@@ -179,6 +179,8 @@ mod tests {
     #[test]
     fn paint_storage_is_local_and_retains_the_last_valid_size() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let a = pending(&mut e);
         let b = pending(&mut e);
@@ -211,6 +213,8 @@ mod tests {
     #[test]
     fn failed_registration_does_not_publish_a_handle() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         let paint = pending(&mut e);
         e.java_methods.malloc_allocation_count = 63;

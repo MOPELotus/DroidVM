@@ -9,6 +9,8 @@ use std::sync::Arc;
 
 fn setup() -> Engine {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     e.configure_java_file_properties("/", Some("/runtime"), None, None)
         .unwrap();
     e.mount_read_only(

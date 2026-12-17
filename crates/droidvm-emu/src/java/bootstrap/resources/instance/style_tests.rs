@@ -15,6 +15,8 @@ fn setup() -> (Engine, u64, u8, u32) {
         panic!()
     };
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     crate::jni::start_main(&mut e).unwrap();
     e.configure_display_properties(Some(420), None).unwrap();
     let manager = e.test_framework_manager(table).unwrap();

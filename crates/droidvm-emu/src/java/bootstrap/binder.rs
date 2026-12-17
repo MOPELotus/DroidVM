@@ -111,6 +111,8 @@ mod tests {
     #[test]
     fn local_binder_initializes_the_registry_only_on_construction() {
         let mut e = Engine::new().unwrap();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
         crate::jni::start_main(&mut e).unwrap();
         classes::initialize_engine(&mut e, OWNER, 1).unwrap();
         assert_eq!(

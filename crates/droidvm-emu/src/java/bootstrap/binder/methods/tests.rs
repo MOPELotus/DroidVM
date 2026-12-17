@@ -78,6 +78,8 @@ fn service_cache_keeps_the_application_threads_attached_local_interface() {
 #[test]
 fn local_token_needs_an_attached_owner_and_a_live_holder() {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     crate::jni::start_main(&mut e).unwrap();
     let name = e.new_string("test").unwrap();
     let token = e.new_local_binder(name).unwrap();

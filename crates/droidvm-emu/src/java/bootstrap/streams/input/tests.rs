@@ -1,3 +1,4 @@
+use super::super::GUARD;
 use super::*;
 use crate::java::{
     arrays,

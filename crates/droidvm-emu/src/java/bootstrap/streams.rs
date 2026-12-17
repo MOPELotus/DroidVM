@@ -1,4 +1,5 @@
 //! Android 16 FileInputStream.java:76–103,230–258 and FileOutputStream.java:94–119,309–337 for shared descriptors.
+pub(in crate::java) mod close_guard;
 pub(in crate::java) mod input;
 use super::{class_value::store, new_default};
 use crate::java::{
@@ -82,7 +83,7 @@ pub(in crate::java) fn file_stream(
 fn components(e: &mut Engine, id: u64, owner: &str) -> Result<u64, Error> {
     let lock = new_default(e, owner, OBJ)?;
     assign(e, id, owner, "closeLock", OBJ, Value::Reference(lock))?;
-    let guard = construct(e, &[GUARD], |_, _, _| Ok(()))?;
+    let guard = close_guard::get(e)?;
     assign(
         e,
         id,

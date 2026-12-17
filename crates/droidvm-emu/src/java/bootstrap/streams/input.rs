@@ -6,7 +6,7 @@ mod open;
 mod read;
 #[cfg(test)]
 mod tests;
-use super::{assign, Value, FD, GUARD, OBJ};
+use super::{assign, close_guard, Value, FD, OBJ};
 use crate::java::{
     bytecode::{Register, Returned},
     file_descriptor as fd,
@@ -75,14 +75,7 @@ pub(in crate::java) fn close(e: &mut Engine, id: u64) -> Result<(), Error> {
         number(e, id, descriptor)?;
     }
     assign(e, id, FILE, "closed", "Z", Value::Boolean(true))?;
-    assign(
-        e,
-        guard,
-        GUARD,
-        "closerNameOrAllocationInfo",
-        OBJ,
-        Value::Reference(0),
-    )?;
+    close_guard::close(e, guard)?;
     if owns {
         let released = fd::release(e, descriptor)?;
         let raw = fd::number(e, released)? as i32;

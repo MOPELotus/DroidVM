@@ -1,10 +1,6 @@
-//! Android 16 IoBridge.java:558–577 and CloseGuard.java:273–296.
-use super::{assign, errors, fd, invalid, owner_tag, Value, FD, FILE, GUARD, OBJ};
-use crate::java::{
-    bootstrap::new_default,
-    constructors::throwable::{self, Message},
-    file, instances,
-};
+//! Android 16 IoBridge.java:558–577 and FileInputStream.java:191–195.
+use super::{assign, close_guard, errors, fd, invalid, owner_tag, Value, FD, FILE};
+use crate::java::{bootstrap::new_default, constructors::throwable, file, instances};
 use crate::{files, strings, Engine, Error};
 
 fn open(e: &mut Engine, path: u64) -> Result<i32, Error> {
@@ -25,38 +21,6 @@ fn open(e: &mut Engine, path: u64) -> Result<i32, Error> {
     }
 }
 
-fn open_guard(e: &mut Engine, guard: u64) -> Result<(), Error> {
-    let fields = &e.java_methods.classes[GUARD].fields;
-    if fields.get(&(
-        "currentTracker".into(),
-        "Ldalvik/system/CloseGuard$Tracker;".into(),
-    )) != Some(&Value::Reference(0))
-    {
-        return Err(Error::JavaLinkingUnavailable(
-            "custom CloseGuard tracker".into(),
-        ));
-    }
-    let info = match fields.get(&("stackAndTrackingEnabled".into(), "Z".into())) {
-        Some(Value::Boolean(true)) => throwable::construct_native(
-            e,
-            "java/lang/Throwable",
-            Message::Text("Explicit termination method 'close' not called"),
-        )?,
-        Some(Value::Boolean(false)) => {
-            strings::intern_units(e, &"close".encode_utf16().collect::<Vec<_>>())?
-        }
-        _ => return Err(invalid("invalid CloseGuard mode")),
-    };
-    assign(
-        e,
-        guard,
-        GUARD,
-        "closerNameOrAllocationInfo",
-        OBJ,
-        Value::Reference(info),
-    )
-}
-
 fn publish(e: &mut Engine, id: u64, guard: u64, path: u64, raw: i32) -> Result<(), Error> {
     let descriptor = new_default(e, FILE, FD)?;
     fd::set_number(e, descriptor, raw as u32)?;
@@ -75,7 +39,9 @@ fn publish(e: &mut Engine, id: u64, guard: u64, path: u64, raw: i32) -> Result<(
     if !e.descriptors.exchange_owner_tag(raw, 0, tag) {
         return Err(invalid("guest descriptor already owned"));
     }
-    if let Err(err) = open_guard(e, guard) {
+    let result = strings::intern_units(e, &"close".encode_utf16().collect::<Vec<_>>())
+        .and_then(|closer| close_guard::open(e, guard, closer));
+    if let Err(err) = result {
         fd::set_number(e, descriptor, u32::MAX)?;
         fd::set_owner(e, descriptor, 0)?;
         return Err(err);

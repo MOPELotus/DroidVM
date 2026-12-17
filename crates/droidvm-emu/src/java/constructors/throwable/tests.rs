@@ -411,3 +411,20 @@ fn illegal_state_initializes_the_allocated_receiver_and_preserves_message_identi
         assert!(super::illegal_state(&mut e, object, text).is_err());
     }
 }
+
+#[test]
+fn receiver_registration_location_is_an_unraised_android_exception_with_a_trace() {
+    let mut e = Engine::new().unwrap();
+    let id = super::construct_native(&mut e, super::RECEIVER_LEAK, super::Message::Reference(0))
+        .unwrap();
+    assert_eq!(jni::pending(&e), None);
+    assert_eq!(field(&e, id, "detailMessage", "Ljava/lang/String;"), 0);
+    assert_eq!(field(&e, id, "cause", "Ljava/lang/Throwable;"), id);
+    assert_ne!(field(&e, id, "backtrace", "Ljava/lang/Object;"), 0);
+    let obj = &e.java_instances.values[&id];
+    assert_eq!(obj.construction, Construction::Complete);
+    assert!(obj
+        .constructed_owners
+        .contains("android/util/AndroidRuntimeException"));
+    assert!(obj.constructed_owners.contains(super::RECEIVER_LEAK));
+}

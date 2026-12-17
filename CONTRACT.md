@@ -484,6 +484,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 `BroadcastReceiver` 支持子类委托基类构造及抽象 `onReceive` 声明，尚未模拟系统广播投递。
 `IntentFilter()` 构造独立的空动作集合，类初始化发布常量、空数组与 Parcelable.Creator。 带字符串的构造器添加首个动作。支持添加、查询和计数动作。插入时驻留动作字符串，按字符串内容去重，四槽与八槽数组在锁内回收。 资源路径集合与动作集合共用 ArraySet 的小数组缓存。
 
+本地接收器分派使用 IIntentReceiver 的 Binder 存根、LoadedApk 内部类和 IntentReceiverLeaked 异常层级，保留登记位置的客体回溯。
+
 `Engine::intent_filter_actions` 按当前集合的迭代顺序返回独立的 UTF-16 动作快照。
 
 `broadcast::receiver_flags` 对已校验调用方按框架受保护动作、系统包补充声明、兼容性变更和接收器状态计算注册标志。缺少动作保护信息时指出对应索引。此函数不注册接收器。

@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 LoadedApk.java:89\u201394,1699\u20131711,1764\u20131775,1865\u20131880. AndroidRuntimeException.java:23\u201329. Local IIntentReceiver.aidl:29\u201333 stub hierarchy follows system/tools/aidl generate_java_binder.cpp:277\u2013317. No transactions.",
+  "classes": [
+    {
+      "name": "android/util/AndroidRuntimeException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/AndroidRuntimeException.java",
+      "source_sha256": "5c1ed8cfb2212c7d12afbdad8815b9b75fe636a20be8733ef4860f0349f54228",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/IntentReceiverLeaked",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LoadedApk.java",
+      "source_sha256": "eaee4a6d91ebe9e6d2e609d6a41f6f9a2b89daedd37397a818d4e0e2440de9a6",
+      "parent": "android/util/AndroidRuntimeException",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/IIntentReceiver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/IIntentReceiver.aidl",
+      "source_sha256": "d25292dcaf3ce2d407a04eb64720d719c589ebf4ff08916325982445f617242d",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/IIntentReceiver$Stub",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/IIntentReceiver.aidl",
+      "source_sha256": "d25292dcaf3ce2d407a04eb64720d719c589ebf4ff08916325982445f617242d",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/content/IIntentReceiver"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/LoadedApk$ReceiverDispatcher",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LoadedApk.java",
+      "source_sha256": "eaee4a6d91ebe9e6d2e609d6a41f6f9a2b89daedd37397a818d4e0e2440de9a6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mAppThread",
+          "descriptor": "Landroid/app/IApplicationThread;",
+          "flags": 16
+        },
+        {
+          "name": "mIIntentReceiver",
+          "descriptor": "Landroid/content/IIntentReceiver$Stub;",
+          "flags": 16
+        },
+        {
+          "name": "mReceiver",
+          "descriptor": "Landroid/content/BroadcastReceiver;",
+          "flags": 16
+        },
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 16
+        },
+        {
+          "name": "mActivityThread",
+          "descriptor": "Landroid/os/Handler;",
+          "flags": 16
+        },
+        {
+          "name": "mInstrumentation",
+          "descriptor": "Landroid/app/Instrumentation;",
+          "flags": 16
+        },
+        {
+          "name": "mRegistered",
+          "descriptor": "Z",
+          "flags": 16
+        },
+        {
+          "name": "mLocation",
+          "descriptor": "Landroid/app/IntentReceiverLeaked;",
+          "flags": 16
+        },
+        {
+          "name": "mUnregisterLocation",
+          "descriptor": "Ljava/lang/RuntimeException;",
+          "flags": 0
+        },
+        {
+          "name": "mForgotten",
+          "descriptor": "Z",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/LoadedApk$ReceiverDispatcher$InnerReceiver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/LoadedApk.java",
+      "source_sha256": "eaee4a6d91ebe9e6d2e609d6a41f6f9a2b89daedd37397a818d4e0e2440de9a6",
+      "parent": "android/content/IIntentReceiver$Stub",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mApplicationThread",
+          "descriptor": "Landroid/app/IApplicationThread;",
+          "flags": 16
+        },
+        {
+          "name": "mDispatcher",
+          "descriptor": "Ljava/lang/ref/WeakReference;",
+          "flags": 16
+        },
+        {
+          "name": "mStrongRef",
+          "descriptor": "Landroid/app/LoadedApk$ReceiverDispatcher;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

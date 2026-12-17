@@ -29,6 +29,7 @@ pub(in crate::java) const NAME_NOT_FOUND: &str =
 const STRING_BOUNDS: &str = "java/lang/StringIndexOutOfBoundsException";
 const ARRAY_BOUNDS: &str = "java/lang/ArrayIndexOutOfBoundsException";
 
+const RECEIVER_LEAK: &str = "android/app/IntentReceiverLeaked";
 const ARITHMETIC: &str = "java/lang/ArithmeticException";
 const NULL_POINTER: &str = "java/lang/NullPointerException";
 pub(in crate::java) const ILLEGAL_STATE: &str = "java/lang/IllegalStateException";
@@ -245,6 +246,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     const LINKAGE: &str = "java/lang/LinkageError";
     const EXCEPTION: &str = "java/lang/Exception";
     const RUNTIME: &str = "java/lang/RuntimeException";
+    const REFLECTIVE: &str = "java/lang/ReflectiveOperationException";
     const INDEX: &str = "java/lang/IndexOutOfBoundsException";
     Some(match leaf {
         THROWABLE => &[OBJECT, THROWABLE],
@@ -260,34 +262,10 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         CHANGE => &[OBJECT, THROWABLE, ERROR, LINKAGE, CHANGE],
         FIELD_ERROR => &[OBJECT, THROWABLE, ERROR, LINKAGE, CHANGE, FIELD_ERROR],
         METHOD_ERROR => &[OBJECT, THROWABLE, ERROR, LINKAGE, CHANGE, METHOD_ERROR],
-        FIELD_EXCEPTION => &[
-            OBJECT,
-            THROWABLE,
-            EXCEPTION,
-            "java/lang/ReflectiveOperationException",
-            FIELD_EXCEPTION,
-        ],
-        METHOD_EXCEPTION => &[
-            OBJECT,
-            THROWABLE,
-            EXCEPTION,
-            "java/lang/ReflectiveOperationException",
-            METHOD_EXCEPTION,
-        ],
-        INVOCATION_TARGET => &[
-            OBJECT,
-            THROWABLE,
-            EXCEPTION,
-            "java/lang/ReflectiveOperationException",
-            INVOCATION_TARGET,
-        ],
-        CLASS_NOT_FOUND => &[
-            OBJECT,
-            THROWABLE,
-            EXCEPTION,
-            "java/lang/ReflectiveOperationException",
-            CLASS_NOT_FOUND,
-        ],
+        FIELD_EXCEPTION => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, FIELD_EXCEPTION],
+        METHOD_EXCEPTION => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, METHOD_EXCEPTION],
+        INVOCATION_TARGET => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, INVOCATION_TARGET],
+        CLASS_NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, CLASS_NOT_FOUND],
         "java/lang/NegativeArraySizeException" => &[
             OBJECT,
             THROWABLE,
@@ -303,6 +281,15 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
             EXCEPTION,
             "android/util/AndroidException",
             NAME_NOT_FOUND,
+        ],
+        // LoadedApk.java:89–94,1879 and AndroidRuntimeException.java:27–29.
+        RECEIVER_LEAK => &[
+            OBJECT,
+            THROWABLE,
+            EXCEPTION,
+            RUNTIME,
+            "android/util/AndroidRuntimeException",
+            RECEIVER_LEAK,
         ],
         ILLEGAL_STATE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ILLEGAL_STATE],
         ARGUMENT => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ARGUMENT],
@@ -344,7 +331,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
 pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bool, Error> {
     if matches!(
         key.class.as_str(),
-        INITIALIZER_ERROR | ERRNO | "org/json/JSONException"
+        INITIALIZER_ERROR | ERRNO | RECEIVER_LEAK | "org/json/JSONException"
     ) || key.is_static
         || key.name != "<init>"
         || !matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")

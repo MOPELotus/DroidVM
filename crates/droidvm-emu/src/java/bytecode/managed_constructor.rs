@@ -19,18 +19,28 @@ fn invalid(reason: &str) -> Error {
 // permits R8 to inline DEX constructors and call Object.<init> on the new
 // subclass. Only the invoked body runs. Never skip a framework superclass.
 pub(super) fn initialize_object(vm: &mut Engine, id: u64) -> Result<(), Error> {
-    const OBJECT: &str = "java/lang/Object";
+    initialize_inlined(vm, id, "java/lang/Object", |vm| {
+        crate::java::constructors::invoke_super(vm, id, "java/lang/Object", "()V", None)
+    })
+}
+
+fn initialize_inlined(
+    vm: &mut Engine,
+    id: u64,
+    target: &str,
+    run: impl FnOnce(&mut Engine) -> Result<(), Error>,
+) -> Result<(), Error> {
     let instance = vm
         .java_instances
         .values
         .get(&id)
-        .ok_or_else(|| invalid("unknown Object constructor receiver"))?;
+        .ok_or_else(|| invalid("unknown inlined constructor receiver"))?;
     if instance.construction != Construction::Allocated || !instance.constructed_owners.is_empty() {
-        return Err(invalid("Object constructor needs a fresh allocation"));
+        return Err(invalid("inlined constructor needs a fresh allocation"));
     }
     let mut owner = instance.class.clone();
     let mut depth = 0;
-    while owner != OBJECT {
+    while owner != target {
         let class = vm
             .java_methods
             .classes
@@ -55,7 +65,7 @@ pub(super) fn initialize_object(vm: &mut Engine, id: u64) -> Result<(), Error> {
     }
     vm.java_instances.values.get_mut(&id).unwrap().construction =
         Construction::Running(vm.current_tid);
-    let result = crate::java::constructors::invoke_super(vm, id, OBJECT, "()V", None);
+    let result = run(vm);
     vm.java_instances.values.get_mut(&id).unwrap().construction = if result.is_ok() {
         Construction::Complete
     } else {
@@ -124,6 +134,14 @@ fn declaration(
     Ok(Some((declaring, index, flags)))
 }
 
+fn enum_arguments(args: &[Register]) -> Result<(u64, i32), Error> {
+    match *args {
+        [Register::Reference(label), Register::Word(n)] => Ok((label, n as i32)),
+        [Register::Word(0), Register::Word(n)] => Ok((0, n as i32)),
+        _ => Err(invalid("invalid Enum constructor arguments")),
+    }
+}
+
 pub(super) fn prepare(
     vm: &mut Engine,
     caller: Option<&Frame<'_>>,
@@ -142,6 +160,30 @@ pub(super) fn prepare(
         .ok_or_else(|| invalid("unknown constructor receiver"))?;
     let parent = caller.filter(|frame| frame.constructor.is_some_and(|current| current.id == id));
     let delegated = parent.is_some_and(|frame| frame.class == owner);
+    let enum_init = owner == "java/lang/Enum"
+        && target.name == "<init>"
+        && target.descriptor == "(Ljava/lang/String;I)V";
+    // ART method_verifier.cc:3655–3682 permits the protected Enum constructor
+    // to be called directly on a fresh DEX subclass. Enum.java:141–143
+    // stores the original String reference and signed ordinal.
+    if enum_init && parent.is_none() {
+        let caller = caller.ok_or_else(|| invalid("inlined Enum constructor requires DEX"))?;
+        let (name, ordinal) = enum_arguments(&args[1..])?;
+        if instance.class == owner
+            || instance.construction != Construction::Allocated
+            || (name != 0 && !crate::strings::is_string(vm, name))
+            // ART mirror/class-inl.h:1295–1311 checks protected access
+            // against the declaring class, independent of receiver subtype.
+            || (!classes::same_package(&caller.class, &owner)
+                && !crate::java::assignability::subtype(vm, &caller.class, &owner)?)
+        {
+            return Err(invalid("invalid inlined Enum constructor call"));
+        }
+        initialize_inlined(vm, id, &owner, |vm| {
+            crate::java::constructors::class_value::enum_super(vm, id, name, ordinal)
+        })?;
+        return Ok(None);
+    }
     if let Some(frame) = parent {
         let class = &vm.java_methods.classes[frame.class.as_ref()];
         // Once any ancestor has returned, this receiver already went through
@@ -152,15 +194,8 @@ pub(super) fn prepare(
         {
             return Err(invalid("invalid constructor delegation or superclass call"));
         }
-        if owner == "java/lang/Enum"
-            && target.name == "<init>"
-            && target.descriptor == "(Ljava/lang/String;I)V"
-        {
-            let (name, ordinal) = match args[1..] {
-                [Register::Reference(label), Register::Word(n)] => (label, n as i32),
-                [Register::Word(0), Register::Word(n)] => (0, n as i32),
-                _ => return Err(invalid("invalid Enum constructor arguments")),
-            };
+        if enum_init {
+            let (name, ordinal) = enum_arguments(&args[1..])?;
             crate::java::constructors::class_value::enum_super(vm, id, name, ordinal)?;
             return Ok(None);
         }
@@ -273,6 +308,7 @@ impl Frame<'_> {
 
 #[cfg(test)]
 mod tests {
+    mod inlined_enum;
     use super::*;
     use crate::java::{classes::RuntimeClass, instances, source::Source};
     use droidvm_apk::dex::Class;

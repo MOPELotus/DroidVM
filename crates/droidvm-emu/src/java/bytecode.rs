@@ -589,6 +589,7 @@ impl<'a> Frame<'a> {
         }
 
         if !super::bootstrap::owns(&owner)
+            || owner == "java/lang/Enum"
             || self
                 .constructor
                 .is_some_and(|current| current.id == receiver)

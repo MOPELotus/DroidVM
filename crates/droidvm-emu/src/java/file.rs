@@ -69,7 +69,9 @@ pub(super) fn declared(e: &Engine, class: &str, name: &str, desc: &str) -> Resul
         || c.definition.name != "Ljava/io/File;"
         || !matches!(
             c.bootstrap_shape.as_ref().map(|s| s.initializer),
-            Some(super::bootstrap::shapes::Initializer::File)
+            Some(super::bootstrap::shapes::Initializer::Io(
+                super::bootstrap::shapes::IoInit::File
+            ))
         )
         || !c.definition.methods.iter().any(|m| {
             m.name == name && m.descriptor == desc && m.access_flags == flags && m.code.is_none()

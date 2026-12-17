@@ -29,9 +29,6 @@ pub(in crate::java) enum Initializer {
     Runtime,
     ConcurrentMap,
     Properties,
-    FileSystem,
-    File,
-    UnixFileSystem,
     AtomicBoolean,
     AtomicInteger,
     AtomicReference,
@@ -45,7 +42,6 @@ pub(in crate::java) enum Initializer {
     ThreadLocal,
     ClassValueEntry,
     Enum,
-    PathStatus,
     Integer,
     Boolean,
     IntegerCache,
@@ -55,13 +51,6 @@ pub(in crate::java) enum Initializer {
     ReferenceQueue,
     FinalizerReference,
     ReferenceUpdater,
-    CloseGuard,
-    IoMode,
-    BufferedInput,
-    BufferedWriter,
-    BufferedReader,
-    FileDescriptor,
-    SharedSecrets,
     BaseDexLoader,
     ArrayMap,
     UserHandle,
@@ -112,7 +101,41 @@ pub(in crate::java) enum Initializer {
     #[serde(untagged)]
     AndroidResource(ResourceInit),
     #[serde(untagged)]
+    Io(IoInit),
+    #[serde(untagged)]
     Application(ApplicationInit),
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(in crate::java) enum IoInit {
+    CloseGuard,
+    IoMode,
+    BufferedWriter,
+    BufferedReader,
+    BufferedInput,
+    FileDescriptor,
+    SharedSecrets,
+    PathStatus,
+    File,
+    UnixFileSystem,
+    FileSystem,
+}
+
+fn io_dispatch(engine: &mut Engine, name: &str, initializer: IoInit) -> Result<(), Error> {
+    match initializer {
+        IoInit::CloseGuard => super::streams::initialize_guard(engine),
+        IoInit::IoMode => initialize_enum_constants(engine, name, ["READ", "WRITE"]),
+        IoInit::BufferedWriter => super::streams::initialize_writer(engine, name),
+        IoInit::BufferedReader => super::readers::initialize_buffer_sizes(engine),
+        IoInit::BufferedInput => super::reference_updater::buffered(engine),
+        IoInit::FileDescriptor => super::file_descriptor::initialize(engine),
+        IoInit::SharedSecrets => super::file_descriptor::shared_secrets(engine),
+        IoInit::PathStatus => initialize_enum_constants(engine, name, ["INVALID", "CHECKED"]),
+        IoInit::File => super::file::initialize(engine),
+        IoInit::UnixFileSystem => super::file::init_ids(engine),
+        IoInit::FileSystem => super::super::file::initialize_flags(engine, name),
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -549,6 +572,7 @@ pub(super) fn initialize(engine: &mut Engine, name: &str) -> Result<bool, Error>
 
 fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result<(), Error> {
     match initializer {
+        Initializer::Io(io) => io_dispatch(engine, name, io),
         Initializer::AndroidResource(resource) => resource_dispatch(engine, name, resource),
         Initializer::LocaleCategory => super::date_format::initialize_category(engine),
         Initializer::Unavailable => Err(Error::JavaClassInitializationUnavailable(name.into())),
@@ -558,13 +582,6 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::ReferenceQueue => super::finalizers::queue(engine),
         Initializer::FinalizerReference => super::finalizers::initialize(engine),
         Initializer::ReferenceUpdater => super::reference_updater::initialize(engine),
-        Initializer::CloseGuard => super::streams::initialize_guard(engine),
-        Initializer::IoMode => initialize_enum_constants(engine, name, ["READ", "WRITE"]),
-        Initializer::BufferedWriter => super::streams::initialize_writer(engine, name),
-        Initializer::BufferedReader => super::readers::initialize_buffer_sizes(engine),
-        Initializer::BufferedInput => super::reference_updater::buffered(engine),
-        Initializer::FileDescriptor => super::file_descriptor::initialize(engine),
-        Initializer::SharedSecrets => super::file_descriptor::shared_secrets(engine),
         Initializer::SunVm | Initializer::InternalVm => super::vm::initialize(engine, name),
         Initializer::BaseDexLoader => initialize_loader(engine, name),
         Initializer::Thread => super::thread::initialize(engine, name),
@@ -575,7 +592,6 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Empty | Initializer::Base64 => Ok(()),
         Initializer::Reference => super::class_value::reference(engine),
         Initializer::Enum => super::class_value::initialize_enum(engine),
-        Initializer::PathStatus => initialize_enum_constants(engine, name, ["INVALID", "CHECKED"]),
         Initializer::ClassValueEntry => super::class_value::initialize_entry(engine),
         Initializer::Application(init) => application_dispatch(engine, name, init),
         Initializer::JsonObject => super::json_object::initialize(engine),
@@ -584,9 +600,6 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::StandardCharsets => super::charset::initialize_standard_charsets(engine),
         Initializer::ThreadLocal => super::charset::initialize_thread_local(engine),
         Initializer::ClassValue => super::class_value::initialize(engine),
-        Initializer::File => super::file::initialize(engine),
-        Initializer::UnixFileSystem => super::file::init_ids(engine),
-        Initializer::FileSystem => super::super::file::initialize_flags(engine, name),
         Initializer::ArrayMap => super::array_map::initialize(engine),
         Initializer::UserHandle => super::user_handle::initialize(engine),
         Initializer::ContextParams => super::context_params::initialize(engine),

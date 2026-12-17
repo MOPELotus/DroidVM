@@ -63,6 +63,7 @@ pub(in crate::java) enum Initializer {
     ServiceManager,
     BinderHolder,
     PaintHolder,
+    BinderInternal,
     Binder,
     Attribution,
     AtomicLong,
@@ -377,6 +378,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/thread-pool.json"),
     include_str!("../../../../../profiles/android-36/attribution.json"),
     include_str!("../../../../../profiles/android-36/binder.json"),
+    include_str!("../../../../../profiles/android-36/binder-internal.json"),
     include_str!("../../../../../profiles/android-36/activity-manager.json"),
     include_str!("../../../../../profiles/android-36/activity-service.json"),
     include_str!("../../../../../profiles/android-36/service-manager.json"),
@@ -611,6 +613,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::ServiceManager => super::service_manager::initialize(engine),
         Initializer::BinderHolder => super::binder_holder::initialize(engine),
         Initializer::PaintHolder => super::native_paint::initialize(engine),
+        Initializer::BinderInternal => super::binder_internal::initialize(engine),
         Initializer::Binder => super::binder::initialize(engine),
         Initializer::Attribution => super::attribution::initialize(engine, name),
         Initializer::AtomicLong => super::atomic_long::initialize(engine),
@@ -2254,7 +2257,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 533);
+        assert_eq!(count, 536);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

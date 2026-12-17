@@ -459,7 +459,7 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Engine::instantiate_package_provider` 使用当前 LoadedApk 的类加载器与 AppComponentFactory，支持 DEX 重写 instantiateProvider 并委托父类。传入完整二进制类名，返回已构造且类型匹配的实例。
 
-`Engine::init_binder_service_cache` 显式向客体 ServiceManager 提供进程级 Binder 缓存。service_manager_get_service 返回匹配的本地引用。未命中时需要 Binder 上下文，不能由 Context 的服务实例缓存替代。
+`Engine::init_binder_service_cache` 显式向客体 ServiceManager 提供进程级 Binder 缓存。service_manager_get_service 返回匹配的本地引用。未命中时需要 Binder 上下文，不能由 Context 的服务实例缓存替代。 configure_binder_context_object 为当前引擎绑定存活的本地 Binder。未命中缓存时初始化 BinderInternal 的回收观察器并读取显式上下文。
 
 `Engine::activity_manager_service` 初始化 ActivityManager 的限流缓存和用户缓存，在客体单例锁内查询 activity 服务。查询异常时保留重试机会，未解析接口的 Binder 不作为服务返回。 仅当本地 Binder 的接口描述符匹配且所有者实现 IActivityManager 时缓存该实例，远程代理未实现。
 

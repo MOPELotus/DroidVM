@@ -15,6 +15,7 @@ const MAX: u64 = (1 << 48) - 1;
 pub(in crate::java) struct Holders {
     next: u64,
     active: HashMap<u64, (u64, u64)>,
+    pub(super) context_object: Option<u64>,
 }
 
 fn invalid() -> Error {

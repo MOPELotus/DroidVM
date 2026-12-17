@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 BinderInternal.java:41–65,174–180,289–291. Local context object and watcher allocation only. No Binder driver, collection, finalizer execution or listener callbacks.",
+  "classes": [
+    {
+      "name": "com/android/internal/os/BinderInternal",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/os/BinderInternal.java",
+      "source_sha256": "cdcc9cb68b0b885568618448b82cbc7ad741b7d57552ee94f1840e3a76bd20ce",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "declares_finalizer": false,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "constant": "BinderInternal"
+        },
+        {
+          "name": "sGcWatcher",
+          "descriptor": "Ljava/lang/ref/WeakReference;",
+          "flags": 8
+        },
+        {
+          "name": "sGcWatchers",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 8
+        },
+        {
+          "name": "sTmpWatchers",
+          "descriptor": "[Ljava/lang/Runnable;",
+          "flags": 8
+        },
+        {
+          "name": "sLastGcTime",
+          "descriptor": "J",
+          "flags": 8
+        },
+        {
+          "name": "sBinderProxyCountEventListenerDelegate",
+          "descriptor": "Lcom/android/internal/os/BinderInternal$BinderProxyCountEventListenerDelegate;",
+          "flags": 24
+        }
+      ],
+      "initializer": "binder_internal"
+    },
+    {
+      "name": "com/android/internal/os/BinderInternal$GcWatcher",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/os/BinderInternal.java",
+      "source_sha256": "cdcc9cb68b0b885568618448b82cbc7ad741b7d57552ee94f1840e3a76bd20ce",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "declares_finalizer": true,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/internal/os/BinderInternal$BinderProxyCountEventListenerDelegate",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/os/BinderInternal.java",
+      "source_sha256": "cdcc9cb68b0b885568618448b82cbc7ad741b7d57552ee94f1840e3a76bd20ce",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "declares_finalizer": false,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mBinderProxyCountEventListener",
+          "descriptor": "Lcom/android/internal/os/BinderInternal$BinderProxyCountEventListener;",
+          "flags": 2
+        },
+        {
+          "name": "mHandler",
+          "descriptor": "Landroid/os/Handler;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

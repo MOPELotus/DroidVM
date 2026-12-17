@@ -67,8 +67,9 @@ impl Engine {
         // ServiceManager.java:149–157,169–180,426–430 and StatLogger.java:93–95.
         // rawGetService samples time before asking for the service manager.
         let _start_us = system_clock::sample_engine(self, "uptimeNanos")? / 1000;
+        let _context = self.binder_context_object()?;
         Err(Error::JavaLinkingUnavailable(
-            "ServiceManager.getService requires BinderInternal.getContextObject() on a cache miss"
+            "ServiceManager.getService requires Binder.allowBlocking on the guest context object"
                 .into(),
         ))
     }

@@ -142,23 +142,31 @@ fn package_method(class: &str) -> impl Iterator<Item = Method> {
 }
 pub(super) const REGISTER_RECEIVER: &str =
     "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;";
-// Android 16 IActivityManager.aidl:214–216. These are abstract methods
+// Android 16 IActivityManager.aidl:179–181,214–216. These are abstract methods
 // on the AIDL interface, implemented by an explicitly bound guest service.
 pub(super) const ACTIVITY_MANAGER: &str = "android/app/IActivityManager";
 pub(super) const START_SERVICE: &str = concat!(
     "(Landroid/app/IApplicationThread;Landroid/content/Intent;Ljava/lang/String;",
     "ZLjava/lang/String;Ljava/lang/String;I)Landroid/content/ComponentName;"
 );
+pub(super) const REGISTER_WITH_FEATURE: &str = concat!(
+    "(Landroid/app/IApplicationThread;Ljava/lang/String;Ljava/lang/String;",
+    "Ljava/lang/String;Landroid/content/IIntentReceiver;Landroid/content/IntentFilter;",
+    "Ljava/lang/String;II)Landroid/content/Intent;"
+);
 pub(super) fn activity_service_methods(owner: &str) -> impl Iterator<Item = Method> + '_ {
-    [("startService", START_SERVICE)]
-        .into_iter()
-        .filter(move |_| owner == ACTIVITY_MANAGER)
-        .map(|(name, descriptor)| Method {
-            name: name.into(),
-            descriptor: descriptor.into(),
-            access_flags: 0x401,
-            code: None,
-        })
+    [
+        ("startService", START_SERVICE),
+        ("registerReceiverWithFeature", REGISTER_WITH_FEATURE),
+    ]
+    .into_iter()
+    .filter(move |_| owner == ACTIVITY_MANAGER)
+    .map(|(name, descriptor)| Method {
+        name: name.into(),
+        descriptor: descriptor.into(),
+        access_flags: 0x401,
+        code: None,
+    })
 }
 
 pub(super) const START_FOREGROUND: &str =

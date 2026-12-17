@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 IActivityManager.aidl:17,91,214–216 and system/tools/aidl generate_java_binder.cpp:114–129,283,326–370,1087–1113,1311–1320 (SHA-256 3611e768dc0e63944675dc43070b4b6f791c22ab9295cf0e96c1f308172d909e). Stub.DESCRIPTOR placement follows the Android 16 member list. Local interface query and dispatch to DEX startService. No Stub constructor, proxy, transaction or permission decision.",
+  "coverage": "Android 16 IActivityManager.aidl:17,91,179–181,214–216 and system/tools/aidl generate_java_binder.cpp:114–129,283,326–370,1087–1113,1311–1320 (SHA-256 3611e768dc0e63944675dc43070b4b6f791c22ab9295cf0e96c1f308172d909e). Stub.DESCRIPTOR placement follows the Android 16 member list. Local interface query and dispatch to DEX startService and registerReceiverWithFeature. No Stub constructor, proxy, transaction or permission decision.",
   "classes": [
     {
       "name": "android/app/IActivityManager",

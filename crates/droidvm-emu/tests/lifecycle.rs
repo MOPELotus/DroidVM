@@ -501,8 +501,8 @@ fn dex_posts_immediate_and_delayed_callbacks_without_running_a_frame() -> Result
 
 const MANAGER: &str = "org/droidvm/lifecycle/ProbeActivityManager";
 
-fn with_local_activity_manager() -> Result<(Engine, u64)> {
-    let (mut e, app) = attached("lifecycle.apk")?;
+fn with_local_activity_manager(apk: &str) -> Result<(Engine, u64)> {
+    let (mut e, app) = attached(apk)?;
     e.configure_ipc_cache_flags(droidvm_emu::IpcCacheFlags {
         application_shared_memory_enabled: Some(true),
         pic_uses_shared_memory: Some(true),
@@ -522,7 +522,7 @@ fn with_local_activity_manager() -> Result<(Engine, u64)> {
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn foreground_launch_calls_the_bound_dex_activity_manager() -> Result<()> {
-    let (mut e, app) = with_local_activity_manager()?;
+    let (mut e, app) = with_local_activity_manager("lifecycle.apk")?;
     let result = e.call_static_java(
         MANAGER,
         "request",
@@ -538,7 +538,7 @@ fn foreground_launch_calls_the_bound_dex_activity_manager() -> Result<()> {
 fn foreground_service_results_needing_additional_framework_actions_stop_explicitly() -> Result<()> {
     use droidvm_emu::NativeArgument::Reference;
     for name in ["!", "!!", "?", PACKAGE] {
-        let (mut e, app) = with_local_activity_manager()?;
+        let (mut e, app) = with_local_activity_manager("lifecycle.apk")?;
         let package = e.new_string(name)?;
         let result = e.call_static_java(
             MANAGER,
@@ -555,6 +555,32 @@ fn foreground_service_results_needing_additional_framework_actions_stop_explicit
             matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains(expected)),
             "{result:?}"
         );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn receiver_registration_reuses_the_dispatcher_and_checks_the_dex_reply() -> Result<()> {
+    use droidvm_emu::NativeArgument::{Boolean, Reference};
+    for sticky in [false, true] {
+        // ProbeApp overrides equals. Use the framework Application so the
+        // dispatcher can use identity keys without invoking a DEX override.
+        let (mut e, app) = with_local_activity_manager("default.apk")?;
+        let result = e.call_static_java(
+            MANAGER,
+            "register",
+            "(Landroid/content/Context;Z)I",
+            &[Reference(app), Boolean(sticky)],
+        );
+        if sticky {
+            assert!(
+                matches!(&result,Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("sticky Intent")),
+                "{result:?}"
+            );
+        } else {
+            assert!(matches!(result?, NativeReturn::Int(2)));
+        }
     }
     Ok(())
 }

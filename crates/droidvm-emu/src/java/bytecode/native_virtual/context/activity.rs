@@ -120,3 +120,60 @@ pub(super) fn start(
     }
     Ok(Returned::Reference(result))
 }
+
+// AppOpsManager.java:3608–3616. A registered BroadcastReceiver is neither
+// null nor a PendingIntent. Use its runtime binary name and identity hash.
+fn receiver_id(e: &mut Engine, receiver: u64) -> Result<u64, Error> {
+    let class = crate::java::instances::object_class(e, receiver)?;
+    let name = crate::java::class_queries::binary_name(e, class)?;
+    let mut units = strings::contents(e, name)?.to_vec();
+    units.push(u16::from(b'@'));
+    units.extend(
+        (e.managed_identity_hash(receiver)? as i32)
+            .to_string()
+            .encode_utf16(),
+    );
+    e.new_utf16_string(&units)
+}
+
+// ContextImpl.java:1934–1948. Only the two-argument overload enters here.
+pub(super) fn register(
+    e: &mut Engine,
+    ctx: u64,
+    receiver: u64,
+    dispatcher: u64,
+    filter: u64,
+    user: u32,
+) -> Result<Returned, Error> {
+    use Register::{Reference, Word};
+    let service = e.activity_manager_service()?;
+    let client = caller(e, ctx)?;
+    let base = read_ref(e, ctx, IMPL, "mBasePackageName", STRING)?;
+    let state = attribution(e, ctx)?;
+    let feature = read_ref(e, state, STATE, "attributionTag", STRING)?;
+    let receiver_name = receiver_id(e, receiver)?;
+    let args = [
+        Reference(service),
+        Reference(client),
+        Reference(base),
+        Reference(feature),
+        Reference(receiver_name),
+        Reference(dispatcher),
+        Reference(filter),
+        Reference(0),
+        Word(user),
+        Word(0),
+    ];
+    let result = call(
+        e,
+        "registerReceiverWithFeature",
+        crate::java::native_methods::REGISTER_WITH_FEATURE,
+        &args,
+    )?;
+    if result != 0 {
+        return Err(Error::JavaLinkingUnavailable(
+            "sticky Intent requires Intent.prepareToEnterProcess".into(),
+        ));
+    }
+    Ok(Returned::Reference(result))
+}

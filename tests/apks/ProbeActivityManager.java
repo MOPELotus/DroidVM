@@ -2,9 +2,12 @@ package org.droidvm.lifecycle;
 
 import android.app.IActivityManager;
 import android.app.IApplicationThread;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.IIntentReceiver;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Binder;
 import android.os.IBinder;
 
@@ -13,6 +16,42 @@ public final class ProbeActivityManager implements IActivityManager {
     private static Intent expected;
     private static ComponentName next;
     private static int starts;
+
+    private static final class ProbeReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {}
+    }
+
+    private static IntentFilter expectedFilter;
+    private static IIntentReceiver dispatcher;
+    private static String previousId;
+    private static int registrations;
+    private static Intent sticky;
+
+    @Override public Intent registerReceiverWithFeature(IApplicationThread caller,
+            String callerPackage, String callingFeatureId, String receiverId,
+            IIntentReceiver receiver, IntentFilter filter, String permission,
+            int userId, int flags) {
+        if (caller != null && "org.droidvm.lifecycle".equals(callerPackage) &&
+                callingFeatureId == null && receiver != null && filter == expectedFilter &&
+                permission == null && userId == 0 && flags == 0 &&
+                receiverId.startsWith("org.droidvm.lifecycle.ProbeActivityManager$ProbeReceiver@")) {
+            if (registrations == 0 || (dispatcher == receiver && previousId.equals(receiverId))) {
+                registrations++;
+            }
+            dispatcher = receiver;
+            previousId = receiverId;
+        }
+        return sticky;
+    }
+
+    public static int register(Context context, boolean returnSticky) {
+        ProbeReceiver receiver = new ProbeReceiver();
+        expectedFilter = new IntentFilter();
+        sticky = returnSticky ? new Intent() : null;
+        if (context.registerReceiver(receiver, expectedFilter) != null) return -1;
+        if (context.registerReceiver(receiver, expectedFilter) != null) return -2;
+        return registrations;
+    }
 
     public static IBinder create() {
         ProbeActivityManager owner = new ProbeActivityManager();

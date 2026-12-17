@@ -1,7 +1,6 @@
-//! ContextImpl.java:1851–1853,1862–1866,1903–1938,3383–3385,3713–3715.
+//! ContextImpl.java:1851–1853,1862–1866,1903–1948,3383–3385,3713–3715.
 //! Two arguments imply no permission, no scheduler and flags = 0.
-use super::{read_ref, Construction, Engine, Error, Register, Returned, IMPL};
-use crate::java::values::Value;
+use super::{activity, Construction, Engine, Error, Register, Returned};
 
 fn argument(reg: &Register) -> Result<u64, Error> {
     match reg {
@@ -30,30 +29,12 @@ pub(super) fn register(e: &mut Engine, ctx: u64, args: &[Register]) -> Result<Re
             "expected a constructed IntentFilter".into(),
         ));
     }
-    let user = read_ref(e, ctx, IMPL, "mUser", "Landroid/os/UserHandle;")?;
-    let handle = e
-        .java_instances
-        .values
-        .get(&user)
-        .filter(|o| o.class == "android/os/UserHandle" && o.construction == Construction::Complete)
-        .and_then(|o| {
-            o.fields
-                .get(&("android/os/UserHandle".into(), "mHandle".into(), "I".into()))
-        });
-    let Some(Value::Int(_user_id)) = handle else {
-        return Err(Error::InvalidJavaObject(
-            "missing ContextImpl user identifier".into(),
-        ));
-    };
+    let user = activity::user_id(e, ctx)?;
     if receiver == 0 {
         return Err(Error::JavaLinkingUnavailable(
             "BroadcastStickyCache.useCache for a null receiver".into(),
         ));
     }
-    e.primary_receiver_dispatcher(ctx, receiver, 0)?;
-    // ContextImpl.java:1934–1938 looks up AMS after publishing the dispatcher.
-    let _service = e.activity_manager_service()?;
-    Err(Error::JavaLinkingUnavailable(
-        "IActivityManager.registerReceiverWithFeature".into(),
-    ))
+    let dispatcher = e.primary_receiver_dispatcher(ctx, receiver, 0)?;
+    activity::register(e, ctx, receiver, dispatcher, filter, user)
 }

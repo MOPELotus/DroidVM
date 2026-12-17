@@ -742,6 +742,8 @@ DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻�
 
 `Context.startForegroundService` 仅准备当前用户本地构造且无嵌套数据的 Intent。目标 SDK 21 起拒绝隐式服务。显式组件或限定包的请求设置防重定向检查标志后查询 ActivityManager，尚未提交启动请求。
 
+接收器注册将复用同一上下文与接收器对应的 dispatcher，并校验本地服务答复。
+
 显式绑定的本地 IActivityManager 可接收前台服务启动请求。需要额外系统处理的结果仍显式停止。
 
 **启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：

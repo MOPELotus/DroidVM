@@ -69,6 +69,12 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
                 false,
             )?
             || crate::java::atomic::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::intent_filter::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || crate::java::bootstrap::random::declared(e, &key.class, &key.name, &key.descriptor)?
             || crate::java::bootstrap::message::recycle_declared(
                 e,
@@ -580,6 +586,17 @@ fn non_string(
         )?
     {
         return super::native_virtual::context::jni_query(e, target, receiver, args).map(Some);
+    }
+    if target.owner == "Landroid/content/IntentFilter;"
+        && crate::java::bootstrap::intent_filter::declared(
+            e,
+            "android/content/IntentFilter",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        return crate::java::bootstrap::intent_filter::invoke(e, receiver, &target.name, args)
+            .map(Some);
     }
     if target.owner == "Ljava/util/concurrent/TimeUnit;"
         && time_unit::declared(e, time_unit::UNIT, &target.name, &target.descriptor)?

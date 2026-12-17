@@ -2,6 +2,12 @@
 use crate::java::{constructors::assign, values::Value};
 use crate::{Engine, Error};
 
+#[cfg(test)]
+mod action_tests;
+mod actions;
+mod storage;
+pub(in crate::java) use actions::{declared, definitions, invoke};
+
 pub(in crate::java) const OWNER: &str = "android/content/IntentFilter";
 const SET: &str = "Landroid/util/ArraySet;";
 const EMPTIES: [(&str, &str); 5] = [

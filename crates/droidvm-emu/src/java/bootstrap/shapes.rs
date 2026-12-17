@@ -1840,6 +1840,7 @@ mod tests {
             .chain(crate::java::bootstrap::time_unit::definitions(name))
             .chain(crate::java::bootstrap::message::definitions(name))
             .chain(crate::java::bootstrap::hash_map::definitions(name))
+            .chain(crate::java::bootstrap::intent_filter::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))
             .chain(crate::java::array_list::definition(name))
             .chain(crate::java::bootstrap::enum_access::definitions(name))

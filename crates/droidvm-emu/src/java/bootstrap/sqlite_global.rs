@@ -83,7 +83,7 @@ impl Engine {
         Ok(self
             .properties
             .text(property)
-            .and_then(|s| s.parse::<i32>().ok())
+            .and_then(crate::java::bytecode::system_properties::integer)
             .unwrap_or(default))
     }
     pub fn sqlite_wal_sync_mode(&mut self) -> Result<u64, Error> {
@@ -192,7 +192,7 @@ mod tests {
         let normal = e.sqlite_wal_sync_mode().unwrap();
         assert_eq!(e.sqlite_wal_sync_mode().unwrap(), normal);
         assert_eq!(e.sqlite_idle_connection_timeout().unwrap(), 30000);
-        for (v, n) in [("bad", 4), ("1", 2), ("-7", 2), ("6", 6)] {
+        for (v, n) in [("bad", 4), ("1", 2), ("-7", 2), ("6", 6), ("0x10", 16)] {
             e.properties
                 .test_property("debug.sqlite.wal.poolsize", v)
                 .unwrap();

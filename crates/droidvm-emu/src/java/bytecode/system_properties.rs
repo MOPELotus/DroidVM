@@ -8,6 +8,27 @@ const BOOLEAN: &str = "(Ljava/lang/String;Z)Z";
 const INT: &str = "(Ljava/lang/String;I)I";
 const LONG: &str = "(Ljava/lang/String;J)J";
 
+// Android 16 android_os_SystemProperties.cpp:86–94 calls libbase
+// parseint.h:101–131. The base is chosen before strtoll reads a sign.
+fn long(text: &str) -> Option<i64> {
+    let input = text.trim_start_matches([' ', '\t', '\n', '\r', '\x0b', '\x0c']);
+    if let Some(digits) = input
+        .strip_prefix("0x")
+        .or_else(|| input.strip_prefix("0X"))
+    {
+        if !digits.as_bytes().first()?.is_ascii_hexdigit() {
+            return None;
+        }
+        i64::from_str_radix(digits, 16).ok()
+    } else {
+        input.parse::<i64>().ok()
+    }
+}
+
+pub(in crate::java) fn integer(text: &str) -> Option<i32> {
+    i32::try_from(long(text)?).ok()
+}
+
 pub(in crate::java) fn boolean(value: Option<&str>, default: u32) -> u32 {
     match value {
         Some("1" | "true" | "y" | "yes" | "on") => 1,
@@ -63,14 +84,10 @@ pub(super) fn invoke(
             })
         }
         (BOOLEAN, [Word(d)]) => Returned::Word(boolean(value, *d)),
-        (INT, [Word(d)]) => Returned::Word(
-            value
-                .and_then(|s| s.parse::<i32>().ok())
-                .map_or(*d, |n| n as u32),
-        ),
+        (INT, [Word(d)]) => Returned::Word(value.and_then(integer).map_or(*d, |n| n as u32)),
         (LONG, [Word(lo), Word(hi)]) => Returned::Wide(
             value
-                .and_then(|s| s.parse::<i64>().ok())
+                .and_then(long)
                 .map_or(u64::from(*lo) | (u64::from(*hi) << 32), |n| n as u64),
         ),
         _ => return Err(invalid()),
@@ -154,7 +171,16 @@ mod tests {
             ("2147483647", i32::MAX),
             ("2147483648", 7),
             ("-2147483649", 7),
-            ("0x10", 7),
+            ("0x10", 16),
+            (" \t\x0b\x0c\r\n0X7fFFffFF", i32::MAX),
+            ("0x80000000", 7),
+            ("0x+1", 7),
+            ("-0x2", 7),
+            ("+0x2", 7),
+            ("0x", 7),
+            ("  -12", -12),
+            ("1 ", 7),
+            ("\u{00a0}5", 7),
             ("12a", 7),
             ("+012", 12),
         ] {
@@ -171,6 +197,10 @@ mod tests {
             ("9223372036854775808", d),
             ("-9223372036854775809", d),
             ("invalid", d),
+            ("0x7fffffffffffffff", i64::MAX),
+            ("0x8000000000000000", d),
+            ("0xffffffffffffffff", d),
+            ("  010", 10),
         ] {
             e.properties.test_value(value).unwrap();
             assert_eq!(

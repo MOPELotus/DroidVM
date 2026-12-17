@@ -88,7 +88,7 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
         let value = e
             .properties
             .text(key)
-            .and_then(|s| s.parse::<i32>().ok())
+            .and_then(crate::java::bytecode::system_properties::integer)
             .unwrap_or(default);
         if wide {
             store(

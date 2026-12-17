@@ -60,10 +60,7 @@ pub(in crate::java) enum Initializer {
     FileDescriptor,
     SharedSecrets,
     BaseDexLoader,
-    AppComponentFactory,
-    BroadcastReceiver,
     ArrayMap,
-    LoadedApk,
     UserHandle,
     ContextParams,
     NativeRegistry,
@@ -75,9 +72,6 @@ pub(in crate::java) enum Initializer {
     WideNumber,
     LongCache,
     Random,
-    Bundle,
-    Intent,
-    ContentResolver,
     Message,
     Looper,
     TimeUnit,
@@ -88,13 +82,8 @@ pub(in crate::java) enum Initializer {
     ByteOrder,
     ChunkHandler,
     DdmStage,
-    ActivityThread,
     Locale,
     BaseLocale,
-    ParcelCreator,
-    ParcellingCache,
-    ApplicationInfo,
-    Context,
     TextUtils,
     Environment,
     Log,
@@ -109,6 +98,48 @@ pub(in crate::java) enum Initializer {
     Unavailable,
     #[serde(untagged)]
     AndroidResource(ResourceInit),
+    #[serde(untagged)]
+    Application(ApplicationInit),
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(in crate::java) enum ApplicationInit {
+    Bundle,
+    Intent,
+    ContentResolver,
+    ActivityThread,
+    ParcelCreator,
+    ParcellingCache,
+    ApplicationInfo,
+    BroadcastReceiver,
+    LoadedApk,
+    AppComponentFactory,
+    Context,
+}
+
+fn application_dispatch(
+    engine: &mut Engine,
+    name: &str,
+    initializer: ApplicationInit,
+) -> Result<(), Error> {
+    match initializer {
+        ApplicationInit::Bundle => super::bundle::initialize(engine),
+        ApplicationInit::Intent => super::intent::initialize(engine),
+        ApplicationInit::ContentResolver => super::content_resolver::initialize(engine),
+        ApplicationInit::ActivityThread => super::activity_thread::initialize(engine),
+        ApplicationInit::ParcelCreator => super::parcelling::creator(engine, name),
+        ApplicationInit::ParcellingCache => super::parcelling::cache(engine),
+        ApplicationInit::ApplicationInfo => super::parcelling::application_info(engine),
+        ApplicationInit::BroadcastReceiver => {
+            super::application::initialize_debug_store(engine, name)
+        }
+        ApplicationInit::LoadedApk => super::application::initialize_package(engine),
+        ApplicationInit::AppComponentFactory => {
+            super::application::initialize_factory(engine, name)
+        }
+        ApplicationInit::Context => super::application::initialize_context(engine, name),
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -495,6 +526,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Enum => super::class_value::initialize_enum(engine),
         Initializer::PathStatus => initialize_enum_constants(engine, name, ["INVALID", "CHECKED"]),
         Initializer::ClassValueEntry => super::class_value::initialize_entry(engine),
+        Initializer::Application(init) => application_dispatch(engine, name, init),
         Initializer::JsonObject => super::json_object::initialize(engine),
         Initializer::HashSet => super::charset::initialize_hash_set(engine),
         Initializer::Charset => super::charset::initialize(engine),
@@ -516,9 +548,6 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::LongCache => super::wide_number::initialize_cache(engine, name),
         Initializer::WideNumber => super::wide_number::initialize(engine, name),
         Initializer::Random => super::random::initialize(engine),
-        Initializer::Bundle => super::bundle::initialize(engine),
-        Initializer::Intent => super::intent::initialize(engine),
-        Initializer::ContentResolver => super::content_resolver::initialize(engine),
         Initializer::Message => super::message::initialize(engine),
         Initializer::Looper => super::looper::initialize(engine),
         Initializer::TimeUnit => super::reentrant_lock::units(engine, name),
@@ -529,16 +558,8 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::ByteOrder | Initializer::ChunkHandler | Initializer::DdmStage => {
             super::ddm_stage::initialize(engine, name)
         }
-        Initializer::ActivityThread => super::activity_thread::initialize(engine),
         Initializer::Locale => super::locale::initialize(engine),
         Initializer::BaseLocale => super::base_locale::initialize(engine),
-        Initializer::ParcelCreator => super::parcelling::creator(engine, name),
-        Initializer::ParcellingCache => super::parcelling::cache(engine),
-        Initializer::ApplicationInfo => super::parcelling::application_info(engine),
-        Initializer::BroadcastReceiver => super::application::initialize_debug_store(engine, name),
-        Initializer::LoadedApk => super::application::initialize_package(engine),
-        Initializer::AppComponentFactory => super::application::initialize_factory(engine, name),
-        Initializer::Context => super::application::initialize_context(engine, name),
         Initializer::Log => super::log::initialize(engine),
         Initializer::Environment => super::environment::initialize(engine),
         Initializer::TextUtils => super::text_utils::initialize(engine),

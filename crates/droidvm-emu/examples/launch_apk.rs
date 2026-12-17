@@ -13,6 +13,17 @@ use std::{
     time::Duration,
 };
 
+// An omitted key leaves this guest input unavailable. Explicit JSON null
+// represents a successful lookup of a missing Settings.Global value.
+#[derive(Default, Deserialize)]
+#[serde(untagged)]
+enum WalSetting {
+    Bound(Option<String>),
+    #[default]
+    #[serde(skip)]
+    Unbound,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Guest {
@@ -26,6 +37,8 @@ struct Guest {
     ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
     debug_store_enabled: bool,
     concurrent_open_helper: Option<bool>,
+    #[serde(default)]
+    sqlite_compatibility_wal_flags: WalSetting,
     use_round_icon: Option<bool>,
     user_unlocking_or_unlocked: Option<bool>,
     panel_density: Option<i32>,
@@ -128,6 +141,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
         .context("configure_debug_store_enabled")?;
     if let Some(flags) = g.ipc_cache_flags {
         e.configure_ipc_cache_flags(flags)?;
+    }
+    if let WalSetting::Bound(value) = &g.sqlite_compatibility_wal_flags {
+        e.configure_sqlite_compatibility_wal_flags(value.as_deref())?;
     }
     if let Some(enabled) = g.concurrent_open_helper {
         e.configure_concurrent_open_helper(enabled)?;
@@ -243,4 +259,27 @@ fn main() -> Result<()> {
     run(e, g, package)?;
     println!("{package} {sha} Application.onCreate returned");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn wal_setting_distinguishes_missing_binding_from_absent_key_and_text() {
+        let mut sample: serde_json::Value =
+            serde_json::from_str(include_str!("launch_guest.json")).unwrap();
+        let field = "sqlite_compatibility_wal_flags";
+        let read = |v: &serde_json::Value| {
+            serde_json::from_value::<Guest>(v.clone()).map(|g| g.sqlite_compatibility_wal_flags)
+        };
+        assert!(matches!(read(&sample).unwrap(), WalSetting::Bound(None)));
+        sample.as_object_mut().unwrap().remove(field);
+        assert!(matches!(read(&sample).unwrap(), WalSetting::Unbound));
+        sample[field] = json!("legacy_compatibility_wal_enabled=true");
+        assert!(
+            matches!(read(&sample).unwrap(),WalSetting::Bound(Some(v)) if v=="legacy_compatibility_wal_enabled=true")
+        );
+        sample[field] = json!(false);
+        assert!(read(&sample).is_err());
+    }
 }

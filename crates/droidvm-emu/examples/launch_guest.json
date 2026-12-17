@@ -18,6 +18,7 @@
     "pic_isolated_cache_statistics": true
   },
   "concurrent_open_helper": true,
+  "sqlite_compatibility_wal_flags": null,
   "use_round_icon": false,
   "panel_density": 420,
   "emulator_density": null,

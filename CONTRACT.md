@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+启动配置的 sqlite_compatibility_wal_flags 为 null 时明确表示系统设置中无该项，省略字段则保持未绑定。
+
 SQLiteCompatibilityWalFlags 读取显式设置快照，区分未配置、缺失和已配置值，读取失败后可重试。
 
 日志模式解析区分只读、内存数据库、显式 WAL 和兼容 WAL。截断标志保留在对应的配置实例。

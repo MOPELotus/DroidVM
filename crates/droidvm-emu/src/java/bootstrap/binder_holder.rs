@@ -27,6 +27,26 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 }
 
 impl Engine {
+    pub(super) fn check_local_binder(&self, id: u64) -> Result<(), Error> {
+        let instance = self
+            .java_instances
+            .values
+            .get(&id)
+            .filter(|v| v.construction == crate::java::instances::Construction::Complete)
+            .ok_or_else(invalid)?;
+        let &(token, _) = self
+            .java_methods
+            .binder_holders
+            .active
+            .get(&id)
+            .ok_or_else(invalid)?;
+        let field = ("android/os/Binder".into(), "mObject".into(), "J".into());
+        if instance.fields.get(&field) != Some(&Value::Long(token as i64)) {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     /// Allocate the local holder for a managed owner without exporting a
     /// binder or constructing any IPC endpoint.
     pub fn allocate_local_binder_holder(&mut self, owner: u64) -> Result<u64, Error> {

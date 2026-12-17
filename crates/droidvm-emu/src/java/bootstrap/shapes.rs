@@ -70,6 +70,7 @@ pub(in crate::java) enum Initializer {
     Cleaner,
     CleanerAccess,
     SystemCleaner,
+    ServiceManager,
     BinderHolder,
     Binder,
     Attribution,
@@ -331,6 +332,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/thread-pool.json"),
     include_str!("../../../../../profiles/android-36/attribution.json"),
     include_str!("../../../../../profiles/android-36/binder.json"),
+    include_str!("../../../../../profiles/android-36/service-manager.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
     include_str!("../../../../../profiles/android-36/cleaner.json"),
     include_str!("../../../../../profiles/android-36/system-cleaner.json"),
@@ -567,6 +569,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Cleaner => super::cleaner::initialize(engine),
         Initializer::CleanerAccess => super::system_cleaner::install_access(engine),
         Initializer::SystemCleaner => super::system_cleaner::initialize(engine),
+        Initializer::ServiceManager => super::service_manager::initialize(engine),
         Initializer::BinderHolder => super::binder_holder::initialize(engine),
         Initializer::Binder => super::binder::initialize(engine),
         Initializer::Attribution => super::attribution::initialize(engine, name),
@@ -2200,7 +2203,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 483);
+        assert_eq!(count, 485);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

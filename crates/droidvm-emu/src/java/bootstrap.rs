@@ -72,6 +72,7 @@ mod resources;
 mod resources_impl;
 mod resources_manager;
 pub(super) mod runtime;
+mod service_manager;
 mod skip_list;
 mod system_cleaner;
 pub(super) mod time_unit;

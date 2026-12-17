@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ServiceManager.java:43\u2013123,149\u2013180,405\u2013410,426\u2013430 and StatLogger.java:37\u201395. Device service cache and initial logger state only. No Ravenwood hooks, host Binder or remote lookup.",
+  "classes": [
+    {
+      "name": "android/os/ServiceManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/ServiceManager.java",
+      "source_sha256": "14c2a37a3facfbeee7009041bb7be57d0798d516b3988579850adc22aa91d80b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ServiceManager"
+        },
+        {
+          "name": "sLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sServiceManager",
+          "descriptor": "Landroid/os/IServiceManager;",
+          "flags": 10
+        },
+        {
+          "name": "sCache",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 10
+        },
+        {
+          "name": "sCache$ravenwood",
+          "descriptor": "Ljava/util/Map;",
+          "flags": 10
+        },
+        {
+          "name": "SLOW_LOG_INTERVAL_MS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 5000
+        },
+        {
+          "name": "STATS_LOG_INTERVAL_MS",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 5000
+        },
+        {
+          "name": "GET_SERVICE_SLOW_THRESHOLD_US_CORE",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "GET_SERVICE_SLOW_THRESHOLD_US_NON_CORE",
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "GET_SERVICE_LOG_EVERY_CALLS_CORE",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "GET_SERVICE_LOG_EVERY_CALLS_NON_CORE",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "sGetServiceAccumulatedUs",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "sGetServiceAccumulatedCallCount",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "sLastStatsLogUptime",
+          "descriptor": "J",
+          "flags": 10
+        },
+        {
+          "name": "sLastSlowLogUptime",
+          "descriptor": "J",
+          "flags": 10
+        },
+        {
+          "name": "sLastSlowLogActualTime",
+          "descriptor": "J",
+          "flags": 10
+        },
+        {
+          "name": "sStatLogger",
+          "descriptor": "Lcom/android/internal/util/StatLogger;",
+          "flags": 25
+        }
+      ],
+      "initializer": "service_manager"
+    },
+    {
+      "name": "com/android/internal/util/StatLogger",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/StatLogger.java",
+      "source_sha256": "c4e536336c08724b4a6d937ab9f253e44f16ee4c846096a5f6c491f782d0cee6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "StatLogger"
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "SIZE",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mCountStats",
+          "descriptor": "[I",
+          "flags": 18
+        },
+        {
+          "name": "mDurationStats",
+          "descriptor": "[J",
+          "flags": 18
+        },
+        {
+          "name": "mCallsPerSecond",
+          "descriptor": "[I",
+          "flags": 18
+        },
+        {
+          "name": "mDurationPerSecond",
+          "descriptor": "[J",
+          "flags": 18
+        },
+        {
+          "name": "mMaxCallsPerSecond",
+          "descriptor": "[I",
+          "flags": 18
+        },
+        {
+          "name": "mMaxDurationPerSecond",
+          "descriptor": "[J",
+          "flags": 18
+        },
+        {
+          "name": "mMaxDurationStats",
+          "descriptor": "[J",
+          "flags": 18
+        },
+        {
+          "name": "mNextTickTime",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mLabels",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mStatsTag",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

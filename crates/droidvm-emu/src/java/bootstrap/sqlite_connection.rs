@@ -1,7 +1,9 @@
 //! Android 16 SQLiteConnection.java:105–110,200–211.
 mod cache;
 mod diagnose;
+mod pragma;
 mod sql_type;
+pub(super) mod statement;
 use super::{
     shapes::set_array,
     sqlite_operation::{begin_open, end_open, new_log},
@@ -196,9 +198,10 @@ pub(in crate::java) fn open(
     opened
 }
 
-fn configure(_e: &mut Engine, _connection: u64) -> Result<u64, Error> {
+fn configure(e: &mut Engine, connection: u64) -> Result<u64, Error> {
+    pragma::configure(e, connection)?;
     Err(Error::JavaLinkingUnavailable(
-        "SQLiteConnection.open after nativeOpen".into(),
+        "SQLiteConnection.setLocaleFromConfiguration".into(),
     ))
 }
 

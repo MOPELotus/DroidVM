@@ -6,7 +6,7 @@ use crate::java::{
 };
 use crate::{Engine, Error};
 
-const CACHE: &str = "android/database/sqlite/SQLiteConnection$PreparedStatementCache";
+pub(super) const CACHE: &str = "android/database/sqlite/SQLiteConnection$PreparedStatementCache";
 const OUTER: &str = "Landroid/database/sqlite/SQLiteConnection;";
 
 pub(super) fn new(e: &mut Engine, connection: u64, size: i32) -> Result<u64, Error> {

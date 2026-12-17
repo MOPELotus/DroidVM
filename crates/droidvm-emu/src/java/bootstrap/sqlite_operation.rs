@@ -167,5 +167,102 @@ pub(super) fn new_log(e: &mut Engine, connection: u64) -> Result<u64, Error> {
     })
 }
 
+// SQLiteConnection.java:1675–1705,1736–1754,1779–1785. These paths have
+// no bind arguments. Results belong to the log until a slow operation is logged.
+const STRING: &str = "Ljava/lang/String;";
+const EXCEPTION: &str = "Ljava/lang/Exception;";
+
+fn recent(e: &Engine, connection: u64) -> Result<u64, Error> {
+    let invalid = || Error::InvalidJavaObject("invalid SQLite connection operation log".into());
+    let obj = e
+        .java_instances
+        .values
+        .get(&connection)
+        .filter(|v| v.class == CONNECTION && v.construction == Construction::Complete)
+        .ok_or_else(invalid)?;
+    let Some(&Value::Reference(log)) = obj.fields.get(&(
+        CONNECTION.into(),
+        "mRecentOperations".into(),
+        format!("L{LOG};"),
+    )) else {
+        return Err(invalid());
+    };
+    if !e.java_instances.values.get(&log).is_some_and(|v| {
+        v.class == LOG
+            && v.construction == Construction::Complete
+            && v.fields
+                .get(&(LOG.into(), "this$0".into(), format!("L{CONNECTION};")))
+                == Some(&Value::Reference(connection))
+    }) {
+        return Err(invalid());
+    }
+    Ok(log)
+}
+
+fn check_string(e: &Engine, id: u64) -> Result<(), Error> {
+    if id != 0 && !crate::strings::is_string(e, id) {
+        return Err(Error::InvalidJavaString(
+            "expected a SQLite operation string".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn begin(e: &mut Engine, connection: u64, kind: &str, sql: u64) -> Result<i32, Error> {
+    let log = recent(e, connection)?;
+    check_string(e, sql)?;
+    open::begin(e, log, kind, sql)
+}
+
+pub(super) fn set_result_long(e: &mut Engine, connection: u64, value: i64) -> Result<(), Error> {
+    let log = recent(e, connection)?;
+    assign(e, log, LOG, "mResultLong", "J", Value::Long(value))
+}
+
+pub(super) fn set_result_string(e: &mut Engine, connection: u64, value: u64) -> Result<(), Error> {
+    let log = recent(e, connection)?;
+    check_string(e, value)?;
+    assign(
+        e,
+        log,
+        LOG,
+        "mResultString",
+        STRING,
+        Value::Reference(value),
+    )
+}
+
+pub(super) fn fail_operation(
+    e: &mut Engine,
+    connection: u64,
+    cookie: i32,
+    exception: u64,
+) -> Result<(), Error> {
+    let log = recent(e, connection)?;
+    if exception == 0
+        || !crate::java::is_throwable(e, exception)?
+        || !crate::java::assignability::reference(e, exception, EXCEPTION)?
+    {
+        return Err(Error::InvalidJavaObject(
+            "expected SQLite operation Exception".into(),
+        ));
+    }
+    end::with_operation(e, log, cookie, |e, op| {
+        assign(
+            e,
+            op,
+            OP,
+            "mException",
+            EXCEPTION,
+            Value::Reference(exception),
+        )
+    })
+}
+
+pub(super) fn end(e: &mut Engine, connection: u64, cookie: i32) -> Result<(), Error> {
+    let log = recent(e, connection)?;
+    end_open(e, log, cookie)
+}
+
 #[cfg(test)]
 mod tests;

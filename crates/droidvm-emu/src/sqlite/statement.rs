@@ -1,0 +1,197 @@
+use super::{heap, Engine, Error};
+
+#[derive(Debug)]
+pub(crate) struct Statement {
+    pub(crate) ptr: u64,
+    pub(crate) params: i32,
+    pub(crate) read_only: bool,
+    pub(crate) columns: i32,
+}
+
+// Keep in sync with tests/sqlite/statement.c.
+#[repr(u64)]
+#[derive(Clone, Copy, Debug)]
+enum Action {
+    Prepare,
+    Finalize,
+    Reset,
+    Execute,
+    Pragma,
+    Long,
+    String,
+}
+
+impl Engine {
+    fn statement_call(
+        &mut self,
+        db: u64,
+        action: Action,
+        ptr: u64,
+        sql: &[u16],
+    ) -> Result<[u64; 3], Error> {
+        let api = self
+            .sqlite
+            .ok_or_else(|| Error::Elf("missing guest SQLite library".into()))?;
+        self.require_idle_execution()?;
+        if sql.len() > crate::strings::MAX_UNITS {
+            return Err(Error::InvalidJavaObject("SQLite statement too long".into()));
+        }
+        let bytes = (sql.len() * 2) as u64;
+        let out = heap::allocate(self, 26 + bytes)?
+            .ok_or_else(|| Error::Elf("SQLite statement allocation failed".into()))?;
+        let result = (|| {
+            self.write(out, &[0; 24])?;
+            if matches!(action, Action::Prepare) {
+                let buf: Vec<_> = sql
+                    .iter()
+                    .copied()
+                    .chain([0])
+                    .flat_map(u16::to_le_bytes)
+                    .collect();
+                self.write(out + 24, &buf)?;
+            }
+            let rc = self.sqlite_call(
+                api.statement,
+                &[db, action as u64, ptr, out, out + 24, bytes],
+            )?;
+            if rc != 0 {
+                return Err(Error::JavaLinkingUnavailable(format!(
+                    "SQLite {action:?} returned {rc}"
+                )));
+            }
+            Ok([
+                self.read_u64(out)?,
+                self.read_u64(out + 8)?,
+                self.read_u64(out + 16)?,
+            ])
+        })();
+        heap::release(self, out)?;
+        result
+    }
+
+    pub(crate) fn sqlite_prepare(&mut self, db: u64, sql: &[u16]) -> Result<Statement, Error> {
+        let [ptr, info, columns] = self.statement_call(db, Action::Prepare, 0, sql)?;
+        if ptr == 0 {
+            return Err(Error::Elf("SQLite prepare returned no handle".into()));
+        }
+        let statement = Statement {
+            ptr,
+            params: info as i32,
+            read_only: info >> 32 != 0,
+            columns: columns as i32,
+        };
+        if statement.params < 0
+            || statement.columns < 0
+            || columns > i32::MAX as u64
+            || info >> 32 > 1
+        {
+            self.sqlite_finalize(db, ptr)?;
+            return Err(Error::Elf("invalid SQLite statement metadata".into()));
+        }
+        Ok(statement)
+    }
+    pub(crate) fn sqlite_finalize(&mut self, db: u64, ptr: u64) -> Result<(), Error> {
+        self.statement_call(db, Action::Finalize, ptr, &[])
+            .map(drop)
+    }
+    pub(crate) fn sqlite_reset(&mut self, db: u64, ptr: u64) -> Result<(), Error> {
+        self.statement_call(db, Action::Reset, ptr, &[]).map(drop)
+    }
+    pub(crate) fn sqlite_execute(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        allow_rows: bool,
+    ) -> Result<(), Error> {
+        let action = if allow_rows {
+            Action::Pragma
+        } else {
+            Action::Execute
+        };
+        self.statement_call(db, action, ptr, &[]).map(drop)
+    }
+    pub(crate) fn sqlite_long(&mut self, db: u64, ptr: u64) -> Result<i64, Error> {
+        Ok(self.statement_call(db, Action::Long, ptr, &[])?[0] as i64)
+    }
+    pub(crate) fn sqlite_string(&mut self, db: u64, ptr: u64) -> Result<Option<Vec<u16>>, Error> {
+        let [addr, bytes, _] = self.statement_call(db, Action::String, ptr, &[])?;
+        if addr == 0 {
+            return Ok(None);
+        }
+        if bytes % 2 != 0 || bytes > 2 * crate::strings::MAX_UNITS as u64 {
+            return Err(Error::InvalidJavaObject(
+                "invalid SQLite text length".into(),
+            ));
+        }
+        let data = self.read(addr, bytes as usize)?;
+        Ok(Some(
+            data.chunks_exact(2)
+                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                .collect(),
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "run tests/sqlite/build.sh first"]
+    fn statement_round_trip() {
+        use sha2::{Digest, Sha256};
+        let bytes = std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../target/sqlite/libdroidvm_sqlite.so"),
+        )
+        .unwrap();
+        let mut e = Engine::new().unwrap();
+        e.install_sqlite_library(&bytes, &Sha256::digest(&bytes).into())
+            .unwrap();
+        let db = e
+            .open_sqlite_file(b":memory:", 0x1000_0000, -1, -1)
+            .unwrap()
+            .unwrap();
+        let prepare = |e: &mut Engine, s: &str| {
+            e.sqlite_prepare(db, &s.encode_utf16().collect::<Vec<_>>())
+                .unwrap()
+        };
+        let meta = prepare(&mut e, "SELECT ?2, ?1, :abc");
+        assert_eq!((meta.params, meta.read_only, meta.columns), (3, true, 3));
+        e.sqlite_finalize(db, meta.ptr).unwrap();
+        assert!(e.sqlite_reset(db, meta.ptr).is_err());
+        for sql in [
+            "CREATE TABLE t(x)",
+            "INSERT INTO t VALUES(-9223372036854775808)",
+            "BEGIN",
+            "DELETE FROM t",
+            "ROLLBACK",
+        ] {
+            let stmt = prepare(&mut e, sql);
+            assert_eq!(stmt.columns, 0);
+            e.sqlite_execute(db, stmt.ptr, false).unwrap();
+            e.sqlite_finalize(db, stmt.ptr).unwrap();
+        }
+        let stmt = prepare(&mut e, "SELECT x FROM t");
+        for _ in 0..2 {
+            assert_eq!(e.sqlite_long(db, stmt.ptr).unwrap(), i64::MIN);
+            e.sqlite_reset(db, stmt.ptr).unwrap();
+        }
+        e.sqlite_finalize(db, stmt.ptr).unwrap();
+        let stmt = prepare(
+            &mut e,
+            "SELECT '中文🎵'||char(0)||'x' UNION ALL SELECT NULL UNION ALL SELECT ''",
+        );
+        let value = e.sqlite_string(db, stmt.ptr).unwrap().unwrap();
+        assert_eq!(String::from_utf16(&value).unwrap(), "中文🎵\0x");
+        assert_eq!(e.sqlite_string(db, stmt.ptr).unwrap(), None);
+        assert_eq!(e.sqlite_string(db, stmt.ptr).unwrap(), Some(vec![]));
+        e.sqlite_finalize(db, stmt.ptr).unwrap();
+        let stmt = prepare(&mut e, "PRAGMA journal_mode");
+        assert!(e.sqlite_execute(db, stmt.ptr, false).is_err());
+        e.sqlite_reset(db, stmt.ptr).unwrap();
+        e.sqlite_execute(db, stmt.ptr, true).unwrap();
+        e.sqlite_finalize(db, stmt.ptr).unwrap();
+        e.close_sqlite_file(db).unwrap();
+    }
+}

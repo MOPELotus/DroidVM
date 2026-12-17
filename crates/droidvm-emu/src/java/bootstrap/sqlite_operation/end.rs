@@ -1,5 +1,6 @@
 //! Android 16 SQLiteConnection.java:1745–1751,1787–1837,1994–2057.
-//! Only open has no SQL, bind arguments, statement result or failOperation.
+//! Open and statements without bind arguments share the same ring buffer.
+mod describe;
 mod long;
 use super::{
     arrays, assign, classes, operation, system_clock, Construction, Engine, Error, Value, LOG, OP,
@@ -73,7 +74,10 @@ fn write(
     };
     let mut units: Vec<_> = prefix.encode_utf16().collect();
     units.extend_from_slice(&crate::strings::contents(e, text)?);
-    let message = e.new_utf16_string(&units)?;
+    emit(e, priority, &units)
+}
+fn emit(e: &mut Engine, priority: &str, units: &[u16]) -> Result<(), Error> {
+    let message = e.new_utf16_string(units)?;
     let tag = e.intern_utf16_string(&"SQLiteConnection".encode_utf16().collect::<Vec<_>>())?;
     classes::initialize_engine(e, log::OWNER, e.current_tid)?;
     log::invoke(e, priority, tag, message, None)?;
@@ -81,19 +85,6 @@ fn write(
 }
 
 fn finish(e: &mut Engine, log: u64, op: u64) -> Result<(), Error> {
-    let kind = reference(e, op, "mKind", STRING)?;
-    if !crate::strings::contents(e, kind)?
-        .iter()
-        .copied()
-        .eq("open".encode_utf16())
-        || field(e, op, "mSql", STRING)? != Value::Reference(0)
-        || field(e, op, "mBindArgs", "Ljava/util/ArrayList;")? != Value::Reference(0)
-        || field(e, op, "mException", "Ljava/lang/Exception;")? != Value::Reference(0)
-    {
-        return Err(Error::JavaLinkingUnavailable(
-            "non-open SQLite operation".into(),
-        ));
-    }
     if field(e, op, "mTraced", "Z")? != Value::Boolean(false) {
         return Err(Error::JavaLinkingUnavailable(
             "Trace.asyncTraceEnd requires native event recording".into(),
@@ -114,10 +105,8 @@ fn finish(e: &mut Engine, log: u64, op: u64) -> Result<(), Error> {
             let value = field(e, log, name, ty)?;
             assign(e, op, OP, name, ty, value)?;
         }
-        // open() never calls failOperation, even when nativeOpen throws.
         let config = reference(e, pool, "mConfiguration", CONFIG)?;
-        let prefix = format!("open took {elapsed}ms - succeeded, path=");
-        write(e, "d", &prefix, config, "path")?;
+        describe::write(e, op, elapsed, config)?;
     }
     Ok(())
 }
@@ -127,11 +116,20 @@ pub(in crate::java::bootstrap) fn end_open(
     log: u64,
     cookie: i32,
 ) -> Result<(), Error> {
+    with_operation(e, log, cookie, |e, op| finish(e, log, op))
+}
+
+pub(super) fn with_operation(
+    e: &mut Engine,
+    log: u64,
+    cookie: i32,
+    action: impl FnOnce(&mut Engine, u64) -> Result<(), Error>,
+) -> Result<(), Error> {
     let slots = reference(e, log, "mOperations", OPS)?;
     monitor::synchronized(e, slots, |e| {
         let op = arrays::get_reference(e, slots, cookie & 0xff)?;
         if op != 0 && int(e, op, "mCookie")? == cookie {
-            finish(e, log, op)?;
+            action(e, op)?;
         }
         Ok(())
     })

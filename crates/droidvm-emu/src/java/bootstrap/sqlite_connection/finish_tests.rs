@@ -208,10 +208,10 @@ fn registered_guest_open_finishes_and_releases_an_unpublished_handle() {
     let source = e.new_sqlite_configuration(path, 0x1000_0000).unwrap();
     let err = open(&mut e, pool, source, 1, true).unwrap_err();
     assert!(
-        matches!(err,Error::JavaLinkingUnavailable(ref s) if s=="SQLiteConnection.open after nativeOpen"),
+        matches!(err,Error::JavaLinkingUnavailable(ref s) if s=="SQLiteConnection.setLocaleFromConfiguration"),
         "{err:?}"
     );
-    assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 1);
+    assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 3);
     for (&id, obj) in &e.java_instances.values {
         if obj.class == OWNER {
             assert_eq!(field(&e, id, "mConnectionPtr"), Value::Long(0));

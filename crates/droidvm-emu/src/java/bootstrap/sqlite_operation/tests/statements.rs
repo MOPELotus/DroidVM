@@ -1,0 +1,111 @@
+use super::*;
+use crate::java::{constructors::throwable, monitor};
+
+fn setup() -> (Engine, u64, u64, u64) {
+    let mut e = fixture();
+    e.configure_java_properties(crate::java_properties::fixture_plan(&[
+        "user.language=en".into()
+    ]))
+    .unwrap();
+    e.configure_application_uid(10_000).unwrap();
+    e.configure_build_debuggable(false).unwrap();
+    e.configure_android_log("example", Some(2)).unwrap();
+    e.configure_database_trace_enabled(false).unwrap();
+    let path = e.new_string(":memory:").unwrap();
+    let source = e.new_sqlite_configuration(path, 1).unwrap();
+    let pool = e.new_sqlite_connection_pool(source).unwrap();
+    let conn = construct(&mut e, &[CONNECTION], |e, id, _| {
+        assign(
+            e,
+            id,
+            CONNECTION,
+            "mPool",
+            "Landroid/database/sqlite/SQLiteConnectionPool;",
+            Value::Reference(pool),
+        )?;
+        let log = new_log(e, id)?;
+        assign(
+            e,
+            id,
+            CONNECTION,
+            "mRecentOperations",
+            &format!("L{LOG};"),
+            Value::Reference(log),
+        )
+    })
+    .unwrap();
+    let log = reference(&e, conn, "mRecentOperations");
+    let slots = reference(&e, log, "mOperations");
+    (e, conn, log, slots)
+}
+
+#[test]
+fn slow_statement_results_and_exception_are_scoped_to_the_current_operation() {
+    let (mut e, conn, log, slots) = setup();
+    e.properties
+        .test_property("db.log.slow_query_threshold", "0")
+        .unwrap();
+    let sql = e.new_string("SELECT\t\r\n\n\u{3000}1  +  2").unwrap();
+    let value = e.new_string("three").unwrap();
+    let first = begin(&mut e, conn, "executeForLong", sql).unwrap();
+    set_result_long(&mut e, conn, 3).unwrap();
+    end(&mut e, conn, first).unwrap();
+    let second = begin(&mut e, conn, "executeForString", sql).unwrap();
+    assert_eq!(field(&e, log, "mResultLong"), Value::Long(i64::MIN));
+    set_result_string(&mut e, conn, value).unwrap();
+    end(&mut e, conn, second).unwrap();
+    let third = begin(&mut e, conn, "execute", sql).unwrap();
+    assert_eq!(field(&e, log, "mResultString"), Value::Reference(0));
+    let ex =
+        throwable::construct_native(&mut e, throwable::SQLITE, throwable::Message::Text("busy"))
+            .unwrap();
+    fail_operation(&mut e, conn, third, ex).unwrap();
+    end(&mut e, conn, third).unwrap();
+    let op = |index| arrays::get_reference(&e, slots, index).unwrap();
+    assert_eq!(reference(&e, op(0), "mSql"), sql);
+    assert_eq!(field(&e, op(0), "mResultLong"), Value::Long(3));
+    assert_eq!(reference(&e, op(1), "mResultString"), value);
+    assert_eq!(reference(&e, op(2), "mException"), ex);
+    let expected=[
+        b"\x03SQLiteConnection\0executeForLong took 0ms - succeeded, sql=\"SELECT 1  +  2\", path=:memory:, result=3\0".to_vec(),
+        b"\x03SQLiteConnection\0executeForString took 0ms - succeeded, sql=\"SELECT 1  +  2\", path=:memory:, result=\"three\"\0".to_vec(),
+        b"\x03SQLiteConnection\0execute took 0ms - failed, sql=\"SELECT 1  +  2\", path=:memory:, exception=\"busy\"\0".to_vec()
+    ];
+    assert_eq!(e.main_log.records(), &expected);
+    assert!(monitor::unlocked(&e, slots).unwrap());
+}
+
+#[test]
+fn overwritten_cookie_cannot_fail_or_end_the_reused_slot() {
+    let (mut e, conn, log, slots) = setup();
+    let sql = e.new_string("SELECT 1").unwrap();
+    let ex =
+        throwable::construct_native(&mut e, throwable::SQLITE, throwable::Message::Text("busy"))
+            .unwrap();
+    let stale = begin(&mut e, conn, "execute", sql).unwrap();
+    fail_operation(&mut e, conn, stale, ex).unwrap();
+    end(&mut e, conn, stale).unwrap();
+    let op = arrays::get_reference(&e, slots, 0).unwrap();
+    assert_eq!(reference(&e, op, "mException"), ex);
+    for i in 1..20 {
+        let cookie = begin(&mut e, conn, "execute", sql).unwrap();
+        assert_eq!(cookie, (i << 8) | i);
+        end(&mut e, conn, cookie).unwrap();
+    }
+    let current = begin(&mut e, conn, "executeForLong", sql).unwrap();
+    assert_eq!(current, 20 << 8);
+    assert_eq!(arrays::get_reference(&e, slots, 0).unwrap(), op);
+    fail_operation(&mut e, conn, stale, ex).unwrap();
+    end(&mut e, conn, stale).unwrap();
+    assert_eq!(field(&e, op, "mException"), Value::Reference(0));
+    assert_eq!(field(&e, op, "mFinished"), Value::Boolean(false));
+    assert_eq!(field(&e, log, "mIndex"), Value::Int(0));
+    let count = reference(&e, reference(&e, conn, "mPool"), "mTotalStatementsCount");
+    assert_eq!(e.atomic_long_value(count).unwrap(), 20);
+    set_result_long(&mut e, conn, 1).unwrap();
+    end(&mut e, conn, current).unwrap();
+    assert_eq!(e.atomic_long_value(count).unwrap(), 21);
+    assert_eq!(field(&e, op, "mResultLong"), Value::Long(i64::MIN));
+    assert!(e.main_log.records().is_empty());
+    assert!(monitor::unlocked(&e, slots).unwrap());
+}

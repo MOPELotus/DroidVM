@@ -1,11 +1,14 @@
 //! Explicit guest SQLite library. All pointers, including sqlite3*, live
 //! inside the current VM. Never hand guest code a native host pointer.
 use crate::{elf, heap, reg_x, Engine, Error};
+mod statement;
+pub(crate) use statement::Statement;
 
 #[derive(Clone, Copy)]
 pub(super) struct Library {
     open: u64,
     close: u64,
+    statement: u64,
 }
 
 impl Engine {
@@ -28,6 +31,7 @@ impl Engine {
         self.sqlite = Some(Library {
             open: entry("droidvm_sqlite_open_v1")?,
             close: entry("droidvm_sqlite_close_v1")?,
+            statement: entry("droidvm_sqlite_statement_v1")?,
         });
         Ok(())
     }

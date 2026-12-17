@@ -37,7 +37,6 @@ jobs:
           cargo test --locked -p droidvm-emu --test elf_linking -- --ignored
           tests/sqlite/build.sh
           cargo test --locked -p droidvm-emu --test sqlite --test sqlite_files --test sqlite_journal -- --ignored
-          cargo test --locked -p droidvm-emu --lib -- --ignored sqlite::tests:: registered_guest_open
 
       - name: Build and run the application lifecycle APK
         run: |

@@ -194,3 +194,4 @@ fn primary_open_logs_guest_time_before_requesting_native_sqlite() {
         assert_eq!(arrays::get_reference(&e, slots, 1).unwrap(), 0);
     }
 }
+mod statements;

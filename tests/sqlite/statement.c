@@ -1,0 +1,56 @@
+// Android 16 android_database_SQLiteConnection.cpp:396–458,576–666.
+// The result occupies three little-endian words in the emulated address space.
+#include <stdint.h>
+#include <stddef.h>
+#include "sqlite3.h"
+
+enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING };
+
+static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
+    sqlite3_stmt *statement = NULL;
+    int rc = sqlite3_prepare16_v2(db, sql, bytes, &statement, NULL);
+    if (rc != SQLITE_OK) return rc;
+    if (!statement) return SQLITE_ERROR;
+    out[0] = (uintptr_t)statement;
+    out[1] = (uint32_t)sqlite3_bind_parameter_count(statement)
+           | (uint64_t)sqlite3_stmt_readonly(statement) << 32;
+    out[2] = sqlite3_column_count(statement);
+    return SQLITE_OK;
+}
+
+__attribute__((visibility("default")))
+int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
+                                uint64_t *out, const void *sql, int bytes) {
+    if (action == PREPARE) return prepare(db, sql, bytes, out);
+    if (!stmt) return SQLITE_MISUSE;
+    sqlite3_stmt *cursor = NULL;
+    do {
+        cursor = sqlite3_next_stmt(db, cursor);
+        if (!cursor) return SQLITE_MISUSE;
+    } while (cursor != stmt);
+
+    if (action == FINALIZE) {
+        sqlite3_finalize(stmt);
+        return SQLITE_OK;
+    }
+    if (action == RESET) {
+        int rc = sqlite3_reset(stmt);
+        return rc == SQLITE_OK ? sqlite3_clear_bindings(stmt) : rc;
+    }
+    if (action == EXECUTE || action == PRAGMA) {
+        int rc;
+        do { rc = sqlite3_step(stmt); } while (action == PRAGMA && rc == SQLITE_ROW);
+        return rc == SQLITE_DONE ? SQLITE_OK : rc;
+    }
+    if (action != LONG && action != STRING) return SQLITE_MISUSE;
+    int rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) return rc;
+    if (action == LONG) {
+        out[0] = sqlite3_column_int64(stmt, 0);
+    } else {
+        out[0] = (uintptr_t)sqlite3_column_text16(stmt, 0);
+        if (!out[0] && sqlite3_errcode(db) == SQLITE_NOMEM) return SQLITE_NOMEM;
+        out[1] = sqlite3_column_bytes16(stmt, 0);
+    }
+    return SQLITE_OK;
+}

@@ -47,3 +47,4 @@ android=(tests/sqlite/{android,files,phone,unicode}.c)
 link_guest sqlprobe.so tests/sqlite/probe.c "${android[@]}" tests/sqlite/{phone,unicode}_probe.c
 link_guest libdroidvm_sqlite.so tests/sqlite/connection.c "${android[@]}"
 link_guest fileprobe.so tests/sqlite/files_probe.c tests/sqlite/files.c
+link_guest journalprobe.so tests/sqlite/journal_probe.c

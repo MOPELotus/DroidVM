@@ -2,7 +2,7 @@
 //! ParsedMainComponentUtils.java:64–99 and ParsingPackageUtils.java:3184–3209.
 mod startup;
 use super::{invalid, string, u16_at, u32_at, walk, ApkError, Attributes};
-use crate::{ProviderEntry, ProviderValue};
+use crate::{ProviderEntry, ProviderPresentation, ProviderValue};
 pub(crate) use startup::select as startup;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -33,6 +33,13 @@ const IDS: &[(&str, u32)] = &[
     ("visibleToInstantApps", 0x0101_0531),
     ("minSdkVersion", 0x0101_020c),
     ("targetSdkVersion", 0x0101_0270),
+    ("label", 0x0101_0001),
+    ("icon", 0x0101_0002),
+    ("description", 0x0101_0020),
+    ("logo", 0x0101_02be),
+    ("banner", 0x0101_03f2),
+    ("roundIcon", 0x0101_052c),
+    ("attributionTags", 0x0101_0642),
 ];
 
 struct Fields<'a> {
@@ -88,7 +95,12 @@ impl<'a> Fields<'a> {
         let value = string(self.pool, index)?;
         if (!matches!(
             key,
-            "value" | "permission" | "readPermission" | "writePermission"
+            "value"
+                | "permission"
+                | "readPermission"
+                | "writePermission"
+                | "label"
+                | "attributionTags"
         ) && value.is_empty())
             || value.contains('\0')
             || (raw != u32::MAX && string(self.pool, raw)? != value)
@@ -155,6 +167,34 @@ impl<'a> Fields<'a> {
         Ok((!permission.is_empty()).then_some(permission))
     }
 
+    // Android 16 ParsedComponentUtils.java:46–96, ParsedMainComponentUtils.java:106–111.
+    fn presentation(&self, budget: &mut usize) -> Result<ProviderPresentation, ApkError> {
+        let reference = |key: &str| match self.values.get(key) {
+            None | Some(&(1, 0, _)) => Ok(0),
+            Some(&(1, id, _)) if id >> 24 != 0 && id & 0x00ff_0000 != 0 => Ok(id),
+            _ => Err(invalid(&format!("expected resource android:{key}"))),
+        };
+        let (label, non_localized_label) = if matches!(self.values.get("label"), Some((3, _, _))) {
+            (0, Some(self.text("label", budget)?))
+        } else {
+            (reference("label")?, None)
+        };
+        Ok(ProviderPresentation {
+            label,
+            non_localized_label,
+            icon: reference("icon")?,
+            round_icon: reference("roundIcon")?,
+            logo: reference("logo")?,
+            banner: reference("banner")?,
+            description: reference("description")?,
+            attribution_tags: self
+                .values
+                .contains_key("attributionTags")
+                .then(|| self.text("attributionTags", budget))
+                .transpose()?,
+        })
+    }
+
     fn provider(
         &self,
         target_sdk: u32,
@@ -206,6 +246,7 @@ impl<'a> Fields<'a> {
         Ok(ProviderEntry {
             name,
             authorities: self.text("authorities", budget)?,
+            presentation: self.presentation(budget)?,
             enabled: self.boolean("enabled", true)?,
             exported: self.boolean("exported", target_sdk < 17)?,
             // Only system scans promote the application-wide flag
@@ -589,6 +630,7 @@ mod tests {
             ProviderEntry {
                 name: ".P".into(),
                 authorities: "a;b".into(),
+                presentation: ProviderPresentation::default(),
                 enabled: false,
                 exported: true,
                 direct_boot_aware: false,
@@ -757,6 +799,45 @@ mod tests {
             end(xml, 18);
         });
         Ok(crate::default_process_providers(&mut archive(&xml), "example.app")?.remove(0))
+    }
+
+    #[test]
+    fn component_resources_keep_literal_labels_distinct_from_references() {
+        let items = [
+            "label",
+            "icon",
+            "roundIcon",
+            "banner",
+            "logo",
+            "description",
+        ];
+        let refs = items.map(|name| attr(name, 0x0100_0008, 0x7f01_0001));
+        let p = single(None, &[], &refs).unwrap().presentation;
+        assert_eq!(
+            [
+                p.label,
+                p.icon,
+                p.round_icon,
+                p.banner,
+                p.logo,
+                p.description
+            ],
+            [0x7f01_0001; 6]
+        );
+        assert_eq!(p.non_localized_label, None);
+        for key in items {
+            assert!(single(None, &[], &[attr(key, 0x0100_0008, 0x7f00_0001)]).is_err());
+        }
+        let p = single(
+            None,
+            &[],
+            &[attr("label", STR, 23), attr("attributionTags", STR, 22)],
+        )
+        .unwrap()
+        .presentation;
+        assert_eq!(p.label, 0);
+        assert_eq!(p.non_localized_label.as_deref(), Some("example.Value"));
+        assert_eq!(p.attribution_tags.as_deref(), Some("example.Key"));
     }
 
     #[test]

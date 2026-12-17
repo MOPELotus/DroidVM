@@ -12,6 +12,7 @@ fn provider() -> ProviderEntry {
     ProviderEntry {
         name: ".Provider".into(),
         authorities: "example".into(),
+        presentation: droidvm_apk::ProviderPresentation::default(),
         enabled: true,
         exported: false,
         direct_boot_aware: false,

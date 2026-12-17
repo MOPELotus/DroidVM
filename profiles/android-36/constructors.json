@@ -629,6 +629,28 @@
       ]
     },
     {
+      "class": "android/content/pm/ComponentInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/content/pm/PackageItemInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ComponentInfo.java",
+      "source_sha256": "9b735fb83978a12ae1759991c5c52d1e236d58375c9711d61e7c0240706c81fa",
+      "effects": [
+        "Set enabled to true. Other component fields retain their Java defaults."
+      ]
+    },
+    {
+      "class": "android/content/pm/ProviderInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/content/pm/ComponentInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ProviderInfo.java",
+      "source_sha256": "4dd6fe55542d14e1e15dfea19e32b7f227d294ca3dccfce8796c325cb176e78a",
+      "effects": [
+        "Initialize the component superclass. Provider-specific fields retain their Java defaults."
+      ]
+    },
+    {
       "class": "android/content/pm/ApplicationInfo",
       "descriptor": "()V",
       "access_flags": 1,

@@ -65,7 +65,7 @@ impl Engine {
 
     // Android 16 PackageImpl.java:2660–2663. Only PackageItemInfo.icon
     // uses the policy. ApplicationInfo keeps both original resource IDs.
-    fn application_icon(&self, icon: u32, round_icon: u32) -> Result<u32, Error> {
+    pub(super) fn application_icon(&self, icon: u32, round_icon: u32) -> Result<u32, Error> {
         if round_icon == 0 || round_icon == icon {
             return Ok(icon);
         }

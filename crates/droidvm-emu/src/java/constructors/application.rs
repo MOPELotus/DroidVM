@@ -8,6 +8,8 @@ use crate::java::bootstrap::{configuration, display_adjustments};
 const WINDOW: &str = "android/app/WindowConfiguration";
 const RECT: &str = "android/graphics/Rect";
 const RECT_TYPE: &str = "Landroid/graphics/Rect;";
+const PROVIDER: &str = "android/content/pm/ProviderInfo";
+const COMPONENT: &str = "android/content/pm/ComponentInfo";
 const INFO: &str = "android/content/pm/ApplicationInfo";
 pub(super) const ITEM: &str = "android/content/pm/PackageItemInfo";
 pub(super) const CONTEXT: &str = "android/content/Context";
@@ -27,6 +29,8 @@ pub(super) fn handles(owner: &str) -> bool {
             | CONTEXT
             | CONTROLLER
             | ITEM
+            | PROVIDER
+            | COMPONENT
             | INFO
             | WINDOW
             | RECT
@@ -51,7 +55,9 @@ pub(super) fn initialize(
         (INFO, None) => initialize_info(e, id),
         (display_adjustments::OWNER, None) => display_adjustments::construct_default(e, id),
         (configuration::OWNER, None) => configuration::unset(e, id),
-        (CONTEXT | RECT, None) => Ok(()),
+        // ComponentInfo.java:91–109, ProviderInfo.java:35–123.
+        (COMPONENT, None) => assign(e, id, owner, "enabled", "Z", Value::Boolean(true)),
+        (CONTEXT | RECT | PROVIDER, None) => Ok(()),
         // WindowConfiguration.java:67–100,213–215,442–456. Both new
         // rectangles are empty and all undefined modes are zero.
         (WINDOW, None) => {

@@ -1,6 +1,7 @@
 //! Resolve manifest declarations without running the application or its factory.
 use super::{archive, assignability};
 mod info;
+mod provider_info;
 #[cfg(test)]
 pub(in crate::java) use package::context_fixture;
 mod package;

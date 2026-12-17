@@ -60,6 +60,21 @@ pub enum ProviderValue {
     Resource(u32),
 }
 
+/// Provider-specific fields inherited from `PackageItemInfo` and `ComponentInfo`.
+/// Resource IDs are unresolved. `attribution_tags` retains the literal until
+/// the caller applies the framework's pipe-separated list rules.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct ProviderPresentation {
+    pub label: u32,
+    pub non_localized_label: Option<String>,
+    pub icon: u32,
+    pub round_icon: u32,
+    pub logo: u32,
+    pub banner: u32,
+    pub description: u32,
+    pub attribution_tags: Option<String>,
+}
+
 /// A provider declared directly inside the application. Authorities are
 /// separated by semicolons. Process names preserve manifest spelling.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +85,7 @@ pub enum ProviderValue {
 pub struct ProviderEntry {
     pub name: String,
     pub authorities: String,
+    pub presentation: ProviderPresentation,
     pub enabled: bool,
     /// Effective value, including the pre-API-17 target default.
     pub exported: bool,

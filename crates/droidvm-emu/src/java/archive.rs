@@ -208,6 +208,19 @@ impl Archive {
             .map_err(|error| Error::DeviceProfile(error.to_string()))
     }
 
+    pub(super) fn default_process_providers(
+        &self,
+        package: &str,
+    ) -> Result<Vec<droidvm_apk::ProviderEntry>, Error> {
+        droidvm_apk::default_process_providers(&mut self.contents.lock().zip, package)
+            .map_err(|error| Error::DeviceProfile(error.to_string()))
+    }
+
+    pub(super) fn providers(&self) -> Result<Vec<droidvm_apk::ProviderEntry>, Error> {
+        droidvm_apk::application_providers(&mut self.contents.lock().zip)
+            .map_err(|error| Error::DeviceProfile(error.to_string()))
+    }
+
     pub(super) fn application_entry(&self) -> Result<droidvm_apk::ApplicationEntry, Error> {
         droidvm_apk::application_entry(&mut self.contents.lock().zip)
             .map_err(|error| Error::DeviceProfile(error.to_string()))

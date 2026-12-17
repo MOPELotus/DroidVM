@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 component and provider information. PatternMatcher and PathPermission are resolved only as array component types.",
+  "classes": [
+    {
+      "name": "android/content/pm/ComponentInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ComponentInfo.java",
+      "source_sha256": "9b735fb83978a12ae1759991c5c52d1e236d58375c9711d61e7c0240706c81fa",
+      "parent": "android/content/pm/PackageItemInfo",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "applicationInfo",
+          "descriptor": "Landroid/content/pm/ApplicationInfo;",
+          "flags": 1
+        },
+        {
+          "name": "processName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "splitName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "attributionTags",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "descriptionRes",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "enabled",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "exported",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "directBootAware",
+          "descriptor": "Z",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/ProviderInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ProviderInfo.java",
+      "source_sha256": "4dd6fe55542d14e1e15dfea19e32b7f227d294ca3dccfce8796c325cb176e78a",
+      "parent": "android/content/pm/ComponentInfo",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "authority",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "readPermission",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "writePermission",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "grantUriPermissions",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "forceUriPermissions",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "uriPermissionPatterns",
+          "descriptor": "[Landroid/os/PatternMatcher;",
+          "flags": 1
+        },
+        {
+          "name": "pathPermissions",
+          "descriptor": "[Landroid/content/pm/PathPermission;",
+          "flags": 1
+        },
+        {
+          "name": "multiprocess",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "initOrder",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "FLAG_VISIBLE_TO_INSTANT_APP",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1048576
+        },
+        {
+          "name": "FLAG_SYSTEM_USER_ONLY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 536870912
+        },
+        {
+          "name": "FLAG_SINGLE_USER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1073741824
+        },
+        {
+          "name": "flags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "isSyncable",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/content/pm/ProviderInfo$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ProviderInfo.java",
+      "source_sha256": "4dd6fe55542d14e1e15dfea19e32b7f227d294ca3dccfce8796c325cb176e78a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/PatternMatcher",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/PatternMatcher.java",
+      "source_sha256": "8f122811a42d9c7078f45fed1898341ce0473d64a4ba1aded58bdae970c31d54",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "android/content/pm/PathPermission",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/PathPermission.java",
+      "source_sha256": "914e37b3c0f7653af2bb60ce0ea7ce843a4f85ed159d01cad73f29c96f671936",
+      "parent": "android/os/PatternMatcher",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    }
+  ],
+  "evidence": {
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "constants": "ActivityInfo.java:705 defines FLAG_SYSTEM_USER_ONLY, referenced by ProviderInfo.java:98."
+  }
+}

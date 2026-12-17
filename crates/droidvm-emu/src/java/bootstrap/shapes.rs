@@ -113,6 +113,7 @@ pub(in crate::java) enum Initializer {
 pub(in crate::java) enum ApplicationInit {
     Bundle,
     Intent,
+    IntentFilter,
     ContentResolver,
     ActivityThread,
     ParcelCreator,
@@ -132,6 +133,7 @@ fn application_dispatch(
     match initializer {
         ApplicationInit::Bundle => super::bundle::initialize(engine),
         ApplicationInit::Intent => super::intent::initialize(engine),
+        ApplicationInit::IntentFilter => super::intent_filter::initialize(engine),
         ApplicationInit::ContentResolver => super::content_resolver::initialize(engine),
         ApplicationInit::ActivityThread => super::activity_thread::initialize(engine),
         ApplicationInit::ParcelCreator => super::parcelling::creator(engine, name),
@@ -311,6 +313,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/broadcast-receiver.json"),
     include_str!("../../../../../profiles/android-36/provider-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/intent.json"),
+    include_str!("../../../../../profiles/android-36/intent-filter.json"),
     include_str!("../../../../../profiles/android-36/bundle.json"),
     include_str!("../../../../../profiles/android-36/random.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
@@ -2194,7 +2197,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 471);
+        assert_eq!(count, 473);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

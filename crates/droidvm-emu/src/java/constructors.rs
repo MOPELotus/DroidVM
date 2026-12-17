@@ -345,6 +345,7 @@ fn apply_body(
         }
         "java/util/HashSet" => hash_set(engine, object, &declaration.class)?,
         "android/util/ArrayMap" => super::bootstrap::array_map::initialize_storage(engine, object, 0)?,
+        super::bootstrap::intent_filter::OWNER => super::bootstrap::intent_filter::construct(engine, object)?,
         "java/util/WeakHashMap" | "android/util/ArraySet" => {
             super::bootstrap::resource_collections::empty(engine, object, &declaration.class)?;
         }

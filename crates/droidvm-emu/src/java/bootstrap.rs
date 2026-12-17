@@ -48,6 +48,7 @@ mod guest_env;
 pub(super) mod handler;
 mod integer;
 mod intent;
+pub(super) mod intent_filter;
 mod locale;
 mod locale_list;
 pub(crate) mod log;

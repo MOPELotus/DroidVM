@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 IntentFilter constants, primitive and String array initializers, parcel creator and empty construction.",
+  "classes": [
+    {
+      "name": "android/content/IntentFilter$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/IntentFilter.java",
+      "source_sha256": "1aa9bd976d41b79fabe8fd5c8e084ae5b299cb354f5d984bd9278cf6482d971e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/IntentFilter",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/IntentFilter.java",
+      "source_sha256": "1aa9bd976d41b79fabe8fd5c8e084ae5b299cb354f5d984bd9278cf6482d971e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "IntentFilter"
+        },
+        {
+          "name": "AGLOB_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "aglob"
+        },
+        {
+          "name": "SGLOB_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "sglob"
+        },
+        {
+          "name": "PREFIX_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "prefix"
+        },
+        {
+          "name": "SUFFIX_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "suffix"
+        },
+        {
+          "name": "LITERAL_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "literal"
+        },
+        {
+          "name": "PATH_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "path"
+        },
+        {
+          "name": "PORT_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "port"
+        },
+        {
+          "name": "HOST_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "host"
+        },
+        {
+          "name": "AUTH_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "auth"
+        },
+        {
+          "name": "SSP_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ssp"
+        },
+        {
+          "name": "SCHEME_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "scheme"
+        },
+        {
+          "name": "STATIC_TYPE_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "staticType"
+        },
+        {
+          "name": "TYPE_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "type"
+        },
+        {
+          "name": "GROUP_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "group"
+        },
+        {
+          "name": "CAT_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "cat"
+        },
+        {
+          "name": "NAME_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "name"
+        },
+        {
+          "name": "ACTION_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "action"
+        },
+        {
+          "name": "AUTO_VERIFY_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "autoVerify"
+        },
+        {
+          "name": "EXTRAS_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "extras"
+        },
+        {
+          "name": "URI_RELATIVE_FILTER_GROUP_STR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "uriRelativeFilterGroup"
+        },
+        {
+          "name": "EMPTY_INT_ARRAY",
+          "descriptor": "[I",
+          "flags": 26
+        },
+        {
+          "name": "EMPTY_LONG_ARRAY",
+          "descriptor": "[J",
+          "flags": 26
+        },
+        {
+          "name": "EMPTY_DOUBLE_ARRAY",
+          "descriptor": "[D",
+          "flags": 26
+        },
+        {
+          "name": "EMPTY_STRING_ARRAY",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "EMPTY_BOOLEAN_ARRAY",
+          "descriptor": "[Z",
+          "flags": 26
+        },
+        {
+          "name": "BLOCK_NULL_ACTION_INTENTS",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 293560872
+        },
+        {
+          "name": "SYSTEM_HIGH_PRIORITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1000
+        },
+        {
+          "name": "SYSTEM_LOW_PRIORITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1000
+        },
+        {
+          "name": "MATCH_CATEGORY_MASK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 268369920
+        },
+        {
+          "name": "MATCH_ADJUSTMENT_MASK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 65535
+        },
+        {
+          "name": "MATCH_ADJUSTMENT_NORMAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32768
+        },
+        {
+          "name": "MATCH_CATEGORY_EMPTY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1048576
+        },
+        {
+          "name": "MATCH_CATEGORY_SCHEME",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2097152
+        },
+        {
+          "name": "MATCH_CATEGORY_HOST",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3145728
+        },
+        {
+          "name": "MATCH_CATEGORY_PORT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4194304
+        },
+        {
+          "name": "MATCH_CATEGORY_PATH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5242880
+        },
+        {
+          "name": "MATCH_CATEGORY_SCHEME_SPECIFIC_PART",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5767168
+        },
+        {
+          "name": "MATCH_CATEGORY_TYPE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6291456
+        },
+        {
+          "name": "NO_MATCH_TYPE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "NO_MATCH_DATA",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -2
+        },
+        {
+          "name": "NO_MATCH_ACTION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -3
+        },
+        {
+          "name": "NO_MATCH_CATEGORY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -4
+        },
+        {
+          "name": "NO_MATCH_EXTRAS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -5
+        },
+        {
+          "name": "SCHEME_HTTP",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "http"
+        },
+        {
+          "name": "SCHEME_HTTPS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "https"
+        },
+        {
+          "name": "SCHEME_PACKAGE",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "package"
+        },
+        {
+          "name": "WILDCARD",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "*"
+        },
+        {
+          "name": "WILDCARD_PATH",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "/*"
+        },
+        {
+          "name": "mPriority",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mOrder",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mActions",
+          "descriptor": "Landroid/util/ArraySet;",
+          "flags": 18
+        },
+        {
+          "name": "mCategories",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mDataSchemes",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mDataSchemeSpecificParts",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mDataAuthorities",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mDataPaths",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mUriRelativeFilterGroups",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mStaticDataTypes",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mDataTypes",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mMimeGroups",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        },
+        {
+          "name": "mHasStaticPartialTypes",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mHasDynamicPartialTypes",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mExtras",
+          "descriptor": "Landroid/os/PersistableBundle;",
+          "flags": 2
+        },
+        {
+          "name": "STATE_VERIFY_AUTO",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "STATE_NEED_VERIFY",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 16
+        },
+        {
+          "name": "STATE_NEED_VERIFY_CHECKED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 256
+        },
+        {
+          "name": "STATE_VERIFIED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4096
+        },
+        {
+          "name": "mVerifyState",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "VISIBILITY_NONE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "VISIBILITY_EXPLICIT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "VISIBILITY_IMPLICIT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "mInstantAppVisibility",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "intent_filter"
+    }
+  ]
+}

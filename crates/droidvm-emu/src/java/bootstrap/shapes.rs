@@ -166,6 +166,7 @@ pub(in crate::java) enum ResourceInit {
     LocaleList,
     DisplayAdjustments,
     DisplayMetrics,
+    Paint,
     TypedValue,
     CompatibilityInfo,
 }
@@ -182,6 +183,7 @@ fn resource_dispatch(
         ResourceInit::Configuration => super::configuration::initialize(engine),
         ResourceInit::LocaleList => super::locale_list::initialize(engine),
         ResourceInit::DisplayAdjustments => super::display_adjustments::initialize(engine),
+        ResourceInit::Paint => super::paint::initialize(engine, name),
         ResourceInit::DisplayMetrics => super::display_metrics::initialize(engine),
         ResourceInit::TypedValue => super::typed_value::initialize(engine),
         ResourceInit::CompatibilityInfo => super::compatibility::initialize(engine),
@@ -307,6 +309,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/ddm-stage.json"),
     include_str!("../../../../../profiles/android-36/transaction-executor.json"),
     include_str!("../../../../../profiles/android-36/handler.json"),
+    include_str!("../../../../../profiles/android-36/paint.json"),
     include_str!("../../../../../profiles/android-36/thread-local-map.json"),
     include_str!("../../../../../profiles/android-36/content-resolver.json"),
     include_str!("process.json"),
@@ -2209,7 +2212,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 489);
+        assert_eq!(count, 495);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

@@ -206,7 +206,12 @@ pub(in crate::java) fn enum_constant(
 
 const ENUM: &str = "java/lang/Enum";
 
-fn enum_fields(e: &mut Engine, id: u64, label: u64, ordinal: i32) -> Result<(), Error> {
+pub(in crate::java) fn enum_fields(
+    e: &mut Engine,
+    id: u64,
+    label: u64,
+    ordinal: i32,
+) -> Result<(), Error> {
     assign(
         e,
         id,

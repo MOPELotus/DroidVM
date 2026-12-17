@@ -1,0 +1,658 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Paint.java:71–135,170–669,1883–1941 and TextPaint.java:29–59. The Paint lookup arrays are distinct from each enum’s synthetic values array. No rendering or font measurement.",
+  "classes": [
+    {
+      "name": "android/graphics/Paint",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Paint"
+        },
+        {
+          "name": "mNativePaint",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mNativeShader",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mNativeColorFilter",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mNativeXfermode",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mColor",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mColorFilter",
+          "descriptor": "Landroid/graphics/ColorFilter;",
+          "flags": 2
+        },
+        {
+          "name": "mMaskFilter",
+          "descriptor": "Landroid/graphics/MaskFilter;",
+          "flags": 2
+        },
+        {
+          "name": "mPathEffect",
+          "descriptor": "Landroid/graphics/PathEffect;",
+          "flags": 2
+        },
+        {
+          "name": "mShader",
+          "descriptor": "Landroid/graphics/Shader;",
+          "flags": 2
+        },
+        {
+          "name": "mTypeface",
+          "descriptor": "Landroid/graphics/Typeface;",
+          "flags": 2
+        },
+        {
+          "name": "mXfermode",
+          "descriptor": "Landroid/graphics/Xfermode;",
+          "flags": 2
+        },
+        {
+          "name": "mHasCompatScaling",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mCompatScaling",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "mInvCompatScaling",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "mLocales",
+          "descriptor": "Landroid/os/LocaleList;",
+          "flags": 2
+        },
+        {
+          "name": "mFontFeatureSettings",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mFontVariationSettings",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mFontVariationOverride",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mShadowLayerRadius",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "mShadowLayerDx",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "mShadowLayerDy",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "mShadowLayerColor",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "sCacheLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sMinikinLocaleListIdCache",
+          "descriptor": "Ljava/util/HashMap;",
+          "flags": 26
+        },
+        {
+          "name": "mBidiFlags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "sStyleArray",
+          "descriptor": "[Landroid/graphics/Paint$Style;",
+          "flags": 24
+        },
+        {
+          "name": "sCapArray",
+          "descriptor": "[Landroid/graphics/Paint$Cap;",
+          "flags": 24
+        },
+        {
+          "name": "sJoinArray",
+          "descriptor": "[Landroid/graphics/Paint$Join;",
+          "flags": 24
+        },
+        {
+          "name": "sAlignArray",
+          "descriptor": "[Landroid/graphics/Paint$Align;",
+          "flags": 24
+        },
+        {
+          "name": "ANTI_ALIAS_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "FILTER_BITMAP_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "DITHER_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "UNDERLINE_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "STRIKE_THRU_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "FAKE_BOLD_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "LINEAR_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 64
+        },
+        {
+          "name": "SUBPIXEL_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 128
+        },
+        {
+          "name": "DEV_KERN_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 256
+        },
+        {
+          "name": "LCD_RENDER_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 512
+        },
+        {
+          "name": "EMBEDDED_BITMAP_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1024
+        },
+        {
+          "name": "AUTO_HINTING_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2048
+        },
+        {
+          "name": "VERTICAL_TEXT_FLAG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4096
+        },
+        {
+          "name": "TEXT_RUN_FLAG_LEFT_EDGE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8192
+        },
+        {
+          "name": "TEXT_RUN_FLAG_RIGHT_EDGE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16384
+        },
+        {
+          "name": "HIDDEN_DEFAULT_PAINT_FLAGS",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1282
+        },
+        {
+          "name": "HINTING_OFF",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "HINTING_ON",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "BIDI_LTR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "BIDI_RTL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "BIDI_DEFAULT_LTR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "BIDI_DEFAULT_RTL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "BIDI_FORCE_LTR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "BIDI_FORCE_RTL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "BIDI_MAX_FLAG_VALUE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 5
+        },
+        {
+          "name": "BIDI_FLAG_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 7
+        },
+        {
+          "name": "DIRECTION_LTR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "DIRECTION_RTL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CURSOR_AFTER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "CURSOR_AT_OR_AFTER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CURSOR_BEFORE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "CURSOR_AT_OR_BEFORE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "CURSOR_AT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "CURSOR_OPT_MAX_VALUE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        },
+        {
+          "name": "START_HYPHEN_EDIT_NO_EDIT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "START_HYPHEN_EDIT_INSERT_HYPHEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "START_HYPHEN_EDIT_INSERT_ZWJ",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "END_HYPHEN_EDIT_NO_EDIT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "END_HYPHEN_EDIT_REPLACE_WITH_HYPHEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "END_HYPHEN_EDIT_INSERT_HYPHEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "END_HYPHEN_EDIT_INSERT_ARMENIAN_HYPHEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "END_HYPHEN_EDIT_INSERT_MAQAF",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "END_HYPHEN_EDIT_INSERT_UCAS_HYPHEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "END_HYPHEN_EDIT_INSERT_ZWJ_AND_HYPHEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "ELEGANT_TEXT_HEIGHT_UNSET",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -1
+        },
+        {
+          "name": "ELEGANT_TEXT_HEIGHT_ENABLED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "ELEGANT_TEXT_HEIGHT_DISABLED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "DEPRECATE_UI_FONT",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 279646685
+        },
+        {
+          "name": "DEPRECATE_UI_FONT_ENFORCE",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 349519475
+        }
+      ],
+      "initializer": "paint"
+    },
+    {
+      "name": "android/text/TextPaint",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/TextPaint.java",
+      "source_sha256": "507d60bcd09887c9be1063bc109109419f16cc0d55e30920d2acee5e7a97c000",
+      "parent": "android/graphics/Paint",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "bgColor",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "baselineShift",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "linkColor",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "drawableState",
+          "descriptor": "[I",
+          "flags": 1
+        },
+        {
+          "name": "density",
+          "descriptor": "F",
+          "flags": 1
+        },
+        {
+          "name": "underlineColor",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "underlineThickness",
+          "descriptor": "F",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/graphics/Paint$Style",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "FILL",
+          "descriptor": "Landroid/graphics/Paint$Style;",
+          "flags": 16409
+        },
+        {
+          "name": "STROKE",
+          "descriptor": "Landroid/graphics/Paint$Style;",
+          "flags": 16409
+        },
+        {
+          "name": "FILL_AND_STROKE",
+          "descriptor": "Landroid/graphics/Paint$Style;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Landroid/graphics/Paint$Style;",
+          "flags": 4122
+        },
+        {
+          "name": "nativeInt",
+          "descriptor": "I",
+          "flags": 16
+        }
+      ],
+      "initializer": "paint"
+    },
+    {
+      "name": "android/graphics/Paint$Cap",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "BUTT",
+          "descriptor": "Landroid/graphics/Paint$Cap;",
+          "flags": 16409
+        },
+        {
+          "name": "ROUND",
+          "descriptor": "Landroid/graphics/Paint$Cap;",
+          "flags": 16409
+        },
+        {
+          "name": "SQUARE",
+          "descriptor": "Landroid/graphics/Paint$Cap;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Landroid/graphics/Paint$Cap;",
+          "flags": 4122
+        },
+        {
+          "name": "nativeInt",
+          "descriptor": "I",
+          "flags": 16
+        }
+      ],
+      "initializer": "paint"
+    },
+    {
+      "name": "android/graphics/Paint$Join",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MITER",
+          "descriptor": "Landroid/graphics/Paint$Join;",
+          "flags": 16409
+        },
+        {
+          "name": "ROUND",
+          "descriptor": "Landroid/graphics/Paint$Join;",
+          "flags": 16409
+        },
+        {
+          "name": "BEVEL",
+          "descriptor": "Landroid/graphics/Paint$Join;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Landroid/graphics/Paint$Join;",
+          "flags": 4122
+        },
+        {
+          "name": "nativeInt",
+          "descriptor": "I",
+          "flags": 16
+        }
+      ],
+      "initializer": "paint"
+    },
+    {
+      "name": "android/graphics/Paint$Align",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/Paint.java",
+      "source_sha256": "d2151d71632831e3b63018ebb1b6c8df07d6f1eaade9dc1273c9f17e57f760ba",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16401,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "LEFT",
+          "descriptor": "Landroid/graphics/Paint$Align;",
+          "flags": 16409
+        },
+        {
+          "name": "CENTER",
+          "descriptor": "Landroid/graphics/Paint$Align;",
+          "flags": 16409
+        },
+        {
+          "name": "RIGHT",
+          "descriptor": "Landroid/graphics/Paint$Align;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Landroid/graphics/Paint$Align;",
+          "flags": 4122
+        },
+        {
+          "name": "nativeInt",
+          "descriptor": "I",
+          "flags": 16
+        }
+      ],
+      "initializer": "paint"
+    }
+  ]
+}

@@ -58,6 +58,7 @@ mod long_sparse_array;
 pub(super) mod looper;
 pub(super) mod message;
 mod native_registry;
+pub(super) mod paint;
 mod parcelling;
 mod pools;
 pub(super) mod process;

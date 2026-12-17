@@ -235,6 +235,12 @@ fn core_definitions(class: &str) -> Vec<Method> {
             access_flags: 9,
             code: None,
         }))
+        .chain((class == "java/lang/Class").then(|| Method {
+            name: "isAssignableFrom".into(),
+            descriptor: "(Ljava/lang/Class;)Z".into(),
+            access_flags: 1,
+            code: None,
+        }))
         // Android 16 Application.java:264–265.
         .chain((class == "android/app/Application").then(|| Method {
             name: "onCreate".into(),

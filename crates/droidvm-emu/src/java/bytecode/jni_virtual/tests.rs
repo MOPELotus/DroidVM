@@ -1171,3 +1171,59 @@ fn reflective_static_call_accepts_dex_null_words_for_both_parameters() {
     assert!(reflection_call(&mut e, &invoke, method, &[Word(1), Word(0)]).is_err());
     assert!(reflection_call(&mut e, &invoke, method, &[Reference(0)]).is_err());
 }
+
+#[test]
+fn class_is_assignable_from_reverses_the_jni_cast_query_without_initializing() {
+    use crate::java::{classes::State, types};
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/lang/Class").unwrap();
+    let mid = lookup(&mut e, class, "isAssignableFrom", "(Ljava/lang/Class;)Z").unwrap();
+    assert_ne!(mid, 0);
+    for (target, source, result) in [
+        ("Ljava/lang/Object;", "Ljava/lang/String;", 1),
+        ("Ljava/lang/String;", "Ljava/lang/Object;", 0),
+        ("Ljava/lang/CharSequence;", "Ljava/lang/String;", 1),
+        ("Ljava/lang/Cloneable;", "[I", 1),
+        ("[Ljava/lang/Object;", "[[I", 1),
+        ("[Ljava/lang/Object;", "[I", 0),
+        ("[I", "[J", 0),
+        ("Ljava/lang/Object;", "I", 0),
+        ("I", "I", 1),
+        ("J", "I", 0),
+        ("V", "V", 1),
+        ("Landroid/content/Context;", "Landroid/app/Application;", 1),
+        ("Landroid/app/Application;", "Landroid/content/Context;", 0),
+    ] {
+        let target = types::resolve(&mut e, STRING, target).unwrap();
+        let source = types::resolve(&mut e, STRING, source).unwrap();
+        with_argument(&mut e, 37, target, mid, source, Some(result));
+    }
+    assert_eq!(
+        e.java_methods.classes["android/app/Application"].state,
+        State::Uninitialized
+    );
+    assert_eq!(jni::pending(&e), None);
+}
+
+#[test]
+fn class_is_assignable_from_null_throws_for_each_receiver_kind() {
+    use crate::java::types;
+    for ty in [
+        "Ljava/lang/Object;",
+        "[I",
+        "Ljava/lang/Cloneable;",
+        "Ljava/lang/String;",
+        "I",
+    ] {
+        let mut e = Engine::new().unwrap();
+        let class = e.intern_class("java/lang/Class").unwrap();
+        let target = types::resolve(&mut e, STRING, ty).unwrap();
+        let mid = lookup(&mut e, class, "isAssignableFrom", "(Ljava/lang/Class;)Z").unwrap();
+        assert_eq!(dispatch(&mut e, 37, target, mid, 0).unwrap(), 0);
+        let exception = jni::pending(&e).unwrap();
+        assert_eq!(
+            e.java_instances.values[&exception].class,
+            "java/lang/NullPointerException"
+        );
+    }
+}

@@ -489,6 +489,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 类镜像按 VM 内身份执行 `Object.equals`，包括原始类型与数组镜像。
 `Class.getName()` 在镜像上缓存二进制名。类名使用点分隔，数组保留描述符结构，查询不触发目标类初始化。
 
+`Class.isAssignableFrom` 使用与 JNI 相同的类型关系，参数方向按 Java 调用约定处理。查询不触发目标初始化，空参数抛出客体 NullPointerException。
+
 `android.text.InputFilter` 和 `android.text.Spanned` 按接口声明参与解析。抽象方法须由实际接收者实现。
 
 `Class.getDeclaredMethod` / `getMethod` / `getDeclaredConstructor` / `getField` / `newInstance`，

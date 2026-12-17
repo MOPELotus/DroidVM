@@ -2072,9 +2072,13 @@ mod tests {
                 ));
             }
         } else if name == "java/lang/Class" {
-            let [method] = class.definition.methods.as_slice() else {
-                panic!("expected Class.forName")
+            let [method, assignable] = class.definition.methods.as_slice() else {
+                panic!("expected Class.forName and Class.isAssignableFrom")
             };
+            assert_eq!(assignable.name, "isAssignableFrom");
+            assert_eq!(assignable.descriptor, "(Ljava/lang/Class;)Z");
+            assert_eq!(assignable.access_flags, 1);
+            assert!(assignable.code.is_none());
             assert_eq!(method.name, "forName");
             assert_eq!(method.descriptor, "(Ljava/lang/String;)Ljava/lang/Class;");
             assert_eq!(method.access_flags, 9);

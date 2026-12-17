@@ -178,6 +178,7 @@ pub(super) fn class_query_declared(
         ("java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;")
         | ("java/lang/Class", "getName", "()Ljava/lang/String;")
         | ("java/lang/Class", "isPrimitive", "()Z")
+        | ("java/lang/Class", "isAssignableFrom", "(Ljava/lang/Class;)Z")
         | (
             "java/lang/Class",
             "getDeclaredConstructor",
@@ -209,6 +210,13 @@ pub(super) fn class_query_declared(
             && class.bootstrap_shape.is_some()
             && class.definition.name == format!("L{owner};")
             && class.definition.access_flags == flags
+            && (name != "isAssignableFrom"
+                || class.definition.methods.iter().any(|m| {
+                    m.name == name
+                        && m.descriptor == descriptor
+                        && m.access_flags == 1
+                        && m.code.is_none()
+                }))
     }) {
         return Err(crate::Error::InvalidJavaMethod(format!(
             "untrusted {owner} declaration"

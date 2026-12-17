@@ -289,6 +289,46 @@ fn superclass(e: &mut Engine, ty: &str) -> Result<u64, Error> {
     e.intern_class(&parent)
 }
 
+// Class.java:861–888 and JNI IsAssignableFrom use opposite argument orders.
+fn can_assign(e: &mut Engine, source: u64, target: u64) -> Result<bool, Error> {
+    let source = descriptor(e, source)?;
+    let target = descriptor(e, target)?;
+    if source.len() == 1 || target.len() == 1 {
+        return Ok(source == target);
+    }
+    assignability::assignable(e, &source, &target)
+}
+
+pub(super) fn is_assignable_from(e: &mut Engine, target: u64, source: u64) -> Result<bool, Error> {
+    if source != 0 {
+        return can_assign(e, source, target);
+    }
+    // Preserve the Android null dereference at the first class-specific test.
+    let ty = descriptor(e, target)?;
+    let method = if ty == "Ljava/lang/Object;" {
+        "isPrimitive"
+    } else if ty.starts_with('[') {
+        "isArray"
+    } else if ty.len() > 1
+        && e.java_methods.classes[&classes::name(&ty)?]
+            .definition
+            .access_flags
+            & 0x200
+            != 0
+    {
+        return Err(Error::UncaughtJavaException{
+            object: super::constructors::throwable::null_with_message(e,
+                "Attempt to read from field 'java.lang.Object[] java.lang.Class.ifTable' on a null object reference")?,
+        });
+    } else {
+        "isInterface"
+    };
+    let message=format!("Attempt to invoke virtual method 'boolean java.lang.Class.{method}()' on a null object reference");
+    Err(Error::UncaughtJavaException {
+        object: super::constructors::throwable::null_with_message(e, &message)?,
+    })
+}
+
 pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     if crate::jni::pending(e).is_some() {
         return Err(Error::JniContext(
@@ -301,16 +341,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
             let ty = descriptor(e, first)?;
             superclass(e, &ty)?
         }
-        11 => {
-            // JNI asks whether a value of the first type can be cast to the second.
-            let source = descriptor(e, first)?;
-            let target = descriptor(e, e.arg(1)?)?;
-            u64::from(if source.len() == 1 || target.len() == 1 {
-                source == target
-            } else {
-                assignability::assignable(e, &source, &target)?
-            })
-        }
+        11 => u64::from(can_assign(e, first, e.arg(1)?)?),
         32 => {
             let target = descriptor(e, e.arg(1)?)?;
             if !super::is_reference_or_null(e, first) {

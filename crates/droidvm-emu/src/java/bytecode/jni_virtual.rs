@@ -747,6 +747,7 @@ fn reflection_call(
             | "getMethod"
             | "getField"
             | "isPrimitive"
+            | "isAssignableFrom"
     ) {
         let owner = crate::java::classes::name(&target.owner)?;
         if crate::java::bootstrap::class_query_declared(
@@ -756,6 +757,14 @@ fn reflection_call(
             &target.descriptor,
         )? {
             let id = match (target.name.as_str(), args) {
+                ("isAssignableFrom", [other]) => {
+                    let result = crate::java::class_queries::is_assignable_from(
+                        e,
+                        receiver,
+                        reflection_reference(other)?,
+                    )?;
+                    return Ok(Some(Returned::Word(u32::from(result))));
+                }
                 ("isPrimitive", []) => {
                     let result = crate::java::class_queries::is_primitive(e, receiver)?;
                     return Ok(Some(Returned::Word(u32::from(result))));

@@ -103,12 +103,16 @@ fn prepare(e: &mut Engine, db: u64, sql: u64) -> Result<(bool, u64, i32), Error>
 }
 
 pub(super) fn new(e: &mut Engine, db: u64, sql: u64) -> Result<u64, Error> {
+    program(e, db, sql, STATEMENT)
+}
+
+fn program(e: &mut Engine, db: u64, sql: u64, leaf: &str) -> Result<u64, Error> {
     check(e, db, "android/database/sqlite/SQLiteDatabase")?;
-    construct(e, &[CLOSABLE, PROGRAM, STATEMENT], |e, id, owner| {
+    construct(e, &[CLOSABLE, PROGRAM, leaf], |e, id, owner| {
         if owner == CLOSABLE {
             return initialize_closable(e, id);
         }
-        if owner == STATEMENT {
+        if owner == leaf {
             return Ok(());
         }
         assign(e, id, PROGRAM, "mDatabase", DB, Value::Reference(db))?;
@@ -167,7 +171,23 @@ fn with_reference<T>(
     id: u64,
     run: impl FnOnce(&mut Engine, u64, u64, bool) -> Result<T, Error>,
 ) -> Result<T, Error> {
-    check(e, id, STATEMENT)?;
+    with_program(e, id, STATEMENT, |e, db, sql, read, args| {
+        if args != 0 {
+            return Err(Error::JavaLinkingUnavailable(
+                "SQLiteStatement execution with bind arguments".into(),
+            ));
+        }
+        run(e, db, sql, read)
+    })
+}
+
+fn with_program<T>(
+    e: &mut Engine,
+    id: u64,
+    leaf: &str,
+    run: impl FnOnce(&mut Engine, u64, u64, bool, u64) -> Result<T, Error>,
+) -> Result<T, Error> {
+    check(e, id, leaf)?;
     acquire_reference(e, id)?;
     let result = (|| {
         let db = reference(e, id, "mDatabase", DB)?;
@@ -177,12 +197,8 @@ fn with_reference<T>(
         else {
             return Err(invalid());
         };
-        if reference(e, id, "mBindArgs", OBJECTS)? != 0 {
-            return Err(Error::JavaLinkingUnavailable(
-                "SQLiteStatement execution with bind arguments".into(),
-            ));
-        }
-        let result = run(e, db, sql, read);
+        let args = reference(e, id, "mBindArgs", OBJECTS)?;
+        let result = run(e, db, sql, read, args);
         if let Err(Error::UncaughtJavaException { object }) = &result {
             if e.java_instances.values.get(object).is_some_and(|v| {
                 v.class == "android/database/sqlite/SQLiteDatabaseCorruptException"

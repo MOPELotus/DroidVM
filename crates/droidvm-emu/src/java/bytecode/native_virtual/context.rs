@@ -160,8 +160,10 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     {
         return true;
     }
-    if target.name == "startForegroundService"
-        && target.descriptor == crate::java::native_methods::START_FOREGROUND
+    if matches!(
+        target.name.as_str(),
+        "startService" | "startForegroundService"
+    ) && target.descriptor == crate::java::native_methods::START_FOREGROUND
     {
         return true;
     }
@@ -584,8 +586,17 @@ fn impl_query(
             "ContextImpl without a package".into(),
         ));
     }
-    if target.name == "startForegroundService" {
-        return foreground::start(e, id, package, args);
+    if matches!(
+        target.name.as_str(),
+        "startService" | "startForegroundService"
+    ) {
+        return foreground::start(
+            e,
+            id,
+            package,
+            args,
+            target.name == "startForegroundService",
+        );
     }
     if target.name == "getPackageName" {
         return read_ref(e, package, PKG, "mPackageName", "Ljava/lang/String;")

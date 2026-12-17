@@ -75,6 +75,7 @@ pub(super) fn start(
     ctx: u64,
     service: u64,
     intent: u64,
+    foreground: bool,
 ) -> Result<Returned, Error> {
     use Register::{Reference, Word};
     let client = caller(e, ctx)?;
@@ -91,7 +92,7 @@ pub(super) fn start(
         Reference(client),
         Reference(intent),
         Reference(mime),
-        Word(1),
+        Word(u32::from(foreground)),
         Reference(package),
         Reference(tag),
         Word(user),
@@ -109,9 +110,9 @@ pub(super) fn start(
         // "!" and "!!" encode SecurityException, "?" a start-policy denial.
         if matches!(&*name, [33 | 63] | [33, 33]) {
             let detail = read_ref(e, result, "android/content/ComponentName", "mClass", STRING)?;
-            return super::foreground::denial(e, intent, &name, detail);
+            return super::foreground::denial(e, intent, &name, detail, foreground);
         }
-        if name == strings::contents(e, package)? {
+        if foreground && name == strings::contents(e, package)? {
             let class = read_ref(e, result, "android/content/ComponentName", "mClass", STRING)?;
             crate::java::bootstrap::service::record_start(e, class)?;
         }

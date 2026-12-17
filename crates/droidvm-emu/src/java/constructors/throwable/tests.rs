@@ -475,6 +475,7 @@ fn service_throwables_only_declare_their_actual_message_constructors() {
         super::SECURITY,
         super::SERVICE_TRACE,
         super::FOREGROUND_DENIED,
+        super::BACKGROUND_DENIED,
     ] {
         let mut key = crate::java::Key {
             class: class.into(),

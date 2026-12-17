@@ -1841,6 +1841,7 @@ mod tests {
         };
         for (method, descriptor) in [
             ("registerReceiver", "(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;"),
+            ("startService", "(Landroid/content/Intent;)Landroid/content/ComponentName;"),
             ("startForegroundService", "(Landroid/content/Intent;)Landroid/content/ComponentName;"),
             ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"),
             ("getApplicationContext", "()Landroid/content/Context;"),
@@ -1876,6 +1877,7 @@ mod tests {
         // No other declaration may ride along with the pinned ones.
         let pinned = [
             "registerReceiver",
+            "startService",
             "startForegroundService",
             "getSystemService",
             "getApplicationInfo",
@@ -2324,7 +2326,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 616);
+        assert_eq!(count, 618);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

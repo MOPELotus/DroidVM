@@ -127,6 +127,7 @@ pub(super) fn denial(
     id: u64,
     marker: &[u16],
     detail: u64,
+    foreground: bool,
 ) -> Result<Returned, Error> {
     let (class, prefix, separator) = match marker {
         [33] => (
@@ -140,7 +141,11 @@ pub(super) fn denial(
             ": ",
         ),
         [63] => (
-            "android/app/ForegroundServiceStartNotAllowedException",
+            if foreground {
+                "android/app/ForegroundServiceStartNotAllowedException"
+            } else {
+                "android/app/BackgroundServiceStartNotAllowedException"
+            },
             "Not allowed to start service ",
             ": ",
         ),
@@ -198,6 +203,7 @@ pub(super) fn start(
     ctx: u64,
     package: u64,
     args: &[Register],
+    foreground: bool,
 ) -> Result<Returned, Error> {
     // configure_application_uid permits only application IDs, so the
     // Process.SYSTEM_UID warning never runs in this profile.
@@ -214,11 +220,7 @@ pub(super) fn start(
             });
         }
         [Register::Reference(id)] => *id,
-        _ => {
-            return Err(Error::InvalidJavaMethod(
-                "startForegroundService arguments".into(),
-            ))
-        }
+        _ => return Err(Error::InvalidJavaMethod("service start arguments".into())),
     };
     check_local(e, id)?;
     let component = read_ref(e, id, INTENT, "mComponent", COMPONENT)?;
@@ -259,7 +261,7 @@ pub(super) fn start(
     // ActivityManager.java:5779–5796 resolves the binder before evaluating
     // arguments to startService. Do not fabricate a ComponentName.
     let service = e.activity_manager_service()?;
-    super::activity::start(e, ctx, service, id)
+    super::activity::start(e, ctx, service, id, foreground)
 }
 
 #[cfg(test)]

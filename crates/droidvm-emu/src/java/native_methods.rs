@@ -192,6 +192,8 @@ const CONTEXT_METHODS: &[(&str, &str)] = &[
     ("getApplicationContext", "()Landroid/content/Context;"),
     ("getPackageName", "()Ljava/lang/String;"),
     ("getContentResolver", "()Landroid/content/ContentResolver;"),
+    // Context.java:3816, ContextWrapper.java:854–855, ContextImpl.java:2001–2003.
+    ("startService", START_FOREGROUND),
     // Context.java:3866, ContextWrapper.java:859–860, ContextImpl.java:2007–2009.
     ("startForegroundService", START_FOREGROUND),
     // Context.java:3392–3393, ContextWrapper.java:777–779, ContextImpl.java:1851–1853.

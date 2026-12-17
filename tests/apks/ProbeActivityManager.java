@@ -16,6 +16,7 @@ public final class ProbeActivityManager implements IActivityManager {
     private static Intent expected;
     private static ComponentName next;
     private static int starts;
+    private static boolean background;
 
     private static final class ProbeReceiver extends BroadcastReceiver {
         @Override public void onReceive(Context context, Intent intent) {}
@@ -112,7 +113,7 @@ public final class ProbeActivityManager implements IActivityManager {
             String resolvedType, boolean requireForeground, String callingPackage,
             String callingFeatureId, int userId) {
         if (caller != null && service == expected && resolvedType == null &&
-                requireForeground && "org.droidvm.lifecycle".equals(callingPackage) &&
+                requireForeground != background && "org.droidvm.lifecycle".equals(callingPackage) &&
                 callingFeatureId == null && userId == 0) starts++;
         return next;
     }
@@ -140,6 +141,23 @@ public final class ProbeActivityManager implements IActivityManager {
             return ("Not allowed to start service " + intent
                     + ": org.example.service.Test").equals(((Throwable) denial).getMessage()) ? 0 : 6;
         }
+    }
+
+    public static int startBackground(Context context) {
+        background = true;
+        expected = new Intent(context, ProbeService.class);
+        next = new ComponentName("org.droidvm.lifecycle", "org.droidvm.lifecycle.ProbeService");
+        if (context.startService(expected) != next || starts != 1) return 1;
+        next = new ComponentName("?", "restricted");
+        try {
+            context.startService(expected);
+            return 2;
+        } catch (android.app.BackgroundServiceStartNotAllowedException denied) {
+            String expectedMessage = "Not allowed to start service Intent { xflg=0x4"
+                    + " cmp=org.droidvm.lifecycle/.ProbeService }: restricted";
+            if (!expectedMessage.equals(((Throwable) denied).getMessage())) return 3;
+        }
+        return starts == 2 ? 0 : 4;
     }
 
     public static int request(Context context) {

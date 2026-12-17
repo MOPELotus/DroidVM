@@ -222,6 +222,38 @@
         }
       ],
       "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/app/BackgroundServiceStartNotAllowedException$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/BackgroundServiceStartNotAllowedException.java",
+      "source_sha256": "550b5375c659be936f07f60ce28d0acfaa7b83f7769100b07514de0489e9f44b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/BackgroundServiceStartNotAllowedException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/BackgroundServiceStartNotAllowedException.java",
+      "source_sha256": "550b5375c659be936f07f60ce28d0acfaa7b83f7769100b07514de0489e9f44b",
+      "parent": "android/app/ServiceStartNotAllowedException",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
     }
   ]
 }

@@ -606,3 +606,17 @@ fn intent_filter_interns_only_distinct_data_schemes_before_registration() -> Res
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn background_service_forwards_the_mode_and_catches_its_policy_denial() -> Result<()> {
+    let (mut e, app) = with_local_activity_manager("lifecycle.apk")?;
+    let result = e.call_static_java(
+        MANAGER,
+        "startBackground",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

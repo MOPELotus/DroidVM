@@ -375,6 +375,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
 
 const SECURITY: &str = "java/lang/SecurityException";
 const SERVICE_TRACE: &str = "android/app/StackTrace";
+const BACKGROUND_DENIED: &str = "android/app/BackgroundServiceStartNotAllowedException";
 const FOREGROUND_DENIED: &str = "android/app/ForegroundServiceStartNotAllowedException";
 
 fn service_hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
@@ -385,6 +386,15 @@ fn service_hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     Some(match leaf {
         SERVICE_TRACE => &[OBJECT, THROWABLE, EXCEPTION, SERVICE_TRACE],
         SECURITY => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SECURITY],
+        BACKGROUND_DENIED => &[
+            OBJECT,
+            THROWABLE,
+            EXCEPTION,
+            RUNTIME,
+            ILLEGAL_STATE,
+            DENIED,
+            BACKGROUND_DENIED,
+        ],
         FOREGROUND_DENIED => &[
             OBJECT,
             THROWABLE,
@@ -408,7 +418,12 @@ pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bo
     {
         return Ok(false);
     }
-    if key.descriptor == "()V" && matches!(key.class.as_str(), SERVICE_TRACE | FOREGROUND_DENIED) {
+    if key.descriptor == "()V"
+        && matches!(
+            key.class.as_str(),
+            SERVICE_TRACE | FOREGROUND_DENIED | BACKGROUND_DENIED
+        )
+    {
         return Ok(false);
     }
     let Some(chain) = hierarchy(&key.class) else {

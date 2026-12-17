@@ -2,7 +2,7 @@
 use super::super::{execute_entry, Returned};
 use super::{context, Dispatch, Engine, Error, Frame, Register};
 use crate::java::{
-    arrays, assignability,
+    assignability,
     bootstrap::{
         process,
         provider::{self, ATTACH, OWNER},
@@ -307,15 +307,7 @@ fn authorities(e: &mut Engine, id: u64, authority: u64) -> Result<(), Error> {
         return put(e, id, "mAuthorities", STRINGS, Operand::Reference(0));
     }
     put(e, id, "mAuthority", STRING, Operand::Reference(0))?;
-    // String.split(";") drops trailing empty parts, preserving raw UTF-16.
-    let end = units.iter().rposition(|&c| c != sep).map_or(0, |i| i + 1);
-    let parts = units[..end].split(|&c| c == sep).filter(|_| end != 0);
-    let count = i32::try_from(parts.clone().count())
-        .map_err(|_| Error::InvalidJavaObject("too many authorities".into()))?;
-    let array = arrays::allocate(e, OWNER, STRINGS, count)?;
-    for (i, part) in parts.enumerate() {
-        let value = e.new_utf16_string(part)?;
-        arrays::put_reference(e, array, i as i32, value)?;
-    }
+    let separator = e.intern_utf16_string(&[sep])?;
+    let array = super::super::string_split::split(e, authority, &units, separator, 0)?;
     put(e, id, "mAuthorities", STRINGS, Operand::Reference(array))
 }

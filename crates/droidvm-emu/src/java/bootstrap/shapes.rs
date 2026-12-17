@@ -1680,7 +1680,7 @@ mod tests {
     }
 
     fn check_string_methods(class: &RuntimeClass) {
-        assert_eq!(class.definition.methods.len(), 26);
+        assert_eq!(class.definition.methods.len(), 28);
         let overloads: Vec<_> = class
             .definition
             .methods

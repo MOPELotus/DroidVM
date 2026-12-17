@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import java.io.BufferedReader;
 import java.io.Closeable;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -96,6 +97,26 @@ public final class ProbeApp extends Application implements Application.ActivityL
         provider.attachInfo(null, null);
         return provider.getContext() == this && provider.creations == 1
                 && provider.attachments == 2 && provider.created;
+    }
+
+    public String canonicalCache() throws IOException {
+        Context context = this;
+        File cache = context.getCacheDir();
+        File copy = new File(cache, "pending/../reports").getCanonicalFile();
+        if (cache != getCacheDir() || cache == copy
+                || !copy.getCanonicalPath().equals(copy.getPath())) {
+            throw new IllegalStateException("cache identity");
+        }
+        return copy.getPath();
+    }
+
+    public long saveLong() {
+        SharedPreferences prefs = getSharedPreferences("wide", MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit().putLong("key", Long.MIN_VALUE);
+        if (prefs.getLong("key", Long.MAX_VALUE) != Long.MAX_VALUE || !editor.commit()) {
+            throw new IllegalStateException("long publication");
+        }
+        return prefs.getLong("key", 0);
     }
 
     public String readAppString(int id) {

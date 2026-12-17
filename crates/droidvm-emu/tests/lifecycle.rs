@@ -332,3 +332,45 @@ fn context_get_string_selects_the_application_label() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_cache_resolves_missing_children_within_the_mount() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let root = format!("{DATA}/cache");
+    e.mount_writable(root.as_bytes())?;
+    let NativeReturn::Reference(path) =
+        e.call_instance_java(CLASS, "canonicalCache", "()Ljava/lang/String;", app, &[])?
+    else {
+        panic!("expected guest path string")
+    };
+    let expected = format!("{root}/reports").encode_utf16().collect::<Vec<_>>();
+    assert_eq!(
+        e.intern_string_object(path)?,
+        e.intern_utf16_string(&expected)?
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_long_preference_round_trips_the_minimum_signed_value() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.configure_guest_user_unlocking_or_unlocked(true)?;
+    let root = format!("{DATA}/shared_prefs");
+    e.mount_writable(root.as_bytes())?;
+    let value = e.call_instance_java(CLASS, "saveLong", "()J", app, &[])?;
+    assert!(matches!(value, NativeReturn::Long(i64::MIN)));
+    let bytes = e
+        .writable_file_bytes(&format!("{root}/wide.xml"))
+        .expect("guest preferences");
+    let xml = roxmltree::Document::parse(std::str::from_utf8(&bytes)?)?;
+    let entry = xml
+        .root_element()
+        .first_element_child()
+        .expect("long entry");
+    assert!(entry.has_tag_name("long"));
+    assert_eq!(entry.attribute("name"), Some("key"));
+    assert_eq!(entry.attribute("value"), Some("-9223372036854775808"));
+    Ok(())
+}

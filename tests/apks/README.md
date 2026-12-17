@@ -105,3 +105,7 @@ The second lookup uses an explicit guest user ID of zero.
 The provider reads a compiled XML resource by metadata key and by resource
 ID. Two independent parsers share the cached tag name. Closing one must
 leave the other able to read attributes, end tags and document boundaries.
+
+Two storage probes use writable guest mounts. One resolves a missing child
+beneath the application cache directory. The other commits the minimum
+signed long and checks both the DEX return value and the stored XML.

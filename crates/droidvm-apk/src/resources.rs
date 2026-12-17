@@ -1,6 +1,7 @@
 //! Android 16 ResourceTypes.h:906–964,1448–1548. Bounded directory
 //! inspection for one regular package. No overlays, split APKs or style spans.
 mod framework;
+pub use crate::axml::resource_xml::{XmlAttribute, XmlElement};
 pub use framework::{framework, FrameworkTable};
 mod index;
 mod resolve;

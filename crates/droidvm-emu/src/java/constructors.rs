@@ -355,7 +355,7 @@ fn apply_body(
             "I",
             Value::Int(0),
         )?,
-        super::json_array::OWNER => super::json_array::initialize(engine, object, argument.as_ref())?,
+        super::json_array::OWNER => super::json_array::initialize(engine, object, &declaration.descriptor, argument.as_ref())?,
         "java/util/ArrayList" => {
             array_list_storage(engine, object, declaration, argument.as_ref())?;
         }

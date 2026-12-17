@@ -12,9 +12,15 @@ use super::{
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 
+mod compact;
+
 pub(super) const OWNER: &str = "org/json/JSONArray";
 const EXCEPTION: &str = "org/json/JSONException";
-const METHODS: [(&str, &str); 2] = [("length", "()I"), ("getString", "(I)Ljava/lang/String;")];
+const METHODS: [(&str, &str); 3] = [
+    ("length", "()I"),
+    ("getString", "(I)Ljava/lang/String;"),
+    ("toString", "()Ljava/lang/String;"),
+];
 
 pub(super) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
     METHODS
@@ -28,24 +34,26 @@ pub(super) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         })
 }
 
-pub(super) fn initialize(e: &mut Engine, id: u64, argument: Option<&Value>) -> Result<(), Error> {
+pub(super) fn initialize(
+    e: &mut Engine,
+    id: u64,
+    descriptor: &str,
+    argument: Option<&Value>,
+) -> Result<(), Error> {
     let Some(Value::Reference(input)) = argument else {
         return Err(Error::InvalidJavaObject(
-            "JSONArray requires a String".into(),
+            "JSONArray requires a reference".into(),
         ));
     };
-    if *input == 0 {
-        let message = "Attempt to invoke virtual method 'int java.lang.String.length()' on a null object reference";
-        return Err(Error::UncaughtJavaException {
-            object: throwable::null_with_message(e, message)?,
-        });
-    }
-    let units = crate::strings::contents(e, *input)?;
-    let mut reader = Reader {
-        units: units.strip_prefix(&[0xfeff]).unwrap_or(&units),
-        pos: 0,
+    let list = match descriptor {
+        "(Ljava/lang/String;)V" => parse(e, *input)?,
+        "(Ljava/util/Collection;)V" => compact::copy(e, *input)?,
+        _ => {
+            return Err(Error::InvalidJavaObject(
+                "invalid JSONArray constructor".into(),
+            ))
+        }
     };
-    let list = reader.array(e)?;
     assign(
         e,
         id,
@@ -54,6 +62,21 @@ pub(super) fn initialize(e: &mut Engine, id: u64, argument: Option<&Value>) -> R
         "Ljava/util/List;",
         Value::Reference(list),
     )
+}
+
+fn parse(e: &mut Engine, input: u64) -> Result<u64, Error> {
+    if input == 0 {
+        let message = "Attempt to invoke virtual method 'int java.lang.String.length()' on a null object reference";
+        return Err(Error::UncaughtJavaException {
+            object: throwable::null_with_message(e, message)?,
+        });
+    }
+    let units = crate::strings::contents(e, input)?;
+    let mut reader = Reader {
+        units: units.strip_prefix(&[0xfeff]).unwrap_or(&units),
+        pos: 0,
+    };
+    reader.array(e)
 }
 
 pub(super) fn invoke(
@@ -95,6 +118,7 @@ pub(super) fn invoke(
     };
     let (data, size) = array_list::indexed_storage(e, list)?;
     match (target.name.as_str(), args) {
+        ("toString", []) => Ok(Some(Returned::Reference(compact::encode(e, data, size)?))),
         ("length", []) => Ok(Some(Returned::Word(size as u32))),
         ("getString", [Register::Word(word)]) => {
             let index = *word as i32;

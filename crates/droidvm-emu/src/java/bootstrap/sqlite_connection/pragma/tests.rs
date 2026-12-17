@@ -182,3 +182,64 @@ fn disk_changes_numeric_and_text_settings_using_their_actual_return_kinds() {
     }
     e.close_sqlite_file(ptr).unwrap();
 }
+
+#[test]
+#[ignore = "requires tests/sqlite/build.sh and Android 36 resources.arsc"]
+fn disk_applies_framework_defaults_and_guest_page_size_before_locale() {
+    let (mut e, id, ptr) = opened("/db/full.db", 0x1000_0000);
+    e.java_methods.archive = crate::java::dex_file::sample_engine().java_methods.archive;
+    e.mount_apk_snapshot("/guest/base.apk").unwrap();
+    e.mount_read_only(b"/lib", []).unwrap();
+    let (loader, dex) = e
+        .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+        .unwrap();
+    e.bind_apk_class_loader(loader, dex).unwrap();
+    let file = std::env::var_os("DROIDVM_TEST_SDK36_ARSC").unwrap_or_else(|| {
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/android36-public-resources.arsc"
+        )
+        .into()
+    });
+    e.install_framework_resources(loader, &std::fs::read(file).unwrap())
+        .unwrap();
+    e.configure_filesystem_statistics(
+        "/data",
+        crate::FilesystemStatistics {
+            magic: 0xef53,
+            block_size: 65_536,
+            blocks: 1_000_000,
+            free_blocks: 500_000,
+            available_blocks: 400_000,
+            files: 64_000,
+            free_files: 60_000,
+            name_length: 255,
+            fragment_size: 8192,
+            flags: 0,
+        },
+    )
+    .unwrap();
+    configure(&mut e, id).unwrap();
+    let query = literal(&mut e, "PRAGMA journal_mode").unwrap();
+    let journal = statement::execute_for_string(&mut e, id, query).unwrap();
+    assert!(crate::strings::contents(&e, journal)
+        .unwrap()
+        .iter()
+        .copied()
+        .eq("memory".encode_utf16()));
+    for (sql, expected) in [
+        ("PRAGMA page_size", 8192),
+        ("PRAGMA foreign_keys", 1),
+        ("PRAGMA synchronous", 2),
+        ("PRAGMA journal_size_limit", 524_288),
+        ("PRAGMA wal_autocheckpoint", 100),
+    ] {
+        let query = literal(&mut e, sql).unwrap();
+        assert_eq!(
+            statement::execute_for_long(&mut e, id, query).unwrap(),
+            expected,
+            "{sql}"
+        );
+    }
+    e.close_sqlite_file(ptr).unwrap();
+}

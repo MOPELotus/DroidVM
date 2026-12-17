@@ -248,6 +248,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     const INDEX: &str = "java/lang/IndexOutOfBoundsException";
     Some(match leaf {
         THROWABLE => &[OBJECT, THROWABLE],
+        RUNTIME => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
         "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],

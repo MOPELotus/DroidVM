@@ -50,6 +50,17 @@
     },
     {
       "class": "android/os/Handler",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Handler.java",
+      "source_sha256": "1945369c50f0f61f15382de6b4cd54f5d5901d7064a854756df6757c773dfe6b",
+      "effects": [
+        "Handler.java:132\u2013134,218\u2013237. Bind the current thread\u2019s Looper and its queue with no callback, asynchronous delivery or sharing. A missing Looper throws RuntimeException."
+      ]
+    },
+    {
+      "class": "android/os/Handler",
       "descriptor": "(Landroid/os/Looper;)V",
       "access_flags": 1,
       "super": "java/lang/Object",

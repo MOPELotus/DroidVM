@@ -323,7 +323,7 @@ fn apply_body(
             super::bootstrap::readers::initialize(engine, object, &declaration.class, argument.as_ref())?,
         "java/lang/ref/Reference" => reference_fields(engine,object,argument.as_ref())?,
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
-        "android/os/Handler" => engine.initialize_explicit_handler(object, argument.as_ref())?,
+        "android/os/Handler" => engine.initialize_handler(object, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
         "android/util/TypedValue" => assign(
             engine,

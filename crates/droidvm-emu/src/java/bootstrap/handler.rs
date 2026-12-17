@@ -72,14 +72,71 @@ pub(super) fn init_handler(
     )
 }
 
+// Handler.java:228–232 and Thread.java:1799–1808. current() requires an
+// exact, live Thread peer, whose group is not hidden by termination.
+// Append the original UTF-16 names without a lossy UTF-8 conversion.
+fn missing_looper(e: &mut Engine) -> Result<Error, Error> {
+    const THREAD: &str = "java/lang/Thread";
+    const GROUP: &str = "java/lang/ThreadGroup";
+    let thread = crate::java::thread_current::current(e)?;
+    let mut read = |id, owner: &str, name: &str, ty: &str, kind| {
+        fields::read_instance(
+            e,
+            owner,
+            &MemberReference {
+                owner: format!("L{owner};"),
+                name: name.into(),
+                descriptor: ty.into(),
+            },
+            kind,
+            id,
+        )
+    };
+    let (Operand::Reference(group), Operand::Reference(name), Operand::Word(priority)) = (
+        read(thread, THREAD, "group", "Ljava/lang/ThreadGroup;", 2)?,
+        read(thread, THREAD, "name", "Ljava/lang/String;", 2)?,
+        read(thread, THREAD, "priority", "I", 0)?,
+    ) else {
+        return Err(Error::InvalidJavaField("invalid current thread".into()));
+    };
+    let group_name = if group == 0 {
+        None
+    } else {
+        let Operand::Reference(value) = read(group, GROUP, "name", "Ljava/lang/String;", 2)? else {
+            return Err(Error::InvalidJavaField("invalid thread group name".into()));
+        };
+        Some(value)
+    };
+    let mut text: Vec<_> = "Can't create handler inside thread Thread["
+        .encode_utf16()
+        .collect();
+    text.extend_from_slice(&crate::strings::contents(e, name)?);
+    text.extend(format!(",{},", priority as i32).encode_utf16());
+    if let Some(id) = group_name {
+        text.extend_from_slice(&crate::strings::contents(e, id)?);
+    }
+    text.extend("] that has not called Looper.prepare()".encode_utf16());
+    let msg = e.new_utf16_string(&text)?;
+    let object =
+        crate::java::constructors::throwable::from_reference(e, "java/lang/RuntimeException", msg)?;
+    Ok(Error::UncaughtJavaException { object })
+}
+
 impl Engine {
-    // Handler.java:166,261–272. Unlike the no-argument constructor,
-    // this overload never consults Looper.myLooper().
-    pub(in crate::java) fn initialize_explicit_handler(
+    // Handler() delegates to Handler(null, false). Handler(Looper) uses
+    // the explicit argument even when it is null.
+    pub(in crate::java) fn initialize_handler(
         &mut self,
         id: u64,
         argument: Option<&Value>,
     ) -> Result<(), Error> {
+        if argument.is_none() {
+            let looper = self.my_looper()?;
+            if looper == 0 {
+                return Err(missing_looper(self)?);
+            }
+            return init_handler(self, id, looper, false);
+        }
         let Some(&Value::Reference(looper)) = argument else {
             return Err(Error::InvalidJavaObject(
                 "Handler requires a Looper reference".into(),

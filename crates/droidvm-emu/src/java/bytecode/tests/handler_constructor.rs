@@ -169,3 +169,60 @@ fn dex_handler_child_dispatches_override_and_super_on_the_same_receiver() {
         .unwrap()
         .is_none());
 }
+
+fn implicit(e: &mut Engine, invoke: u16) -> Result<u64, Error> {
+    let source = bootstrap_method_source(HANDLER, "<init>", "V", "V");
+    let mut m = ordinary(
+        "()Landroid/os/Handler;",
+        1,
+        0,
+        &[0x0022, 0, invoke, 0, 0, 0x0011],
+    );
+    m.code.as_mut().unwrap().outgoing = 1;
+    let Returned::Reference(id) = execute_static(OWNER, &m, Some(&source), &[], Some(e))? else {
+        panic!()
+    };
+    Ok(id)
+}
+
+#[test]
+fn no_argument_handler_binds_the_calling_loop_in_both_direct_forms() {
+    let (mut e, looper) = fixture();
+    let a = implicit(&mut e, 0x1070).unwrap();
+    let b = implicit(&mut e, 0x0176).unwrap();
+    assert_ne!(a, b);
+    check(&e, a, looper);
+    check(&e, b, looper);
+}
+
+#[test]
+fn no_argument_handler_refuses_to_borrow_the_main_queue_on_a_worker() {
+    use crate::{
+        java::{constructors::throwable, thread_peer_tests::child},
+        RegisterARM64,
+    };
+    let (mut e, main) = fixture();
+    e.pthreads.main_nice = 13;
+    let out = e.alloc_data(8, 8).unwrap();
+    child(&mut e);
+    e.set_ret(e.jvm).unwrap();
+    e.uc.reg_write(RegisterARM64::X1, out).unwrap();
+    e.uc.reg_write(RegisterARM64::X2, 0).unwrap();
+    jni::jvm_call(&mut e, 4).unwrap();
+    assert_eq!(e.reg(0).unwrap(), 0);
+    assert_eq!(e.my_looper().unwrap(), 0);
+    let Err(Error::UncaughtJavaException { object }) = implicit(&mut e, 0x1070) else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/RuntimeException"
+    );
+    let message = throwable::message(&mut e, object).unwrap();
+    assert_eq!(String::from_utf16(&crate::strings::contents(&e,message).unwrap()).unwrap(),"Can't create handler inside thread Thread[Thread-0,3,main] that has not called Looper.prepare()");
+    assert_eq!(e.main_looper().unwrap(), main);
+    let local = e.prepare_looper().unwrap();
+    assert_ne!(local, main);
+    let id = implicit(&mut e, 0x1070).unwrap();
+    check(&e, id, local);
+}

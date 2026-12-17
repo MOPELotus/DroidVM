@@ -101,6 +101,7 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | super::RESOURCE_NOT_FOUND
             | super::CLASS_CAST
             | super::NUMBER_FORMAT
+            | "java/lang/RuntimeException"
             | super::ILLEGAL_STATE
             | super::NULL_POINTER
             | ARGUMENT

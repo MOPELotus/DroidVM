@@ -1,0 +1,18 @@
+# Application lifecycle fixture
+
+Run `tests/apks/build.sh` from the repository root with Bash, Info-ZIP
+`zip`, a JDK (tested with 21), and Android SDK Platform 36 and Build Tools
+36.0.0. Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` to the SDK directory.
+The script creates the unsigned `target/apks/lifecycle.apk` for loading
+directly into DroidVM. It requires neither Gradle nor a signing key.
+
+The manifest selects `org.droidvm.lifecycle.ProbeApp` in the default
+application process. During `attachBaseContext` the application reflects
+on `android.app.ActivityThread.currentProcessName()` and stores the result
+on the instance. This probe targets DroidVM's handling of a hidden API.
+Devices enforcing non-SDK restrictions may reject that reflection.
+
+Call `ProbeApp.publishedName()` with descriptor `()Ljava/lang/String;`
+after attachment and again after `onCreate()` returns. Expect null on the
+first call and `org.droidvm.lifecycle` on the second. Only the guest
+`onCreate()` writes the static field.

@@ -3104,6 +3104,46 @@ mod tests {
     }
 
     #[test]
+    fn linked_map_inherited_put_shares_entries_with_map_dispatch() {
+        use crate::java::bootstrap::new_default;
+        let mut e = crate::Engine::new().unwrap();
+        let map = new_default(
+            &mut e,
+            "java/util/LinkedHashMap",
+            "Ljava/util/LinkedHashMap;",
+        )
+        .unwrap();
+        let key = e.new_string("key").unwrap();
+        let equal = e.new_string("key").unwrap();
+        let val = e.new_string("value").unwrap();
+        let mut put = |owner, op, operand, k, v| {
+            let src = bootstrap_method_source(owner, "put", "Ljava/lang/Object;", "LLL");
+            let mut m = ordinary(
+                "(Ljava/util/LinkedHashMap;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                3,
+                3,
+                &[op, 0, operand, 0x000c, 0x0011],
+            );
+            m.code.as_mut().unwrap().outgoing = 3;
+            execute_static(
+                "java/lang/Object",
+                &m,
+                Some(&src),
+                &[map, k, v].map(Register::Reference),
+                Some(&mut e),
+            )
+            .unwrap()
+        };
+        let linked = "Ljava/util/LinkedHashMap;";
+        assert_eq!(put(linked, 0x306e, 0x210, key, val), Returned::Reference(0));
+        assert_eq!(
+            put("Ljava/util/Map;", 0x0378, 0, equal, key),
+            Returned::Reference(val)
+        );
+        assert_eq!(put(linked, 0x0374, 0, key, 0), Returned::Reference(key));
+    }
+
+    #[test]
     fn map_interface_resolves_ordinary_and_range_invocations() {
         use crate::java::bootstrap::new_default;
         let mut e = crate::Engine::new().unwrap();
@@ -3514,7 +3554,9 @@ mod tests {
                     }
                     b'L' if matches!(
                         owner,
-                        "Ljava/util/Map;" | "Ljava/util/concurrent/ConcurrentHashMap;"
+                        "Ljava/util/Map;"
+                            | "Ljava/util/LinkedHashMap;"
+                            | "Ljava/util/concurrent/ConcurrentHashMap;"
                     ) =>
                     {
                         2

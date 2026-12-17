@@ -456,7 +456,15 @@ fn map_method(
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
     use crate::java::map_lookup;
-    if target.owner == "Ljava/util/HashMap;"
+    // Android 16 LinkedHashMap.java:326–381,410–444. Ordinary put
+    // inherits HashMap.java:616–619, including the insertion hooks.
+    let inherited_put = target.owner == "Ljava/util/LinkedHashMap;"
+        && target.name == "put"
+        && e.java_instances
+            .values
+            .get(&receiver)
+            .is_some_and(|obj| obj.class == "java/util/LinkedHashMap");
+    if (target.owner == "Ljava/util/HashMap;" || inherited_put)
         && crate::java::bootstrap::hash_map::declared(
             e,
             "java/util/HashMap",

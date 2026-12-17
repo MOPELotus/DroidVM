@@ -1,7 +1,7 @@
 //! Android 16 IntentFilter.java:814–823,850–892. Actions are interned
 //! on insertion. Queries compare String contents without interning.
 use super::{
-    storage::{invalid, Storage},
+    super::resource_collections::array_set::{invalid, Storage},
     Engine, Error, Value, OWNER, SET,
 };
 use crate::java::{
@@ -68,31 +68,7 @@ fn actions(e: &Engine, id: u64) -> Result<(u64, Storage, i32), Error> {
     else {
         return Err(invalid());
     };
-    let obj = e
-        .java_instances
-        .values
-        .get(&set)
-        .filter(|o| o.construction == Construction::Complete && o.class == "android/util/ArraySet")
-        .ok_or_else(invalid)?;
-    let field = |name: &str, ty: &str| obj.fields.get(&(obj.class.clone(), name.into(), ty.into()));
-    let (
-        Some(&Value::Reference(hashes)),
-        Some(&Value::Reference(values)),
-        Some(&Value::Int(size)),
-        Some(Value::Boolean(false)),
-    ) = (
-        field("mHashes", "[I"),
-        field("mArray", "[Ljava/lang/Object;"),
-        field("mSize", "I"),
-        field("mIdentityHashCode", "Z"),
-    )
-    else {
-        return Err(invalid());
-    };
-    let storage = Storage { hashes, values };
-    if size < 0 || size > storage.capacity(e)? {
-        return Err(invalid());
-    }
+    let (storage, size) = Storage::read(e, set)?;
     Ok((set, storage, size))
 }
 

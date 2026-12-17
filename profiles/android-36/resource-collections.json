@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Initial empty Android ArraySet and libcore WeakHashMap instances only. No entry insertion or garbage collection.",
+  "coverage": "Empty Android ArraySet and libcore WeakHashMap construction, with ArraySet backing storage for resource paths and IntentFilter actions.",
   "classes": [
     {
       "name": "java/util/WeakHashMap",

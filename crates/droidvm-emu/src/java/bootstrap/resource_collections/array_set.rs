@@ -1,6 +1,7 @@
 //! Android 16 ArraySet.java:106–140,184–283,455–515. Four and eight
 //! element arrays are recycled through the class's synchronized caches.
-use super::{assign, Engine, Error, Value};
+use super::{assign, Engine, Error, Value, SET};
+use crate::java::instances::Construction;
 use crate::java::{
     arrays,
     fields::{self, Operand},
@@ -8,18 +9,17 @@ use crate::java::{
 };
 use droidvm_apk::dex::MemberReference;
 
-const SET: &str = "android/util/ArraySet";
 const OBJECTS: &str = "[Ljava/lang/Object;";
 const OBJ: &str = "Ljava/lang/Object;";
 
-pub(super) fn invalid() -> Error {
-    Error::InvalidJavaObject("invalid IntentFilter action set".into())
+pub(in crate::java) fn invalid() -> Error {
+    Error::InvalidJavaObject("invalid ArraySet storage".into())
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Storage {
-    pub(super) hashes: u64,
-    pub(super) values: u64,
+pub(in crate::java) struct Storage {
+    hashes: u64,
+    pub(in crate::java) values: u64,
 }
 
 fn cache<R>(
@@ -37,7 +37,7 @@ fn cache<R>(
         _ => return Err(invalid()),
     };
     let member = |name: &str, ty: &str| MemberReference {
-        owner: super::SET.into(),
+        owner: "Landroid/util/ArraySet;".into(),
         name: name.into(),
         descriptor: ty.into(),
     };
@@ -71,7 +71,38 @@ fn cache<R>(
 }
 
 impl Storage {
-    pub(super) fn capacity(self, e: &Engine) -> Result<i32, Error> {
+    pub(in crate::java) fn read(e: &Engine, set: u64) -> Result<(Self, i32), Error> {
+        let obj = e
+            .java_instances
+            .values
+            .get(&set)
+            .filter(|o| o.construction == Construction::Complete && o.class == SET)
+            .ok_or_else(invalid)?;
+        let field =
+            |name: &str, ty: &str| obj.fields.get(&(obj.class.clone(), name.into(), ty.into()));
+        let (
+            Some(&Value::Reference(hashes)),
+            Some(&Value::Reference(values)),
+            Some(&Value::Int(size)),
+            Some(Value::Boolean(false)),
+        ) = (
+            field("mHashes", "[I"),
+            field("mArray", "[Ljava/lang/Object;"),
+            field("mSize", "I"),
+            field("mIdentityHashCode", "Z"),
+        )
+        else {
+            return Err(invalid());
+        };
+        let storage = Self { hashes, values };
+        if size < 0 || size > storage.capacity(e)? {
+            return Err(invalid());
+        }
+
+        Ok((storage, size))
+    }
+
+    fn capacity(self, e: &Engine) -> Result<i32, Error> {
         let capacity = arrays::length(e, self.hashes)?;
         if arrays::descriptor(e, self.hashes) != Some("[I")
             || arrays::descriptor(e, self.values) != Some(OBJECTS)
@@ -125,7 +156,7 @@ impl Storage {
             Ok((self.values, count + 1, ()))
         })
     }
-    pub(super) fn hash(self, e: &Engine, i: i32) -> Result<i32, Error> {
+    pub(in crate::java) fn hash(self, e: &Engine, i: i32) -> Result<i32, Error> {
         let (_, bytes) = arrays::element(e, self.hashes, i)?;
         Ok(i32::from_le_bytes(bytes.try_into().map_err(|_| invalid())?))
     }
@@ -138,7 +169,7 @@ impl Storage {
         let value = arrays::get_reference(e, source.values, i)?;
         self.put(e, dest, hash, value)
     }
-    pub(super) fn insert(
+    pub(in crate::java) fn insert(
         self,
         e: &mut Engine,
         set: u64,

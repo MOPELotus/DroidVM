@@ -1,4 +1,5 @@
 //! Android 16 ArraySet.java:76–94,290–312 and WeakHashMap.java:142–246,271.
+pub(in crate::java) mod array_set;
 use super::{
     class_value::{new_default, store},
     finalizers::new_queue,

@@ -2,15 +2,16 @@
 //! Only the first registration of a single APK. No asset opening here.
 use super::{member, reference, APP, ARRAY, INFO, PKG, STRING};
 use crate::java::{
-    arrays,
-    constructors::assign,
+    bootstrap::resource_collections::array_set::Storage,
     fields::{self, Operand},
     monitor,
     values::Value,
 };
 use crate::{strings, Engine, Error};
 
-const SET: &str = "android/util/ArraySet";
+#[cfg(test)]
+use crate::java::{arrays, constructors::assign};
+#[cfg(test)]
 const OBJECTS: &str = "[Ljava/lang/Object;";
 const OBJ: &str = "Ljava/lang/Object;";
 
@@ -26,55 +27,12 @@ fn get(e: &Engine, id: u64, name: &str, ty: &str) -> Result<u64, Error> {
     }
 }
 fn register(e: &mut Engine, set: u64, path: u64) -> Result<bool, Error> {
-    let obj = e
-        .java_instances
-        .values
-        .get(&set)
-        .filter(|o| o.class == SET)
-        .ok_or_else(invalid)?;
-    let Some(Value::Int(size)) = obj.fields.get(&(SET.into(), "mSize".into(), "I".into())) else {
-        return Err(invalid());
-    };
-    if *size > 0 {
+    let (storage, size) = Storage::read(e, set)?;
+    if size > 0 {
         return Ok(false);
     }
-    if *size < 0
-        || obj.fields[&(SET.into(), "mIdentityHashCode".into(), "Z".into())]
-            != Value::Boolean(false)
-    {
-        return Err(invalid());
-    }
-    for (key, ty) in [("mHashes", "[I"), ("mArray", OBJECTS)] {
-        if arrays::length(e, get(e, set, key, ty)?)? != 0 {
-            return Err(Error::JavaLinkingUnavailable(
-                "preallocated resource path set".into(),
-            ));
-        }
-    }
-    let hash = strings::hash_code(e, path)?;
-    // ArraySet.allocArrays(4) first consults the shared four-slot cache.
-    let Value::Reference(lock) =
-        e.java_methods.classes[SET].fields[&("sBaseCacheLock".into(), OBJ.into())]
-    else {
-        return Err(invalid());
-    };
-    monitor::synchronized(e, lock, |e| {
-        if e.java_methods.classes[SET].fields[&("sBaseCache".into(), OBJECTS.into())]
-            != Value::Reference(0)
-        {
-            return Err(Error::JavaLinkingUnavailable(
-                "populated ArraySet cache".into(),
-            ));
-        }
-        Ok(())
-    })?;
-    let hashes = arrays::allocate(e, SET, "[I", 4)?;
-    let values = arrays::allocate(e, SET, OBJECTS, 4)?;
-    arrays::put_element(e, hashes, 0, "[I", &hash.to_le_bytes())?;
-    arrays::put_reference(e, values, 0, path)?;
-    assign(e, set, SET, "mHashes", "[I", Value::Reference(hashes))?;
-    assign(e, set, SET, "mArray", OBJECTS, Value::Reference(values))?;
-    assign(e, set, SET, "mSize", "I", Value::Int(1))?;
+    let hash = strings::hash_code(e, path)? as i32;
+    storage.insert(e, set, size, 0, hash, path)?;
     Ok(true)
 }
 
@@ -169,4 +127,34 @@ fn only_the_first_owned_path_is_recorded_with_its_java_hash() {
         &2112_i32.to_le_bytes()
     );
     assert!(monitor::unlocked(&e, get(&e, manager, "mLock", OBJ).unwrap()).unwrap());
+}
+
+#[test]
+fn resource_paths_consume_a_cached_array_from_another_set() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let fresh = |e: &mut Engine| {
+        crate::java::bootstrap::new_default(e, "android/util/ArraySet", "Landroid/util/ArraySet;")
+            .unwrap()
+    };
+    let first = fresh(&mut e);
+    let mut cached = 0;
+    for i in 0..5 {
+        let text = e.new_string(&i.to_string()).unwrap();
+        let (storage, size) = Storage::read(&e, first).unwrap();
+        storage
+            .insert(&mut e, first, size, size, 48 + i, text)
+            .unwrap();
+        if i == 0 {
+            cached = get(&e, first, "mArray", OBJECTS).unwrap();
+        }
+    }
+    let paths = fresh(&mut e);
+    let apk = e.new_string("base.apk").unwrap();
+    assert!(register(&mut e, paths, apk).unwrap());
+    assert_eq!(get(&e, paths, "mArray", OBJECTS).unwrap(), cached);
+    assert_eq!(arrays::get_reference(&e, cached, 0).unwrap(), apk);
+    for i in 1..4 {
+        assert_eq!(arrays::get_reference(&e, cached, i).unwrap(), 0);
+    }
 }

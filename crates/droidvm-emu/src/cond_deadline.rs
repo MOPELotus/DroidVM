@@ -31,7 +31,7 @@ pub(crate) fn nanoseconds(seconds: i64, nanos: i64) -> i128 {
 }
 
 pub(crate) fn now() -> Result<i128, Error> {
-    let (sec, ns) = crate::clocks::read_clock(MONOTONIC)?;
+    let (sec, ns) = crate::clocks::scheduler_time()?;
     Ok(nanoseconds(sec, ns))
 }
 

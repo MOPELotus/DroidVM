@@ -282,8 +282,17 @@ fn clock_syscalls_bind_to_guest_time_and_keep_abi_specific_errno() {
             assert_eq!(e.read_u64(ts + 8).unwrap(), u64::from(time.subsec_nanos()));
         }
         assert_eq!(invoke_clock(&mut e, raw, 114, 1, 0).unwrap(), 0);
-        assert_eq!(invoke_clock(&mut e, raw, 114, 1, ts).unwrap(), 0);
-        assert!(e.read_u64(ts).unwrap() != 0 || e.read_u64(ts + 8).unwrap() != 0);
+        assert!(matches!(
+            invoke_clock(&mut e, raw, 114, 1, ts),
+            Err(Error::Clock(_))
+        ));
+        e.configure_clock_resolution(Duration::from_nanos(1), Duration::from_millis(4))
+            .unwrap();
+        for (id, ns) in [(1, 1), (5, 4_000_000)] {
+            assert_eq!(invoke_clock(&mut e, raw, 114, id, ts).unwrap(), 0);
+            assert_eq!(e.read_u64(ts).unwrap(), 0);
+            assert_eq!(e.read_u64(ts + 8).unwrap(), ns);
+        }
         assert_eq!(e.read(cell, 4).unwrap(), 71_u32.to_le_bytes());
         let before = e.read(ts, 24).unwrap();
         assert_eq!(&before[16..], &[0xa5; 8]);

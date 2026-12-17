@@ -106,6 +106,39 @@ impl Engine {
         Ok(())
     }
 
+    /// Set guest kernel hrtimer and coarse tick resolutions. The frozen
+    /// clock values describe instants and do not imply either resolution.
+    pub fn configure_clock_resolution(
+        &mut self,
+        precise: Duration,
+        coarse: Duration,
+    ) -> Result<(), Error> {
+        if precise.is_zero() || coarse < precise || coarse.as_secs() != 0 {
+            return Err(Error::Clock(
+                "expected 0 < precise <= coarse < 1 second".into(),
+            ));
+        }
+        self.clock_resolution_ns = Some((precise.subsec_nanos(), coarse.subsec_nanos()));
+        Ok(())
+    }
+
+    // Android common 6.12 posix-timers.c:188–192,217–222,1453–1550
+    // and posix-cpu-timers.c:160–176,1601–1628. CPUCLOCK_SCHED reports
+    // one nanosecond, independently of the accounting tick.
+    fn clock_resolution(&self, id: i32) -> Result<i64, Error> {
+        if matches!(id, 2 | 3) {
+            return Ok(1);
+        }
+        let (precise, coarse) = self.clock_resolution_ns.ok_or_else(|| {
+            Error::Clock("clock_getres requires Engine::configure_clock_resolution".into())
+        })?;
+        Ok(i64::from(if matches!(id, 5 | 6) {
+            coarse
+        } else {
+            precise
+        }))
+    }
+
     pub(crate) fn libc_time(&self, id: i32) -> Result<(i64, i64), Error> {
         let (wall, mono) = self
             .guest_clock
@@ -216,8 +249,13 @@ pub(crate) fn query(engine: &mut Engine, name: &str, base: u32, abi: Abi) -> Res
         }
         return abi.failure(engine, 22);
     }
-    let resolution = name == "clock_getres";
-    let value = if matches!(id, 2 | 3) && !resolution {
+    if name == "clock_getres" {
+        if address == 0 {
+            return engine.set_ret(0);
+        }
+        return store_pair(engine, address, 0, engine.clock_resolution(id)?, abi);
+    }
+    let (seconds, nanos) = if matches!(id, 2 | 3) {
         if !cfg!(any(windows, target_os = "linux")) {
             return Err(Error::UnsupportedImport(
                 "guest CPU clock backend for this host".into(),
@@ -230,25 +268,10 @@ pub(crate) fn query(engine: &mut Engine, name: &str, base: u32, abi: Abi) -> Res
         })?;
         let seconds = i64::try_from(time.as_secs())
             .map_err(|_| Error::Clock("timespec seconds overflow".into()))?;
-        Ok((seconds, i64::from(time.subsec_nanos())))
-    } else if resolution {
-        sample(id, true)
+        (seconds, i64::from(time.subsec_nanos()))
     } else {
-        engine.libc_time(id)
+        engine.libc_time(id)?
     };
-    let (seconds, nanos) = match value {
-        Ok(value) => value,
-        Err(Error::Io(error)) => {
-            if let Some(errno) = error.raw_os_error() {
-                return abi.failure(engine, errno as u32);
-            }
-            return Err(Error::Io(error));
-        }
-        Err(error) => return Err(error),
-    };
-    if resolution && address == 0 {
-        return engine.set_ret(0);
-    }
     store_pair(engine, address, seconds, nanos, abi)
 }
 fn store_pair(
@@ -291,8 +314,8 @@ mod windows;
 #[cfg(windows)]
 use windows::sample;
 
-pub(crate) fn read_clock(id: i32) -> Result<(i64, i64), Error> {
-    sample(id, false)
+pub(crate) fn scheduler_time() -> Result<(i64, i64), Error> {
+    sample(crate::cond_deadline::MONOTONIC, false)
 }
 
 #[cfg(target_os = "linux")]
@@ -400,6 +423,8 @@ mod tests {
     fn configured_engine() -> Engine {
         let mut e = Engine::new().unwrap();
         e.configure_clock(WALL, MONO).unwrap();
+        e.configure_clock_resolution(Duration::from_nanos(1), Duration::from_millis(4))
+            .unwrap();
         e
     }
 
@@ -417,6 +442,50 @@ mod tests {
         assert!(seconds >= 0);
         assert!((0..1_000_000_000).contains(&nanos));
         Duration::new(seconds as u64, nanos as u32)
+    }
+
+    #[test]
+    fn clock_resolution_uses_guest_timer_groups_independently_of_clock_values() {
+        let mut e = Engine::new().unwrap();
+        let p = e.alloc_data(16, 8).unwrap();
+        e.write(p, &[0x7a; 16]).unwrap();
+        e.configure_clock(WALL, MONO).unwrap();
+        for id in [0, 1, 4, 5, 6, 7] {
+            assert_eq!(invoke(&mut e, "clock_getres", id, 0).unwrap(), 0);
+            assert!(matches!(
+                invoke(&mut e, "clock_getres", id, p),
+                Err(Error::Clock(_))
+            ));
+        }
+        assert_eq!(e.read(p, 16).unwrap(), [0x7a; 16]);
+        for id in [2, 3] {
+            invoke(&mut e, "clock_getres", id, p).unwrap();
+            assert_eq!(time(&e, p), Duration::from_nanos(1));
+        }
+        let fast = Duration::from_nanos(50);
+        let slow = Duration::from_millis(4);
+        e.configure_clock_resolution(fast, slow).unwrap();
+        for (precise, coarse) in [
+            (Duration::ZERO, slow),
+            (slow, fast),
+            (fast, Duration::from_secs(1)),
+        ] {
+            assert!(matches!(
+                e.configure_clock_resolution(precise, coarse),
+                Err(Error::Clock(_))
+            ));
+        }
+        for (id, expected) in [
+            (0, fast),
+            (1, fast),
+            (4, fast),
+            (5, slow),
+            (6, slow),
+            (7, fast),
+        ] {
+            invoke(&mut e, "clock_getres", id, p).unwrap();
+            assert_eq!(time(&e, p), expected);
+        }
     }
 
     #[test]

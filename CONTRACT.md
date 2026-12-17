@@ -168,6 +168,8 @@ pub enum Construction {
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。
 
+`AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。
+
 `Integer.parseInt(String)` 和指定进制的重载按 UTF-16 单元识别数字、正负号与字母，支持 2 到 36 进制。非法输入、溢出或无效进制抛出客体 NumberFormatException。
 
 `ArrayList(Collection)` 调用来源集合的 `toArray()`。除精确 ArrayList 的新数组外，非空结果复制到独立的 Object 数组，空集合使用框架空存储。

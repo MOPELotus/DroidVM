@@ -123,6 +123,7 @@ pub(super) fn initialize_lookup(engine: &mut Engine) -> Result<(), Error> {
     publish(engine, LOOKUP, "STRING_TO_STRING_FACTORY", MAP, wrapper)
 }
 
+const ATOMIC_REF: &str = "java/util/concurrent/atomic/AtomicReference";
 const ATOMIC_INT: &str = "java/util/concurrent/atomic/AtomicInteger";
 const ATOMIC: &str = "java/util/concurrent/atomic/AtomicBoolean";
 const HANDLE: &str = "java/lang/invoke/FieldVarHandle";
@@ -196,7 +197,7 @@ pub(super) fn initialize_atomic(engine: &mut Engine, owner: &str) -> Result<(), 
     // The bootstrap dispatcher is executing the selected <clinit> on this
     // thread. This is the caller of lookup(), not the Rust helper or a
     // guessed package from a JNI call site.
-    if !matches!(owner, ATOMIC | ATOMIC_INT)
+    if !matches!(owner, ATOMIC | ATOMIC_INT | ATOMIC_REF)
         || !super::owns(owner)
         || engine.java_methods.classes[owner].state != State::Initializing(engine.current_tid)
         || engine.java_methods.classes[owner].source.is_some()
@@ -206,7 +207,12 @@ pub(super) fn initialize_atomic(engine: &mut Engine, owner: &str) -> Result<(), 
         ));
     }
     let lookup = caller_lookup(engine, owner)?;
-    let handle = find_field_handle(engine, lookup, owner, "value", "I")?;
+    let ty = if owner == ATOMIC_REF {
+        "Ljava/lang/Object;"
+    } else {
+        "I"
+    };
+    let handle = find_field_handle(engine, lookup, owner, "value", ty)?;
     publish(engine, owner, "VALUE", VAR_DESC, handle)
 }
 
@@ -220,6 +226,54 @@ mod tests {
         };
         assert_ne!(id, 0);
         id
+    }
+    #[test]
+    fn atomic_reference_binds_object_and_starts_with_null() {
+        let mut e = Engine::new().unwrap();
+        assert!(initialize_atomic(&mut e, ATOMIC_REF).is_err());
+        let first = crate::java::bootstrap::new_default(
+            &mut e,
+            ATOMIC_REF,
+            "Ljava/util/concurrent/atomic/AtomicReference;",
+        )
+        .unwrap();
+        let class = &e.java_methods.classes[ATOMIC_REF];
+        assert_eq!(
+            class.fields[&("serialVersionUID".into(), "J".into())],
+            Value::Long(-1_848_883_965_231_344_442)
+        );
+        let handle = reference(&class.fields[&("VALUE".into(), VAR_DESC.into())]);
+        let binding = &e.java_methods.field_handles[&handle];
+        assert_eq!(binding.owner, ATOMIC_REF);
+        assert_eq!(binding.name, "value");
+        assert_eq!(binding.access_flags, 0x42);
+        assert_eq!(binding.descriptor, "Ljava/lang/Object;");
+        assert_eq!(binding.coordinate, e.classes[ATOMIC_REF]);
+        assert_eq!(binding.var_type, e.classes["java/lang/Object"]);
+        assert_eq!(binding.access_modes, 0x0007_ffff);
+        let instance = &e.java_instances.values[&first];
+        assert_eq!(instance.construction, Construction::Complete);
+        assert_eq!(
+            instance.fields[&(
+                ATOMIC_REF.into(),
+                "value".into(),
+                "Ljava/lang/Object;".into()
+            )],
+            Value::Reference(0)
+        );
+        let second = crate::java::bootstrap::new_default(
+            &mut e,
+            ATOMIC_REF,
+            "Ljava/util/concurrent/atomic/AtomicReference;",
+        )
+        .unwrap();
+        assert_ne!(first, second);
+        assert_eq!(
+            reference(
+                &e.java_methods.classes[ATOMIC_REF].fields[&("VALUE".into(), VAR_DESC.into())]
+            ),
+            handle
+        );
     }
     #[test]
     fn atomic_initializer_publishes_real_field_and_preserves_handle_identity() {

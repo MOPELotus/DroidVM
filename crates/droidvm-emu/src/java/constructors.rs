@@ -312,6 +312,7 @@ fn apply_body(
         | "java/util/AbstractSet"
         | "java/util/LinkedHashSet"
         | "java/util/concurrent/atomic/AtomicReferenceFieldUpdater"
+        | "java/util/concurrent/atomic/AtomicReference"
         | loader::BOOT
         | "android/app/AppComponentFactory"
         | "android/content/BroadcastReceiver" // BroadcastReceiver.java:366–367.

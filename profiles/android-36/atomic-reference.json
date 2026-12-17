@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 AtomicReference.java:51\u201380. Static VALUE binding and the no-argument constructor. Generic VarHandle invocation is unavailable.",
+  "classes": [
+    {
+      "name": "java/util/concurrent/atomic/AtomicReference",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicReference.java",
+      "source_sha256": "5c3dd523115fd5c7711ed590e43987545a6299a1f49e6e5310ecfe0e99a9ae1d",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "seed": -1848883965231344442,
+          "descriptor": "J",
+          "flags": 26
+        },
+        {
+          "name": "VALUE",
+          "descriptor": "Ljava/lang/invoke/VarHandle;",
+          "flags": 26
+        },
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 66
+        }
+      ],
+      "initializer": "atomic_reference"
+    }
+  ]
+}

@@ -318,6 +318,17 @@
       ]
     },
     {
+      "class": "java/util/concurrent/atomic/AtomicReference",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/atomic/AtomicReference.java",
+      "source_sha256": "5c3dd523115fd5c7711ed590e43987545a6299a1f49e6e5310ecfe0e99a9ae1d",
+      "effects": [
+        "After Object super the empty body leaves value at its allocation default of null."
+      ]
+    },
+    {
       "class": "java/util/concurrent/atomic/AtomicBoolean",
       "descriptor": "(Z)V",
       "access_flags": 1,

@@ -34,6 +34,7 @@ pub(in crate::java) enum Initializer {
     UnixFileSystem,
     AtomicBoolean,
     AtomicInteger,
+    AtomicReference,
     Executors,
     Reference,
     ClassValue,
@@ -315,6 +316,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
     include_str!("../../../../../profiles/android-36/atomic-long.json"),
+    include_str!("../../../../../profiles/android-36/atomic-reference.json"),
     include_str!("../../../../../profiles/android-36/executors.json"),
     include_str!("../../../../../profiles/android-36/thread-pool.json"),
     include_str!("../../../../../profiles/android-36/attribution.json"),
@@ -589,7 +591,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::IntegerCache => super::integer::cache::initialize(engine, name),
         Initializer::StringUtf16 => super::string::initialize_utf16(engine, name),
         Initializer::String => super::string::initialize(engine, name),
-        Initializer::AtomicBoolean | Initializer::AtomicInteger => {
+        Initializer::AtomicBoolean | Initializer::AtomicInteger | Initializer::AtomicReference => {
             super::invoke::initialize_atomic(engine, name)
         }
         Initializer::Lookup => super::invoke::initialize_lookup(engine),
@@ -2192,7 +2194,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 470);
+        assert_eq!(count, 471);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

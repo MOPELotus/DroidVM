@@ -144,3 +144,18 @@ pub(super) fn add(e: &mut Engine, set: u64, action: u64) -> Result<(), Error> {
     }
     Ok(())
 }
+
+// IntentFilter.java:898–900. ArraySet iteration follows the backing array.
+impl Engine {
+    /// Snapshot a constructed filter's ordered actions, preserving Java UTF-16.
+    /// The snapshot is independent of later calls to addAction.
+    pub fn intent_filter_actions(&self, filter: u64) -> Result<Vec<std::sync::Arc<[u16]>>, Error> {
+        let (_, storage, size) = actions(self, filter)?;
+        (0..size)
+            .map(|i| {
+                let action = arrays::get_reference(self, storage.values, i)?;
+                strings::contents(self, action)
+            })
+            .collect()
+    }
+}

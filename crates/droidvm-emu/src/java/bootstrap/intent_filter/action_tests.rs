@@ -133,3 +133,28 @@ fn jni_add_action_throws_for_null_and_leaves_the_set_empty() {
         Ok(Returned::Word(0))
     ));
 }
+
+#[test]
+fn snapshots_preserve_order_surrogates_and_the_action_set_at_copy_time() {
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let filter = empty(&mut e);
+    assert_eq!(e.intent_filter_actions(filter).unwrap().len(), 0);
+    for text in ["BB", "Aa", "A", "BB"] {
+        add(&mut e, filter, text);
+    }
+    let original = e.intent_filter_actions(filter).unwrap();
+    let action = e.intern_utf16_string(&[0xd800]).unwrap();
+    invoke(&mut e, filter, "addAction", &[Register::Reference(action)]).unwrap();
+    let updated = e.intent_filter_actions(filter).unwrap();
+    assert_eq!(original.len(), 3);
+    assert_eq!(&updated[..3], original);
+    assert_eq!(&*original[0], &[65]);
+    assert_eq!(&*original[1], &[66, 66]);
+    assert_eq!(&*original[2], &[65, 97]);
+    assert_eq!(&*updated[3], &[0xd800]);
+    assert!(e.intent_filter_actions(action).is_err());
+    let (_, values) = backing(&e, filter);
+    arrays::put_reference(&mut e, values, 0, 0).unwrap();
+    assert!(e.intent_filter_actions(filter).is_err());
+}

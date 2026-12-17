@@ -3,6 +3,7 @@ package org.droidvm.lifecycle;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import java.io.BufferedReader;
 import java.io.Closeable;
@@ -88,6 +89,20 @@ public final class ProbeApp extends Application implements Application.ActivityL
     @Override public void onActivityStopped(Activity activity) {}
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
     @Override public void onActivityDestroyed(Activity activity) {}
+
+    public int stagePreferences() {
+        SharedPreferences prefs = getSharedPreferences("probe", MODE_PRIVATE);
+        SharedPreferences.Editor first = prefs.edit();
+        SharedPreferences.Editor second = prefs.edit();
+        if (first == second || first.putBoolean("enabled", true)
+                .putString("name", attached).remove("missing").clear() != first) {
+            return 1;
+        }
+        if (prefs.getBoolean("enabled", false) || prefs.getString("name", null) != null) {
+            return 2;
+        }
+        return 0;
+    }
 
     public static String readGuestLines() throws IOException {
         BufferedReader reader = new BufferedReader(

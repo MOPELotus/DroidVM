@@ -2,9 +2,9 @@ use super::*;
 use crate::java::{application, constructors::assign, instances, values::Value};
 use std::sync::Arc;
 
-const DIR: &str = "/data/user/0/example.app/shared_prefs";
+pub(super) const DIR: &str = "/data/user/0/example.app/shared_prefs";
 
-fn fixture() -> (Engine, u64, u64) {
+pub(super) fn fixture() -> (Engine, u64, u64) {
     let (mut e, _, pkg, _, _, context) = application::context_fixture();
     let data = e.new_string("/data/user/0/example.app").unwrap();
     let dir = instances::allocate(&mut e, PACKAGE, "Ljava/io/File;").unwrap();
@@ -22,7 +22,7 @@ fn fixture() -> (Engine, u64, u64) {
     (e, context, pkg)
 }
 
-fn prefs(e: &mut Engine, context: u64, pkg: u64, name: &str) -> Result<u64, Error> {
+pub(super) fn prefs(e: &mut Engine, context: u64, pkg: u64, name: &str) -> Result<u64, Error> {
     let name = e.new_string(name)?;
     open(
         e,

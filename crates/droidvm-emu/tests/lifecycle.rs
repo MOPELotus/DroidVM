@@ -174,3 +174,14 @@ fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
 fn legacy_target_preserves_array_component_type_in_list_snapshot() -> Result<()> {
     verify_publication("legacy.apk", 0)
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn editors_are_independent_and_staged_preferences_are_private() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.configure_guest_user_unlocking_or_unlocked(true)?;
+    e.mount_writable(format!("{DATA}/shared_prefs").as_bytes())?;
+    let value = e.call_instance_java(CLASS, "stagePreferences", "()I", app, &[])?;
+    assert!(matches!(value, NativeReturn::Int(0)));
+    Ok(())
+}

@@ -1,4 +1,4 @@
-//! Android 16, single-process, read-only string and boolean preferences. The VM performs
+//! Android 16, single-process, string and boolean preferences with staged edits. The VM performs
 //! loading synchronously and retains an immutable snapshot per package/file.
 use super::{
     bytecode::{Register, Returned},
@@ -11,6 +11,7 @@ use crate::{strings, Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 use std::collections::HashMap;
 
+mod editor;
 pub(super) const INTERFACE: &str = "android/content/SharedPreferences";
 const IMPL: &str = "android/app/SharedPreferencesImpl";
 const CONTEXT: &str = "android/app/ContextImpl";
@@ -18,8 +19,22 @@ const PACKAGE: &str = "android/app/LoadedApk";
 pub(super) const OPEN: &str = "(Ljava/lang/String;I)Landroid/content/SharedPreferences;";
 const GET: &str = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;";
 
-pub(super) const METHODS: [(&str, &str); 2] =
-    [("getString", GET), ("getBoolean", "(Ljava/lang/String;Z)Z")];
+const METHODS: &[(&str, &str)] = &[
+    ("getString", GET),
+    ("getBoolean", "(Ljava/lang/String;Z)Z"),
+    ("edit", "()Landroid/content/SharedPreferences$Editor;"),
+];
+
+pub(super) fn interface(target: &MemberReference) -> Option<&'static str> {
+    let (class, methods) = match target.owner.as_str() {
+        "Landroid/content/SharedPreferences;" => (INTERFACE, METHODS),
+        "Landroid/content/SharedPreferences$Editor;" => (editor::INTERFACE, editor::METHODS),
+        _ => return None,
+    };
+    methods
+        .contains(&(target.name.as_str(), target.descriptor.as_str()))
+        .then_some(class)
+}
 
 #[derive(Clone, Copy, Debug)]
 enum Preference<T> {
@@ -33,6 +48,7 @@ pub(super) struct Store {
     unlocked: Option<bool>,
     cache: HashMap<(String, String), u64>,
     entries: HashMap<u64, Entries<u64>>,
+    editors: HashMap<u64, editor::Editor>,
 }
 
 impl Engine {
@@ -52,10 +68,15 @@ impl Engine {
 // SharedPreferences.java:287,362 and SharedPreferencesImpl.java:307–313,350–356.
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
     let methods: &[_] = match owner {
-        INTERFACE | IMPL => &METHODS,
+        INTERFACE | IMPL => METHODS,
+        editor::INTERFACE | editor::IMPL => editor::METHODS,
         _ => &[],
     };
-    let access_flags = if owner == INTERFACE { 0x401 } else { 1 };
+    let access_flags = if matches!(owner, INTERFACE | editor::INTERFACE) {
+        0x401
+    } else {
+        1
+    };
     methods.iter().map(move |&(name, descriptor)| Method {
         name: name.into(),
         descriptor: descriptor.into(),
@@ -286,7 +307,7 @@ fn parse(bytes: &[u8]) -> Result<Entries<String>, Error> {
     Ok(values)
 }
 
-fn lookup(e: &Engine, id: u64, key: &Register) -> Result<Option<Preference<u64>>, Error> {
+fn loaded(e: &Engine, id: u64) -> Result<&Entries<u64>, Error> {
     if !e
         .java_instances
         .values
@@ -295,17 +316,18 @@ fn lookup(e: &Engine, id: u64, key: &Register) -> Result<Option<Preference<u64>>
     {
         return Err(unsupported("invalid preference receiver"));
     }
-    let key = match reference(key)? {
-        0 => None,
-        v => Some(strings::contents(e, v)?.to_vec()),
-    };
-    let entries = e
-        .java_methods
+    e.java_methods
         .preferences
         .entries
         .get(&id)
-        .ok_or_else(|| unsupported("missing loaded map"))?;
-    Ok(entries.get(&key).copied())
+        .ok_or_else(|| unsupported("missing loaded map"))
+}
+
+fn key(e: &Engine, reg: &Register) -> Result<Option<Vec<u16>>, Error> {
+    match reference(reg)? {
+        0 => Ok(None),
+        v => Ok(Some(strings::contents(e, v)?.to_vec())),
+    }
 }
 
 pub(super) fn invoke(
@@ -314,10 +336,15 @@ pub(super) fn invoke(
     method: &str,
     args: &[Register],
 ) -> Result<Returned, Error> {
-    let [key, default] = args else {
+    match method {
+        "edit" if args.is_empty() => return editor::create(e, id),
+        "getString" | "getBoolean" => {}
+        _ => return editor::stage(e, id, method, args),
+    }
+    let [name, default] = args else {
         return Err(Error::InvalidJavaMethod("expected key and default".into()));
     };
-    let entry = lookup(e, id, key)?;
+    let entry = loaded(e, id)?.get(&key(e, name)?).copied();
     let message = match (method, default) {
         ("getString", default) => {
             let default = reference(default)?;

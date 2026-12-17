@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Read-only single-process string and boolean preferences. Loaded values and package-file identities are stored in the VM. No editor, listener, executor, or private field reflection.",
+  "coverage": "Single-process string and boolean preferences with private per-editor changes on declared writable guest directories. No commit, apply, listeners, executor or private field reflection.",
   "classes": [
     {
       "name": "android/content/SharedPreferences",
@@ -22,6 +22,30 @@
         "android/content/SharedPreferences"
       ],
       "flags": 16,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/SharedPreferences$Editor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/SharedPreferences.java",
+      "source_sha256": "bb028ceb4d377cd67ce852091c2120e557b1b019ec8f1a031e8088f70c9b104e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/SharedPreferencesImpl$EditorImpl",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/SharedPreferencesImpl.java",
+      "source_sha256": "a1daeb52d3211428131f08ae236709059b3c46ab8d050a59d09a935e5ca6f8cd",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/SharedPreferences$Editor"
+      ],
+      "flags": 17,
       "default_method_headers": [],
       "fields": [],
       "initializer": "empty"

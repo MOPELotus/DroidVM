@@ -133,13 +133,12 @@ impl<'a> Frame<'a> {
             {
                 MAP
             }
-            "Landroid/content/SharedPreferences;"
-                if crate::java::preferences::METHODS
-                    .contains(&(target.name.as_str(), target.descriptor.as_str())) =>
-            {
-                crate::java::preferences::INTERFACE
-            }
-            _ => return managed(e, &self.class, target, args, Dispatch::Interface).map(Some),
+            _ => match crate::java::preferences::interface(target) {
+                Some(class) => class,
+                None => {
+                    return managed(e, &self.class, target, args, Dispatch::Interface).map(Some)
+                }
+            },
         };
         if !e.java_methods.classes.get(interface).is_some_and(|c| {
             c.source.is_none()
@@ -168,7 +167,7 @@ impl<'a> Frame<'a> {
         if e.java_methods.classes[&owner].source.is_some() {
             return resolved_frame(e, owner, index, args).map(Some);
         }
-        if interface == crate::java::preferences::INTERFACE {
+        if interface != MAP {
             self.pending_result = Some(crate::java::preferences::invoke(
                 e,
                 receiver,

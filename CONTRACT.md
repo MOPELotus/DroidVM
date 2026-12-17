@@ -370,6 +370,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的只读字符串和布尔快照。getString、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，未建模路径、待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
+显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
+
 `android.preference.PreferenceManager` 通过客体上下文取得包名并拼接 `_preferences`。默认偏好文件按 MODE_PRIVATE 打开，两个上下文方法都允许 DEX 覆写。
 
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。

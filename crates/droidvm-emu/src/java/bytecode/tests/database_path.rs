@@ -10,7 +10,7 @@ use crate::{
 
 const IMPL: &str = "android/app/ContextImpl";
 const FILE: &str = "Ljava/io/File;";
-fn fixture(flags: i32) -> (Engine, u64, u64, u64) {
+pub(in crate::java::bytecode) fn fixture(flags: i32) -> (Engine, u64, u64, u64) {
     let (mut e, _, pkg, _, _, ctx) = context_fixture();
     let app = bootstrap::new_default(&mut e, IMPL, "Landroid/app/Application;").unwrap();
     e.attach_application_context(app, ctx).unwrap();

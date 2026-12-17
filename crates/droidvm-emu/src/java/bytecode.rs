@@ -1574,7 +1574,7 @@ mod tests {
     mod builder;
     mod character;
     mod constructor_chain;
-    mod database_path;
+    pub(super) mod database_path;
     mod dex_file_calls;
     mod enum_access;
     mod file;

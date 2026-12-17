@@ -29,6 +29,16 @@ fn run(
     version: i32,
     frame: Option<&Frame<'_>>,
 ) -> Result<(), Error> {
+    run_with_context(e, id, 0, name, version, frame)
+}
+fn run_with_context(
+    e: &mut Engine,
+    id: u64,
+    context: u64,
+    name: u64,
+    version: i32,
+    frame: Option<&Frame<'_>>,
+) -> Result<(), Error> {
     let target = MemberReference {
         owner: format!("L{OWNER};"),
         name: "<init>".into(),
@@ -36,7 +46,7 @@ fn run(
     };
     let args = [
         Register::Reference(id),
-        Register::Word(0),
+        Register::Reference(context),
         Register::Reference(name),
         Register::Word(0),
         Register::Word(version as u32),
@@ -350,4 +360,50 @@ fn build_snapshots_all_eight_members_and_keeps_reference_identity() {
         Value::Long(9000)
     );
     assert_ne!(build(&mut e, builder).unwrap(), params);
+}
+
+#[test]
+fn invalid_name_throws_after_directory_creation_but_before_build_or_database_init() {
+    use crate::java::{bytecode::tests::database_path, classes::State, monitor};
+    use crate::syscall::{newfstatat, stat::Node};
+    let (mut e, _, _, app) = database_path::fixture(16);
+    e.properties = crate::properties::Store::device_fixture();
+    e.configure_concurrent_open_helper(true).unwrap();
+    e.mount_writable(b"/guest/app").unwrap();
+    install(&mut e, CHILD, OWNER, Some(0x10001));
+    let id = allocate(&mut e);
+    let name = e.new_string("sub/store.db").unwrap();
+    run_with_context(&mut e, id, app, name, 1, None).unwrap();
+    let Value::Reference(lock) = field(&e, id, OWNER, "mLock", "Ljava/lang/Object;") else {
+        panic!()
+    };
+    for range in [false, true] {
+        let Err(Error::UncaughtJavaException { object }) = writable(&mut e, id, range) else {
+            panic!("expected invalid name")
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/IllegalArgumentException"
+        );
+        assert_eq!(
+            newfstatat::node(&e, b"/guest/app/databases").unwrap(),
+            Some(Node::Directory { permissions: 0o771 })
+        );
+        assert_eq!(
+            newfstatat::node(&e, b"/guest/app/databases/sub").unwrap(),
+            None
+        );
+        for owner in [
+            "android/database/sqlite/SQLiteDatabase",
+            "android/database/sqlite/SQLiteDatabase$OpenParams",
+        ] {
+            assert_eq!(e.java_methods.classes[owner].state, State::Uninitialized);
+        }
+        assert!(monitor::unlocked(&e, id).unwrap());
+        assert!(monitor::unlocked(&e, lock).unwrap());
+        assert_eq!(
+            field(&e, id, OWNER, "mIsInitializing", "Z"),
+            Value::Boolean(false)
+        );
+    }
 }

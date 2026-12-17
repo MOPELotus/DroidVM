@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks {
     private int comparisons;
@@ -52,6 +55,16 @@ public final class ProbeApp extends Application implements Application.ActivityL
         unregisterActivityLifecycleCallbacks(this);
         if (comparisons != 2) {
             throw new IllegalStateException("callback removal count");
+        }
+        String[] source = new String[] {attached};
+        List<String> view = Arrays.asList(source);
+        Object[] snapshot = view.toArray();
+        source[0] = null;
+        ArrayList<String> copy = new ArrayList<>();
+        Class<?> expected = getApplicationInfo().targetSdkVersion < 35 ? String[].class : Object[].class;
+        if (!copy.addAll(view) || copy.toArray()[0] != null
+                || snapshot[0] != attached || snapshot.getClass() != expected) {
+            throw new IllegalStateException("array view or snapshot");
         }
         published = attached;
         sequence = sequence * 10 + 4;

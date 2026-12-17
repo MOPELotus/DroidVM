@@ -584,6 +584,12 @@ pub(super) fn modeled_collection_call(
     args: &[Register],
     interface: bool,
 ) -> Result<Option<super::Returned>, Error> {
+    if args.len() == 1 {
+        if let Some(value) = super::cow::as_list::query(engine, class, target, receiver, interface)?
+        {
+            return Ok(Some(value));
+        }
+    }
     if let Some(value) = super::network_interface::invoke(engine, target, receiver, &args[1..])? {
         return Ok(Some(value));
     }

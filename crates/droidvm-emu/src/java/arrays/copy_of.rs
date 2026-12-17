@@ -85,6 +85,20 @@ fn null_call(e: &mut Engine, method: &str) -> Result<Error, Error> {
     )
 }
 
+pub(in crate::java) fn snapshot(
+    e: &mut Engine,
+    source: u64,
+    len: i32,
+    preserve: bool,
+) -> Result<u64, Error> {
+    let mirror = if preserve {
+        None
+    } else {
+        Some(e.intern_class("[Ljava/lang/Object;")?)
+    };
+    copy(e, source, len, mirror)
+}
+
 fn copy(e: &mut Engine, source: u64, size: i32, mirror: Option<u64>) -> Result<u64, Error> {
     let original = if source == 0 {
         None

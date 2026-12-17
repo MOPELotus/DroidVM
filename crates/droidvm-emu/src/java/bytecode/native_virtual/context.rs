@@ -157,6 +157,8 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // before entering the wrapper or ContextImpl implementation.
     if (target.name == "getApplicationContext"
         && target.descriptor == "()Landroid/content/Context;")
+        || (target.name == "getApplicationInfo"
+            && target.descriptor == "()Landroid/content/pm/ApplicationInfo;")
         || (target.name == "getSharedPreferences"
             && target.descriptor == crate::java::preferences::OPEN)
     {
@@ -175,10 +177,7 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     }
     matches!(
         (target.name.as_str(), target.descriptor.as_str()),
-        (
-            "getApplicationInfo",
-            "()Landroid/content/pm/ApplicationInfo;"
-        ) | ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;")
+        ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;")
             | ("getFilesDir", "()Ljava/io/File;")
             | ("getResources", "()Landroid/content/res/Resources;")
             | ("getPackageManager", "()Landroid/content/pm/PackageManager;")

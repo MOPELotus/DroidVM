@@ -1,4 +1,5 @@
 //! Android 16 array-backed iterators and Collections.enumeration.
+pub(super) mod as_list;
 use super::Returned;
 use crate::java::{
     arrays,
@@ -30,13 +31,21 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             ("hasMoreElements", "()Z"),
             ("nextElement", "()Ljava/lang/Object;"),
         ],
-        LIST | AS_LIST => &[("iterator", "()Ljava/util/Iterator;")],
+        LIST => &[("iterator", "()Ljava/util/Iterator;")],
+        AS_LIST => &[
+            ("iterator", "()Ljava/util/Iterator;"),
+            ("size", "()I"),
+            ("toArray", "()[Ljava/lang/Object;"),
+        ],
+        as_list::ARRAYS => &[("asList", as_list::DESC)],
         ITER | LIST_ITER | COW | ARRAY_IT => {
             &[("hasNext", "()Z"), ("next", "()Ljava/lang/Object;")]
         }
         _ => &[],
     };
-    let access_flags = if owner == COLLECTIONS {
+    let access_flags = if owner == as_list::ARRAYS {
+        0x89
+    } else if owner == COLLECTIONS {
         9
     } else if matches!(owner, ITER | LIST_ITER | ENUM) {
         0x401

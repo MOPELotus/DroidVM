@@ -58,3 +58,8 @@ localized OK strings. To test a separate file without installing it, run
 DROIDVM_TEST_SDK36_ARSC=/absolute/path/to/resources.arsc \
     cargo test --locked -p droidvm-apk --lib resources::framework::sdk36_public_table -- --ignored --exact
 ```
+
+The lifecycle probe changes the source array after calling
+`Arrays.asList(...).toArray()` and checks the view and snapshot separately.
+The SDK 36 target expects an Object array. The same DEX in `legacy.apk`
+targets SDK 34 and expects a String array.

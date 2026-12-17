@@ -226,6 +226,9 @@ fn collection_or_path(
     method: &droidvm_apk::dex::Method,
     arguments: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
+    if let Some(result) = super::cow::as_list::invoke(e, class, method, arguments)? {
+        return Ok(Some(result));
+    }
     if let Some(result) = preference_manager::invoke(e, class, method, arguments)? {
         return Ok(Some(result));
     }

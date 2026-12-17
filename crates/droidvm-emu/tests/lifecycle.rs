@@ -144,3 +144,9 @@ fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn legacy_target_preserves_array_component_type_in_list_snapshot() -> Result<()> {
+    verify_publication("legacy.apk", 0)
+}

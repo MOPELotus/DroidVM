@@ -37,10 +37,12 @@ source_file sqlite3.h b68bd370cce54abbeb822d3f05423064688ca091c438c5a4ec4fc8f31c
     -DSQLITE_OMIT_BUILTIN_TEST "$out/sqlite3.c" -o "$work/sqlite3.o"
 link_guest() {
     local name=$1 source=$2
+    shift 2
     "$clang" --target=aarch64-linux-android35 -O1 -fPIC -fvisibility=hidden -nostartfiles -shared \
         -Wl,--gc-sections,-soname,"$name",-z,max-page-size=4096 -I"$out" \
-        "$source" tests/sqlite/guest.c "$work/sqlite3.o" -o "$work/$name"
+        "$source" "$@" tests/sqlite/guest.c "$work/sqlite3.o" -o "$work/$name"
     mv "$work/$name" "$out/$name"
 }
 link_guest sqlprobe.so tests/sqlite/probe.c
 link_guest libdroidvm_sqlite.so tests/sqlite/connection.c
+link_guest fileprobe.so tests/sqlite/files_probe.c tests/sqlite/files.c

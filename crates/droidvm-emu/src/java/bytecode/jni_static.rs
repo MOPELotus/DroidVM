@@ -239,6 +239,9 @@ fn collection_or_path(
     if class == crate::java::bootstrap::trace::OWNER {
         return crate::java::bootstrap::trace::invoke(e, method, arguments).map(Some);
     }
+    if class == crate::java::bootstrap::work_source::OWNER {
+        return crate::java::bootstrap::work_source::invoke(e, method, arguments).map(Some);
+    }
     if let Some(result) = preference_manager::invoke(e, class, method, arguments)? {
         return Ok(Some(result));
     }
@@ -509,6 +512,8 @@ pub(in crate::java) mod string_value;
 mod text_tests;
 #[cfg(test)]
 mod trace_tests;
+#[cfg(test)]
+mod work_source_tests;
 
 #[cfg(test)]
 #[test]

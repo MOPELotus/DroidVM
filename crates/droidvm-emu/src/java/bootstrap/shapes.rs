@@ -77,6 +77,7 @@ pub(in crate::java) enum Initializer {
     SqliteOpenHelper,
     Message,
     Looper,
+    WorkSource,
     TimeUnit,
     QueuedSynchronizer,
     CombinedQueue,
@@ -365,6 +366,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/reentrant-lock.json"),
     include_str!("../../../../../profiles/android-36/message.json"),
     include_str!("../../../../../profiles/android-36/looper.json"),
+    include_str!("../../../../../profiles/android-36/work-source.json"),
     include_str!("../../../../../profiles/android-36/resources-impl.json"),
     include_str!("../../../../../profiles/android-36/resource-themes.json"),
     include_str!("../../../../../profiles/android-36/xml-parser.json"),
@@ -682,6 +684,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::SqliteOpenHelper => super::sqlite_open_helper::initialize(engine, name),
         Initializer::Message => super::message::initialize(engine),
         Initializer::Looper => super::looper::initialize(engine),
+        Initializer::WorkSource => super::work_source::initialize(engine),
         Initializer::TimeUnit => super::time_unit::initialize(engine, name),
         Initializer::QueuedSynchronizer => super::reentrant_lock::initialize(engine),
         Initializer::CombinedQueue => super::combined_queue::initialize(engine, name),
@@ -1930,6 +1933,7 @@ mod tests {
             .chain(crate::java::bytecode::jni_static::preference_manager::definitions(name))
             .chain(crate::java::bootstrap::choreographer::definitions(name))
             .chain(crate::java::bootstrap::trace::definitions(name))
+            .chain(crate::java::bootstrap::work_source::definitions(name))
             .chain(crate::java::native_methods::theme_method(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::executors::definition(name))
@@ -2316,7 +2320,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 606);
+        assert_eq!(count, 608);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

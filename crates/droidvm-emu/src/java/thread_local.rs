@@ -1,5 +1,5 @@
 //! Android 16 ThreadLocal.java:161–265, 329–393, 440–535, 623–745.
-//! Plain keys and the framework lookup stack supplier. No inherited values or GC.
+//! Plain keys and known framework suppliers. No inherited values or GC.
 mod lookup;
 pub(super) use lookup::with_initial;
 #[cfg(test)]
@@ -227,6 +227,7 @@ impl Engine {
             Action::Get => match lookup {
                 lookup::Initial::Plain => Ok(0),
                 lookup::Initial::Stack => lookup::create(e),
+                lookup::Initial::WorkSource => super::bootstrap::work_source::initial(e),
                 lookup::Initial::Session(db) => super::bootstrap::sqlite_session::create(e, db),
                 lookup::Initial::Choreographer => {
                     super::bootstrap::choreographer::initial_value(e, key)

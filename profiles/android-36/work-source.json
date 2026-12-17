@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ThreadLocalWorkSource.java:40–107 and Message.java:97. The VM-private supplier represents the withInitial lambda. Propagation through Binder and Handler is separate.",
+  "classes": [
+    {
+      "name": "android/os/ThreadLocalWorkSource",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/ThreadLocalWorkSource.java",
+      "source_sha256": "0190982add4b9216aab16705a3ac0309a446913c7b2272ccf76e83d2ba71fb4d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "UID_NONE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "sWorkSourceUid",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 26
+        }
+      ],
+      "initializer": "work_source"
+    },
+    {
+      "name": "android/os/ThreadLocalWorkSource$$VmUidSupplier",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/ThreadLocalWorkSource.java",
+      "source_sha256": "0190982add4b9216aab16705a3ac0309a446913c7b2272ccf76e83d2ba71fb4d",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Supplier"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

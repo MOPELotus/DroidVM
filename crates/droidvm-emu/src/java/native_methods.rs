@@ -372,6 +372,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::bootstrap::uuid::definitions(class))
         .chain(super::bootstrap::choreographer::definitions(class))
         .chain(super::bootstrap::trace::definitions(class))
+        .chain(super::bootstrap::work_source::definitions(class))
         .chain(super::bootstrap::process::definitions(class))
         .chain(super::bootstrap::settings::definition(class))
         .chain(super::bootstrap::log::definitions(class))

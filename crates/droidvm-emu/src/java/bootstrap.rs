@@ -96,6 +96,7 @@ mod user_handle;
 pub(super) mod uuid;
 mod weak_map;
 mod wide_number;
+pub(super) mod work_source;
 pub(super) use integer::cache::value_of;
 mod invoke;
 pub(super) mod provider;

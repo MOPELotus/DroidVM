@@ -433,6 +433,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Handler()` 使用调用线程已准备的 Looper 与消息队列。尚未准备时抛出包含实际线程名、优先级和线程组的 RuntimeException。 Looper.getThread 返回该 Looper 记录的线程镜像，包括跨线程读取。
 
+ThreadLocalWorkSource 按客体线程存取 UID，恢复令牌时取低 32 位。
+
 新建 Message 分别持有从零开始的 AtomicLong 事件标识。
 
 FrameCallback 接口只声明 doFrame(long)。解析接口不会初始化 Choreographer。

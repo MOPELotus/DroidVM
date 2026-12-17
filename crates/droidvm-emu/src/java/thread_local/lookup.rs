@@ -12,6 +12,7 @@ const TYPE: &str = "Ljava/util/function/Supplier;";
 pub(super) enum Initial {
     Plain,
     Stack,
+    WorkSource,
     Session(u64),
     ReadHold,
     Choreographer,
@@ -31,13 +32,15 @@ pub(super) fn classify(e: &Engine, key: u64) -> Result<Initial, Error> {
             | crate::java::bootstrap::choreographer::SF_KEY,
         ) => Ok(Initial::Choreographer),
         Some(crate::java::bootstrap::read_write_lock::KEY) => Ok(Initial::ReadHold),
-        Some(SUPPLIED)
-            if class(reference(e, key, SUPPLIED, "supplier", TYPE)?) == Some(SUPPLIER) =>
-        {
-            Ok(Initial::Stack)
-        }
         Some(SUPPLIED) => {
             let supplier = reference(e, key, SUPPLIED, "supplier", TYPE)?;
+            match class(supplier) {
+                Some(SUPPLIER) => return Ok(Initial::Stack),
+                Some(crate::java::bootstrap::work_source::SUPPLIER) => {
+                    return Ok(Initial::WorkSource)
+                }
+                _ => {}
+            }
             let owner = "android/database/sqlite/SQLiteDatabase$$VmSessionSupplier";
             if class(supplier) != Some(owner) {
                 return Err(invalid());

@@ -85,7 +85,7 @@ pub(in crate::java) fn new(e: &mut Engine, path: u64, flags: i32) -> Result<u64,
     })
 }
 
-fn field(e: &Engine, id: u64, name: &str, ty: &str) -> Result<Value, Error> {
+pub(super) fn field(e: &Engine, id: u64, name: &str, ty: &str) -> Result<Value, Error> {
     e.java_instances
         .values
         .get(&id)

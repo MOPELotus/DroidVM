@@ -1,4 +1,5 @@
 //! Android 16 SQLiteConnection.java:105–110,200–211.
+mod cache;
 use super::shapes::set_array;
 use crate::{Engine, Error};
 
@@ -10,10 +11,226 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
     set_array(e, OWNER, "EMPTY_BYTE_ARRAY", "[B", 0)
 }
 
+use super::{sqlite_configuration as configuration, streams::close_guard};
+use crate::java::{
+    constructors::{assign, class_value::construct},
+    values::Value,
+};
+
+const POOL: &str = "Landroid/database/sqlite/SQLiteConnectionPool;";
+const GUARD: &str = "Ldalvik/system/CloseGuard;";
+const CONFIG: &str = "Landroid/database/sqlite/SQLiteDatabaseConfiguration;";
+const LOG: &str = "Landroid/database/sqlite/SQLiteConnection$OperationLog;";
+const CACHE: &str = "Landroid/database/sqlite/SQLiteConnection$PreparedStatementCache;";
+
+#[derive(Debug, PartialEq, Eq)]
+pub(in crate::java) struct NativeOpen {
+    pub(in crate::java) path: u64,
+    pub(in crate::java) open_flags: i32,
+    pub(in crate::java) label: u64,
+    pub(in crate::java) enable_trace: bool,
+    pub(in crate::java) enable_profile: bool,
+    pub(in crate::java) lookaside_slot_size: i32,
+    pub(in crate::java) lookaside_slot_count: i32,
+}
+
+fn number(e: &Engine, config: u64, name: &str) -> Result<i32, Error> {
+    match configuration::field(e, config, name, "I")? {
+        Value::Int(v) => Ok(v),
+        _ => Err(Error::InvalidJavaField(name.into())),
+    }
+}
+
+fn text(e: &Engine, config: u64, name: &str) -> Result<u64, Error> {
+    match configuration::field(e, config, name, "Ljava/lang/String;")? {
+        Value::Reference(v) if crate::strings::is_string(e, v) => Ok(v),
+        _ => Err(Error::InvalidJavaField(name.into())),
+    }
+}
+
+// SQLiteConnection.java:239–242. Read the holder only after beginOperation.
+fn parameters(e: &mut Engine, config: u64, path: u64) -> Result<NativeOpen, Error> {
+    let open_flags = number(e, config, "openFlags")?;
+    let label = text(e, config, "label")?;
+    let debug = e.sqlite_debug_flags()?;
+    Ok(NativeOpen {
+        path,
+        open_flags,
+        label,
+        enable_trace: debug.sql_statements,
+        enable_profile: debug.sql_time,
+        lookaside_slot_size: number(e, config, "lookasideSlotSize")?,
+        lookaside_slot_count: number(e, config, "lookasideSlotCount")?,
+    })
+}
+
+fn new_log(_e: &mut Engine, _connection: u64) -> Result<u64, Error> {
+    Err(Error::JavaLinkingUnavailable(
+        "SQLiteConnection.OperationLog.<init>".into(),
+    ))
+}
+
+fn begin_open(_e: &mut Engine, _log: u64) -> Result<i32, Error> {
+    Err(Error::JavaLinkingUnavailable(
+        "SQLiteConnection.OperationLog.beginOperation".into(),
+    ))
+}
+
+fn native_open(_e: &mut Engine, _args: NativeOpen) -> Result<u64, Error> {
+    Err(Error::JavaLinkingUnavailable(
+        "SQLiteConnection.nativeOpen".into(),
+    ))
+}
+
+// SQLiteConnection.java:112–123,186–198,215–224,235–242.
+// An unsuccessful open must never publish an available connection.
+pub(in crate::java) fn open(
+    e: &mut Engine,
+    pool: u64,
+    source: u64,
+    id: i32,
+    primary: bool,
+) -> Result<u64, Error> {
+    let mut log = 0;
+    let mut config = 0;
+    let connection = construct(e, &[OWNER], |e, obj, owner| {
+        let guard = close_guard::get(e)?;
+        assign(e, obj, owner, "mCloseGuard", GUARD, Value::Reference(guard))?;
+        assign(e, obj, owner, "mPool", POOL, Value::Reference(pool))?;
+        log = new_log(e, obj)?;
+        assign(
+            e,
+            obj,
+            owner,
+            "mRecentOperations",
+            LOG,
+            Value::Reference(log),
+        )?;
+        config = configuration::copy(e, source)?;
+        assign(
+            e,
+            obj,
+            owner,
+            "mConfiguration",
+            CONFIG,
+            Value::Reference(config),
+        )?;
+        assign(e, obj, owner, "mConnectionId", "I", Value::Int(id))?;
+        assign(
+            e,
+            obj,
+            owner,
+            "mIsPrimaryConnection",
+            "Z",
+            Value::Boolean(primary),
+        )?;
+        // SQLiteDatabaseConfiguration.java:222–224, SQLiteDatabase.OPEN_READONLY.
+        let read_only = number(e, config, "openFlags")? & 1 != 0;
+        assign(
+            e,
+            obj,
+            owner,
+            "mIsReadOnlyConnection",
+            "Z",
+            Value::Boolean(read_only),
+        )?;
+        let size = number(e, config, "maxSqlCacheSize")?;
+        let cache = cache::new(e, obj, size)?;
+        assign(
+            e,
+            obj,
+            owner,
+            "mPreparedStatementCache",
+            CACHE,
+            Value::Reference(cache),
+        )?;
+        let closer =
+            e.intern_utf16_string(&"SQLiteConnection.close".encode_utf16().collect::<Vec<_>>())?;
+        close_guard::open(e, guard, closer)
+    })?;
+    let path = text(e, config, "path")?;
+    let _cookie = begin_open(e, log)?;
+    let args = parameters(e, config, path)?;
+    let ptr = native_open(e, args)?;
+    assign(
+        e,
+        connection,
+        OWNER,
+        "mConnectionPtr",
+        "J",
+        Value::Long(ptr as i64),
+    )?;
+    Err(Error::JavaLinkingUnavailable(
+        "SQLiteConnection.open after nativeOpen".into(),
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::java::{arrays, assignability, instances, values::Value};
+    use crate::java::{arrays, assignability, instances};
+
+    fn engine(priority: u8) -> Engine {
+        let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
+        crate::jni::start_main(&mut e).unwrap();
+        e.configure_java_properties(crate::java_properties::fixture_plan(&[
+            "user.language=en".into()
+        ]))
+        .unwrap();
+        e.configure_application_uid(110_123).unwrap();
+        e.configure_build_debuggable(false).unwrap();
+        e.configure_android_log("example", Some(priority)).unwrap();
+        e
+    }
+
+    #[test]
+    fn native_arguments_preserve_path_label_flags_and_lookaside_from_the_snapshot() {
+        for priority in [2, 4] {
+            let mut e = engine(priority);
+            let path = e.new_string("/data/user@host.db").unwrap();
+            let source = configuration::new(&mut e, path, 0x1000_0001).unwrap();
+            for (name, n) in [("lookasideSlotSize", 128), ("lookasideSlotCount", 32)] {
+                assign(
+                    &mut e,
+                    source,
+                    configuration::OWNER,
+                    name,
+                    "I",
+                    Value::Int(n),
+                )
+                .unwrap();
+            }
+            let snapshot = configuration::copy(&mut e, source).unwrap();
+            assign(
+                &mut e,
+                source,
+                configuration::OWNER,
+                "openFlags",
+                "I",
+                Value::Int(0),
+            )
+            .unwrap();
+            let label = text(&e, snapshot, "label").unwrap();
+            assert_ne!(label, path);
+            assert_eq!(
+                String::from_utf16(&crate::strings::contents(&e, label).unwrap()).unwrap(),
+                "/data/XX@YY"
+            );
+            let file = text(&e, snapshot, "path").unwrap();
+            assert_eq!(
+                parameters(&mut e, snapshot, file).unwrap(),
+                NativeOpen {
+                    path,
+                    open_flags: 0x1000_0001,
+                    label,
+                    enable_trace: priority == 2,
+                    enable_profile: priority == 2,
+                    lookaside_slot_size: 128,
+                    lookaside_slot_count: 32,
+                }
+            );
+        }
+    }
 
     #[test]
     fn allocations_register_separate_finalizers_and_reuse_empty_arrays() {

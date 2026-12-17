@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLiteConnection.java:105–139,186–211. Class initialization and registration for finalization. CancellationSignal.java:200–205 supplies the listener interface.",
+  "coverage": "Android 16 SQLiteConnection.java:105–139,186–211,1539–1549. Class initialization and registration for finalization. CancellationSignal.java:200–205 supplies the listener interface.",
   "classes": [
     {
       "name": "android/os/CancellationSignal$OnCancelListener",
@@ -41,6 +41,21 @@
         { "name": "mCancellationSignalAttachCount", "descriptor": "I", "flags": 2 }
       ],
       "initializer": "sqlite_connection"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteConnection$PreparedStatementCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "android/util/LruCache",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "this$0", "descriptor": "Landroid/database/sqlite/SQLiteConnection;", "flags": 4112 },
+        { "name": "mDatabaseSeqNum", "descriptor": "J", "flags": 2 },
+        { "name": "mLastSeqNum", "descriptor": "J", "flags": 2 }
+      ],
+      "initializer": "empty"
     }
   ]
 }

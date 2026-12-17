@@ -90,6 +90,89 @@ impl Engine {
     }
 }
 
+// Android 16 SQLiteConnectionPool.java:213–239,539–544.
+const CONNECTION: &str = "Landroid/database/sqlite/SQLiteConnection;";
+
+fn get(e: &mut Engine, pool: u64, name: &str, ty: &str) -> Result<u64, Error> {
+    let member = MemberReference {
+        owner: format!("L{OWNER};"),
+        name: name.into(),
+        descriptor: ty.into(),
+    };
+    match fields::read_instance(e, OWNER, &member, 2, pool)? {
+        Operand::Reference(id) => Ok(id),
+        _ => Err(Error::InvalidJavaField(name.into())),
+    }
+}
+
+pub(in crate::java) fn open(e: &mut Engine, source: u64) -> Result<u64, Error> {
+    use crate::java::{classes, constructors::throwable, monitor};
+    classes::initialize_engine(e, OWNER, e.current_tid)?;
+    if source == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::argument_with_message(e, "configuration must not be null.")?,
+        });
+    }
+    let pool = e.new_sqlite_connection_pool(source)?;
+    let copy = get(e, pool, "mConfiguration", CONFIG)?;
+    let next = MemberReference {
+        owner: format!("L{OWNER};"),
+        name: "mNextConnectionId".into(),
+        descriptor: "I".into(),
+    };
+    let Operand::Word(id) = fields::read_instance(e, OWNER, &next, 0, pool)? else {
+        return Err(Error::InvalidJavaField(next.name));
+    };
+    assign(
+        e,
+        pool,
+        OWNER,
+        "mNextConnectionId",
+        "I",
+        Value::Int(id.wrapping_add(1) as i32),
+    )?;
+    let primary = super::sqlite_connection::open(e, pool, copy, id as i32, true)?;
+    assign(
+        e,
+        pool,
+        OWNER,
+        "mAvailablePrimaryConnection",
+        CONNECTION,
+        Value::Reference(primary),
+    )?;
+    let lock = get(e, pool, "mLock", "Ljava/lang/Object;")?;
+    monitor::synchronized(e, lock, |e| {
+        if get(
+            e,
+            pool,
+            "mIdleConnectionHandler",
+            "Landroid/database/sqlite/SQLiteConnectionPool$IdleConnectionHandler;",
+        )? != 0
+        {
+            return Err(Error::JavaLinkingUnavailable(
+                "IdleConnectionHandler.connectionReleased".into(),
+            ));
+        }
+        Ok(())
+    })?;
+    assign(e, pool, OWNER, "mIsOpen", "Z", Value::Boolean(true))?;
+    let guard = get(e, pool, "mCloseGuard", GUARD)?;
+    let closer = e.intern_utf16_string(
+        &"SQLiteConnectionPool.close"
+            .encode_utf16()
+            .collect::<Vec<_>>(),
+    )?;
+    close_guard::open(e, guard, closer)?;
+    Ok(pool)
+}
+
+impl Engine {
+    /// Attempt to open the primary connection. Propagate the original guest failure.
+    pub fn open_sqlite_connection_pool(&mut self, source: u64) -> Result<u64, Error> {
+        open(self, source)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,6 +254,49 @@ mod tests {
                 "Z".into()
             )],
             Value::Boolean(false)
+        );
+    }
+    #[test]
+    fn null_configuration_throws_before_allocating_a_pool() {
+        let (mut e, _) = setup();
+        let Err(Error::UncaughtJavaException { object }) = open(&mut e, 0) else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/IllegalArgumentException"
+        );
+        assert!(!e.java_instances.values.values().any(|v| v.class == OWNER));
+    }
+    #[test]
+    fn primary_failure_consumes_id_without_publishing_or_opening_guard() {
+        let (mut e, source) = setup();
+        let failure = e.open_sqlite_connection_pool(source).unwrap_err();
+        assert!(
+            matches!(&failure,Error::JavaLinkingUnavailable(s) if s.starts_with("SQLiteConnection.")),
+            "{failure:?}"
+        );
+        let pool = *e
+            .java_instances
+            .values
+            .iter()
+            .find(|(_, v)| v.class == OWNER)
+            .unwrap()
+            .0;
+        assert_eq!(field(&e, pool, "mNextConnectionId", "I"), Value::Int(1));
+        assert_eq!(
+            field(&e, pool, "mAvailablePrimaryConnection", CONNECTION),
+            Value::Reference(0)
+        );
+        assert_eq!(field(&e, pool, "mIsOpen", "Z"), Value::Boolean(false));
+        let guard = reference(&e, pool, "mCloseGuard", GUARD);
+        assert_eq!(
+            e.java_instances.values[&guard].fields[&(
+                "dalvik/system/CloseGuard".into(),
+                "closerNameOrAllocationInfo".into(),
+                "Ljava/lang/Object;".into()
+            )],
+            Value::Reference(0)
         );
     }
 }

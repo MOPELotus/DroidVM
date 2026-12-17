@@ -40,7 +40,16 @@ struct ChoreographerInputs {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct BroadcastInputs {
+    require_explicit_export: bool,
+    all_user_sticky_actions: Vec<String>,
+    current_user_sticky_actions: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Guest {
+    uncached_broadcast_registry: Option<BroadcastInputs>,
     choreographer: Option<ChoreographerInputs>,
     message_queue_tail_tracking: Option<bool>,
     apk_path: String,
@@ -298,14 +307,31 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
         .context("attach_application_context")?;
     e.publish_primary_application(at, pkg, context, app)
         .context("publish_primary_application")?;
+    if let Some(ref inputs) = g.uncached_broadcast_registry {
+        let actions = |names: &[String]| names.iter().map(|s| s.encode_utf16().collect()).collect();
+        e.install_local_broadcast_service(
+            inputs.require_explicit_export,
+            droidvm_emu::broadcast::registry::StickyActions {
+                all_users: actions(&inputs.all_user_sticky_actions),
+                current_user: actions(&inputs.current_user_sticky_actions),
+            },
+        )
+        .context("install_local_broadcast_service")?;
+    }
     if g.provider_callbacks {
         let callbacks = e
             .call_primary_provider_callbacks(pkg)
             .context("call_primary_provider_callbacks")?;
         println!("{} local provider attachments returned", callbacks.len());
     }
-    e.call_application_on_create(app)
-        .context("call_application_on_create")?;
+    let result = e.call_application_on_create(app);
+    if let Some(registry) = e.local_broadcast_registry() {
+        println!(
+            "{} local broadcast receivers registered",
+            registry.receiver_count()
+        );
+    }
+    result.context("call_application_on_create")?;
     Ok(e)
 }
 
@@ -491,5 +517,30 @@ fn filesystem_statistics_are_optional_complete_and_bound_to_absolute_paths() -> 
         .unwrap()
         .remove("fragment_size");
     assert!(serde_json::from_value::<Guest>(config).is_err());
+    Ok(())
+}
+
+#[test]
+fn uncached_broadcast_registry_requires_a_complete_snapshot_when_supplied() -> Result<()> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    assert!(serde_json::from_value::<Guest>(config.clone())?
+        .uncached_broadcast_registry
+        .is_none());
+    let key = "uncached_broadcast_registry";
+    config[key] = serde_json::json!({
+        "require_explicit_export":true,"all_user_sticky_actions":[],"current_user_sticky_actions":[]
+    });
+    assert!(serde_json::from_value::<Guest>(config.clone())?
+        .uncached_broadcast_registry
+        .is_some());
+    for field in [
+        "require_explicit_export",
+        "all_user_sticky_actions",
+        "current_user_sticky_actions",
+    ] {
+        let mut incomplete = config.clone();
+        incomplete[key].as_object_mut().unwrap().remove(field);
+        assert!(serde_json::from_value::<Guest>(incomplete).is_err());
+    }
     Ok(())
 }

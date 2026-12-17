@@ -35,6 +35,6 @@ source_file sqlite3.h b68bd370cce54abbeb822d3f05423064688ca091c438c5a4ec4fc8f31c
     -DSQLITE_DEFAULT_AUTOVACUUM=1 -DSQLITE_POWERSAFE_OVERWRITE=1 \
     -DSQLITE_DEFAULT_JOURNAL_SIZE_LIMIT=1048576 -DSQLITE_DEFAULT_LEGACY_ALTER_TABLE \
     -DSQLITE_ALLOW_ROWID_IN_VIEW -DSQLITE_OMIT_COMPILEOPTION_DIAGS \
-    -DSQLITE_OMIT_BUILTIN_TEST -I"$out" tests/sqlite/probe.c "$out/sqlite3.c" \
+    -DSQLITE_OMIT_BUILTIN_TEST -I"$out" tests/sqlite/probe.c tests/sqlite/guest.c "$out/sqlite3.c" \
     -o "$work/sqlprobe.so"
 mv "$work/sqlprobe.so" "$out/sqlprobe.so"

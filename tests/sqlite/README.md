@@ -13,8 +13,13 @@ The script downloads the Android 16 r1 SQLite 3.44.3 amalgamation into
 It reuses verified sources on subsequent runs. For offline builds, put
 `sqlite3.c` and `sqlite3.h` from the pinned revision there first.
 
-The test loads the library into two separate engines. Each guest commits
-two inserts, rolls back a delete, and reads the sum and its own clock
-through SQL. The fixture uses the in-memory pager, refuses file opens,
-and omits WAL, local time, extension loading and threading. It exercises
-native execution independently of the Java SQLite framework.
+The test runs SQLite inside two engines with different guest clocks. It
+commits inserts, rolls back a delete and checks the sum and SQL timestamp
+in both an in-memory database and a file on a volatile guest mount. It then
+closes the connection, reopens the file read-only, checks the saved sum
+and inspects the SQLite header through the guest filesystem.
+
+The fixture allows a single open main file. It uses an in-memory journal
+and explicitly disables synchronous writes. A sync request fails. WAL,
+durability across processes, local time, extension loading and threading
+are outside this test. The native probe runs independently of the Java API.

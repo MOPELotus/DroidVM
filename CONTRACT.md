@@ -495,7 +495,7 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Context.getDatabasePath` 按当前 Context 的存储标志取得数据库目录并缓存 File，支持绝对路径和相对名称。在可写挂载范围内按需创建目录，保留已有权限。非法名称、缺失输入和只读挂载分别处理。 `Engine::writable_directory_permissions` 返回可写挂载内已有目录的权限位，普通文件和缺失目录返回 None。
 
-`SQLiteOpenHelper(Context, String, CursorFactory, int)` 构造时校验版本并准备打开参数，不打开数据库。按显式 concurrent_open_helper 标志决定是否按文件名复用锁，示例配置启用。数据库连接与 SQL 执行尚未实现。
+`SQLiteOpenHelper(Context, String, CursorFactory, int)` 构造时校验版本并准备打开参数，不打开数据库。按显式 concurrent_open_helper 标志决定是否按文件名复用锁，示例配置启用。数据库连接与 SQL 执行尚未实现。 getWritableDatabase 依次进入实例锁和打开锁，拒绝递归初始化并解析文件路径。失败时恢复初始化标志，释放锁，不发布数据库。
 
 `File.getCanonicalPath()` 和 `getCanonicalFile()` 在客体挂载目录内规范化路径，可包含尚不存在的尾段。无效路径和超长路径抛出 IOException，越出挂载点或启用规范路径缓存时显式报错。
 

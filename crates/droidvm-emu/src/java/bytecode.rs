@@ -1783,7 +1783,12 @@ mod tests {
             .classes
             .insert("test/Class".into(), class);
     }
-    fn ordinary(descriptor: &str, registers: u16, incoming: u16, units: &[u16]) -> Method {
+    pub(super) fn ordinary(
+        descriptor: &str,
+        registers: u16,
+        incoming: u16,
+        units: &[u16],
+    ) -> Method {
         let mut m = method(registers, units);
         m.name = "method".into();
         m.descriptor = descriptor.into();
@@ -3509,7 +3514,7 @@ mod tests {
         );
     }
 
-    fn bootstrap_method_source(
+    pub(super) fn bootstrap_method_source(
         owner: &str,
         name: &str,
         result: &str,

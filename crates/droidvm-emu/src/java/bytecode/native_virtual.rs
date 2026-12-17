@@ -3,6 +3,7 @@ pub(super) mod context;
 pub(super) mod explicit_intent;
 mod on_create;
 mod provider;
+mod sqlite;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;
 use crate::{Engine, Error};
@@ -375,6 +376,11 @@ impl<'a> Frame<'a> {
             }
             return Ok(result);
         }
+        if target.name == "getWritableDatabase"
+            && target.descriptor == crate::java::bootstrap::sqlite_open_helper::WRITABLE
+        {
+            return sqlite::invoke(self, engine, &target, receiver, args, dispatch);
+        }
         if context::is_query(&target) {
             return context::query(self, engine, &target, receiver, &args[1..], dispatch);
         }
@@ -384,6 +390,16 @@ impl<'a> Frame<'a> {
         if target.owner == "Ljava/lang/Object;" && target.name == "equals" {
             return self.object_equals(engine, instruction, &target, receiver, args);
         }
+        self.invoke_virtual_body(engine, target, receiver, args)
+    }
+
+    fn invoke_virtual_body(
+        &mut self,
+        engine: &mut Engine,
+        target: droidvm_apk::dex::MemberReference,
+        receiver: u64,
+        args: &[Register],
+    ) -> Result<Option<Frame<'a>>, Error> {
         if matches!(
             target.owner.as_str(),
             "Ldalvik/system/DexFile;" | "Ldalvik/system/DexPathList$NativeLibraryElement;"

@@ -167,3 +167,129 @@ fn sqlite_helper_rejects_invalid_versions_before_consulting_the_flag() {
         Err(Error::DeviceProfile(_))
     ));
 }
+
+fn writable(e: &mut Engine, id: u64, range: bool) -> Result<(), Error> {
+    use crate::java::bytecode::{
+        execute_static,
+        tests::{bootstrap_method_source, ordinary},
+    };
+    let src = bootstrap_method_source(
+        if range {
+            "Ltest/DbHelper;"
+        } else {
+            "Landroid/database/sqlite/SQLiteOpenHelper;"
+        },
+        "getWritableDatabase",
+        "Landroid/database/sqlite/SQLiteDatabase;",
+        "L",
+    );
+    let op = if range { 0x0174 } else { 0x106e };
+    let mut m = ordinary(
+        "(Ltest/DbHelper;)Landroid/database/sqlite/SQLiteDatabase;",
+        1,
+        1,
+        &[op, 0, 0, 0x000c, 0x0011],
+    );
+    m.code.as_mut().unwrap().outgoing = 1;
+    execute_static(
+        "java/lang/Object",
+        &m,
+        Some(&src),
+        &[Register::Reference(id)],
+        Some(e),
+    )?;
+    Ok(())
+}
+
+#[test]
+fn recursive_open_preserves_the_outer_initialization_and_releases_the_monitor() {
+    use crate::java::{constructors::assign, monitor};
+    let mut e = engine(Some(false));
+    let id = allocate(&mut e);
+    run(&mut e, id, 0, 5, None).unwrap();
+    assign(
+        &mut e,
+        id,
+        OWNER,
+        "mIsInitializing",
+        "Z",
+        Value::Boolean(true),
+    )
+    .unwrap();
+    let Err(Error::UncaughtJavaException { object }) = writable(&mut e, id, false) else {
+        panic!("missing recursive open exception")
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/IllegalStateException"
+    );
+    let Value::Reference(message) = field(
+        &e,
+        object,
+        "java/lang/Throwable",
+        "detailMessage",
+        "Ljava/lang/String;",
+    ) else {
+        panic!()
+    };
+    assert_eq!(
+        crate::strings::contents(&e, message).unwrap(),
+        "getDatabase called recursively"
+            .encode_utf16()
+            .collect::<Vec<_>>()
+            .into()
+    );
+    assert_eq!(
+        field(&e, id, OWNER, "mIsInitializing", "Z"),
+        Value::Boolean(true)
+    );
+    assert!(monitor::unlocked(&e, id).unwrap());
+}
+
+#[test]
+fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
+    use crate::java::monitor;
+    let mut e = engine(Some(true));
+    let name = e.new_string("named.db").unwrap();
+    for key in [0, name] {
+        let id = allocate(&mut e);
+        run(&mut e, id, key, 5, None).unwrap();
+        let Value::Reference(lock) = field(&e, id, OWNER, "mLock", "Ljava/lang/Object;") else {
+            panic!()
+        };
+        for range in [true, false] {
+            let error = writable(&mut e, id, range).unwrap_err();
+            if key == 0 {
+                assert!(
+                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("Builder.build")),
+                    "{error:?}"
+                );
+            } else {
+                let Error::UncaughtJavaException { object } = error else {
+                    panic!("{error:?}")
+                };
+                assert_eq!(
+                    e.java_instances.values[&object].class,
+                    "java/lang/NullPointerException"
+                );
+            }
+            assert!(monitor::unlocked(&e, id).unwrap());
+            assert!(monitor::unlocked(&e, lock).unwrap());
+            assert_eq!(
+                field(&e, id, OWNER, "mIsInitializing", "Z"),
+                Value::Boolean(false)
+            );
+            assert_eq!(
+                field(
+                    &e,
+                    id,
+                    OWNER,
+                    "mDatabase",
+                    "Landroid/database/sqlite/SQLiteDatabase;"
+                ),
+                Value::Reference(0)
+            );
+            assert_eq!(field(&e, id, OWNER, "mNewVersion", "I"), Value::Int(5));
+        }
+    }
+}

@@ -11,10 +11,11 @@ use crate::{strings, Engine, Error};
 use droidvm_apk::dex::Method;
 
 const PUT: &str = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;";
+const CONTAINS: &str = "(Ljava/lang/Object;)Z";
 const GET: &str = "(Ljava/lang/Object;)Ljava/lang/Object;";
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
-    [("get", GET), ("put", PUT)]
+    [("get", GET), ("put", PUT), ("containsKey", CONTAINS)]
         .into_iter()
         .filter(move |_| matches!(owner, MAP | "java/util/Map"))
         .map(move |(name, desc)| Method {
@@ -31,7 +32,12 @@ pub(in crate::java) fn declared(
     name: &str,
     desc: &str,
 ) -> Result<bool, Error> {
-    if owner != MAP || !matches!((name, desc), ("get", GET) | ("put", PUT)) {
+    if owner != MAP
+        || !matches!(
+            (name, desc),
+            ("get", GET) | ("put", PUT) | ("containsKey", CONTAINS)
+        )
+    {
         return Ok(false);
     }
     if !e.java_methods.classes.get(owner).is_some_and(|c| {
@@ -55,8 +61,11 @@ fn spread(e: &mut Engine, key: u64) -> Result<i32, Error> {
     if strings::is_string(e, key) {
         return Ok(super::hash(e, key)? as i32);
     }
-    // Enum.equals and Enum.hashCode are final and use object identity.
-    if !assignability::reference(e, key, "Ljava/lang/Enum;")? {
+    // Class.java:191 inherits Object.equals and hashCode. Enum's final
+    // implementations also use identity, including anonymous enum subclasses.
+    if !crate::java::types::is_mirror(e, key)
+        && !assignability::reference(e, key, "Ljava/lang/Enum;")?
+    {
         return Err(Error::JavaLinkingUnavailable(
             "HashMap key needs virtual hashCode and equals".into(),
         ));
@@ -180,7 +189,19 @@ pub(in crate::java) fn access(
     key: u64,
     put: Option<u64>,
 ) -> Result<u64, Error> {
-    operate(e, map, key, put.map_or(Operation::Get, Operation::Put))
+    if let Some(value) = put {
+        return operate(e, map, key, Operation::Put(value));
+    }
+    let node = operate(e, map, key, Operation::Find)?;
+    if node == 0 {
+        return Ok(0);
+    }
+    reference(complete(e, node, NODE)?, "value", OBJECT)
+}
+
+// HashMap.java:572–602. A node with a null value is still present.
+pub(in crate::java) fn contains_key(e: &mut Engine, map: u64, key: u64) -> Result<bool, Error> {
+    Ok(operate(e, map, key, Operation::Find)? != 0)
 }
 
 pub(in crate::java) fn remove(e: &mut Engine, map: u64, key: u64) -> Result<u64, Error> {
@@ -189,7 +210,7 @@ pub(in crate::java) fn remove(e: &mut Engine, map: u64, key: u64) -> Result<u64,
 
 #[derive(Clone, Copy)]
 enum Operation {
-    Get,
+    Find,
     Put(u64),
     Remove,
 }
@@ -259,6 +280,14 @@ fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Err
             return Err(invalid("invalid map value"));
         }
     }
+    // getNode checks the table before it computes the hash. Looking up a
+    // Class on an unallocated map must not consume an identity hash.
+    if matches!(op, Operation::Find) && cap == 0 {
+        if !crate::java::is_reference_or_null(e, key) {
+            return Err(invalid("invalid map key"));
+        }
+        return Ok(0);
+    }
     let hash = spread(e, key)?;
     if cap == 0 {
         if put.is_none() {
@@ -283,6 +312,9 @@ fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Err
                     && strings::is_string(e, other)
                     && strings::contents(e, key)? == strings::contents(e, other)?))
         {
+            if matches!(op, Operation::Find) {
+                return Ok(cur);
+            }
             let old = reference(n, "value", OBJECT)?;
             if matches!(op, Operation::Remove) {
                 let successor = next(e, cur)?;

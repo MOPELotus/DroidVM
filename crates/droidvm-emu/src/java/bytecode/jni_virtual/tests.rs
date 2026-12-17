@@ -1227,3 +1227,59 @@ fn class_is_assignable_from_null_throws_for_each_receiver_kind() {
         );
     }
 }
+
+#[test]
+fn hash_map_contains_key_observes_null_values_and_class_identity() {
+    use crate::java::{
+        bootstrap::{hash_map, new_default},
+        types,
+    };
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/util/HashMap").unwrap();
+    let id = lookup(&mut e, class, "containsKey", "(Ljava/lang/Object;)Z").unwrap();
+    assert_ne!(id, 0);
+    let map = new_default(&mut e, STRING, "Ljava/util/HashMap;").unwrap();
+    let target = e.intern_class(STRING).unwrap();
+    with_argument(&mut e, 37, map, id, target, Some(0));
+    assert!(!e.java_methods.identity_hashes.contains_key(&target));
+    assert_eq!(hash_map::access(&mut e, map, target, Some(0)).unwrap(), 0);
+    let hash = e.class_identity_hash(target).unwrap();
+    let again = types::resolve(&mut e, STRING, "Ljava/lang/String;").unwrap();
+    with_argument(&mut e, 37, map, id, again, Some(1));
+    with_argument(&mut e, 37, map, id, class, Some(0));
+    assert_eq!(e.class_identity_hash(again).unwrap(), hash);
+    assert_eq!(hash_map::access(&mut e, map, target, None).unwrap(), 0);
+    assert_eq!(
+        hash_map::access(&mut e, map, again, Some(class)).unwrap(),
+        0
+    );
+    assert_eq!(hash_map::access(&mut e, map, target, None).unwrap(), class);
+    assert_eq!(hash_map::remove(&mut e, map, target).unwrap(), class);
+    with_argument(&mut e, 37, map, id, target, Some(0));
+}
+
+#[test]
+fn contains_key_is_read_only_across_collisions_and_null_values() {
+    use crate::java::bootstrap::{hash_map, new_default};
+    let mut e = Engine::new().unwrap();
+    let map = new_default(&mut e, STRING, "Ljava/util/LinkedHashMap;").unwrap();
+    let a = e.new_string("Aa").unwrap();
+    let b = e.new_string("BB").unwrap();
+    let equal = e.new_string("BB").unwrap();
+    for key in [a, b, 0] {
+        hash_map::access(&mut e, map, key, Some(0)).unwrap();
+    }
+    let state = e.java_instances.values[&map].fields.clone();
+    let target = droidvm_apk::dex::MemberReference {
+        owner: "Ljava/util/LinkedHashMap;".into(),
+        name: "containsKey".into(),
+        descriptor: "(Ljava/lang/Object;)Z".into(),
+    };
+    for arg in [super::Word(0), super::Reference(equal), super::Reference(a)] {
+        assert_eq!(
+            super::invoke(&mut e, &target, map, &[arg]).unwrap(),
+            Some(super::Returned::Word(1))
+        );
+    }
+    assert_eq!(e.java_instances.values[&map].fields, state);
+}

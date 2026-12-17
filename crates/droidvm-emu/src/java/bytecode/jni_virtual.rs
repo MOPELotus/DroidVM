@@ -464,13 +464,13 @@ fn map_method(
     use crate::java::map_lookup;
     // Android 16 LinkedHashMap.java:326–381,410–444. Ordinary put
     // inherits HashMap.java:616–619, including the insertion hooks.
-    let inherited_put = target.owner == "Ljava/util/LinkedHashMap;"
-        && target.name == "put"
+    let inherited = target.owner == "Ljava/util/LinkedHashMap;"
+        && matches!(target.name.as_str(), "put" | "containsKey")
         && e.java_instances
             .values
             .get(&receiver)
             .is_some_and(|obj| obj.class == "java/util/LinkedHashMap");
-    if (target.owner == "Ljava/util/HashMap;" || inherited_put)
+    if (target.owner == "Ljava/util/HashMap;" || inherited)
         && crate::java::bootstrap::hash_map::declared(
             e,
             "java/util/HashMap",
@@ -486,6 +486,11 @@ fn map_method(
         let (key, put) = match (target.name.as_str(), args) {
             ("put", [k, v]) => (reference(k)?, Some(reference(v)?)),
             ("get", [k]) => (reference(k)?, None),
+            ("containsKey", [k]) => {
+                let found =
+                    crate::java::bootstrap::hash_map::contains_key(e, receiver, reference(k)?)?;
+                return Ok(Some(Returned::Word(u32::from(found))));
+            }
             _ => return Err(invalid("invalid HashMap arguments")),
         };
         return crate::java::bootstrap::hash_map::access(e, receiver, key, put)

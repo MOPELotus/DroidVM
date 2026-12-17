@@ -12,6 +12,7 @@ const TYPE: &str = "Ljava/util/function/Supplier;";
 pub(super) enum Initial {
     Plain,
     Stack,
+    Session(u64),
     ReadHold,
     Choreographer,
 }
@@ -34,6 +35,21 @@ pub(super) fn classify(e: &Engine, key: u64) -> Result<Initial, Error> {
             if class(reference(e, key, SUPPLIED, "supplier", TYPE)?) == Some(SUPPLIER) =>
         {
             Ok(Initial::Stack)
+        }
+        Some(SUPPLIED) => {
+            let supplier = reference(e, key, SUPPLIED, "supplier", TYPE)?;
+            let owner = "android/database/sqlite/SQLiteDatabase$$VmSessionSupplier";
+            if class(supplier) != Some(owner) {
+                return Err(invalid());
+            }
+            let database = reference(
+                e,
+                supplier,
+                owner,
+                "database",
+                "Landroid/database/sqlite/SQLiteDatabase;",
+            )?;
+            Ok(Initial::Session(database))
         }
         _ => Err(invalid()),
     }

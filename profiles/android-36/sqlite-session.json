@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteSession.java:170–182,204–244, SQLiteDatabase.java:112–113,623–634,2942–2947. ArrayDeque.java:88–132,188–190,1169 and Deque.java:201,631. Lazy creation of one session per database and thread.",
+  "classes": [
+    {
+      "name": "java/util/Deque",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Deque.java",
+      "source_sha256": "502a32fed736a3ad917d469dd4d4f1d4c219dacfd95304550dede8da6d615a3b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Queue",
+        "java/util/SequencedCollection"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default Deque < E > reversed ( )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/ArrayDeque",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayDeque.java",
+      "source_sha256": "780c7eb7b364d4a3086e4960cea244e401e3e7caa957d53f902d377d6be0d0db",
+      "parent": "java/util/AbstractCollection",
+      "interfaces": [
+        "java/util/Deque",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "elements",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 128
+        },
+        {
+          "name": "head",
+          "descriptor": "I",
+          "flags": 128
+        },
+        {
+          "name": "tail",
+          "descriptor": "I",
+          "flags": 128
+        },
+        {
+          "name": "MAX_ARRAY_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2147483639
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 2340985798034038923
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteSession",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteSession.java",
+      "source_sha256": "b2f382f8d122276ef34e9c9b9f14ebcfcad4568605a884ee071e3f120c612d3d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mConnectionPool",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool;",
+          "flags": 18
+        },
+        {
+          "name": "mConnection",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnection;",
+          "flags": 2
+        },
+        {
+          "name": "mConnectionFlags",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mConnectionUseCount",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mTransactionPool",
+          "descriptor": "Landroid/database/sqlite/SQLiteSession$Transaction;",
+          "flags": 2
+        },
+        {
+          "name": "mTransactionStack",
+          "descriptor": "Landroid/database/sqlite/SQLiteSession$Transaction;",
+          "flags": 2
+        },
+        {
+          "name": "mOpenDependents",
+          "descriptor": "Ljava/util/ArrayDeque;",
+          "flags": 18
+        },
+        {
+          "name": "TRANSACTION_MODE_DEFERRED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "TRANSACTION_MODE_IMMEDIATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "TRANSACTION_MODE_EXCLUSIVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "$assertionsDisabled",
+          "descriptor": "Z",
+          "flags": 4120
+        }
+      ],
+      "initializer": "sqlite_session"
+    }
+  ]
+}

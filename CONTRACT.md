@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+每个数据库在每个线程延迟建立 SQLiteSession，复用线程内对象，移除后重新创建，已关闭的数据库不能创建新会话。
+
 关闭池中空闲连接时记录客体 RuntimeException，虚拟机层错误继续向上传播。
 
 SQLiteOpenHelper 调用真实 DEX onConfigure，支持父类分派。Java 异常沿原路径传播并关闭未发布数据库，移除弱表登记，保留关闭原因。

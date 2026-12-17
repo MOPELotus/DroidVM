@@ -227,6 +227,7 @@ impl Engine {
             Action::Get => match lookup {
                 lookup::Initial::Plain => Ok(0),
                 lookup::Initial::Stack => lookup::create(e),
+                lookup::Initial::Session(db) => super::bootstrap::sqlite_session::create(e, db),
                 lookup::Initial::Choreographer => {
                     super::bootstrap::choreographer::initial_value(e, key)
                 }

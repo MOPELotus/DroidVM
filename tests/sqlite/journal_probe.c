@@ -46,7 +46,24 @@ static int expect_rejected(const char *path, int kind, int expected) {
     return ok ? SQLITE_OK : SQLITE_MISMATCH;
 }
 
+// sqlite3.c:137438-137447,139778-139787. The autocheckpoint interval
+// belongs to the connection and can be changed in DELETE journal mode.
+static int pragma_value(sqlite3 *db, const char *sql, const char *expected) {
+    sqlite3_stmt *stmt = NULL;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+    if (rc != SQLITE_OK) return rc;
+    rc = sqlite3_step(stmt);
+    if (rc == SQLITE_ROW) {
+        const char *value = (const char *)sqlite3_column_text(stmt, 0);
+        rc = value && !strcmp(value, expected) ? sqlite3_step(stmt) : SQLITE_MISMATCH;
+    } else if (rc == SQLITE_DONE) rc = SQLITE_MISMATCH;
+    int end = sqlite3_finalize(stmt);
+    return rc == SQLITE_DONE ? end : rc;
+}
+
 static int check_modes(sqlite3 *db) {
+    int rc = pragma_value(db, "PRAGMA wal_autocheckpoint=37", "37");
+    if (rc != SQLITE_OK) return rc;
     const char *bad[] = {
         "PRAGMA journal_mode=WAL", "PRAGMA journal_mode=PERSIST",
         "PRAGMA journal_mode=OFF",
@@ -63,7 +80,11 @@ static int check_modes(sqlite3 *db) {
         expect_rejected(LOGFILE, SQLITE_OPEN_TEMP_JOURNAL, SQLITE_CANTOPEN))
         return SQLITE_MISMATCH;
     sqlite3_file *file = NULL;
-    int rc = sqlite3_file_control(db, "main", SQLITE_FCNTL_FILE_POINTER, &file);
+    rc = pragma_value(db, "PRAGMA wal_autocheckpoint", "37");
+    if (rc != SQLITE_OK) return rc;
+    rc = pragma_value(db, "PRAGMA journal_mode", "delete");
+    if (rc != SQLITE_OK) return rc;
+    rc = sqlite3_file_control(db, "main", SQLITE_FCNTL_FILE_POINTER, &file);
     if (rc != SQLITE_OK) return rc;
     if (file->pMethods->xSync(file, 0x80) != SQLITE_IOERR_FSYNC) return SQLITE_MISMATCH;
     sqlite3_vfs *vfs = sqlite3_vfs_find("guest");

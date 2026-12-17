@@ -25,11 +25,12 @@ source_file sqlite3.c f191da49b70e8c5d4fcb6140fd1458462bddc6b5aa0e385f58704dc341
 source_file sqlite3.h b68bd370cce54abbeb822d3f05423064688ca091c438c5a4ec4fc8f31c026794
 
 # Selected Android flags from dist/Android.bp:53–74. Single-thread fixture
-# with a self-contained VFS and no dlopen, WAL, or process timezone access.
+# with a self-contained VFS and no dlopen or process timezone access.
+# Keep wal_autocheckpoint available. The VFS rejects WAL journal mode.
 "$clang" --target=aarch64-linux-android35 -O1 -fPIC -fvisibility=hidden \
     -ffunction-sections -fdata-sections -c \
     -DSQLITE_OS_OTHER=1 -DSQLITE_THREADSAFE=0 -DSQLITE_TEMP_STORE=3 \
-    -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_LOCALTIME -DSQLITE_OMIT_WAL \
+    -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_LOCALTIME \
     -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_OMIT_DEPRECATED -DSQLITE_SECURE_DELETE \
     -DSQLITE_DEFAULT_AUTOVACUUM=1 -DSQLITE_POWERSAFE_OVERWRITE=1 \
     -DSQLITE_DEFAULT_JOURNAL_SIZE_LIMIT=1048576 -DSQLITE_DEFAULT_LEGACY_ALTER_TABLE \

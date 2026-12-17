@@ -306,19 +306,52 @@ fn database_trace_input_is_optional_and_independent_of_app_tracing() -> Result<(
     Ok(())
 }
 
+fn install_sqlite(engine: &mut Engine, path: &Path, expected: &str) -> Result<()> {
+    const LIMIT: u64 = 16 * 1024 * 1024;
+    ensure!(
+        expected.len() == 64 && expected.bytes().all(|b| b.is_ascii_hexdigit()),
+        "expected SQLite SHA-256"
+    );
+    let mut hash = [0u8; 32];
+    for (index, byte) in hash.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&expected[index * 2..index * 2 + 2], 16)?;
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(path)?
+        .take(LIMIT + 1)
+        .read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 <= LIMIT, "SQLite library exceeds 16 MiB");
+    engine
+        .install_sqlite_library(&bytes, &hash)
+        .context("install_sqlite_library")
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let [apk, sha, package, device, config, extra @ ..] = args.as_slice() else {
         anyhow::bail!(
-            "usage: launch_apk APK SHA256 PACKAGE DEVICE_JSON GUEST_JSON [--framework-arsc PATH]"
+            "usage: launch_apk APK SHA256 PACKAGE DEVICE_JSON GUEST_JSON [--framework-arsc PATH] [--sqlite-library PATH SHA256]"
         );
+    };
+    let (extra, sqlite) = match extra {
+        [other @ .., flag, path, hash] if flag == "--sqlite-library" && !path.is_empty() => (
+            other,
+            Some((
+                Path::new(path),
+                hash.to_str().context("invalid SQLite digest")?,
+            )),
+        ),
+        other => (other, None),
     };
     let framework = framework_path(extra)?;
     let package = package.to_str().context("invalid package name")?;
     let sha = sha.to_str().context("invalid digest")?;
     let g = serde_json::from_slice(&fs::read(config).context("read guest JSON")?)
         .context("parse guest JSON")?;
-    let e = load(Path::new(apk), sha, package, Path::new(device))?;
+    let mut e = load(Path::new(apk), sha, package, Path::new(device))?;
+    if let Some((path, hash)) = sqlite {
+        install_sqlite(&mut e, path, hash)?;
+    }
     run(e, g, package, framework)?;
     println!("{package} {sha} Application.onCreate returned");
     Ok(())

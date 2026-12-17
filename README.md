@@ -112,3 +112,9 @@ Every implemented semantic should cite the AOSP file and line it came from.
 ## License
 
 MIT OR Apache-2.0. The vendored `unicorn-engine-sys` keeps its own license files.
+
+For APKs that open databases, build the [ARM64 SQLite library](tests/sqlite/README.md)
+and append `--sqlite-library target/sqlite/libdroidvm_sqlite.so SHA256` to
+the launch command after any `--framework-arsc` option. Replace `SHA256`
+with the expected digest of the guest library. To check a local build, run
+`sha256sum target/sqlite/libdroidvm_sqlite.so`.

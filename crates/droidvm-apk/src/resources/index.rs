@@ -135,8 +135,15 @@ impl Index {
         strings: usize,
     ) -> Result<Self, ApkError> {
         let index = Self::read_framework(data, types, keys, strings)?;
-        if index.tables.values().flatten().any(|s| s.key.is_none()) {
-            return Err(invalid("资源表存在未定义的条目"));
+        // Android 16 LoadedArsc.cpp:251–316,567–585. A type spec spans
+        // the ID range. AAPT2 may omit an entry from every configuration
+        // without renumbering later resources. Keep its slot unpopulated.
+        if index
+            .tables
+            .values()
+            .any(|slots| slots.iter().all(|s| s.key.is_none()))
+        {
+            return Err(invalid("应用资源类型没有已定义的条目"));
         }
         Ok(index)
     }
@@ -474,6 +481,52 @@ mod tests {
         assert_eq!(Index::read(&b, 1, 2, 1).unwrap().count, 2);
         set(&mut b, 112, 4 << 16);
         assert!(Index::read(&b, 1, 2, 1).is_err());
+    }
+
+    #[test]
+    fn holes_preserve_resource_ids_across_dense_short_and_sparse_tables() {
+        // Two spec slots. Only the second has a value in the type block.
+        for flags in [0, 2, 1] {
+            let mut data = fixture();
+            data.splice(20..20, [0; 4]);
+            set(&mut data, 4, 24);
+            set(&mut data, 12, 2);
+            set(&mut data, 32, 1 | flags << 8);
+            match flags {
+                0 => {
+                    data.splice(108..108, u32::MAX.to_le_bytes());
+                    set(&mut data, 28, 108);
+                    set(&mut data, 36, 2);
+                    set(&mut data, 40, 92);
+                }
+                2 => {
+                    set(&mut data, 36, 2);
+                    set(&mut data, 108, 0xffff);
+                }
+                _ => set(&mut data, 108, 1),
+            }
+            let mut table = single_asset(0x7f, "app", None);
+            table.index = Index::read(&data, 1, 1, 1).unwrap();
+            assert_eq!(table.entry_count(), 1);
+            assert!(table.entry(0x7f01_0000).is_none());
+            assert!(table
+                .select_density(0x7f01_0000, 160, 36)
+                .unwrap()
+                .is_none());
+            assert_eq!(table.entry(0x7f01_0001).unwrap().key, "title");
+            assert!(table
+                .select_density(0x7f01_0001, 160, 36)
+                .unwrap()
+                .is_some());
+
+            // A spec with no type block is still unsupported in an APK.
+            data.extend(
+                [0x0010_0202_u32, 20, 2, 1, 0]
+                    .into_iter()
+                    .flat_map(u32::to_le_bytes),
+            );
+            assert!(Index::read(&data, 2, 1, 1).is_err());
+        }
     }
 
     #[test]

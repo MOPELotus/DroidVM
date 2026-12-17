@@ -434,6 +434,8 @@ UncaughtJavaException { object: u64 }
 带 `AppComponentFactory`、带 `androidx.startup` Initializer、带静态初始化块）+
 公开 AOSP 源码。
 
+资源类型可保留没有任何配置值的 ID 空位。按原 ID 查询，空位保持无值，不重排其后的条目。清单引用的本地资源必须有实际条目和匹配的类型。
+
 AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配且没有本地资源引用时，可读取应用元数据。需要实际资源目录的调用仍须失败。
 
 在仓库根目录执行 `tests/apks/build.sh`，随后执行 `cargo test --locked -p droidvm-emu --test lifecycle -- --ignored`。测试比较挂接后与 onCreate 返回后的静态字段，要求由 DEX 发布反射取得的进程名。

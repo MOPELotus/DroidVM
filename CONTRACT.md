@@ -585,6 +585,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+客体类表包含 Cursor、SQLiteQuery、直接游标驱动及相关异常。
+
 SQLite 连接按需生成操作详情，常规记录避免提前格式化参数。
 
 `SQLiteStatement` 复用 `SQLiteProgram` 的准备和绑定逻辑。

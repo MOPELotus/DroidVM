@@ -1,7 +1,10 @@
 //! Android 16 ART `jni_internal.cc` routes String construction to `StringFactory`.
 //! Byte slices use standard Android charsets, not JNI modified UTF-8.
 use super::Register;
-use crate::java::{arrays, boxed, classes, fields, string_factories as factory, Descriptor};
+use crate::java::{
+    arrays, boxed, classes, constructors::throwable, fields, string_factories as factory,
+    Descriptor,
+};
 use crate::{strings, Engine, Error};
 use Register::{Reference as Ref, Word};
 
@@ -37,15 +40,17 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     if uses_string_argument(e, &key)? {
         return string_argument_constructor(e, slot - 28, &key, None);
     }
-    if crate::java::constructors::throwable::declared(e, &key)? {
+    if throwable::declared(e, &key)? {
         let signature = Descriptor::parse(&key.descriptor)?;
         let args = super::jni_arguments(e, slot - 28, &signature.parameters)?;
-        let message = match args.as_slice() {
-            [] => 0,
-            [Ref(id)] => *id,
+        let object = match args.as_slice() {
+            [] => throwable::from_reference(e, &key.class, 0)?,
+            [Ref(id)] => throwable::from_reference(e, &key.class, *id)?,
+            [Word(index), Word(size)] if key.class == throwable::CURSOR_BOUNDS => {
+                throwable::cursor_bounds(e, *index as i32, *size as i32)?
+            }
             _ => return Err(invalid("unexpected Throwable constructor arguments")),
         };
-        let object = crate::java::constructors::throwable::from_reference(e, &key.class, message)?;
         return e.set_ret(object);
     }
     if boxed::declared(e, &key.class, &key.name, &key.descriptor, false)? {

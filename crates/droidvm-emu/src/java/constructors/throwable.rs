@@ -19,6 +19,8 @@ const EXCEPTION: &str = "java/lang/Exception";
 const RUNTIME: &str = "java/lang/RuntimeException";
 const REFLECTIVE: &str = "java/lang/ReflectiveOperationException";
 const INDEX: &str = "java/lang/IndexOutOfBoundsException";
+pub(in crate::java) const CURSOR_BOUNDS: &str = "android/database/CursorIndexOutOfBoundsException";
+pub(in crate::java) const STALE_DATA: &str = "android/database/StaleDataException";
 const SQL: &str = "android/database/SQLException";
 pub(in crate::java) const SQLITE: &str = "android/database/sqlite/SQLiteException";
 pub(in crate::java) const SQLITE_BIND: &str =
@@ -203,6 +205,15 @@ pub(in crate::java) fn invocation_target(e: &mut Engine, cause: u64) -> Result<u
     Ok(object)
 }
 
+// CursorIndexOutOfBoundsException.java:25–27, (int index, int size).
+pub(in crate::java) fn cursor_bounds(e: &mut Engine, index: i32, size: i32) -> Result<u64, Error> {
+    construct_native(
+        e,
+        CURSOR_BOUNDS,
+        Message::Text(&format!("Index {index} requested, with a size of {size}")),
+    )
+}
+
 // ArrayList.java:433–435 delegates bounds checks to Objects.checkIndex.
 pub(in crate::java) fn list_bounds(e: &mut Engine, index: i32, size: i32) -> Result<u64, Error> {
     construct(
@@ -297,6 +308,8 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         SQL => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL],
         SQLITE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL, SQLITE],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
+        CURSOR_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, CURSOR_BOUNDS],
+        STALE_DATA => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, STALE_DATA],
         INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
         "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],
         NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, IO, NOT_FOUND],
@@ -414,14 +427,15 @@ pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bo
         INITIALIZER_ERROR | ERRNO | RECEIVER_LEAK | "org/json/JSONException"
     ) || key.is_static
         || key.name != "<init>"
-        || !matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
+        || !(matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
+            || (key.class == CURSOR_BOUNDS && key.descriptor == "(II)V"))
     {
         return Ok(false);
     }
     if key.descriptor == "()V"
         && matches!(
             key.class.as_str(),
-            SERVICE_TRACE | FOREGROUND_DENIED | BACKGROUND_DENIED
+            SERVICE_TRACE | FOREGROUND_DENIED | BACKGROUND_DENIED | CURSOR_BOUNDS
         )
     {
         return Ok(false);

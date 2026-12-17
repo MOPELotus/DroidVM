@@ -99,6 +99,8 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | super::FIELD_EXCEPTION
             | STRING_BOUNDS
             | ARRAY_BOUNDS
+            | super::CURSOR_BOUNDS
+            | super::STALE_DATA
             | ARRAY_STORE
             | super::RESOURCE_NOT_FOUND
             | super::CLASS_CAST

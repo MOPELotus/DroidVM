@@ -434,6 +434,7 @@ fn throwable_constructors_preserve_message_identity_and_do_not_raise() {
         "java/lang/ArrayStoreException",
         "java/lang/ArrayIndexOutOfBoundsException",
         "java/lang/StringIndexOutOfBoundsException",
+        "android/database/StaleDataException",
     ] {
         let class = e.intern_class(leaf).unwrap();
         let empty = lookup(&mut e, class, "()V").unwrap();
@@ -999,4 +1000,31 @@ fn intent_filter_string_constructor_interns_action_or_throws_on_null() {
         e.java_instances.values[&jni::pending(&e).unwrap()].class,
         "java/lang/NullPointerException"
     );
+}
+
+#[test]
+fn cursor_index_error_accepts_signed_pair_and_explicit_message_in_all_jni_forms() {
+    use crate::java::constructors::throwable;
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(throwable::CURSOR_BOUNDS).unwrap();
+    let pair = lookup(&mut e, class, "(II)V").unwrap();
+    let string = lookup(&mut e, class, COPY).unwrap();
+    let text = e.new_string("bad cursor").unwrap();
+    for slot in 28..=30 {
+        let object = construct(&mut e, slot, class, pair, &[u64::MAX, 5]).unwrap();
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            throwable::CURSOR_BOUNDS
+        );
+        let message = throwable::message(&mut e, object).unwrap();
+        assert_eq!(
+            strings::contents(&e, message).unwrap().as_ref(),
+            "Index -1 requested, with a size of 5"
+                .encode_utf16()
+                .collect::<Vec<_>>()
+        );
+        let object = construct(&mut e, slot, class, string, &[text]).unwrap();
+        assert_eq!(throwable::message(&mut e, object).unwrap(), text);
+        assert_eq!(jni::pending(&e), None);
+    }
 }

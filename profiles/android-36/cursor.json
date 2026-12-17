@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 cursor, driver, query and observable hierarchy. AbstractCursor.java:41–92,227–238 and Observable.java:30–35 cover internal parent construction. AbstractCursor.java:533–537 and AbstractWindowedCursor.java:138–145 cover position and stale-window failures.",
+  "classes": [
+    {
+      "name": "android/database/Cursor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/Cursor.java",
+      "source_sha256": "f1a23d2d92462083e244050d10336eb2c5840b4c444f928a7038d8eef6492ab5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Closeable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default void setNotificationUris ( ContentResolver cr , List < Uri > uris )",
+        "default List < Uri > getNotificationUris ( )"
+      ],
+      "fields": [
+        { "name": "FIELD_TYPE_NULL", "descriptor": "I", "flags": 25, "seed": 0 },
+        { "name": "FIELD_TYPE_INTEGER", "descriptor": "I", "flags": 25, "seed": 1 },
+        { "name": "FIELD_TYPE_FLOAT", "descriptor": "I", "flags": 25, "seed": 2 },
+        { "name": "FIELD_TYPE_STRING", "descriptor": "I", "flags": 25, "seed": 3 },
+        { "name": "FIELD_TYPE_BLOB", "descriptor": "I", "flags": 25, "seed": 4 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/CrossProcessCursor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/CrossProcessCursor.java",
+      "source_sha256": "4d018793dedf2dc2d463290ae6c4b28eafe4adb1d820e886ee873a380194a0f5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/database/Cursor"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/Observable",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/Observable.java",
+      "source_sha256": "73387cfc63187200ab9be997ccf60407bda882b924e8a7659ba26452cc578c2e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "mObservers", "descriptor": "Ljava/util/ArrayList;", "flags": 20 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/ContentObservable",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/ContentObservable.java",
+      "source_sha256": "b2f16c01698fe5b2bd3e62d724b45c4c44884746199e5b10856c86e802a3bf19",
+      "parent": "android/database/Observable",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/DataSetObservable",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/DataSetObservable.java",
+      "source_sha256": "09dd83d5a7edcd0d0ef5b8642d0e68ffa783692095f831da26b78c058a8a9a3e",
+      "parent": "android/database/Observable",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/AbstractCursor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/AbstractCursor.java",
+      "source_sha256": "cf209fadf72c947e984abeff6b80c76507fd67e268aacc9efcc48c4fccb26127",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/database/CrossProcessCursor"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "Cursor" },
+        { "name": "mUpdatedRows", "descriptor": "Ljava/util/HashMap;", "flags": 4 },
+        { "name": "mRowIdColumnIndex", "descriptor": "I", "flags": 4 },
+        { "name": "mCurrentRowID", "descriptor": "Ljava/lang/Long;", "flags": 4 },
+        { "name": "mPos", "descriptor": "I", "flags": 4 },
+        { "name": "mClosed", "descriptor": "Z", "flags": 4 },
+        { "name": "mContentResolver", "descriptor": "Landroid/content/ContentResolver;", "flags": 4 },
+        { "name": "mNotifyUri", "descriptor": "Landroid/net/Uri;", "flags": 2 },
+        { "name": "mNotifyUris", "descriptor": "Ljava/util/List;", "flags": 2 },
+        { "name": "mSelfObserverLock", "descriptor": "Ljava/lang/Object;", "flags": 18 },
+        { "name": "mSelfObserver", "descriptor": "Landroid/database/ContentObserver;", "flags": 2 },
+        { "name": "mSelfObserverRegistered", "descriptor": "Z", "flags": 2 },
+        { "name": "mDataSetObservable", "descriptor": "Landroid/database/DataSetObservable;", "flags": 18 },
+        { "name": "mContentObservable", "descriptor": "Landroid/database/ContentObservable;", "flags": 18 },
+        { "name": "mExtras", "descriptor": "Landroid/os/Bundle;", "flags": 2 },
+        { "name": "mCloseGuard", "descriptor": "Ldalvik/system/CloseGuard;", "flags": 18 }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    },
+    {
+      "name": "android/database/AbstractWindowedCursor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/AbstractWindowedCursor.java",
+      "source_sha256": "0465b9770c9f42ad67aa28fb561e527f98092be9a3c2871b4b3847b78ed4c408",
+      "parent": "android/database/AbstractCursor",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "mWindow", "descriptor": "Landroid/database/CursorWindow;", "flags": 4 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteCursorDriver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteCursorDriver.java",
+      "source_sha256": "202defc370bd5e28401a7222fb830a9f02311f0280f5a16124a4c478fac3522a",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteDirectCursorDriver",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDirectCursorDriver.java",
+      "source_sha256": "d07869f1cfaeb372dcbe9afb4bbb177cdd085c959d72eaf0fff800cdb8ef841e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/database/sqlite/SQLiteCursorDriver"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "mDatabase", "descriptor": "Landroid/database/sqlite/SQLiteDatabase;", "flags": 18 },
+        { "name": "mEditTable", "descriptor": "Ljava/lang/String;", "flags": 18 },
+        { "name": "mSql", "descriptor": "Ljava/lang/String;", "flags": 18 },
+        { "name": "mCancellationSignal", "descriptor": "Landroid/os/CancellationSignal;", "flags": 18 },
+        { "name": "mQuery", "descriptor": "Landroid/database/sqlite/SQLiteQuery;", "flags": 2 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteQuery",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteQuery.java",
+      "source_sha256": "280165e2428a97659229bb9da8a3a388c461992a5f37f2aa77e16a6e587503e0",
+      "parent": "android/database/sqlite/SQLiteProgram",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "SQLiteQuery" },
+        { "name": "mCancellationSignal", "descriptor": "Landroid/os/CancellationSignal;", "flags": 18 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteCursor",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteCursor.java",
+      "source_sha256": "c6dd568441d19a6b85d786309644bf4848c74fe15316edf87ab8a39a379451d8",
+      "parent": "android/database/AbstractWindowedCursor",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 24, "seed": "SQLiteCursor" },
+        { "name": "NO_COUNT", "descriptor": "I", "flags": 24, "seed": -1 },
+        { "name": "mEditTable", "descriptor": "Ljava/lang/String;", "flags": 18 },
+        { "name": "mColumns", "descriptor": "[Ljava/lang/String;", "flags": 18 },
+        { "name": "mQuery", "descriptor": "Landroid/database/sqlite/SQLiteQuery;", "flags": 18 },
+        { "name": "mDriver", "descriptor": "Landroid/database/sqlite/SQLiteCursorDriver;", "flags": 18 },
+        { "name": "mCount", "descriptor": "I", "flags": 2 },
+        { "name": "mCursorWindowCapacity", "descriptor": "I", "flags": 2 },
+        { "name": "mColumnNameMap", "descriptor": "Ljava/util/Map;", "flags": 2 },
+        { "name": "mFillWindowForwardOnly", "descriptor": "Z", "flags": 2 }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    },
+    {
+      "name": "android/database/CursorIndexOutOfBoundsException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/CursorIndexOutOfBoundsException.java",
+      "source_sha256": "d31c0c75d8df09e9b374517ff5122de4b72adee8469f7ef46b4f51cd4c9d9278",
+      "parent": "java/lang/IndexOutOfBoundsException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/StaleDataException",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/StaleDataException.java",
+      "source_sha256": "2a3d3f72d1297076c405c65f3a442e83a0d41155b0a0550e6097e244ea621feb",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

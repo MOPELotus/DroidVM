@@ -46,6 +46,11 @@ const WORDS: &[&str] = &[
     "",
     "grant-uri-permission",
     "path-permission",
+    "service",
+    ":private",
+    "remote.process",
+    "de.library.Job",
+    "example.PERMISSION",
 ];
 
 pub(super) fn start(xml: &mut Vec<u32>, tag: u32, attrs: &[Attr]) {
@@ -144,4 +149,8 @@ pub(super) fn attr(key: &str, ty: u32, value: u32) -> Attr {
         ty,
         value,
     ]
+}
+
+pub(super) fn word(value: &str) -> u32 {
+    (ORIGINAL_IDS + WORDS.iter().position(|&word| word == value).unwrap()) as u32
 }

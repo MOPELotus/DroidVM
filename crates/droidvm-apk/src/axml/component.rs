@@ -35,6 +35,12 @@ pub(super) const IDS: &[(&str, u32)] = &[
     ("banner", 0x0101_03f2),
     ("roundIcon", 0x0101_052c),
     ("attributionTags", 0x0101_0642),
+    ("stopWithTask", 0x0101_036a),
+    ("isolatedProcess", 0x0101_03a9),
+    ("externalService", 0x0101_050e),
+    ("useAppZygote", 0x0101_0597),
+    ("foregroundServiceType", 0x0101_0599),
+    ("allowSharedIsolatedProcess", 0x0101_067d),
 ];
 
 pub(super) struct Fields<'a> {
@@ -91,6 +97,7 @@ impl<'a> Fields<'a> {
         if (!matches!(
             key,
             "value"
+                | "process"
                 | "permission"
                 | "readPermission"
                 | "writePermission"
@@ -148,7 +155,8 @@ impl<'a> Fields<'a> {
             .values
             .contains_key("process")
             .then(|| self.text("process", budget))
-            .transpose()?;
+            .transpose()?
+            .filter(|p| !p.is_empty());
         if let Some(p) = &process {
             // ComponentParseUtils.java:119–145.
             let part = p.strip_prefix(':').unwrap_or(p);

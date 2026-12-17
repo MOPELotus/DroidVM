@@ -49,6 +49,18 @@ pub fn application_entry<R: Read + std::io::Seek>(
     axml::application_entry(&bytes)
 }
 
+pub use axml::services::ServiceEntry;
+
+/// Read direct service declarations in manifest order from one base APK.
+/// Names and processes are expanded for explicit component lookup. This
+/// does not match intents, grant permissions or start any services.
+pub fn application_services<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<Vec<ServiceEntry>, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::services::parse(&bytes)
+}
+
 /// Typed manifest values. Floats retain their exact IEEE 754 bits and
 /// resource IDs remain distinct from integer literals.
 #[derive(Debug, Clone, PartialEq, Eq)]

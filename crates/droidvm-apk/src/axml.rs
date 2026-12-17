@@ -6,6 +6,7 @@ mod component_fixture;
 pub(crate) mod providers;
 pub(crate) mod resource_xml;
 pub(crate) mod resources;
+pub(crate) mod services;
 mod version;
 pub(crate) use version::parse as application_version;
 

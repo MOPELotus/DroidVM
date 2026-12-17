@@ -401,6 +401,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 完成上下文挂接后，宿主调用 `publish_primary_application` 校验主线程、包、上下文和应用之间的引用。
 首个应用按顺序写入外层上下文、应用列表、包实例、包名缓存和主线程的初始应用字段。重复发布会报错。
 
+`droidvm_apk::application_services` 按清单顺序读取主包的服务声明，展开类名、进程名和继承权限。分别保留应用和服务启用状态、导出规则、前台类型与进程标志。此接口不执行 Intent 匹配、权限授权或启动调度。
+
 清单解析接口 `droidvm_apk::application_providers` 按声明顺序返回 provider、进程、启用状态、初始化顺序和带类型的元数据。字符串、布尔值、整数、浮点位模式与资源 ID 分开存储。另存元数据键的声明顺序，供哈希相同的键在客体 ArrayMap 中排序。它只读取声明，不执行组件。
 
 Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，浮点值显式报错。BaseBundle.getString 和 getInt 支持带默认参数与不带默认参数的查询。getInt 读取整数和资源 ID，缺失或空值返回默认值，类型不匹配时记录 Bundle 警告并返回默认值。keySet 缓存同一个视图，迭代器分别按 ArrayMap 有符号哈希顺序访问键。

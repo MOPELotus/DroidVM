@@ -1,4 +1,4 @@
-//! Android 16, single-process, preferences for strings, booleans, integers and string sets. The VM performs
+//! Android 16, single-process, preferences for strings, booleans, integers, floats and string sets. The VM performs
 //! loading synchronously and maintains a shared view per package/file.
 use super::{
     bytecode::{Register, Returned},
@@ -27,6 +27,7 @@ const METHODS: &[(&str, &str)] = &[
         "(Ljava/lang/String;Ljava/util/Set;)Ljava/util/Set;",
     ),
     ("getBoolean", "(Ljava/lang/String;Z)Z"),
+    ("getFloat", "(Ljava/lang/String;F)F"),
     ("getInt", "(Ljava/lang/String;I)I"),
     ("edit", "()Landroid/content/SharedPreferences$Editor;"),
 ];
@@ -48,6 +49,7 @@ enum Preference<T, S = T> {
     String(T),
     Boolean(bool),
     Int(i32),
+    FloatBits(u32),
 }
 type Entries<T, S = T> = HashMap<Option<Vec<u16>>, Preference<T, S>>;
 
@@ -261,6 +263,7 @@ fn load(e: &mut Engine, path: &str) -> Result<Entries<u64>, Error> {
             }
             Preference::Boolean(v) => Preference::Boolean(v),
             Preference::Int(v) => Preference::Int(v),
+            Preference::FloatBits(bits) => Preference::FloatBits(bits),
         };
         entries.insert(key, entry);
     }
@@ -330,6 +333,13 @@ fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
                     .filter_map(|n| n.text())
                     .collect(),
             ),
+            // XmlUtils.java:213–220,1676–1677.
+            "float" if !child.children().any(|n| n.is_text()) => {
+                let text = child
+                    .attribute("value")
+                    .ok_or_else(|| unsupported("missing XML float value"))?;
+                Preference::FloatBits(parse_float(text)?)
+            }
             // XmlUtils.java:169–176,1647–1673. Integer.parseInt(value, 10).
             "int" if !child.children().any(|n| n.is_text()) => {
                 let text = child
@@ -351,13 +361,40 @@ fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
             }
             _ => {
                 return Err(unsupported(
-                    "expected string, string set, int or boolean XML value",
+                    "expected string, string set, int, float or boolean XML value",
                 ))
             }
         };
         values.insert(name, value);
     }
     Ok(values)
+}
+
+// Float.java:557–558 and FloatingDecimal.java:1838–2040. Parse directly
+// to binary32 to avoid double rounding. Restrict special spellings to Java's.
+fn parse_float(input: &str) -> Result<u32, Error> {
+    let text = input.trim_matches(|ch: char| ch <= ' ');
+    match text {
+        "NaN" | "+NaN" | "-NaN" => return Ok(0x7fc0_0000),
+        "Infinity" | "+Infinity" => return Ok(f32::INFINITY.to_bits()),
+        "-Infinity" => return Ok(f32::NEG_INFINITY.to_bits()),
+        _ => {}
+    }
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if unsigned.starts_with("0x") || unsigned.starts_with("0X") {
+        return Err(unsupported("hexadecimal XML float"));
+    }
+    let number = text.strip_suffix(['d', 'D', 'f', 'F']).unwrap_or(text);
+    if !number
+        .bytes()
+        .all(|ch| matches!(ch, b'0'..=b'9' | b'.' | b'+' | b'-' | b'e' | b'E'))
+    {
+        return Err(unsupported("invalid XML float"));
+    }
+    number
+        .parse::<f32>()
+        .map(f32::to_bits)
+        .map_err(|_| unsupported("invalid XML float"))
 }
 
 // XmlUtils.java:1201–1226,1633–1638. Nested names are ignored.
@@ -423,7 +460,7 @@ pub(super) fn invoke(
 ) -> Result<Returned, Error> {
     match method {
         "edit" if args.is_empty() => return editor::create(e, id),
-        "getString" | "getBoolean" | "getStringSet" | "getInt" => {}
+        "getString" | "getBoolean" | "getStringSet" | "getInt" | "getFloat" => {}
         _ => return editor::stage(e, id, method, args),
     }
     let [name, default] = args else {
@@ -460,6 +497,11 @@ pub(super) fn invoke(
             Some(Preference::Boolean(v)) => return Ok(Returned::Word(u32::from(v))),
             Some(other) => ("java.lang.Boolean", other),
         },
+        ("getFloat", Register::Word(default)) => match entry {
+            None => return Ok(Returned::Word(*default)),
+            Some(Preference::FloatBits(bits)) => return Ok(Returned::Word(bits)),
+            Some(other) => ("java.lang.Float", other),
+        },
         ("getInt", Register::Word(default)) => match entry {
             None => return Ok(Returned::Word(*default)),
             Some(Preference::Int(v)) => return Ok(Returned::Word(v as u32)),
@@ -476,6 +518,7 @@ pub(super) fn invoke(
         Preference::String(_) => "java.lang.String",
         Preference::Boolean(_) => "java.lang.Boolean",
         Preference::Int(_) => "java.lang.Integer",
+        Preference::FloatBits(_) => "java.lang.Float",
     };
     // ART runtime/common_throws.cc:164–168 formats source before destination.
     Err(Error::UncaughtJavaException {

@@ -43,6 +43,7 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
         out.push_str(match value {
             Preference::String(_) => "    <string",
             Preference::StringSet(_) => "    <set",
+            Preference::FloatBits(_) => "    <float",
             Preference::Int(_) => "    <int",
             Preference::Boolean(_) => "    <boolean",
         });
@@ -74,6 +75,11 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
                 out.push('>');
                 escape(&mut out, &strings::contents(e, *id)?)?;
                 out.push_str("</string>\n");
+            }
+            // XmlUtils.java:108–111,885–892 delegates to Float.toString.
+            Preference::FloatBits(bits) => {
+                let value = crate::java::bytecode::jni_static::string_value::float_text(*bits);
+                writeln!(out, " value=\"{value}\" />").unwrap();
             }
             // XmlUtils.java:871–877 writes a signed decimal value.
             Preference::Int(v) => writeln!(out, " value=\"{v}\" />").unwrap(),

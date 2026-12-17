@@ -15,6 +15,11 @@ pub(in crate::java::preferences) struct Write {
 
 fn same(e: &Engine, left: Preference<u64>, right: Preference<u64>) -> Result<bool, Error> {
     Ok(match (left, right) {
+        // Float.java:841–844. Float.equals distinguishes the two zeros
+        // and considers all NaN encodings equal without changing the stored bits.
+        (Preference::FloatBits(x), Preference::FloatBits(y)) => {
+            x == y || (f32::from_bits(x).is_nan() && f32::from_bits(y).is_nan())
+        }
         (Preference::Int(x), Preference::Int(y)) => x == y,
         (Preference::Boolean(x), Preference::Boolean(y)) => x == y,
         (Preference::StringSet(first), Preference::StringSet(second)) => {

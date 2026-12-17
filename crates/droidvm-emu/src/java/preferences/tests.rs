@@ -216,5 +216,6 @@ fn malformed_booleans_do_not_become_defaults() {
     }
 }
 
+mod floats;
 mod integers;
 mod string_sets;

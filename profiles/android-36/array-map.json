@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 ArrayMap class initialization and storage for empty instances.",
+  "coverage": "Android 16 ArrayMap class initialization and storage for framework keys, including growth and reuse of four- and eight-entry arrays.",
   "classes": [
     {
       "name": "android/util/ArrayMap",

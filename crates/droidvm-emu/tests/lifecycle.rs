@@ -583,3 +583,17 @@ fn receiver_registration_reuses_the_dispatcher_and_checks_the_dex_reply() -> Res
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn receiver_dispatchers_keep_their_identity_across_map_growth() -> Result<()> {
+    let (mut e, app) = with_local_activity_manager("default.apk")?;
+    let result = e.call_static_java(
+        MANAGER,
+        "growRegistrations",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

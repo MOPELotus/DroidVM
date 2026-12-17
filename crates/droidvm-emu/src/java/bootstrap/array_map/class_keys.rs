@@ -72,6 +72,55 @@ impl Table {
         arrays::put_reference(e, self.entries, 2 * i, key)?;
         arrays::put_reference(e, self.entries, 2 * i + 1, value)
     }
+    fn copy_entry(&self, e: &mut Engine, src: i32, to: &Self, dest: i32) -> Result<(), Error> {
+        let hash = self.hash(e, src)?;
+        let key = arrays::get_reference(e, self.entries, 2 * src)?;
+        let value = arrays::get_reference(e, self.entries, 2 * src + 1)?;
+        to.write(e, dest, hash, key, value)
+    }
+
+    // ArrayMap.java:598–621. The previous arrays are full on this path.
+    fn grow(&mut self, e: &mut Engine, id: u64) -> Result<(), Error> {
+        let capacity = match self.size {
+            0..=3 => 4,
+            4..=7 => 8,
+            n => n.checked_add(n >> 1).ok_or_else(invalid)?,
+        };
+        let (hashes, entries) = allocate_storage(e, capacity)?;
+        let larger = Self {
+            hashes,
+            entries,
+            size: self.size,
+            capacity,
+        };
+        for i in 0..self.size {
+            self.copy_entry(e, i, &larger, i)?;
+        }
+        super::cache::recycle_full(e, self.capacity, self.hashes, self.entries)?;
+        assign(e, id, MAP, "mHashes", "[I", Value::Reference(hashes))?;
+        assign(e, id, MAP, "mArray", OBJECTS, Value::Reference(entries))?;
+        *self = larger;
+        Ok(())
+    }
+
+    fn insert(
+        &mut self,
+        e: &mut Engine,
+        id: u64,
+        at: i32,
+        hash: u32,
+        key: u64,
+        value: u64,
+    ) -> Result<(), Error> {
+        if self.size == self.capacity {
+            self.grow(e, id)?;
+        }
+        for i in (at..self.size).rev() {
+            self.copy_entry(e, i, self, i + 1)?;
+        }
+        self.write(e, at, hash, key, value)?;
+        assign(e, id, MAP, "mSize", "I", Value::Int(self.size + 1))
+    }
 }
 
 fn validate_value(e: &Engine, key: u64, value: u64) -> Result<u64, Error> {
@@ -95,15 +144,7 @@ pub(in crate::java::bootstrap) fn first_string_entry(
         return Err(invalid());
     }
     let hash = crate::strings::hash_code(e, key)?;
-    if t.capacity == 0 {
-        (t.hashes, t.entries) = allocate_storage(e, 4)?;
-    }
-    t.write(e, 0, hash, key, value)?;
-    if t.capacity == 0 {
-        assign(e, id, MAP, "mHashes", "[I", Value::Reference(t.hashes))?;
-        assign(e, id, MAP, "mArray", OBJECTS, Value::Reference(t.entries))?;
-    }
-    assign(e, id, MAP, "mSize", "I", Value::Int(1))
+    t.insert(e, id, 0, hash, key, value)
 }
 
 pub(in crate::java::bootstrap) fn get_or_insert(
@@ -188,26 +229,9 @@ fn insert_if_absent(
         }
         at += 1;
     }
-    if t.size == t.capacity && t.capacity != 0 {
-        return Err(Error::JavaLinkingUnavailable(
-            "growing a populated identity-key ArrayMap".into(),
-        ));
-    }
     let value = create(e)?;
     validate(e, value)?;
-    if t.capacity == 0 {
-        (t.hashes, t.entries) = allocate_storage(e, 4)?;
-        assign(e, id, MAP, "mHashes", "[I", Value::Reference(t.hashes))?;
-        assign(e, id, MAP, "mArray", OBJECTS, Value::Reference(t.entries))?;
-    }
-    for i in (at..t.size).rev() {
-        let h = t.hash(e, i)?;
-        let old_key = arrays::get_reference(e, t.entries, i * 2)?;
-        let old_value = arrays::get_reference(e, t.entries, i * 2 + 1)?;
-        t.write(e, i + 1, h, old_key, old_value)?;
-    }
-    t.write(e, at, hash, key, value)?;
-    assign(e, id, MAP, "mSize", "I", Value::Int(t.size + 1))?;
+    t.insert(e, id, at, hash, key, value)?;
     Ok(value)
 }
 
@@ -307,29 +331,13 @@ pub(in crate::java::bootstrap) fn put_string(
     key: u64,
     value: u64,
 ) -> Result<(), Error> {
-    let table = Table::read(e, id)?;
-    if table.size == 0 {
-        return first_string_entry(e, id, key, value);
-    }
+    let mut table = Table::read(e, id)?;
     let hash = crate::strings::hash_code(e, key)?;
     let index = string_index(e, &table, key, hash as i32)?;
     if index >= 0 {
         return arrays::put_reference(e, table.entries, index * 2 + 1, value);
     }
-    if table.size == table.capacity {
-        return Err(Error::JavaLinkingUnavailable(
-            "growing a populated String-key ArrayMap".into(),
-        ));
-    }
-    let at = !index;
-    for i in (at..table.size).rev() {
-        let h = table.hash(e, i)?;
-        let k = arrays::get_reference(e, table.entries, i * 2)?;
-        let v = arrays::get_reference(e, table.entries, i * 2 + 1)?;
-        table.write(e, i + 1, h, k, v)?;
-    }
-    table.write(e, at, hash, key, value)?;
-    assign(e, id, MAP, "mSize", "I", Value::Int(table.size + 1))
+    table.insert(e, id, !index, hash, key, value)
 }
 
 // ArrayMap.java:405–420,707–716. The destination is a fresh mutable
@@ -349,9 +357,7 @@ pub(in crate::java::bootstrap) fn copy_into_fresh(
     }
     (out.hashes, out.entries) = allocate_storage(e, input.size)?;
     for i in 0..input.size {
-        let key = arrays::get_reference(e, input.entries, 2 * i)?;
-        let value = arrays::get_reference(e, input.entries, 2 * i + 1)?;
-        out.write(e, i, input.hash(e, i)?, key, value)?;
+        input.copy_entry(e, i, &out, i)?;
     }
     assign(e, dest, MAP, "mHashes", "[I", Value::Reference(out.hashes))?;
     assign(

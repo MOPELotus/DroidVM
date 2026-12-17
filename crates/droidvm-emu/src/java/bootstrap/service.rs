@@ -103,11 +103,12 @@ mod tests {
         assert_eq!(&fresh[1..], &old[1..]);
         assert_eq!(array_map::size(&e, map).unwrap(), 4);
         let other = e.new_string("additional").unwrap();
-        assert!(matches!(
-            record_start(&mut e, other),
-            Err(Error::JavaLinkingUnavailable(_))
-        ));
-        assert_eq!(array_map::size(&e, map).unwrap(), 4);
-        assert_eq!(array_map::lookup_string(&mut e, map, other).unwrap(), 0);
+        record_start(&mut e, other).unwrap();
+        assert_eq!(array_map::size(&e, map).unwrap(), 5);
+        assert_ne!(array_map::lookup_string(&mut e, map, other).unwrap(), 0);
+        assert_eq!(
+            names.map(|key| array_map::lookup_string(&mut e, map, key).unwrap()),
+            fresh
+        );
     }
 }

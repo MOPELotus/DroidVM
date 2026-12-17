@@ -1,5 +1,6 @@
 //! Android 16 ArrayMap.java:89–125,218–280,327–353.
 //! Empty map construction and class keys used during package initialization.
+mod cache;
 mod class_keys;
 use super::{class_value::store, new_default};
 use crate::java::{
@@ -76,23 +77,8 @@ pub(in crate::java) fn initialize_storage(
 }
 
 fn allocate_storage(e: &mut Engine, capacity: i32) -> Result<(u64, u64), Error> {
-    if matches!(capacity, 4 | 8) {
-        let (lock, cache) = if capacity == 4 {
-            ("sBaseCacheLock", "mBaseCache")
-        } else {
-            ("sTwiceBaseCacheLock", "mTwiceBaseCache")
-        };
-        let lock = reference(e, MAP, lock, OBJECT)?;
-        monitor::synchronized(e, lock, |e| {
-            if e.java_methods.classes[MAP].fields[&(cache.into(), OBJECTS.into())]
-                != Value::Reference(0)
-            {
-                return Err(Error::JavaLinkingUnavailable(
-                    "populated ArrayMap cache".into(),
-                ));
-            }
-            Ok(())
-        })?;
+    if let Some(storage) = cache::take(e, capacity)? {
+        return Ok(storage);
     }
     let length = capacity
         .checked_mul(2)
@@ -222,5 +208,71 @@ mod tests {
         assert!(monitor::unlocked(&e, lock).unwrap());
         let eight = create(&mut e, 8).unwrap();
         assert_eq!(arrays::length(&e, backing(&e, eight).1).unwrap(), 16);
+    }
+    #[test]
+    fn identity_entries_survive_growth_and_recycled_arrays_are_cleared() {
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let id = create(&mut e, 4).unwrap();
+        let four = backing(&e, id);
+        let mut keys = vec![];
+        for i in 0..13 {
+            let key = new_default(&mut e, MAP, OBJECT).unwrap();
+            check_identity_key(&e, key).unwrap();
+            let result = identity_entry(&mut e, id, key, MAP, |e| create(e, 0)).unwrap();
+            keys.push((key, result));
+            assert_eq!(size(&e, id).unwrap(), i + 1);
+        }
+        let fields = &e.java_instances.values[&id].fields;
+        let Value::Reference(hash) = fields[&(MAP.into(), "mHashes".into(), "[I".into())] else {
+            panic!()
+        };
+        assert_eq!(arrays::length(&e, hash).unwrap(), 18);
+        for (key, result) in keys {
+            assert_eq!(
+                identity_entry(&mut e, id, key, MAP, |_| panic!()).unwrap(),
+                result
+            );
+        }
+        for (capacity, name) in [(4, "mBaseCache"), (8, "mTwiceBaseCache")] {
+            let head = reference(&e, MAP, name, OBJECTS).unwrap();
+            let hashes = arrays::get_reference(&e, head, 1).unwrap();
+            if capacity == 4 {
+                assert_eq!((hashes, head), four);
+            }
+            let fresh = create(&mut e, capacity).unwrap();
+            assert_eq!(backing(&e, fresh), (hashes, head));
+            for i in 0..capacity * 2 {
+                assert_eq!(arrays::get_reference(&e, head, i).unwrap(), 0);
+            }
+        }
+    }
+
+    #[test]
+    fn cache_keeps_ten_pairs_and_reuses_them_in_reverse_order() {
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let maps: [_; 11] = std::array::from_fn(|_| create(&mut e, 4).unwrap());
+        let pairs = maps.map(|id| backing(&e, id));
+        let keys = ["a", "b", "c", "d", "e"].map(|s| e.new_string(s).unwrap());
+        for id in maps {
+            for key in keys {
+                put_string(&mut e, id, key, id).unwrap();
+            }
+        }
+        assert_eq!(
+            e.java_methods.classes[MAP].fields[&("mBaseCacheSize".into(), "I".into())],
+            Value::Int(10)
+        );
+        for &pair in pairs[..10].iter().rev() {
+            let fresh = create(&mut e, 4).unwrap();
+            assert_eq!(backing(&e, fresh), pair);
+        }
+        assert_eq!(
+            e.java_methods.classes[MAP].fields[&("mBaseCacheSize".into(), "I".into())],
+            Value::Int(0)
+        );
+        let fresh = create(&mut e, 4).unwrap();
+        assert!(!pairs.contains(&backing(&e, fresh)));
     }
 }

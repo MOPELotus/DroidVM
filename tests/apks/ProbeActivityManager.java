@@ -53,6 +53,25 @@ public final class ProbeActivityManager implements IActivityManager {
         return registrations;
     }
 
+    public static int growRegistrations(Context context) {
+        ProbeReceiver first = new ProbeReceiver();
+        expectedFilter = new IntentFilter();
+        context.registerReceiver(first, expectedFilter);
+        IIntentReceiver initial = dispatcher;
+        if (initial == null) return 1;
+        for (int i = 0; i < 12; i++) {
+            ProbeReceiver receiver = new ProbeReceiver();
+            context.registerReceiver(receiver, expectedFilter);
+            IIntentReceiver current = dispatcher;
+            if (current == initial) return 2;
+            context.registerReceiver(receiver, expectedFilter);
+            if (current != dispatcher) return 3;
+        }
+        context.registerReceiver(first, expectedFilter);
+        if (dispatcher != initial || registrations != 13) return 4;
+        return 0;
+    }
+
     public static IBinder create() {
         ProbeActivityManager owner = new ProbeActivityManager();
         owner.token.attachInterface(owner, "android.app.IActivityManager");

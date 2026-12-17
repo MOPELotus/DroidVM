@@ -245,9 +245,42 @@ fn dispose_handle(e: &mut Engine, connection: u64, ptr: u64) -> Result<(), Error
 fn configure(e: &mut Engine, connection: u64) -> Result<u64, Error> {
     pragma::configure(e, connection)?;
     locale::configure(e, connection)?;
-    Err(Error::JavaLinkingUnavailable(
-        "SQLiteConnection.setCustomFunctionsFromConfiguration".into(),
-    ))
+    let config = pragma::Connection::read(e, connection)?.config;
+    check_custom_configuration(e, config)?;
+    Ok(connection)
+}
+
+// SQLiteConnection.java:526–553. All three loops are skipped only when
+// the connection's own copied collections are empty.
+fn check_custom_configuration(e: &Engine, config: u64) -> Result<(), Error> {
+    let collection = |name: &str, ty: &str| match configuration::field(e, config, name, ty)? {
+        Value::Reference(id) if id != 0 => Ok(id),
+        _ => Err(Error::InvalidJavaField(name.into())),
+    };
+    for (name, method) in [
+        (
+            "customScalarFunctions",
+            "nativeRegisterCustomScalarFunction",
+        ),
+        (
+            "customAggregateFunctions",
+            "nativeRegisterCustomAggregateFunction",
+        ),
+    ] {
+        let map = collection(name, "Landroid/util/ArrayMap;")?;
+        if super::array_map::size(e, map)? != 0 {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "SQLiteConnection.{method}"
+            )));
+        }
+    }
+    let list = collection("perConnectionSql", "Ljava/util/ArrayList;")?;
+    if crate::java::array_list::indexed_storage(e, list)?.1 != 0 {
+        return Err(Error::JavaLinkingUnavailable(
+            "SQLiteConnection.executePerConnectionSqlFromConfiguration".into(),
+        ));
+    }
+    Ok(())
 }
 
 // SQLiteConnection.java:215–225,235–279,291–307. A VM error suspends

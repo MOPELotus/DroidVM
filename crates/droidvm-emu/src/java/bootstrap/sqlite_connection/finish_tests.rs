@@ -194,7 +194,7 @@ fn cannot_open_wraps_the_native_exception_before_cleanup() {
 
 #[test]
 #[ignore = "run tests/sqlite/build.sh first"]
-fn registered_guest_open_finishes_and_releases_an_unpublished_handle() {
+fn configured_guest_connection_is_usable_and_failed_reopen_releases_its_handle() {
     use sha2::{Digest, Sha256};
     let (mut e, pool, _, _) = paused(4);
     let bytes = std::fs::read(
@@ -206,12 +206,22 @@ fn registered_guest_open_finishes_and_releases_an_unpublished_handle() {
         .unwrap();
     let path = e.new_string(":memory:").unwrap();
     let source = e.new_sqlite_configuration(path, 0x1000_0000).unwrap();
-    let err = open(&mut e, pool, source, 1, true).unwrap_err();
+    let connection = open(&mut e, pool, source, 1, true).unwrap();
+    assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 10);
+    let sql = pragma::literal(&mut e, "SELECT locale FROM android_metadata").unwrap();
+    let locale = statement::execute_for_string(&mut e, connection, sql).unwrap();
+    assert_eq!(
+        &*crate::strings::contents(&e, locale).unwrap(),
+        "en_US".encode_utf16().collect::<Vec<_>>()
+    );
+    close(&mut e, connection).unwrap();
+    let list = reference(&e, source, "perConnectionSql");
+    crate::java::array_list::append(&mut e, list, path).unwrap();
+    let err = open(&mut e, pool, source, 2, true).unwrap_err();
     assert!(
-        matches!(err,Error::JavaLinkingUnavailable(ref s) if s=="SQLiteConnection.setCustomFunctionsFromConfiguration"),
+        matches!(err,Error::JavaLinkingUnavailable(ref s) if s=="SQLiteConnection.executePerConnectionSqlFromConfiguration"),
         "{err:?}"
     );
-    assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 10);
     for (&id, obj) in &e.java_instances.values {
         if obj.class == OWNER {
             assert_eq!(field(&e, id, "mConnectionPtr"), Value::Long(0));
@@ -222,4 +232,28 @@ fn registered_guest_open_finishes_and_releases_an_unpublished_handle() {
     assert!(
         matches!(native_open(&mut e,&args),Err(Error::JavaLinkingUnavailable(s)) if s.contains("trace/profile"))
     );
+}
+
+#[test]
+fn both_custom_function_maps_block_publication_in_registration_order() {
+    let (mut e, _, id, _) = paused(4);
+    let config = reference(&e, id, "mConfiguration");
+    check_custom_configuration(&e, config).unwrap();
+    let key = e.new_string("f").unwrap();
+    for (name, method) in [
+        (
+            "customAggregateFunctions",
+            "nativeRegisterCustomAggregateFunction",
+        ),
+        (
+            "customScalarFunctions",
+            "nativeRegisterCustomScalarFunction",
+        ),
+    ] {
+        let map = reference(&e, config, name);
+        crate::java::bootstrap::array_map::first_string_entry(&mut e, map, key, key).unwrap();
+        assert!(
+            matches!(check_custom_configuration(&e,config),Err(Error::JavaLinkingUnavailable(s)) if s==format!("SQLiteConnection.{method}"))
+        );
+    }
 }

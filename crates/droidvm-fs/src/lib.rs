@@ -518,7 +518,12 @@ impl Descriptors {
 
     /// Current length of a writable file.
     pub fn writable_length(&self, fd: i32) -> Option<usize> {
-        self.writable(fd)?.file.length()
+        self.writable_metadata(fd).map(|(length, _)| length)
+    }
+
+    /// Size and permission bits of an open writable inode, even after unlink.
+    pub fn writable_metadata(&self, fd: i32) -> Option<(usize, u32)> {
+        self.writable(fd)?.file.metadata()
     }
 
     /// Commit a write at an absolute offset and return the bytes written.

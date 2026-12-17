@@ -227,10 +227,36 @@ impl Writable {
 
     /// Current file length, or `None` when the file does not exist.
     pub fn length(&self, path: &[u8]) -> Option<usize> {
+        self.file_metadata(path).map(|(length, _)| length)
+    }
+
+    /// Newly created files start with owner-only read/write access.
+    pub const DEFAULT_FILE_PERMISSIONS: u32 = 0o600;
+
+    /// Size and permission bits of the named regular file under one store lock.
+    pub fn file_metadata(&self, path: &[u8]) -> Option<(usize, u32)> {
         let name = self.name(path)?;
         let store = self.store.lock().ok()?;
         let id = store.files.get(name)?;
-        Some(store.nodes.get(id)?.bytes.len())
+        let file = store.nodes.get(id)?;
+        Some((file.bytes.len(), file.permissions))
+    }
+
+    /// Update mode bits of a regular file without creating or replacing it.
+    /// Android 16 SQLiteOpenHelper.java:460–463 resets these after opening.
+    pub fn set_file_permissions(&self, path: &[u8], permissions: u32) -> Result<(), u32> {
+        if permissions & !0o7777 != 0 {
+            return Err(22);
+        }
+        let name = self.name(path).ok_or(2_u32)?;
+        let mut store = self.store.lock().map_err(|_| 5_u32)?;
+        store.validate_parent(name)?;
+        if store.directory(name) {
+            return Err(21);
+        }
+        let id = store.lookup(name)?;
+        store.nodes.get_mut(&id).ok_or(5_u32)?.permissions = permissions;
+        Ok(())
     }
 
     /// Atomically rename one regular file, replacing a regular destination.

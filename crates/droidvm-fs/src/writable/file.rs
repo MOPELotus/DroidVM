@@ -7,6 +7,7 @@ pub(super) struct File {
     pub(super) bytes: Vec<u8>,
     pub(super) name: Vec<u8>,
     pub(super) linked: bool,
+    pub(super) permissions: u32,
     opens: usize,
 }
 
@@ -39,6 +40,7 @@ impl Store {
                 bytes,
                 name,
                 linked: true,
+                permissions: Writable::DEFAULT_FILE_PERMISSIONS,
                 opens: 0,
             },
         );
@@ -132,9 +134,10 @@ impl Handle {
         let bytes = &store.nodes.get(&self.id)?.bytes;
         Some(bytes[offset.min(bytes.len() as u64) as usize..].to_vec())
     }
-    pub(crate) fn length(&self) -> Option<usize> {
+    pub(crate) fn metadata(&self) -> Option<(usize, u32)> {
         let store = self.root.store.lock().ok()?;
-        Some(store.nodes.get(&self.id)?.bytes.len())
+        let file = store.nodes.get(&self.id)?;
+        Some((file.bytes.len(), file.permissions))
     }
     pub(crate) fn write(&self, offset: usize, data: &[u8]) -> Result<(), u32> {
         self.root

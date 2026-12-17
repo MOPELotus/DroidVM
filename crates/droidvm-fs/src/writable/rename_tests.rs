@@ -185,3 +185,33 @@ fn a_stale_snapshot_cannot_undo_truncation_and_failed_open_drops_its_handle() {
     root.truncate(MAIN, 1).unwrap();
     assert_eq!(fds.writable_at(id, 0).unwrap(), b"a");
 }
+
+#[test]
+fn mode_belongs_to_the_inode_not_the_path_or_description() {
+    let root = fixture();
+    let mut fds = Descriptors::default();
+    let first = open(&mut fds, &root, MAIN);
+    let replaced = open(&mut fds, &root, OTHER);
+    assert_eq!(root.file_metadata(MAIN), Some((3, 0o600)));
+    root.set_file_permissions(MAIN, 0o660).unwrap();
+    root.rename(MAIN, OTHER).unwrap();
+    assert_eq!(fds.writable_metadata(first), Some((3, 0o660)));
+    assert_eq!(fds.writable_metadata(replaced), Some((5, 0o600)));
+    root.truncate(OTHER, 1).unwrap();
+    assert_eq!(root.file_metadata(OTHER), Some((1, 0o660)));
+    root.unlink(OTHER).unwrap();
+    assert_eq!(root.set_file_permissions(OTHER, 0o660), Err(2));
+    assert_eq!(root.file_metadata(OTHER), None);
+    root.create(OTHER, b"new".to_vec()).unwrap();
+    assert_eq!(root.set_file_permissions(OTHER, 0o10000), Err(22));
+    assert_eq!(root.file_metadata(OTHER), Some((3, 0o600)));
+    assert_eq!(fds.writable_metadata(first), Some((1, 0o660)));
+    assert_eq!(
+        root.set_file_permissions(b"/data/shared_prefs", 0o660),
+        Err(21)
+    );
+    assert_eq!(
+        root.directory_permissions(b"/data/shared_prefs"),
+        Some(0o700)
+    );
+}

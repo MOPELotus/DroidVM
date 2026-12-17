@@ -1,6 +1,9 @@
 //! Android 16 SQLiteConnection.java:105–110,200–211.
 mod cache;
-use super::shapes::set_array;
+use super::{
+    shapes::set_array,
+    sqlite_operation::{begin_open, new_log},
+};
 use crate::{Engine, Error};
 
 const OWNER: &str = "android/database/sqlite/SQLiteConnection";
@@ -62,18 +65,6 @@ fn parameters(e: &mut Engine, config: u64, path: u64) -> Result<NativeOpen, Erro
         lookaside_slot_size: number(e, config, "lookasideSlotSize")?,
         lookaside_slot_count: number(e, config, "lookasideSlotCount")?,
     })
-}
-
-fn new_log(_e: &mut Engine, _connection: u64) -> Result<u64, Error> {
-    Err(Error::JavaLinkingUnavailable(
-        "SQLiteConnection.OperationLog.<init>".into(),
-    ))
-}
-
-fn begin_open(_e: &mut Engine, _log: u64) -> Result<i32, Error> {
-    Err(Error::JavaLinkingUnavailable(
-        "SQLiteConnection.OperationLog.beginOperation".into(),
-    ))
 }
 
 fn native_open(_e: &mut Engine, _args: NativeOpen) -> Result<u64, Error> {

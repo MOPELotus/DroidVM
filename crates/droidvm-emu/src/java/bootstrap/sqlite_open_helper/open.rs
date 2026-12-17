@@ -114,6 +114,14 @@ fn prepare(e: &mut Engine, file: Option<u64>, params: u64) -> Result<(u64, u64),
 
 #[cfg(test)]
 pub(in crate::java) fn configure_test(e: &mut Engine) {
+    e.configure_java_format_locale("US").unwrap();
+    e.configure_clock(
+        std::time::Duration::from_secs(1_700_000_000),
+        std::time::Duration::from_secs(1),
+    )
+    .unwrap();
+    e.configure_android_log("example", Some(4)).unwrap();
+    e.configure_database_trace_enabled(false).unwrap();
     e.configure_hardware_timeout(None).unwrap();
     e.configure_debug_store_enabled(false).unwrap();
     e.configure_application_uid(10_000).unwrap();

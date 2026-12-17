@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteConnection.java:186–191,1615–1629,1650–1673,1919–1944 and RingBuffer.java:34–41,61–65. The two $$Vm classes model the source lambdas. The Supplier captures the operation log, the IntFunction creates only the backing array. No log output or SQL execution.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteConnection$Operation",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnection;",
+          "flags": 4112
+        },
+        {
+          "name": "MAX_TRACE_METHOD_NAME_LEN",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 256
+        },
+        {
+          "name": "EMPTY_OPERATION",
+          "descriptor": "J",
+          "flags": 26,
+          "constant": -1
+        },
+        {
+          "name": "sDateTime",
+          "descriptor": "Ljava/time/format/DateTimeFormatter;",
+          "flags": 26
+        },
+        {
+          "name": "mStartWallTime",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "mStartTime",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "mEndTime",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "mKind",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "mSql",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "mBindArgs",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 1
+        },
+        {
+          "name": "mFinished",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "mException",
+          "descriptor": "Ljava/lang/Exception;",
+          "flags": 1
+        },
+        {
+          "name": "mCookie",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mResultLong",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "mResultString",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "mTraced",
+          "descriptor": "Z",
+          "flags": 1
+        }
+      ],
+      "initializer": "sqlite_operation"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteConnection$OperationLog",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnection;",
+          "flags": 4112
+        },
+        {
+          "name": "MAX_RECENT_OPERATIONS",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 20
+        },
+        {
+          "name": "COOKIE_GENERATION_SHIFT",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 8
+        },
+        {
+          "name": "COOKIE_INDEX_MASK",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 255
+        },
+        {
+          "name": "LONG_OPERATION_THRESHOLD_MS",
+          "descriptor": "J",
+          "flags": 26,
+          "constant": 2000
+        },
+        {
+          "name": "MAX_LONG_OPERATIONS",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 10
+        },
+        {
+          "name": "mOperations",
+          "descriptor": "[Landroid/database/sqlite/SQLiteConnection$Operation;",
+          "flags": 18
+        },
+        {
+          "name": "mIndex",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mGeneration",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mTransaction",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnection$Operation;",
+          "flags": 18
+        },
+        {
+          "name": "mResultLong",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mResultString",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mLongOperations",
+          "descriptor": "Lcom/android/internal/util/RingBuffer;",
+          "flags": 18
+        },
+        {
+          "name": "mTotalLongOperations",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLongLimiter",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnection$RateLimiter;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteConnection$RateLimiter",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mCreationUptimeMs",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mMsPerCredit",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mMaxCredits",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mSpent",
+          "descriptor": "J",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/internal/util/RingBuffer",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/RingBuffer.java",
+      "source_sha256": "04c6c1e0d3b698fb6d699593d6ec05b287e90915f7bfe1d2c01165b9cfca9fd0",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mNewItem",
+          "descriptor": "Ljava/util/function/Supplier;",
+          "flags": 18
+        },
+        {
+          "name": "mBuffer",
+          "descriptor": "[Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mCursor",
+          "descriptor": "J",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/function/IntFunction",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/function/IntFunction.java",
+      "source_sha256": "4d2e85c28eef9014d5342434074dae1b68406ac9d2c7f3c92b144f9cc60b9b0b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteConnection$OperationLog$$VmSupplier",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/Supplier"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "f$0",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnection$OperationLog;",
+          "flags": 4113
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteConnection$OperationLog$$VmBacking",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/function/IntFunction"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

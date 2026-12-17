@@ -271,9 +271,19 @@ mod tests {
     #[test]
     fn primary_failure_consumes_id_without_publishing_or_opening_guard() {
         let (mut e, source) = setup();
+        e.configure_java_format_locale("US").unwrap();
+        e.configure_clock(
+            std::time::Duration::from_secs(8_000),
+            std::time::Duration::from_millis(123),
+        )
+        .unwrap();
+        e.configure_application_uid(10_000).unwrap();
+        e.configure_build_debuggable(false).unwrap();
+        e.configure_android_log("example", Some(4)).unwrap();
+        e.configure_database_trace_enabled(false).unwrap();
         let failure = e.open_sqlite_connection_pool(source).unwrap_err();
         assert!(
-            matches!(&failure,Error::JavaLinkingUnavailable(s) if s.starts_with("SQLiteConnection.")),
+            matches!(&failure,Error::JavaLinkingUnavailable(s) if s == "SQLiteConnection.nativeOpen"),
             "{failure:?}"
         );
         let pool = *e

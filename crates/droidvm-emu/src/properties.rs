@@ -704,6 +704,10 @@ mod inet6_tests {
 #[cfg(test)]
 impl Store {
     pub(crate) fn test_value(&mut self, value: &str) -> Result<(), Error> {
-        self.insert("key", value.into())
+        self.test_property("key", value)
+    }
+
+    pub(crate) fn test_property(&mut self, name: &'static str, value: &str) -> Result<(), Error> {
+        self.insert(name, value.into())
     }
 }

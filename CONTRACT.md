@@ -503,6 +503,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `SQLiteOpenHelper(Context, String, CursorFactory, int)` 构造时校验版本并准备打开参数，不打开数据库。按显式 concurrent_open_helper 标志决定是否按文件名复用锁，示例配置启用。数据库连接与 SQL 执行尚未实现。 getWritableDatabase 依次进入实例锁和打开锁，拒绝递归初始化并解析文件路径。失败时恢复初始化标志，释放锁，不发布数据库。 打开前从 Builder 复制八项参数，引用字段保留对象身份。
 
+`SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。
+
 `File.getCanonicalPath()` 和 `getCanonicalFile()` 在客体挂载目录内规范化路径，可包含尚不存在的尾段。无效路径和超长路径抛出 IOException，越出挂载点或启用规范路径缓存时显式报错。
 
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。

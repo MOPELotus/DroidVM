@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteClosable.java lines 29–45 and SQLiteDatabase.java lines 94–485,526–531. Class initialization creates the active database registry and conflict clauses. No database is opened or registered by this step.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteClosable",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteClosable.java",
+      "source_sha256": "3e4aecbd6bc26220ea6358754890d404489404d743f44e987b8b6f5e6dfb69ea",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Closeable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "mReferenceCount", "descriptor": "I", "flags": 2 },
+        { "name": "mTrackClosure", "descriptor": "Z", "flags": 4 },
+        { "name": "mClosedBy", "descriptor": "Ljava/lang/Throwable;", "flags": 2 }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteDatabase",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDatabase.java",
+      "source_sha256": "8e955eaf2de388aa313ff30afcd870cb2629880a544882f36859ab7401cde611",
+      "parent": "android/database/sqlite/SQLiteClosable",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "SQLiteDatabase" },
+        { "name": "EVENT_DB_CORRUPT", "descriptor": "I", "flags": 26, "seed": 75004 },
+        { "name": "DEBUG_CLOSE_IDLE_CONNECTIONS", "descriptor": "Z", "flags": 26 },
+        { "name": "sActiveDatabases", "descriptor": "Ljava/util/WeakHashMap;", "flags": 10 },
+        { "name": "mThreadSession", "descriptor": "Ljava/lang/ThreadLocal;", "flags": 18 },
+        { "name": "mCursorFactory", "descriptor": "Landroid/database/sqlite/SQLiteDatabase$CursorFactory;", "flags": 18 },
+        { "name": "mErrorHandler", "descriptor": "Landroid/database/DatabaseErrorHandler;", "flags": 18 },
+        { "name": "mLock", "descriptor": "Ljava/lang/Object;", "flags": 18 },
+        { "name": "mCloseGuardLocked", "descriptor": "Ldalvik/system/CloseGuard;", "flags": 18 },
+        { "name": "mConfigurationLocked", "descriptor": "Landroid/database/sqlite/SQLiteDatabaseConfiguration;", "flags": 18 },
+        { "name": "mConnectionPoolLocked", "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool;", "flags": 2 },
+        { "name": "mHasAttachedDbsLocked", "descriptor": "Z", "flags": 2 },
+        { "name": "CONFLICT_ROLLBACK", "descriptor": "I", "flags": 25, "seed": 1 },
+        { "name": "CONFLICT_ABORT", "descriptor": "I", "flags": 25, "seed": 2 },
+        { "name": "CONFLICT_FAIL", "descriptor": "I", "flags": 25, "seed": 3 },
+        { "name": "CONFLICT_IGNORE", "descriptor": "I", "flags": 25, "seed": 4 },
+        { "name": "CONFLICT_REPLACE", "descriptor": "I", "flags": 25, "seed": 5 },
+        { "name": "CONFLICT_NONE", "descriptor": "I", "flags": 25, "seed": 0 },
+        { "name": "CONFLICT_VALUES", "descriptor": "[Ljava/lang/String;", "flags": 25 },
+        { "name": "SQLITE_MAX_LIKE_PATTERN_LENGTH", "descriptor": "I", "flags": 25, "seed": 50000 },
+        { "name": "OPEN_READWRITE", "descriptor": "I", "flags": 25, "seed": 0 },
+        { "name": "OPEN_READONLY", "descriptor": "I", "flags": 25, "seed": 1 },
+        { "name": "OPEN_READ_MASK", "descriptor": "I", "flags": 26, "seed": 1 },
+        { "name": "NO_LOCALIZED_COLLATORS", "descriptor": "I", "flags": 25, "seed": 16 },
+        { "name": "NO_DOUBLE_QUOTED_STRS", "descriptor": "I", "flags": 25, "seed": 32 },
+        { "name": "CREATE_IF_NECESSARY", "descriptor": "I", "flags": 25, "seed": 268435456 },
+        { "name": "ENABLE_WRITE_AHEAD_LOGGING", "descriptor": "I", "flags": 25, "seed": 536870912 },
+        { "name": "ENABLE_LEGACY_COMPATIBILITY_WAL", "descriptor": "I", "flags": 25, "seed": -2147483648 },
+        { "name": "MAX_SQL_CACHE_SIZE", "descriptor": "I", "flags": 25, "seed": 100 },
+        { "name": "JOURNAL_MODE_WAL", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "WAL" },
+        { "name": "JOURNAL_MODE_PERSIST", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "PERSIST" },
+        { "name": "JOURNAL_MODE_TRUNCATE", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "TRUNCATE" },
+        { "name": "JOURNAL_MODE_MEMORY", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "MEMORY" },
+        { "name": "JOURNAL_MODE_DELETE", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "DELETE" },
+        { "name": "JOURNAL_MODE_OFF", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "OFF" },
+        { "name": "SYNC_MODE_EXTRA", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "EXTRA" },
+        { "name": "SYNC_MODE_FULL", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "FULL" },
+        { "name": "SYNC_MODE_NORMAL", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "NORMAL" },
+        { "name": "SYNC_MODE_OFF", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "OFF" }
+      ],
+      "initializer": "sqlite_database",
+      "declares_finalizer": true
+    }
+  ]
+}

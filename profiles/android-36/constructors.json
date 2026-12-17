@@ -3,6 +3,17 @@
   "coverage": "Selected source-backed DEX constructor bodies, including both AtomicBoolean overloads and the Integer(int) superclass chain. Active class initialization remains a prerequisite. JNI NewObject is separate.",
   "constructors": [
     {
+      "class": "android/database/sqlite/SQLiteClosable",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteClosable.java",
+      "source_sha256": "3e4aecbd6bc26220ea6358754890d404489404d743f44e987b8b6f5e6dfb69ea",
+      "effects": [
+        "SQLiteClosable.java:29-45. Start with one reference, no closure tracking and no close cause."
+      ]
+    },
+    {
       "class": "android/database/sqlite/SQLiteOpenHelper",
       "descriptor": "(Landroid/content/Context;Ljava/lang/String;Landroid/database/sqlite/SQLiteDatabase$CursorFactory;I)V",
       "access_flags": 1,

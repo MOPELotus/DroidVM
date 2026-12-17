@@ -330,6 +330,7 @@ fn apply_body(
         super::bootstrap::read_write_lock::OWNER => super::bootstrap::read_write_lock::initialize(engine,object)?,
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
         "android/graphics/Paint" | "android/text/TextPaint" => super::bootstrap::paint::instance::initialize(engine,object,&declaration.class,argument.as_ref())?,
+        super::bootstrap::sqlite_database::CLOSABLE => super::bootstrap::sqlite_database::initialize_closable(engine, object)?,
         "android/os/Handler" => engine.initialize_handler(object, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
         "android/util/TypedValue" => assign(

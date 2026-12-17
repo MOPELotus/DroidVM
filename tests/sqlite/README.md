@@ -27,3 +27,8 @@ are outside this test. The native probe runs independently of the Java API.
 
 The build emits `sqlprobe.so` for the transaction test and
 `libdroidvm_sqlite.so` for guest connections. Both use the same VFS.
+
+Run `tests/sqlite/verify-unicode.sh` after the build to compare the
+printable ASCII subset of UNICODE with ICU4J 76.1 for en and en-US.
+It uses JDK 11+ and a host C compiler for the comparison. Set
+`DROIDVM_ICU4J` to a local copy of the pinned JAR to run offline.

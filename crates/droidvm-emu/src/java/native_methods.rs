@@ -254,6 +254,15 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
     // Collect in batches to bound nested Chain frames on small host stacks.
     let mut methods = core_definitions(class);
     methods.extend(additional_definitions(class));
+    // Android 16 Object.java:315–317, symbolic target for virtual overrides.
+    if class == "java/lang/Object" {
+        methods.push(Method {
+            name: "toString".into(),
+            descriptor: "()Ljava/lang/String;".into(),
+            access_flags: 1,
+            code: None,
+        });
+    }
     if class == "java/lang/CharSequence" {
         methods.extend(CHAR_SEQUENCE.into_iter().map(|(name, descriptor)| Method {
             name: name.into(),

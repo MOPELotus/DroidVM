@@ -1293,7 +1293,9 @@ pub(super) fn object_text(engine: &mut crate::Engine, id: u64) -> Result<u64, Er
         ));
     }
     let target = droidvm_apk::dex::MemberReference {
-        owner: descriptor,
+        // A public override may live on a private DEX class. String.valueOf
+        // references the public Object method and invokes it virtually.
+        owner: "Ljava/lang/Object;".into(),
         name: "toString".into(),
         descriptor: "()Ljava/lang/String;".into(),
     };

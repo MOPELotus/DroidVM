@@ -20,6 +20,7 @@ public final class ProbeActivityManager implements IActivityManager {
 
     private static final class ProbeReceiver extends BroadcastReceiver {
         @Override public void onReceive(Context context, Intent intent) {}
+        @Override public String toString() { return "probe receiver"; }
     }
 
     private static IntentFilter expectedFilter;
@@ -93,6 +94,12 @@ public final class ProbeActivityManager implements IActivityManager {
         context.registerReceiver(second, expectedFilter, expectedPermission, handler, expectedFlags);
         context.registerReceiver(second, expectedFilter, expectedPermission, handler, expectedFlags);
         return registrations == 4 ? 0 : 4;
+    }
+
+    public static int receiverText() {
+        Object receiver = new ProbeReceiver();
+        if (!"probe receiver".equals(String.valueOf(receiver))) return 1;
+        return "probe receiver".equals(receiver.toString()) ? 0 : 2;
     }
 
     public static int schemes(Context context, String equivalent) {

@@ -634,3 +634,12 @@ fn registration_overloads_forward_flags_and_permission_and_bind_the_scheduler() 
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn public_object_method_resolves_the_override_on_a_private_dex_class() -> Result<()> {
+    let (mut e, _) = attached("default.apk")?;
+    let result = e.call_static_java(MANAGER, "receiverText", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

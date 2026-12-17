@@ -177,7 +177,13 @@ pub(super) fn validate_object(e: &crate::Engine) -> Result<(), crate::Error> {
         || class.definition.name != "Ljava/lang/Object;"
         || class.definition.parent.is_some()
         || class.definition.access_flags != 1
-        || class.definition.methods.len() != 1
+        || class.definition.methods.len() != 2
+        || !class.definition.methods.iter().any(|m| {
+            m.name == "toString"
+                && m.descriptor == "()Ljava/lang/String;"
+                && m.access_flags == 1
+                && m.code.is_none()
+        })
         || !class.definition.methods.iter().any(|m| {
             m.name == "equals"
                 && m.descriptor == super::object_equals::SIGNATURE
@@ -301,7 +307,12 @@ mod tests {
         assert_eq!(root.state, State::Uninitialized);
         assert!(root.fields.is_empty());
         assert!(root.definition.parent.is_none());
-        assert_eq!(root.definition.methods.len(), 1);
+        assert_eq!(root.definition.methods.len(), 2);
+        let text = &root.definition.methods[1];
+        assert_eq!(text.name, "toString");
+        assert_eq!(text.descriptor, "()Ljava/lang/String;");
+        assert_eq!(text.access_flags, 1);
+        assert!(text.code.is_none());
         let equals = &root.definition.methods[0];
         assert_eq!(equals.name, "equals");
         assert_eq!(equals.descriptor, super::super::object_equals::SIGNATURE);

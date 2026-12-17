@@ -138,3 +138,38 @@ fn requires_android_namespace_and_matching_compiled_string() {
     }
     reject(&manifest(&IDS, &[&[[3, 0, 10, STRING, 10]]]));
 }
+
+#[test]
+fn default_loader_accepts_omitted_debuggable_but_rejects_ambiguous_metadata() {
+    const DEBUG: u32 = 0x0101_000f;
+    const FALSE: Attribute = [0, 0, ABSENT, 0x1200_0008, 0];
+    let supported = |apps, attributes: &[(&str, u32, Attribute)]| {
+        let mut loader = super::Loader {
+            apps,
+            ..Default::default()
+        };
+        let pool = ["http://schemas.android.com/apk/res/android".into()];
+        for (name, id, attr) in attributes {
+            let bytes: Vec<_> = attr.iter().flat_map(|v| v.to_le_bytes()).collect();
+            loader.read(name, Some(*id), &bytes, &pool).unwrap();
+        }
+        loader.supported()
+    };
+    let valid = ("debuggable", DEBUG, FALSE);
+    assert!(supported(1, &[]));
+    assert!(supported(1, &[valid]));
+    assert!(!supported(0, &[]));
+    assert!(!supported(2, &[]));
+    assert!(!supported(1, &[valid, valid]));
+    for attr in [
+        ("debuggable", DEBUG, [0, 0, ABSENT, 0x1200_0008, u32::MAX]),
+        ("debuggable", DEBUG, [0, 0, ABSENT, STRING, 0]),
+        ("debuggable", DEBUG, [ABSENT, 0, ABSENT, 0x1200_0008, 0]),
+        ("debuggable", 0, FALSE),
+        ("other", DEBUG, FALSE),
+        ("classLoader", 0, FALSE),
+        ("other", 0x0101_056b, FALSE),
+    ] {
+        assert!(!supported(1, &[attr]), "{attr:?}");
+    }
+}

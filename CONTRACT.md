@@ -325,6 +325,8 @@ Engine::new_detached_context(thread: u64, package: u64, override_name: u64) -> R
 Engine::prepare_main_looper() -> Result<u64, Error>
 ```
 
+按 Android 清单默认值，省略 `android:debuggable` 时视为 false。显式可调试应用、自定义 `android:classLoader` 及有歧义的属性不使用默认加载路径。
+
 主 Looper 上的 `attach_activity_thread` 发布唯一的主线程。`bind_primary_application`
 要求该线程和已绑定的单 APK 加载器，返回主包 `LoadedApk`。在工厂运行前先发布
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。

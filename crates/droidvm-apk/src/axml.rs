@@ -188,7 +188,7 @@ impl Loader {
         attr: &[u8],
         pool: &[String],
     ) -> Result<(), ApkError> {
-        if name == "classLoader" {
+        if name == "classLoader" || id == Some(0x0101_056b) {
             self.unsupported = true;
         }
         if id == Some(0x0101_000f) || name == "debuggable" {
@@ -209,11 +209,13 @@ impl Loader {
     }
 
     fn supported(&self) -> bool {
-        self.apps == 1 && self.debuggable == Some(false) && !self.unsupported
+        // Android 16 ParsingPackageUtils.java:2406 sets debuggable to false
+        // when absent. A malformed or duplicate attribute still blocks the loader.
+        self.apps == 1 && !self.debuggable.unwrap_or(false) && !self.unsupported
     }
 }
 
-// Only an explicit non-debuggable application without a custom class loader
+// Only a non-debuggable application without a custom class loader
 // supports this profile's fast lookup exception. Ambiguity disables that path.
 pub(crate) fn parse_application(data: &[u8]) -> Result<(ApkMeta, bool), ApkError> {
     let (mut package, mut version_name, mut version_code, mut target_sdk) =

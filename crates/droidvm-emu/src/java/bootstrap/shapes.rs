@@ -90,6 +90,7 @@ pub(in crate::java) enum Initializer {
     BaseLocale,
     TextUtils,
     Environment,
+    Trace,
     Log,
     System,
     SunVm,
@@ -295,6 +296,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/thread-local-map.json"),
     include_str!("../../../../../profiles/android-36/content-resolver.json"),
     include_str!("process.json"),
+    include_str!("../../../../../profiles/android-36/trace.json"),
     include_str!("time_unit.json"),
     include_str!("uuid.json"),
     include_str!("settings.json"),
@@ -570,6 +572,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         }
         Initializer::Locale => super::locale::initialize(engine),
         Initializer::BaseLocale => super::base_locale::initialize(engine),
+        Initializer::Trace => super::trace::initialize(engine),
         Initializer::Log => super::log::initialize(engine),
         Initializer::Environment => super::environment::initialize(engine),
         Initializer::TextUtils => super::text_utils::initialize(engine),
@@ -1787,6 +1790,7 @@ mod tests {
             .chain(crate::java::bytecode::activity_callbacks::definitions(name))
             .chain(crate::java::preferences::definitions(name))
             .chain(crate::java::bytecode::jni_static::preference_manager::definitions(name))
+            .chain(crate::java::bootstrap::trace::definitions(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::executors::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))
@@ -2128,7 +2132,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 459);
+        assert_eq!(count, 460);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

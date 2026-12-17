@@ -1,0 +1,220 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Trace.java:46–123,181–183,450–535. Only the app tag has an explicit guest query. Native trace recording is unavailable.",
+  "classes": [
+    {
+      "name": "android/os/Trace",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Trace.java",
+      "source_sha256": "f042085c63c05a905a67cf52162dddd73eb28265b30a70f43d022b48265cc53a",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Trace"
+        },
+        {
+          "name": "TRACE_TAG_NEVER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "TRACE_TAG_ALWAYS",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "TRACE_TAG_GRAPHICS",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "TRACE_TAG_INPUT",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "TRACE_TAG_VIEW",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "TRACE_TAG_WEBVIEW",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "TRACE_TAG_WINDOW_MANAGER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 32
+        },
+        {
+          "name": "TRACE_TAG_ACTIVITY_MANAGER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 64
+        },
+        {
+          "name": "TRACE_TAG_SYNC_MANAGER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 128
+        },
+        {
+          "name": "TRACE_TAG_AUDIO",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 256
+        },
+        {
+          "name": "TRACE_TAG_VIDEO",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 512
+        },
+        {
+          "name": "TRACE_TAG_CAMERA",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 1024
+        },
+        {
+          "name": "TRACE_TAG_HAL",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 2048
+        },
+        {
+          "name": "TRACE_TAG_APP",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 4096
+        },
+        {
+          "name": "TRACE_TAG_RESOURCES",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 8192
+        },
+        {
+          "name": "TRACE_TAG_DALVIK",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 16384
+        },
+        {
+          "name": "TRACE_TAG_RS",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 32768
+        },
+        {
+          "name": "TRACE_TAG_BIONIC",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 65536
+        },
+        {
+          "name": "TRACE_TAG_POWER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 131072
+        },
+        {
+          "name": "TRACE_TAG_PACKAGE_MANAGER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 262144
+        },
+        {
+          "name": "TRACE_TAG_SYSTEM_SERVER",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 524288
+        },
+        {
+          "name": "TRACE_TAG_DATABASE",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 1048576
+        },
+        {
+          "name": "TRACE_TAG_NETWORK",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 2097152
+        },
+        {
+          "name": "TRACE_TAG_ADB",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 4194304
+        },
+        {
+          "name": "TRACE_TAG_VIBRATOR",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 8388608
+        },
+        {
+          "name": "TRACE_TAG_AIDL",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 16777216
+        },
+        {
+          "name": "TRACE_TAG_NNAPI",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 33554432
+        },
+        {
+          "name": "TRACE_TAG_RRO",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 67108864
+        },
+        {
+          "name": "TRACE_TAG_THERMAL",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 134217728
+        },
+        {
+          "name": "TRACE_TAG_NOT_READY",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -9223372036854775808
+        },
+        {
+          "name": "MAX_SECTION_NAME_LEN",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 127
+        },
+        {
+          "name": "sEnabledTags",
+          "descriptor": "J",
+          "flags": 74
+        },
+        {
+          "name": "sZygoteDebugFlags",
+          "descriptor": "I",
+          "flags": 10
+        }
+      ],
+      "initializer": "trace"
+    }
+  ]
+}

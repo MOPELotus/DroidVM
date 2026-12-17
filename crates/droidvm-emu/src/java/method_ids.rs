@@ -32,6 +32,7 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
                     &key.name,
                     &key.descriptor,
                 )?)
+            || super::bootstrap::trace::declared(e, &key.class, &key.name, &key.descriptor)?
             || log::declared(e, &key.class, &key.name, &key.descriptor)?
             || charset::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bootstrap::process_name::declared(

@@ -70,6 +70,7 @@ pub(super) mod runtime;
 mod skip_list;
 mod system_cleaner;
 pub(super) mod time_unit;
+pub(super) mod trace;
 mod transaction_executor;
 mod typed_value;
 mod user_handle;

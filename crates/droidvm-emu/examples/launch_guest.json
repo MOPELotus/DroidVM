@@ -13,6 +13,7 @@
   "hardware_timeout": null,
   "service_cache_slots": 3,
   "build_debuggable": false,
+  "app_trace_enabled": false,
   "missing_appops_cache_index": 1,
   "provider_callbacks": true,
   "force_legacy": true,

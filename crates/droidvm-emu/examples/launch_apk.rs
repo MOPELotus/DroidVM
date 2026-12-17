@@ -31,6 +31,7 @@ struct Guest {
     hardware_timeout: Option<i32>,
     service_cache_slots: i32,
     build_debuggable: Option<bool>,
+    app_trace_enabled: Option<bool>,
     missing_appops_cache_index: Option<i32>,
     #[serde(default)]
     provider_callbacks: bool,
@@ -139,6 +140,9 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
         .context("configure_hardware_timeout")?;
     e.configure_service_cache_slots(g.service_cache_slots)
         .context("configure_service_cache_slots")?;
+    if let Some(enabled) = g.app_trace_enabled {
+        e.configure_app_trace_enabled(enabled)?;
+    }
     if let Some(debuggable) = g.build_debuggable {
         e.configure_build_debuggable(debuggable)?;
     }

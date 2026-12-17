@@ -112,8 +112,71 @@ pub(in crate::java::bootstrap) fn get_or_insert(
     key: u64,
     create: impl FnOnce(&mut Engine) -> Result<u64, Error>,
 ) -> Result<u64, Error> {
-    let mut t = Table::read(e, id)?;
     let hash = e.class_identity_hash(key)?;
+    insert_if_absent(e, id, key, hash, create, |e, v| validate_value(e, key, v))
+}
+
+// ArrayMap.java:150–217,606–682. Only for keys that inherit Object's
+// hashCode and equals. VM identity hashes are positive 28-bit integers.
+pub(in crate::java::bootstrap) fn identity_entry(
+    e: &mut Engine,
+    id: u64,
+    key: u64,
+    value_class: &str,
+    create: impl FnOnce(&mut Engine) -> Result<u64, Error>,
+) -> Result<u64, Error> {
+    let hash = e.managed_identity_hash(key)?;
+    insert_if_absent(e, id, key, hash, create, |e, id| {
+        e.java_instances
+            .values
+            .get(&id)
+            .filter(|v| v.construction == Construction::Complete && v.class == value_class)
+            .map(|_| id)
+            .ok_or_else(invalid)
+    })
+}
+pub(in crate::java::bootstrap) fn check_identity_key(e: &Engine, key: u64) -> Result<(), Error> {
+    let instance = e
+        .java_instances
+        .values
+        .get(&key)
+        .filter(|o| o.construction == Construction::Complete)
+        .ok_or_else(invalid)?;
+    let mut owner = instance.class.clone();
+    for _ in 0..e.java_methods.classes.len() {
+        if owner == "java/lang/Object" {
+            return Ok(());
+        }
+        let class = &e
+            .java_methods
+            .classes
+            .get(&owner)
+            .ok_or_else(invalid)?
+            .definition;
+        if class.methods.iter().any(|m| {
+            matches!(
+                (m.name.as_str(), m.descriptor.as_str()),
+                ("hashCode", "()I") | ("equals", "(Ljava/lang/Object;)Z")
+            )
+        }) {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "ArrayMap key overrides hashCode or equals: {owner}"
+            )));
+        }
+        owner = crate::java::classes::name(class.parent.as_deref().ok_or_else(invalid)?)?;
+    }
+    Err(invalid())
+}
+
+fn insert_if_absent(
+    e: &mut Engine,
+    id: u64,
+    key: u64,
+    hash: u32,
+    create: impl FnOnce(&mut Engine) -> Result<u64, Error>,
+    validate: impl Fn(&Engine, u64) -> Result<u64, Error>,
+) -> Result<u64, Error> {
+    let mut t = Table::read(e, id)?;
     let mut at = 0;
     while at < t.size {
         let h = t.hash(e, at)?;
@@ -121,17 +184,17 @@ pub(in crate::java::bootstrap) fn get_or_insert(
             break;
         }
         if h == hash && arrays::get_reference(e, t.entries, at * 2)? == key {
-            return validate_value(e, key, arrays::get_reference(e, t.entries, at * 2 + 1)?);
+            return validate(e, arrays::get_reference(e, t.entries, at * 2 + 1)?);
         }
         at += 1;
     }
     if t.size == t.capacity && t.capacity != 0 {
         return Err(Error::JavaLinkingUnavailable(
-            "growing a populated class cache".into(),
+            "growing a populated identity-key ArrayMap".into(),
         ));
     }
     let value = create(e)?;
-    validate_value(e, key, value)?;
+    validate(e, value)?;
     if t.capacity == 0 {
         (t.hashes, t.entries) = allocate_storage(e, 4)?;
         assign(e, id, MAP, "mHashes", "[I", Value::Reference(t.hashes))?;

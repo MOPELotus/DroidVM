@@ -1,5 +1,6 @@
 //! Android 16 LoadedApk.java:1474–1495, ContextImpl.java:3708–3709,
 //! ActivityThread.java:7790–7799,9159–9160. Primary application only.
+mod receiver;
 use super::{
     fields, member, thread, Engine, Error, Operand, DATA, DATA_T, PKG, STRING, THREAD, THREAD_T,
 };
@@ -187,6 +188,8 @@ impl Engine {
 }
 
 #[cfg(test)]
+pub(in crate::java) use tests::bound_context;
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::java::{arrays, bootstrap, constructors::assign, values::Value};
@@ -215,6 +218,16 @@ mod tests {
         let pkg = super::super::bind_package(&mut e, at, info).unwrap();
         let context = e.new_detached_context(at, pkg, 0).unwrap();
         (e, at, pkg, context, name, other_pkg, other_context)
+    }
+
+    pub(in crate::java) fn bound_context() -> (Engine, u64, u64, u64, u64, u64) {
+        let (mut e, at, pkg, context, _, _, other) = bound();
+        e.properties = crate::properties::Store::device_fixture();
+        e.configure_build_debuggable(false).unwrap();
+        e.initialize_default_instrumentation(at, pkg, context)
+            .unwrap();
+        let app = bootstrap::new_default(&mut e, CONTEXT, APP).unwrap();
+        (e, at, other, pkg, context, app)
     }
 
     fn installed(e: &mut Engine, at: u64) -> u64 {

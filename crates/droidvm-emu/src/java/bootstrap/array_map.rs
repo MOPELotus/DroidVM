@@ -10,7 +10,9 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
-pub(super) use class_keys::{first_string_entry, get_or_insert};
+pub(super) use class_keys::{
+    check_identity_key, first_string_entry, get_or_insert, identity_entry,
+};
 pub(in crate::java::bootstrap) use class_keys::{key_at, lookup_string, size, string_entries};
 
 const MAP: &str = "android/util/ArrayMap";

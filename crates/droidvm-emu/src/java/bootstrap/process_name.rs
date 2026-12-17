@@ -4,6 +4,8 @@ mod publication;
 use crate::java::fields::{self, Operand};
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
+#[cfg(test)]
+pub(in crate::java) use publication::bound_context;
 const THREAD: &str = "android/app/ActivityThread";
 const THREAD_T: &str = "Landroid/app/ActivityThread;";
 const DATA: &str = "android/app/ActivityThread$AppBindData";

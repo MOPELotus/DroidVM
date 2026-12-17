@@ -486,6 +486,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 本地接收器分派使用 IIntentReceiver 的 Binder 存根、LoadedApk 内部类和 IntentReceiverLeaked 异常层级，保留登记位置的客体回溯。
 
+`Engine::primary_receiver_dispatcher` 在主包双层 ArrayMap 中按外层上下文和接收器的对象身份登记，使用已绑定的 Instrumentation 和指定或默认 Handler。重复请求复用本地 Binder。仅处理继承 Object 比较方法且每层不超过四个键的情况。
+
 `Engine::intent_filter_actions` 按当前集合的迭代顺序返回独立的 UTF-16 动作快照。
 
 `broadcast::receiver_flags` 对已校验调用方按框架受保护动作、系统包补充声明、兼容性变更和接收器状态计算注册标志。缺少动作保护信息时指出对应索引。此函数不注册接收器。

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLiteClosable.java lines 29–45 and SQLiteDatabase.java lines 94–485,526–531. Class initialization creates the active database registry and conflict clauses. No database is opened or registered by this step.",
+  "coverage": "Android 16 SQLiteClosable.java lines 29–45 and SQLiteDatabase.java lines 94–485,526–531. Class initialization creates the active database registry and conflict clauses. The VM-private $$VmSessionSupplier captures the database for the source method reference at SQLiteDatabase.java:112–113. Database construction is covered through line 494. No database is opened or registered by this step.",
   "classes": [
     {
       "name": "android/database/sqlite/SQLiteClosable",
@@ -70,6 +70,19 @@
       ],
       "initializer": "sqlite_database",
       "declares_finalizer": true
+    },
+    {
+      "name": "android/database/sqlite/SQLiteDatabase$$VmSessionSupplier",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDatabase.java",
+      "source_sha256": "8e955eaf2de388aa313ff30afcd870cb2629880a544882f36859ab7401cde611",
+      "parent": "java/lang/Object",
+      "interfaces": ["java/util/function/Supplier"],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "database", "descriptor": "Landroid/database/sqlite/SQLiteDatabase;", "flags": 18 }
+      ],
+      "initializer": "empty"
     }
   ]
 }

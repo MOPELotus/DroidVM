@@ -5,6 +5,7 @@ use super::{
     assign, build, construct, invalid, throwable, Engine, Error, Value, BUILDER, MEMBERS, OPEN,
 };
 use crate::java::{classes, file};
+mod instance;
 
 const NULL_FILE: &str = "Attempt to invoke virtual method 'java.lang.String java.io.File.getPath()' on a null object reference";
 const DATABASE: &str = "android/database/sqlite/SQLiteDatabase";
@@ -14,10 +15,8 @@ pub(in crate::java) fn database(
     file: Option<u64>,
     params: u64,
 ) -> Result<u64, Error> {
-    let (_path, _params) = prepare(e, file, params)?;
-    Err(Error::JavaLinkingUnavailable(
-        "SQLiteDatabase.<init>".into(),
-    ))
+    let (path, params) = prepare(e, file, params)?;
+    instance::new(e, path, params)
 }
 
 fn prepare(e: &mut Engine, file: Option<u64>, params: u64) -> Result<(u64, u64), Error> {

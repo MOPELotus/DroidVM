@@ -32,6 +32,20 @@ static int value(sqlite3 *db) {
     return rc == SQLITE_DONE ? end : rc;
 }
 
+// Our xOpen leaves pMethods null on failure (sqlite3.h:742–747,1407–1411).
+// Check an existing main file and its live rollback journal independently.
+static int expect_rejected(const char *path, int kind, int expected) {
+    sqlite3_vfs *vfs = sqlite3_vfs_find("guest");
+    sqlite3_file *f = sqlite3_malloc(vfs->szOsFile);
+    if (!f) return SQLITE_NOMEM;
+    memset(f, 0xff, vfs->szOsFile);
+    int rc = vfs->xOpen(vfs, path, f, kind | SQLITE_OPEN_READWRITE, NULL);
+    int ok = rc == expected && f->pMethods == NULL;
+    if (rc == SQLITE_OK) f->pMethods->xClose(f);
+    sqlite3_free(f);
+    return ok ? SQLITE_OK : SQLITE_MISMATCH;
+}
+
 static int check_modes(sqlite3 *db) {
     const char *bad[] = {
         "PRAGMA journal_mode=WAL", "PRAGMA journal_mode=PERSIST",
@@ -43,6 +57,11 @@ static int check_modes(sqlite3 *db) {
         if (execute(db, bad[i]) != SQLITE_ERROR ||
             strncmp(sqlite3_errmsg(db), "unsupported guest ", 18)) return SQLITE_MISMATCH;
     }
+    if (expect_rejected(DATABASE, SQLITE_OPEN_MAIN_DB, SQLITE_BUSY) ||
+        expect_rejected(DATABASE "-wal", SQLITE_OPEN_WAL, SQLITE_CANTOPEN) ||
+        expect_rejected(DATABASE "-journal-other", SQLITE_OPEN_MAIN_JOURNAL, SQLITE_CANTOPEN) ||
+        expect_rejected(LOGFILE, SQLITE_OPEN_TEMP_JOURNAL, SQLITE_CANTOPEN))
+        return SQLITE_MISMATCH;
     sqlite3_file *file = NULL;
     int rc = sqlite3_file_control(db, "main", SQLITE_FCNTL_FILE_POINTER, &file);
     if (rc != SQLITE_OK) return rc;
@@ -86,6 +105,9 @@ static int probe(sqlite3 *db) {
     if (rc != SQLITE_OK) return rc;
     if (access(LOGFILE, F_OK)) return SQLITE_MISMATCH;
     journal_stage = 4;
+    sqlite3_vfs *vfs = sqlite3_vfs_find("guest");
+    if (expect_rejected(LOGFILE, SQLITE_OPEN_MAIN_JOURNAL, SQLITE_BUSY) ||
+        vfs->xDelete(vfs, LOGFILE, 0) != SQLITE_IOERR_DELETE) return SQLITE_MISMATCH;
     if (journal_scenario == 1) return value(db);
     rc = execute(db, "ROLLBACK");
     if (rc != SQLITE_OK) return rc;

@@ -253,17 +253,19 @@ mod tests {
     }
 
     #[test]
-    fn exact_file_lookup_only_resolves_the_file_and_rejects_traversal_through_it() {
+    fn exact_file_exposes_ancestors_but_not_siblings_or_traversal_through_it() {
         let source = Arc::new(Source(AtomicUsize::new(0)));
         let file: Arc<dyn FileSource> = source.clone();
         let mut mounts = Mounts::default();
         mounts
             .install_lazy_file(b"/app/base.apk", file.clone())
             .unwrap();
+        for path in [b"/app".as_slice(), b"/app/."] {
+            assert!(matches!(mounts.lookup(path), Some(Ok(Mounted::Directory))));
+        }
         for path in [
-            b"/app".as_slice(),
-            b"/app/.",
-            b"/app/other",
+            b"/app/other".as_slice(),
+            b"/ap",
             b"/app/base.apk.bak",
             b"/app/../app/base.apk",
             b"app/base.apk",
@@ -311,7 +313,11 @@ mod tests {
         ] {
             assert!(mounts.install_lazy_file(path, file.clone()).is_err());
         }
-        assert!(mounts.lookup(b"/app/lib").is_none());
+        assert!(matches!(
+            mounts.lookup(b"/app/lib"),
+            Some(Ok(Mounted::Directory))
+        ));
+        assert!(mounts.lookup(b"/app/lib/other").is_none());
         assert!(matches!(mounts.lookup(b"/app/lib/arm64/a"), Some(Err(2))));
         assert!(matches!(
             mounts.lookup(b"/app/base.apk"),

@@ -335,7 +335,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn a_declared_directory_and_a_file_never_share_one_name() {
         let writable = Writable::new(b"/data/files").unwrap();
         // The root itself is a directory and has no storage of its own.
@@ -373,6 +372,7 @@ mod tests {
         assert_eq!(writable.names(), vec![b"state".to_vec()]);
     }
 
+    #[test]
     fn replacing_a_file_reclaims_its_previous_length() {
         let writable = Writable::new(b"/data/files").unwrap();
         let path = b"/data/files/x";

@@ -51,6 +51,7 @@ struct Guest {
     service_cache_slots: i32,
     build_debuggable: Option<bool>,
     app_trace_enabled: Option<bool>,
+    database_trace_enabled: Option<bool>,
     missing_appops_cache_index: Option<i32>,
     #[serde(default)]
     provider_callbacks: bool,
@@ -165,6 +166,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     if let Some(enabled) = g.app_trace_enabled {
         e.configure_app_trace_enabled(enabled)?;
     }
+    if let Some(enabled) = g.database_trace_enabled {
+        e.configure_database_trace_enabled(enabled)?;
+    }
     if let Some(debuggable) = g.build_debuggable {
         e.configure_build_debuggable(debuggable)?;
     }
@@ -275,6 +279,30 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
         .context("call_application_on_create")?;
     e.drain_guest_preference_writes()
         .context("drain_guest_preference_writes")?;
+    Ok(())
+}
+
+#[test]
+fn database_trace_input_is_optional_and_independent_of_app_tracing() -> Result<()> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    assert_eq!(config["database_trace_enabled"], false);
+    for input in [None, Some(true), Some(false)] {
+        config
+            .as_object_mut()
+            .unwrap()
+            .remove("database_trace_enabled");
+        if let Some(enabled) = input {
+            config["database_trace_enabled"] = json!(enabled);
+        }
+        let guest: Guest = serde_json::from_value(config.clone())?;
+        assert_eq!(guest.database_trace_enabled, input);
+        let mut e = Engine::new()?;
+        configure_guest(&mut e, &guest, "org.example.trace")?;
+        assert_eq!(
+            e.configure_database_trace_enabled(true).is_err(),
+            input.is_some()
+        );
+    }
     Ok(())
 }
 

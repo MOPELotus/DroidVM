@@ -328,6 +328,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 要求该线程和已绑定的单 APK 加载器，返回主包 `LoadedApk`。在工厂运行前先发布
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
 此入口只处理默认进程，不连接系统的 ActivityManager。
+清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
 n完成上下文挂接后，宿主可调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
 **需要补完的真实启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：

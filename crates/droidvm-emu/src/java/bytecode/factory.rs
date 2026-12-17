@@ -18,7 +18,14 @@ fn unavailable(reason: &str) -> Error {
 fn framework(e: &mut Engine, loader: u64, name: u64) -> Result<u64, Error> {
     let mirror = class_queries::load_class(e, loader, name)?;
     let owner = classes::name(&class_queries::descriptor(e, mirror)?)?;
-    let instance = new_public_instance(e, &owner)?;
+    // AppComponentFactory.java:73–76 uses Class.newInstance. The default
+    // Application constructor (Application.java:233–235) is a framework
+    // implementation; APK classes must still run their public DEX constructor.
+    let instance = if owner == "android/app/Application" {
+        crate::java::bootstrap::new_default(e, &owner, APP)?
+    } else {
+        new_public_instance(e, &owner)?
+    };
     if !assignability::reference(e, instance, APP)? {
         return Err(unavailable("factory result requires ClassCastException"));
     }
@@ -106,4 +113,25 @@ impl Engine {
         }
         Ok(id)
     }
+}
+
+#[test]
+fn framework_factory_constructs_default_application_through_bound_loader() {
+    let mut e = dex_file::loader_fixture();
+    let (loader, dex) = e
+        .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+        .unwrap();
+    e.bind_apk_class_loader(loader, dex).unwrap();
+    let name = e.new_string("android.app.Application").unwrap();
+    let app = framework(&mut e, loader, name).unwrap();
+    let instance = &e.java_instances.values[&app];
+    assert_eq!(instance.class, "android/app/Application");
+    assert_eq!(instance.construction, Construction::Complete);
+    assert!(instance
+        .constructed_owners
+        .contains("android/content/ContextWrapper"));
+    assert_ne!(app, framework(&mut e, loader, name).unwrap());
+    let unrelated = e.new_string("java.lang.Object").unwrap();
+    assert!(framework(&mut e, loader, unrelated).is_err());
+    e.close_apk_dex(dex).unwrap();
 }

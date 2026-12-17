@@ -176,6 +176,8 @@ pub enum Construction {
 
 `AbsListView.OnScrollListener` 声明三个滚动状态常量和两个抽象回调，可用于加载实现该接口的 DEX 类。视图构造与滚动事件分发未实现。
 
+`HashMap(int)` 和 `LinkedHashMap(int)` 拒绝负容量，按二的幂计算初始阈值，延迟到首次写入时分配桶数组。
+
 `LinkedHashSet` 的无参、容量和集合构造使用按插入顺序链接的 LinkedHashMap。集合构造先按来源长度确定容量，再按迭代顺序去重。支持 add、remove、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶和访问顺序暂不支持。普通 HashSet 也支持删除，字符串按 UTF-16 内容比较，其他键使用对象标识。
 
 HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记录的插入顺序，后者读取双向链。next 检查结构版本，已修改时抛出 ConcurrentModificationException，正常耗尽时抛出 NoSuchElementException。

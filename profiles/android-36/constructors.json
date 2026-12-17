@@ -467,6 +467,17 @@
     },
     {
       "class": "java/util/HashMap",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/util/AbstractMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashMap.java",
+      "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
+      "effects": [
+        "HashMap.java:376-381,444-454,468-470. Validate the capacity, use load factor 0.75 and defer allocation until insertion."
+      ]
+    },
+    {
+      "class": "java/util/HashMap",
       "descriptor": "()V",
       "access_flags": 1,
       "super": "java/util/AbstractMap",
@@ -474,6 +485,17 @@
       "source_sha256": "ca3fbb64943f75889dff01c915581dba48649b3507006a74a2c443ff694f45e5",
       "effects": [
         "Use the default load factor and leave table allocation until the first insertion."
+      ]
+    },
+    {
+      "class": "java/util/LinkedHashMap",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/util/HashMap",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashMap.java",
+      "source_sha256": "0a579f75944f8fdcf15c0ed8716d2509892e8783ed516e824080d5c234b8239e",
+      "effects": [
+        "LinkedHashMap.java:472-475. Forward capacity to HashMap and retain insertion order."
       ]
     },
     {

@@ -166,6 +166,9 @@ fn super_arguments(
             (application::WRAPPER_CTOR, Some(Value::Reference(0)))
         } else if declaration.class == loader::BOOT {
             (loader::PARENT_CTOR, Some(Value::Reference(0)))
+        } else if declaration.class == "java/util/LinkedHashMap" && declaration.descriptor == "(I)V"
+        {
+            ("(I)V", argument.cloned())
         } else if declaration.class == "java/util/LinkedHashSet" {
             // The empty and capacity overloads supply 0.75f and true.
             ("(IFZ)V", Some(argument.cloned().unwrap_or(Value::Int(16))))
@@ -344,14 +347,7 @@ fn apply_body(
         "java/util/WeakHashMap" | "android/util/ArraySet" => {
             super::bootstrap::resource_collections::empty(engine, object, &declaration.class)?;
         }
-        "java/util/HashMap" => assign(
-            engine,
-            object,
-            &declaration.class,
-            "loadFactor",
-            "F",
-            Value::FloatBits(0.75_f32.to_bits()),
-        )?,
+        "java/util/HashMap" => hash_map(engine, object, argument.as_ref())?,
         "java/util/LinkedHashMap" => linked_hash_map(engine, object, &declaration.class)?,
         "java/lang/Boolean" => {
             let Some(value @ Value::Boolean(_)) = argument else {
@@ -444,8 +440,37 @@ fn array_list_storage(
         Value::Reference(data),
     )
 }
-// ConcurrentHashMap.java:704–706,841–843,892–902. The JVM divides as
-// float first, then promotes the result to double before adding one.
+// HashMap.java:376–381,444–478. Keep the table null until the first put.
+fn hash_map(e: &mut Engine, id: u64, arg: Option<&Value>) -> Result<(), Error> {
+    let owner = "java/util/HashMap";
+    let threshold = match arg {
+        None => None,
+        Some(&Value::Int(cap)) if cap < 0 => {
+            return Err(Error::UncaughtJavaException {
+                object: throwable::argument_with_message(
+                    e,
+                    &format!("Illegal initial capacity: {cap}"),
+                )?,
+            })
+        }
+        Some(&Value::Int(cap)) => Some((cap.min(1 << 30) as u32).next_power_of_two() as i32),
+        _ => return Err(invalid("expected HashMap capacity")),
+    };
+    assign(
+        e,
+        id,
+        owner,
+        "loadFactor",
+        "F",
+        Value::FloatBits(0.75_f32.to_bits()),
+    )?;
+    if let Some(n) = threshold {
+        assign(e, id, owner, "threshold", "I", Value::Int(n))?;
+    }
+    Ok(())
+}
+
+// LinkedHashMap.java:472–475,484–487.
 fn linked_hash_map(engine: &mut Engine, object: u64, owner: &str) -> Result<(), Error> {
     assign(engine, object, owner, "putMode", "I", Value::Int(0))?;
     assign(
@@ -458,6 +483,8 @@ fn linked_hash_map(engine: &mut Engine, object: u64, owner: &str) -> Result<(), 
     )
 }
 
+// ConcurrentHashMap.java:704–706,841–843,892–902. The JVM divides as
+// float first, then promotes the result to double before adding one.
 fn concurrent_capacity(e: &mut Engine, id: u64, argument: Option<&Value>) -> Result<(), Error> {
     let capacity = match argument {
         None => return Ok(()),
@@ -1321,6 +1348,59 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn map_capacity_rounds_before_first_insertion_and_rejects_negative_sizes() {
+        use crate::java::instances;
+        let mut e = Engine::new().unwrap();
+        let base = "java/util/HashMap";
+        for owner in [base, "java/util/LinkedHashMap"] {
+            let mut ctor = target(owner);
+            ctor.descriptor = "(I)V".into();
+            for (cap, expected) in [
+                (0, 1),
+                (1, 1),
+                (3, 4),
+                (16, 16),
+                (17, 32),
+                (i32::MAX, 1 << 30),
+            ] {
+                let id = instances::allocate(&mut e, owner, &ctor.owner).unwrap();
+                assert!(invoke_with_int(&mut e, &ctor, id, cap).unwrap());
+                let map = &e.java_instances.values[&id];
+                assert_eq!(map.construction, Construction::Complete);
+                let get =
+                    |key: &str, ty: &str| map.fields[&(base.into(), key.into(), ty.into())].clone();
+                assert_eq!(get("threshold", "I"), Value::Int(expected));
+                assert_eq!(get("loadFactor", "F"), Value::FloatBits(0.75f32.to_bits()));
+                assert_eq!(
+                    get("table", "[Ljava/util/HashMap$Node;"),
+                    Value::Reference(0)
+                );
+                if owner != base {
+                    assert_eq!(
+                        map.fields[&(owner.into(), "accessOrder".into(), "Z".into())],
+                        Value::Boolean(false)
+                    );
+                }
+            }
+            let id = instances::allocate(&mut e, owner, &ctor.owner).unwrap();
+            let Err(Error::UncaughtJavaException { object }) =
+                invoke_with_int(&mut e, &ctor, id, -1)
+            else {
+                panic!()
+            };
+            assert_eq!(
+                e.java_instances.values[&object].class,
+                "java/lang/IllegalArgumentException"
+            );
+            assert_eq!(
+                e.java_instances.values[&id].construction,
+                Construction::Failed
+            );
+            assert!(invoke_with_int(&mut e, &ctor, id, 1).is_err());
+        }
+    }
+
     #[test]
     fn empty_map_constructors_keep_buckets_lazy_and_use_insertion_order() {
         use crate::java::{classes::State, instances};

@@ -24,6 +24,9 @@ public final class ProbeApp extends Application {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        if (base.getApplicationContext() != null) {
+            throw new IllegalStateException("published before attachment");
+        }
         sequence = sequence * 10 + 3;
         try {
             attached = (String) Class.forName("android.app.ActivityThread")
@@ -36,6 +39,9 @@ public final class ProbeApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        if (getApplicationContext() != this) {
+            throw new IllegalStateException("wrong application identity");
+        }
         published = attached;
         sequence = sequence * 10 + 4;
     }

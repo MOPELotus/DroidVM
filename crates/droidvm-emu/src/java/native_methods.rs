@@ -111,6 +111,8 @@ fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
         ("getFilesDir", "()Ljava/io/File;"),
         ("getResources", "()Landroid/content/res/Resources;"),
         ("getPackageManager", "()Landroid/content/pm/PackageManager;"),
+        // Android 16 Context.java:911, ContextWrapper.java:151 and ContextImpl.java:475.
+        ("getApplicationContext", "()Landroid/content/Context;"),
         ("getPackageName", "()Ljava/lang/String;"),
         ("getContentResolver", "()Landroid/content/ContentResolver;"),
     ]
@@ -316,6 +318,13 @@ pub(super) fn check_context_declaration(
             "()Landroid/util/DisplayMetrics;",
         ) => 1,
         (
+            "android/content/Context"
+            | "android/content/ContextWrapper"
+            | "android/app/ContextImpl",
+            "getApplicationContext",
+            "()Landroid/content/Context;",
+        )
+        | (
             "android/content/Context"
             | "android/content/ContextWrapper"
             | "android/app/ContextImpl",

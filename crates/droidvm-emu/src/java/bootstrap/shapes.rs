@@ -1654,6 +1654,10 @@ mod tests {
         assert_eq!(service.descriptor, "(Ljava/lang/String;)Ljava/lang/Object;");
         assert_eq!(service.access_flags, expected_flags);
         assert!(service.code.is_none());
+        let context = find("getApplicationContext");
+        assert_eq!(context.descriptor, "()Landroid/content/Context;");
+        assert_eq!(context.access_flags, expected_flags);
+        assert!(context.code.is_none());
         let info = find("getApplicationInfo");
         assert_eq!(info.descriptor, "()Landroid/content/pm/ApplicationInfo;");
         assert_eq!(info.access_flags, expected_flags);
@@ -1691,6 +1695,7 @@ mod tests {
         let pinned = [
             "getSystemService",
             "getApplicationInfo",
+            "getApplicationContext",
             "getFilesDir",
             "getResources",
             "getPackageName",

@@ -341,6 +341,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 清单解析接口 `droidvm_apk::application_providers` 按声明顺序返回 provider、进程、启用状态、初始化顺序和字符串元数据。它只读取声明，不执行组件。
 
+`Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。
+
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
 `BroadcastReceiver` 支持子类委托基类构造及抽象 `onReceive` 声明，尚未模拟系统广播投递。

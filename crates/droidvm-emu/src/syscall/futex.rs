@@ -20,11 +20,7 @@ const FUTEX_TRYLOCK_PI: u32 = 8;
 const FUTEX_WAIT_BITSET: u32 = 9;
 const FUTEX_WAKE_BITSET: u32 = 10;
 
-/// `futex_op` carries the operation in the low seven bits and the flags above.
-const FUTEX_CMD_MASK: u32 = 0x7f;
-// A private futex never crosses a process boundary, and this VM models a single
-// guest process, so `FUTEX_CMD_MASK` already strips it without a second lookup.
-#[allow(dead_code)]
+const FUTEX_CMD_MASK: u32 = !(FUTEX_PRIVATE_FLAG | FUTEX_CLOCK_REALTIME);
 const FUTEX_PRIVATE_FLAG: u32 = 128;
 const FUTEX_CLOCK_REALTIME: u32 = 256;
 
@@ -45,7 +41,7 @@ fn word(engine: &Engine, address: u64) -> Result<u32, Error> {
 ///
 /// `futex` takes a *relative* timeout, unlike the absolute deadlines bionic's
 /// pthread entry points pass. A null pointer waits forever.
-fn deadline(engine: &Engine, pointer: u64, realtime: bool) -> Result<Option<i128>, Error> {
+fn deadline(engine: &Engine, pointer: u64) -> Result<Option<i128>, Error> {
     if pointer == 0 {
         return Ok(None);
     }
@@ -61,18 +57,7 @@ fn deadline(engine: &Engine, pointer: u64, realtime: bool) -> Result<Option<i128
         return Ok(Some(-1));
     }
     let relative = i128::from(seconds) * NS_PER_SEC + i128::from(nanos);
-    // A realtime timeout is measured from the wall clock and translated the
-    // same way bionic translates its absolute deadlines.
-    let now = if realtime {
-        let (real_sec, real_ns) = crate::clocks::read_clock(crate::cond_deadline::REALTIME)?;
-        let (mono_sec, mono_ns) = crate::clocks::read_clock(crate::cond_deadline::MONOTONIC)?;
-        i128::from(mono_sec) * NS_PER_SEC + i128::from(mono_ns)
-            - (i128::from(real_sec) * NS_PER_SEC + i128::from(real_ns))
-    } else {
-        let (sec, ns) = crate::clocks::read_clock(crate::cond_deadline::MONOTONIC)?;
-        i128::from(sec) * NS_PER_SEC + i128::from(ns)
-    };
-    Ok(Some(now + relative))
+    Ok(Some(crate::cond_deadline::now()? + relative))
 }
 
 /// Park the caller on `address`, or return the errno a failed wait reports.
@@ -84,11 +69,8 @@ fn wait(
     realtime: bool,
     abi: Abi,
 ) -> Result<(), Error> {
-    // Compare before blocking. Skipping this would lose a wake that lands
-    // between the caller's own check and the sleep.
-    if word(engine, address)? != value {
-        return abi.failure(engine, EAGAIN);
-    }
+    // Android common 6.12 kernel/futex/waitwake.c:671–684. A replay
+    // completes the previous wait even if the owner has changed the word.
     let key = Wait::Mutex(address);
     // A resumed waiter replays this import with the stored outcome; it must
     // not sample the clock or re-read the word a second time.
@@ -98,12 +80,20 @@ fn wait(
         }
         return engine.set_ret(0);
     }
-    let end = deadline(engine, timeout, realtime)?;
-    match end {
-        // An invalid timespec is reported before the thread is parked.
-        Some(end) if end < 0 => return abi.failure(engine, EINVAL),
-        Some(end) => engine.scheduler.arm(engine.current_tid, end),
-        None => {}
+    // kernel/futex/syscalls.c:91–95,149–181. Validate the relative
+    // timeout before do_futex checks flags and the compared word.
+    let end = deadline(engine, timeout)?;
+    if end.is_some_and(|value| value < 0) {
+        return abi.failure(engine, EINVAL);
+    }
+    if realtime {
+        return abi.failure(engine, ENOSYS);
+    }
+    if word(engine, address)? != value {
+        return abi.failure(engine, EAGAIN);
+    }
+    if let Some(end) = end {
+        engine.scheduler.arm(engine.current_tid, end);
     }
     Err(Error::ThreadBlocked(address))
 }
@@ -135,7 +125,7 @@ pub(super) fn call(engine: &mut Engine, base: u32, abi: Abi) -> Result<(), Error
             operation & FUTEX_CLOCK_REALTIME != 0,
             abi,
         ),
-        FUTEX_WAKE => wake(engine, address, value),
+        FUTEX_WAKE if operation & FUTEX_CLOCK_REALTIME == 0 => wake(engine, address, value),
         // PI mutexes, requeues and the deprecated descriptor form are not
         // reachable from the guest paths this VM models.
         FUTEX_FD | FUTEX_REQUEUE | FUTEX_CMP_REQUEUE | FUTEX_WAKE_OP | FUTEX_LOCK_PI
@@ -186,19 +176,64 @@ mod tests {
     }
 
     #[test]
-    fn the_private_and_clock_flags_are_stripped_from_the_command() {
+    fn private_is_allowed_but_realtime_is_invalid_for_wait_and_wake() {
         let mut engine = Engine::new().unwrap();
         let address = word_at(&mut engine, 7);
-        // FUTEX_WAIT | FUTEX_PRIVATE_FLAG | FUTEX_CLOCK_REALTIME
-        args(
-            &mut engine,
-            address,
-            FUTEX_WAIT | FUTEX_PRIVATE_FLAG | FUTEX_CLOCK_REALTIME,
-            9,
-            0,
-        );
+        args(&mut engine, address, FUTEX_WAIT | FUTEX_PRIVATE_FLAG, 9, 0);
         call(&mut engine, 0, Abi::Raw).unwrap();
         assert_eq!(engine.reg(0).unwrap() as i64, -i64::from(EAGAIN));
+        let bad = timespec(&mut engine, 0, -1);
+        let valid = timespec(&mut engine, 2, 0);
+        for (op, timeout, expected) in [
+            (FUTEX_WAIT, bad, EINVAL),
+            (FUTEX_WAIT | FUTEX_CLOCK_REALTIME, bad, EINVAL),
+            (FUTEX_WAIT | FUTEX_CLOCK_REALTIME, valid, ENOSYS),
+            (FUTEX_WAKE | FUTEX_CLOCK_REALTIME, bad, ENOSYS),
+            (FUTEX_WAIT | 512, 0, ENOSYS),
+        ] {
+            args(&mut engine, address, op | FUTEX_PRIVATE_FLAG, 9, timeout);
+            call(&mut engine, 0, Abi::Raw).unwrap();
+            assert_eq!(engine.reg(0).unwrap() as i64, -i64::from(expected));
+            assert!(!engine.scheduler.has_timers());
+        }
+    }
+
+    #[test]
+    fn retry_consumes_a_stored_wake_or_timeout_before_reading_the_word_and_timespec() {
+        use crate::scheduler::ResumeGate;
+        for expired in [true, false] {
+            let mut e = Engine::new().unwrap();
+            let gate = ResumeGate::default();
+            let peer = e.uc.context_init().unwrap();
+            e.scheduler.enqueue(1, 2, peer).unwrap();
+            let address = word_at(&mut e, 7);
+            let valid = timespec(&mut e, 60, 0);
+            args(&mut e, address, FUTEX_WAIT, 7, valid);
+            assert!(matches!(
+                call(&mut e, 0, Abi::Raw),
+                Err(Error::ThreadBlocked(_))
+            ));
+            gate.park(&mut e, Wait::Mutex(address), 0x4000).unwrap();
+            e.write_u32(address, 8).unwrap();
+            e.write_u64(valid + 8, u64::MAX).unwrap();
+            if expired {
+                e.scheduler.arm(1, 0);
+            }
+            args(&mut e, address, FUTEX_WAKE, 1, 0);
+            call(&mut e, 0, Abi::Raw).unwrap();
+            assert_eq!(e.reg(0).unwrap(), u64::from(!expired));
+            gate.rotate(&mut e).unwrap();
+            call(&mut e, 0, Abi::Raw).unwrap();
+            assert_eq!(
+                e.reg(0).unwrap() as i64,
+                if expired { -i64::from(ETIMEDOUT) } else { 0 }
+            );
+            assert!(!e.scheduler.has_timers());
+            args(&mut e, address, FUTEX_WAIT, 7, 0);
+            call(&mut e, 0, Abi::Raw).unwrap();
+            assert_eq!(e.reg(0).unwrap() as i64, -i64::from(EAGAIN));
+            e.cpu_clock.finish().unwrap();
+        }
     }
 
     #[test]

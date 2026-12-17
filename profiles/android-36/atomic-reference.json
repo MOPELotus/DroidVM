@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 AtomicReference.java:51\u201380. Static VALUE binding and the no-argument constructor. Generic VarHandle invocation is unavailable.",
+  "coverage": "Android 16 AtomicReference.java:51–80,87–89,122–124. Static VALUE binding, no-argument constructor, get and compareAndSet. Generic VarHandle invocation is unavailable.",
   "classes": [
     {
       "name": "java/util/concurrent/atomic/AtomicReference",

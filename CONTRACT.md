@@ -170,7 +170,7 @@ pub enum Construction {
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。
 
-`AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。
+`AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。 get 读取 volatile 引用。compareAndSet 校验字段句柄并按引用身份比较，比较与写回之间不让出执行权。
 
 `WeakReference(Object)` 写入引用目标并保持队列为空，尚无自动清除和入队行为。 无并发回收时，Reference.get 使用当前 volatile 引用值。
 

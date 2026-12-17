@@ -1409,3 +1409,45 @@ fn reference_get_is_inherited_and_reads_the_live_volatile_slot() {
         Err(Error::JavaLinkingUnavailable(_))
     ));
 }
+
+#[test]
+fn atomic_reference_jni_compares_identity_and_preserves_null_in_all_argument_forms() {
+    use crate::java::atomic::REFERENCE;
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class(REFERENCE).unwrap();
+    let constructor = lookup(&mut e, class, "<init>", "()V").unwrap();
+    let get = lookup(&mut e, class, "get", "()Ljava/lang/Object;").unwrap();
+    let cas = lookup(
+        &mut e,
+        class,
+        "compareAndSet",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Z",
+    )
+    .unwrap();
+    assert!(constructor != 0 && get != 0 && cas != 0);
+    let id = dispatch(&mut e, 28, class, constructor, 0).unwrap();
+    let first = e.new_string("same text").unwrap();
+    let other = e.new_string("same text").unwrap();
+    assert_ne!(first, other);
+    e.uc.reg_write(RegisterARM64::X4, first).unwrap();
+    assert_eq!(dispatch(&mut e, 37, id, cas, 0).unwrap(), 1);
+    boolean_arguments(&mut e, id, cas, &[other, 0], Some(false));
+    boolean_arguments(&mut e, id, cas, &[first, first], Some(true));
+    for slot in 34..=36 {
+        assert_eq!(dispatch(&mut e, slot, id, get, 0).unwrap(), first);
+    }
+    let saved = e.alloc_data(16, 16).unwrap();
+    e.write_u64(saved, first).unwrap();
+    e.write_u64(saved + 8, other).unwrap();
+    let list = e.alloc_data(32, 16).unwrap();
+    e.write(list, &[0; 32]).unwrap();
+    e.write_u64(list + 8, saved + 16).unwrap();
+    e.write_u32(list + 24, (-16_i32) as u32).unwrap();
+    assert_eq!(dispatch(&mut e, 38, id, cas, list).unwrap(), 1);
+    assert_eq!(dispatch(&mut e, 34, id, get, 0).unwrap(), other);
+    e.write_u64(saved, other).unwrap();
+    e.write_u64(saved + 8, 0).unwrap();
+    assert_eq!(dispatch(&mut e, 39, id, cas, saved).unwrap(), 1);
+    assert_eq!(dispatch(&mut e, 34, id, get, 0).unwrap(), 0);
+    assert_eq!(jni::pending(&e), None);
+}

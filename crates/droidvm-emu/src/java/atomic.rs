@@ -1,16 +1,19 @@
-//! Android 16 `AtomicBoolean` and `AtomicInteger` volatile access and bound int updates.
+//! Android 16 volatile access and bound atomic updates.
+mod reference;
 use super::{
     fields::{self, Operand},
     instances::Construction,
 };
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
+pub(super) use reference::{reference_compare_and_set, reference_get, REFERENCE};
 
 pub(super) const BOOLEAN: &str = "java/util/concurrent/atomic/AtomicBoolean";
 pub(super) const INTEGER: &str = "java/util/concurrent/atomic/AtomicInteger";
 
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
     let methods: &[(&str, &str)] = match owner {
+        REFERENCE => reference::METHODS,
         BOOLEAN => &[("get", "()Z"), ("set", "(Z)V"), ("getAndSet", "(Z)Z")],
         INTEGER => &[("get", "()I"), ("set", "(I)V")],
         _ => &[],
@@ -31,6 +34,11 @@ pub(super) fn declared(e: &Engine, owner: &str, name: &str, desc: &str) -> Resul
     if !definitions(owner).any(|m| m.name == name && m.descriptor == desc) {
         return Ok(false);
     }
+    let field_type = if owner == REFERENCE {
+        reference::OBJECT
+    } else {
+        "I"
+    };
     if !e.java_methods.classes.get(owner).is_some_and(|class| {
         class.source.is_none()
             && class.bootstrap_shape.is_some()
@@ -38,7 +46,10 @@ pub(super) fn declared(e: &Engine, owner: &str, name: &str, desc: &str) -> Resul
                 m.name == name && m.descriptor == desc && m.access_flags == 0x11 && m.code.is_none()
             })
             && class.definition.fields.iter().any(|f| {
-                f.name == "value" && f.descriptor == "I" && f.access_flags == 0x42 && !f.is_static
+                f.name == "value"
+                    && f.descriptor == field_type
+                    && f.access_flags == 0x42
+                    && !f.is_static
             })
     }) {
         return Err(invalid());

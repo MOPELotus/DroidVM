@@ -315,6 +315,21 @@ fn atomic_method(
     args: &[Register],
 ) -> Result<Returned, Error> {
     use crate::java::atomic;
+    if owner == atomic::REFERENCE {
+        return match (name, args) {
+            ("get", []) => atomic::reference_get(e, receiver).map(Returned::Reference),
+            ("compareAndSet", [expected, new]) => {
+                let value = |arg: &Register| match arg {
+                    Reference(id) => Ok(*id),
+                    Word(0) => Ok(0),
+                    _ => Err(invalid("expected AtomicReference argument")),
+                };
+                atomic::reference_compare_and_set(e, receiver, value(expected)?, value(new)?)
+                    .map(|b| Returned::Word(u32::from(b)))
+            }
+            _ => Err(invalid("invalid AtomicReference arguments")),
+        };
+    }
     let input = match (name, args) {
         ("get", []) => None,
         ("set", [Word(value)]) => Some(*value),

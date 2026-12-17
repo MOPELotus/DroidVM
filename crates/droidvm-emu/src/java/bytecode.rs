@@ -1568,6 +1568,7 @@ pub(in crate::java) fn type_descriptor(ty: &super::Type) -> String {
 mod tests {
     mod array_clone;
     mod atomic_constructor;
+    mod atomic_reference;
     mod boolean_boxing;
     mod boxing;
     mod builder;
@@ -3536,6 +3537,7 @@ mod tests {
                     "VZ" => "Z",
                     "ZC" => "C",
                     "ZL" if matches!(name, "add" | "contains") => "Ljava/lang/Object;",
+                    "ZLL" if name == "compareAndSet" => "Ljava/lang/Object;",
                     "ZL" if owner == "Landroid/text/TextUtils;" => "Ljava/lang/CharSequence;",
                     _ => "I",
                 },
@@ -3595,6 +3597,7 @@ mod tests {
                     b'L' if owner == "Landroid/os/Handler;" => 1,
                     b'L' if name == "attachBaseContext" => 1,
                     b'L' if owner == "Landroid/text/TextUtils;" && shorty == "ZL" => 1_u16,
+                    b'L' if name == "compareAndSet" => 1,
                     b'L' => 0_u16,
                     b'I' | b'Z' | b'C' => 1,
                     _ => panic!("unexpected fixture parameter"),

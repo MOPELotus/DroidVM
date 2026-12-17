@@ -11,6 +11,7 @@ use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 
 mod pool;
+mod single;
 
 const OWNER: &str = "java/util/concurrent/Executors";
 const FACTORY: &str = "java/util/concurrent/Executors$DefaultThreadFactory";
@@ -26,6 +27,14 @@ pub(in crate::java) fn definition(owner: &str) -> impl Iterator<Item = Method> +
         (
             "newFixedThreadPool",
             "(I)Ljava/util/concurrent/ExecutorService;",
+        ),
+        (
+            "newSingleThreadExecutor",
+            "()Ljava/util/concurrent/ExecutorService;",
+        ),
+        (
+            "newSingleThreadExecutor",
+            "(Ljava/util/concurrent/ThreadFactory;)Ljava/util/concurrent/ExecutorService;",
         ),
     ]
     .into_iter()
@@ -43,9 +52,15 @@ pub(in crate::java) fn invoke(
     name: &str,
     args: &[crate::java::bytecode::Register],
 ) -> Result<u64, Error> {
-    use crate::java::bytecode::Register::Word;
+    use crate::java::bytecode::Register::{Reference, Word};
     match (name, args) {
         ("defaultThreadFactory", []) => default_factory(e),
+        ("newSingleThreadExecutor", []) => {
+            let factory = default_factory(e)?;
+            single::create(e, factory)
+        }
+        ("newSingleThreadExecutor", [Reference(id)]) => single::create(e, *id),
+        ("newSingleThreadExecutor", [Word(0)]) => single::create(e, 0),
         ("newFixedThreadPool", [Word(size)]) => pool::fixed(e, *size as i32, None),
         _ => Err(Error::InvalidJavaMethod(
             "invalid Executors arguments".into(),
@@ -241,7 +256,7 @@ mod tests {
         assert!(!declared(
             &e,
             OWNER,
-            "newSingleThreadExecutor",
+            "newWorkStealingPool",
             "()Ljava/util/concurrent/ExecutorService;"
         )
         .unwrap());

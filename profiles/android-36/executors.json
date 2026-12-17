@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Executors and its default thread factory. Construction allocates counters and captures the caller's thread group.",
+  "coverage": "Android 16 Executors and its default thread factory. Construction allocates counters and captures the caller's thread group. Single-thread executors delegate to a fixed pool and register a cleaner. $$VmShutdown is the guest VM representation of the source lambda, with the executor as its only capture. No command or cleanup execution.",
   "classes": [
     {
       "name": "java/util/concurrent/Executors",
@@ -57,6 +57,61 @@
         }
       ],
       "initializer": "executors"
+    },
+    {
+      "name": "java/util/concurrent/Executors$DelegatedExecutorService",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/Executors.java",
+      "source_sha256": "50500e3e27ce0db1d08a2d6e6590683fdbe7b4bbce5806800c9852ed3f342ed5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/concurrent/ExecutorService"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "e",
+          "descriptor": "Ljava/util/concurrent/ExecutorService;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/Executors$AutoShutdownDelegatedExecutorService",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/Executors.java",
+      "source_sha256": "50500e3e27ce0db1d08a2d6e6590683fdbe7b4bbce5806800c9852ed3f342ed5",
+      "parent": "java/util/concurrent/Executors$DelegatedExecutorService",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "cleanable",
+          "descriptor": "Ljava/lang/ref/Cleaner$Cleanable;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/concurrent/Executors$$VmShutdown",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/concurrent/Executors.java",
+      "source_sha256": "50500e3e27ce0db1d08a2d6e6590683fdbe7b4bbce5806800c9852ed3f342ed5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Runnable"
+      ],
+      "flags": 4112,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "executor",
+          "descriptor": "Ljava/util/concurrent/ExecutorService;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
     }
   ]
 }

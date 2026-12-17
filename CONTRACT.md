@@ -188,6 +188,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `Executors.newFixedThreadPool(int)` 创建具有固定核心和最大线程数、真实工作队列与同步状态的线程池。数量非正时抛出 IllegalArgumentException。构造时不预启动工作线程，尚未支持提交任务。
 
+`Executors.newSingleThreadExecutor` 的无参与指定工厂重载构造单线程池，返回委托包装对象，并为该对象注册引用底层池的清理动作。
+
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
 
 `JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。

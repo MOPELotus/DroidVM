@@ -50,7 +50,6 @@ mod file_offsets;
 #[cfg(test)]
 mod file_tests;
 pub(super) mod finalizers;
-mod guest_env;
 pub(super) mod handler;
 mod instrumentation;
 mod integer;

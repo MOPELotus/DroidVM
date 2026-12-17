@@ -35,6 +35,7 @@ pub mod elf;
 mod execution;
 mod extra_stacks;
 mod files;
+mod guest_env;
 mod heap;
 mod java;
 mod java_properties;
@@ -642,6 +643,7 @@ impl Engine {
             name if matches!(
                 name,
                 "getauxval"
+                    | "getenv"
                     | "sysconf"
                     | "get_nprocs_conf"
                     | "__system_property_get"
@@ -973,6 +975,8 @@ impl Engine {
     fn dispatch_host_import(&mut self, name: &str) -> Result<(), Error> {
         if name == "getauxval" {
             auxv::get(self)
+        } else if name == "getenv" {
+            guest_env::getenv(self)
         } else if name == palette::GET_PRIORITY {
             palette::get_priority(self)
         } else if matches!(name, "sysconf" | "get_nprocs_conf") {

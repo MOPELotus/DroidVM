@@ -5,13 +5,32 @@ use crate::{strings, Engine, Error};
 const MAX_ENTRIES: usize = 4096;
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 
-pub(super) fn lookup(e: &Engine, key: &str) -> Result<Option<String>, Error> {
-    let Some(&cell) = e.imports.get("environ") else {
-        return Ok(None);
-    };
+// Android 16 bionic upstream-openbsd/lib/libc/stdlib/getenv.c:45–79.
+// Return a pointer into the original guest entry, including non-UTF-8 bytes.
+// Bionic stops the name at the first '=' even if more text follows it.
+pub(crate) fn getenv(e: &mut Engine) -> Result<(), Error> {
+    let name = strings::c_bytes(e, e.reg(0)?)?;
+    let key = name.split(|&b| b == b'=').next().unwrap_or_default();
+    e.set_ret(locate(e, key)?.unwrap_or(0))
+}
+
+pub(crate) fn lookup(e: &Engine, key: &str) -> Result<Option<String>, Error> {
     if key.is_empty() || key.contains(['=', '\0']) {
         return Ok(None);
     }
+    locate(e, key.as_bytes())?
+        .map(|value| {
+            String::from_utf8(strings::c_bytes(e, value)?).map_err(|_| {
+                Error::InvalidJavaString("invalid UTF-8 in guest environment value".into())
+            })
+        })
+        .transpose()
+}
+
+fn locate(e: &Engine, key: &[u8]) -> Result<Option<u64>, Error> {
+    let Some(&cell) = e.imports.get("environ") else {
+        return Ok(None);
+    };
     let mut slot = e.read_u64(cell)?;
     if slot == 0 {
         return Ok(None);
@@ -26,14 +45,14 @@ pub(super) fn lookup(e: &Engine, key: &str) -> Result<Option<String>, Error> {
         remaining = remaining
             .checked_sub(entry.len() + 1)
             .ok_or_else(|| Error::Allocation("guest environment byte budget exceeded".into()))?;
-        if let Some(value) = entry
-            .strip_prefix(key.as_bytes())
-            .and_then(|suffix| suffix.strip_prefix(b"="))
+        if entry
+            .strip_prefix(key)
+            .is_some_and(|suffix| suffix.starts_with(b"="))
         {
-            let value = std::str::from_utf8(value).map_err(|_| {
-                Error::InvalidJavaString("invalid UTF-8 in guest environment value".into())
-            })?;
-            return Ok(Some(value.to_owned()));
+            let value = pointer
+                .checked_add(key.len() as u64 + 1)
+                .ok_or_else(|| Error::Allocation("guest environment pointer overflow".into()))?;
+            return Ok(Some(value));
         }
         slot = slot
             .checked_add(8)
@@ -67,6 +86,29 @@ mod tests {
         table
     }
 
+    #[test]
+    fn native_getenv_returns_the_live_byte_pointer_and_tracks_environ_replacement() {
+        let mut e = Engine::new().unwrap();
+        e.import_stub("getenv").unwrap();
+        let name = e.alloc_data(16, 8).unwrap();
+        e.write(name, b"PATH=ignored\0").unwrap();
+        let read = |e: &mut Engine| {
+            e.uc.reg_write(crate::reg_x(0), name).unwrap();
+            e.dispatch_host_import("getenv").unwrap();
+            e.reg(0).unwrap()
+        };
+        assert_eq!(read(&mut e), 0);
+        let table = install(&mut e, &[b"PATH_OTHER=no", b"PATH=\xff=x", b"PATH=later"]);
+        let value = e.read_u64(table + 8).unwrap() + 5;
+        assert_eq!(read(&mut e), value);
+        e.write(value, b"yes\0").unwrap();
+        assert_eq!(lookup(&e, "PATH").unwrap().as_deref(), Some("yes"));
+        let next = install(&mut e, &[b"PATH="]);
+        assert_eq!(read(&mut e), e.read_u64(next).unwrap() + 5);
+        let cell = e.data_import("environ").unwrap();
+        e.write_u64(cell, 0).unwrap();
+        assert_eq!(read(&mut e), 0);
+    }
     #[test]
     fn follows_the_current_guest_table_and_never_falls_back_to_host_variables() {
         let mut e = Engine::new().unwrap();

@@ -1,5 +1,5 @@
 //! Android 16 Environment.java lines 100–114, 160–183, 818–980 and 1545–1554.
-use super::guest_env;
+use crate::guest_env;
 mod storage;
 use crate::java::{
     arrays, constructors,

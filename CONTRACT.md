@@ -204,7 +204,7 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `JSONArray(Collection)` 复制精确 ArrayList 中已支持的元素。空集合引用生成空数组，集合内的 Java null 包装成 JSONObject.NULL。`put(Object)` 保留字符串、JSONObject、JSONObject.NULL 或 Java null 的原引用，getString 与紧凑输出读取对象的当前内容。解析产生的省略项输出 null。
 
-`JSONObject()` 为每个实例新建 LinkedHashMap。类初始化创建装箱的负零与共享的 JSONObject.NULL 对象。该哨兵对象的方法尚未实现。 put(String, Object) 支持字符串和 NULL，传入 Java null 删除键。按插入顺序输出紧凑 JSON，替换已有值不改变顺序。
+`JSONObject()` 为每个实例新建 LinkedHashMap。类初始化创建装箱的负零与共享的 JSONObject.NULL 对象。该哨兵对象的方法尚未实现。 put(String, Object) 支持字符串和 NULL，传入 Java null 删除键。按插入顺序输出紧凑 JSON，替换已有值不改变顺序。 optString 对缺失的键返回默认字符串，对显式 NULL 返回文本 null。
 
 ### 2.3 值
 

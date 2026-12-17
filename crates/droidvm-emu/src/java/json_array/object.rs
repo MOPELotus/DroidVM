@@ -1,4 +1,4 @@
-//! Android 16 JSONObject.java:267–278,356–361,699–706,731–737.
+//! Android 16 JSONObject.java:267–278,356–361,407–409,571–583,699–706,731–737.
 //! Keys retain their insertion positions on replacement. Java null removes
 //! a mapping, whereas the NULL singleton is stored as an explicit JSON null.
 use super::{
@@ -7,12 +7,17 @@ use super::{
 use crate::java::bootstrap::hash_map;
 pub(super) use crate::java::bootstrap::json_object::OWNER;
 
-pub(super) const METHODS: [(&str, &str); 2] = [
+pub(super) const METHODS: [(&str, &str); 4] = [
     (
         "put",
         "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;",
     ),
     ("toString", "()Ljava/lang/String;"),
+    (
+        "optString",
+        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+    ),
+    ("optString", "(Ljava/lang/String;)Ljava/lang/String;"),
 ];
 const MAP: &str = "java/util/LinkedHashMap";
 const ENTRY: &str = "java/util/LinkedHashMap$Entry";
@@ -106,6 +111,23 @@ pub(super) fn invoke(
                 hash_map::access(e, pairs, key, Some(value))?;
             }
             Ok(Returned::Reference(id))
+        }
+        ("optString", [key] | [key, _]) => {
+            let key = argument(key)?;
+            let fallback = args.get(1).map(argument).transpose()?;
+            if key != 0 && !crate::strings::is_string(e, key)
+                || fallback.is_some_and(|v| v != 0 && !crate::strings::is_string(e, v))
+            {
+                return Err(invalid());
+            }
+            let value = hash_map::access(e, map(e, id)?, key, None)?;
+            // JSON.java:86–93 returns the original String, and coerces
+            // JSONObject.NULL with String.valueOf instead of the fallback.
+            Ok(Returned::Reference(match (value, fallback) {
+                (0, Some(v)) => v,
+                (0, None) => crate::strings::intern_units(e, &[])?,
+                _ => super::compact::as_string(e, value)?,
+            }))
         }
         ("toString", []) => {
             let mut text = Vec::new();
@@ -201,6 +223,33 @@ mod tests {
         put(&mut e, id, a, b).unwrap();
         assert_eq!(text(&mut e, id), r#"{"b":null,"a\/":"b"}"#);
     }
+    #[test]
+    fn optional_string_distinguishes_a_missing_key_from_explicit_null() {
+        let mut e = Engine::new().unwrap();
+        let id = new_default(&mut e, OWNER, "Lorg/json/JSONObject;").unwrap();
+        let key = e.new_string("key").unwrap();
+        let equal = e.new_string("key").unwrap();
+        let fallback = e.new_string("fallback").unwrap();
+        let value = e.new_string("value").unwrap();
+        let args = [Register::Reference(equal), Register::Reference(fallback)];
+        assert_eq!(call(&mut e, id, 2, &args).unwrap(), fallback);
+        assert_eq!(call(&mut e, id, 2, &[Register::Word(0); 2]).unwrap(), 0);
+        let empty = crate::strings::intern_units(&mut e, &[]).unwrap();
+        assert_eq!(call(&mut e, id, 3, &args[..1]).unwrap(), empty);
+        put(&mut e, id, key, value).unwrap();
+        assert_eq!(call(&mut e, id, 2, &args).unwrap(), value);
+        assert_eq!(call(&mut e, id, 3, &args[..1]).unwrap(), value);
+        let null = sentinel(&e).unwrap();
+        put(&mut e, id, key, null).unwrap();
+        let literal = call(&mut e, id, 2, &args).unwrap();
+        assert_eq!(
+            literal,
+            crate::strings::intern_units(&mut e, &[110, 117, 108, 108]).unwrap()
+        );
+        put(&mut e, id, key, 0).unwrap();
+        assert_eq!(call(&mut e, id, 2, &args).unwrap(), fallback);
+    }
+
     #[test]
     fn null_name_is_checked_after_the_null_value_removal_path() {
         let mut e = Engine::new().unwrap();

@@ -190,6 +190,8 @@ DEX 虚调用数组 `clone()` 保留运行时数组类型和长度。基本类�
 
 `Collections.singletonList` 保留唯一元素的引用，包括 null。支持 List.size、isEmpty 和独立迭代器的 hasNext、next，耗尽后抛出 NoSuchElementException。
 
+`Collections.unmodifiableMap` 以原 Map 作为只读视图的底层对象，传入精确同类视图时复用，传入 null 抛出 NullPointerException。未实现只读视图的完整成员方法。
+
 `HashMap(int)` 和 `LinkedHashMap(int)` 拒绝负容量，按二的幂计算初始阈值，延迟到首次写入时分配桶数组。 LinkedHashMap 继承的 put 与通过 Map 接口的写入共享同一份有序条目。 containsKey 能区分缺失键与空值，Class 键按客体镜像身份哈希。
 
 `LinkedHashSet` 的无参、容量和集合构造使用按插入顺序链接的 LinkedHashMap。集合构造先按来源长度确定容量，再按迭代顺序去重。支持 add、remove、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶和访问顺序暂不支持。普通 HashSet 也支持删除，字符串按 UTF-16 内容比较，其他键使用对象标识。

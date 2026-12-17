@@ -327,6 +327,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::bootstrap::bundle::definitions(class))
         .chain(super::asset_tables::xml::definitions(class))
         .chain(super::bytecode::cow::definitions(class))
+        .chain(super::bootstrap::unmodifiable_map::definition(class))
         .chain(super::bytecode::synchronized_list::definitions(class))
         .chain(super::bytecode::hash_set::definitions(class))
         .chain(super::bytecode::network_interface::definitions(class))

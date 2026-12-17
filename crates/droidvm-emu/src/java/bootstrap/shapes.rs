@@ -1847,6 +1847,7 @@ mod tests {
             .chain(crate::java::json_array::definitions(name))
             .chain(crate::java::bootstrap::streams::input::definitions(name))
             .chain(crate::java::arrays::copy_of::definitions(name))
+            .chain(crate::java::bootstrap::unmodifiable_map::definition(name))
             .chain(crate::java::bootstrap::readers::definitions(name))
             .chain(crate::java::bootstrap::character::definitions(name))
             .chain(crate::java::bootstrap::provider::definitions(name))

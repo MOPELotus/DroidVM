@@ -250,6 +250,14 @@ fn collection_or_path(
     {
         return super::network_interface::enumerate(e).map(Some);
     }
+    if crate::java::bootstrap::unmodifiable_map::declared(
+        e,
+        class,
+        &method.name,
+        &method.descriptor,
+    )? {
+        return crate::java::bootstrap::unmodifiable_map::invoke(e, arguments).map(Some);
+    }
     if super::synchronized_list::declared(e, class, &method.name, &method.descriptor)? {
         return super::synchronized_list::factory(e, arguments).map(Some);
     }

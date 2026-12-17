@@ -804,15 +804,6 @@ fn bootstrap_parent(
         {
             "java/util/AbstractMap"
         }
-        (
-            "java/util/Collections$UnmodifiableMap",
-            [("m", "Ljava/util/Map;", Value::Reference(id))],
-        ) if engine.java_instances.values.get(id).is_some_and(|map| {
-            map.class == "java/util/HashMap" && map.construction == Construction::Complete
-        }) =>
-        {
-            "java/lang/Object"
-        }
         ("java/util/Collections$EmptySet", []) => "java/util/AbstractSet",
         ("java/util/Collections$EmptyList", []) => "java/util/AbstractList",
         (

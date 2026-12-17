@@ -3553,6 +3553,7 @@ mod tests {
             bytes.extend_from_slice(&((shorty.len() - 1) as u32).to_le_bytes());
             for (position, kind) in shorty.bytes().skip(1).enumerate() {
                 let index = match kind {
+                    b'L' if name == "unmodifiableMap" => 2,
                     b'L' if name == "instantiateClassLoader" => {
                         if position == 0 {
                             2

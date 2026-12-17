@@ -16,7 +16,8 @@ const LOOKUP_DESC: &str = "Ljava/lang/invoke/MethodHandles$Lookup;";
 const MAP: &str = "Ljava/util/Map;";
 const CLASS: &str = "Ljava/lang/Class;";
 const HASH_MAP: &str = "java/util/HashMap";
-const WRAPPER: &str = "java/util/Collections$UnmodifiableMap";
+#[cfg(test)]
+use super::unmodifiable_map::WRAPPER;
 
 fn invalid(message: &str) -> Error {
     Error::JavaLinkingUnavailable(message.into())
@@ -104,14 +105,7 @@ fn build_mapping(engine: &mut Engine) -> Result<u64, Error> {
         .string_factories
         .insert(backing, mapping);
     classes::initialize_engine(engine, "java/util/Collections", engine.current_tid)?;
-    let wrapper = instances::allocate(engine, "java/util/Collections", &format!("L{WRAPPER};"))?;
-    constructors::bootstrap(
-        engine,
-        wrapper,
-        WRAPPER,
-        &[("m", MAP, Value::Reference(backing))],
-    )?;
-    Ok(wrapper)
+    super::unmodifiable_map::wrap(engine, backing)
 }
 
 pub(super) fn initialize_lookup(engine: &mut Engine) -> Result<(), Error> {

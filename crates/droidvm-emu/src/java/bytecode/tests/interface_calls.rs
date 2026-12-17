@@ -553,3 +553,58 @@ fn string_subsequences_follow_utf16_boundaries_and_copy_proper_slices() {
         }
     }
 }
+
+#[test]
+fn unmodifiable_map_factory_shares_backing_and_reuses_an_exact_view() {
+    use crate::java::{bootstrap::new_default, values::Value};
+    let mut e = Engine::new().unwrap();
+    let map = new_default(
+        &mut e,
+        "java/util/LinkedHashMap",
+        "Ljava/util/LinkedHashMap;",
+    )
+    .unwrap();
+    let src = bootstrap_method_source(
+        "Ljava/util/Collections;",
+        "unmodifiableMap",
+        "Ljava/util/Map;",
+        "LL",
+    );
+    for opcode in [0x1071, 0x0177] {
+        let mut m = ordinary(
+            "(Ljava/util/Map;)Ljava/util/Map;",
+            1,
+            1,
+            &[opcode, 0, 0, 0x000c, 0x0011],
+        );
+        m.code.as_mut().unwrap().outgoing = 1;
+        let run = |e: &mut Engine, receiver| {
+            execute_static(
+                OBJECT,
+                &m,
+                Some(&src),
+                &[Register::Reference(receiver)],
+                Some(e),
+            )
+        };
+        let Returned::Reference(view) = run(&mut e, map).unwrap() else {
+            panic!()
+        };
+        let obj = &e.java_instances.values[&view];
+        assert_eq!(obj.class, "java/util/Collections$UnmodifiableMap");
+        assert_eq!(obj.construction, Construction::Complete);
+        assert_eq!(
+            obj.fields[&(obj.class.clone(), "m".into(), "Ljava/util/Map;".into())],
+            Value::Reference(map)
+        );
+        assert_eq!(run(&mut e, view).unwrap(), Returned::Reference(view));
+        assert_ne!(run(&mut e, map).unwrap(), Returned::Reference(view));
+        let Err(Error::UncaughtJavaException { object }) = run(&mut e, 0) else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            "java/lang/NullPointerException"
+        );
+    }
+}

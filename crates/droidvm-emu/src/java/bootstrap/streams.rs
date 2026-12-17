@@ -1,4 +1,5 @@
 //! Android 16 FileInputStream.java:76–103,230–258 and FileOutputStream.java:94–119,309–337 for shared descriptors.
+pub(in crate::java) mod input;
 use super::{class_value::store, new_default};
 use crate::java::{
     assignability, classes,
@@ -56,14 +57,29 @@ pub(in crate::java) fn file_stream(
     e: &mut Engine,
     id: u64,
     owner: &str,
+    descriptor: &str,
     arg: Option<&Value>,
 ) -> Result<(), Error> {
+    if owner == "java/io/FileInputStream" && descriptor == "(Ljava/lang/String;)V" {
+        return input::initialize(e, id, arg);
+    }
     let Some(Value::Reference(fd)) = arg else {
         return Err(Error::InvalidJavaMethod("expected FileDescriptor".into()));
     };
     if !assignability::reference(e, *fd, FD)? {
         return Err(Error::InvalidJavaObject("expected FileDescriptor".into()));
     }
+    components(e, id, owner)?;
+    if *fd == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::null_with_message(e, "fdObj == null")?,
+        });
+    }
+    assign(e, id, owner, "fd", FD, Value::Reference(*fd))?;
+    assign(e, id, owner, "isFdOwner", "Z", Value::Boolean(false))
+}
+
+fn components(e: &mut Engine, id: u64, owner: &str) -> Result<u64, Error> {
     let lock = new_default(e, owner, OBJ)?;
     assign(e, id, owner, "closeLock", OBJ, Value::Reference(lock))?;
     let guard = construct(e, &[GUARD], |_, _, _| Ok(()))?;
@@ -84,11 +100,5 @@ pub(in crate::java) fn file_stream(
         "Llibcore/io/IoTracker;",
         Value::Reference(tracker),
     )?;
-    if *fd == 0 {
-        return Err(Error::UncaughtJavaException {
-            object: throwable::null_with_message(e, "fdObj == null")?,
-        });
-    }
-    assign(e, id, owner, "fd", FD, Value::Reference(*fd))?;
-    assign(e, id, owner, "isFdOwner", "Z", Value::Boolean(false))
+    Ok(guard)
 }

@@ -224,6 +224,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         .chain(super::dex_path::definitions(class))
         .chain(super::dex_path::lookup::definition(class))
         .chain(super::file_descriptor::definitions(class))
+        .chain(super::bootstrap::streams::input::definitions(class))
         .chain(super::atomic::definitions(class))
         .chain(super::bootstrap::random::definitions(class))
         .chain(super::bootstrap::date_format::definitions(class))

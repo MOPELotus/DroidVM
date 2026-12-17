@@ -228,6 +228,18 @@ impl<'a> Frame<'a> {
             .map(|&i| self.get(i))
             .collect::<Result<Vec<_>, _>>()?;
         let interface = matches!(instruction as u8, 0x72 | 0x78);
+        if !interface {
+            if let Some(value) = crate::java::bootstrap::streams::input::invoke(
+                engine,
+                &self.class,
+                &target,
+                receiver,
+                &args[1..],
+            )? {
+                self.pending_result = Some(value);
+                return Ok(None);
+            }
+        }
         if let Some(value) =
             modeled_collection_call(engine, &self.class, &target, receiver, &args, interface)?
         {

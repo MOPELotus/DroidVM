@@ -19,7 +19,7 @@ fn constant(e: &Engine, name: &str) -> Result<u64, Error> {
     Ok(*id)
 }
 
-fn is_invalid(e: &mut Engine, id: u64, units: &[u16]) -> Result<bool, Error> {
+pub(in crate::java) fn is_invalid(e: &mut Engine, id: u64, units: &[u16]) -> Result<bool, Error> {
     let key = (FILE.into(), "status".into(), TYPE.into());
     let Some(&Value::Reference(cached)) = e.java_instances.values[&id].fields.get(&key) else {
         return Err(invalid("missing File.status"));

@@ -642,6 +642,17 @@
     },
     {
       "class": "java/io/FileInputStream",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/io/InputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileInputStream.java",
+      "source_sha256": "b16bdd6d564c05718eff183472312fc6390142a8834a08cb1dec7b230435d444",
+      "effects": [
+        "Normalize through File(String), open a read-only guest descriptor, take ownership, and record the allocation in CloseGuard."
+      ]
+    },
+    {
+      "class": "java/io/FileInputStream",
       "descriptor": "(Ljava/io/FileDescriptor;)V",
       "access_flags": 1,
       "super": "java/io/InputStream",

@@ -226,6 +226,7 @@ fn run_owner(
             engine,
             object,
             &declaration.class,
+            &declaration.descriptor,
             argument.as_ref(),
         )?;
     } else if declaration.class == "java/io/FileDescriptor" {
@@ -976,7 +977,7 @@ pub(super) fn string_argument(
         name: "<init>".into(),
         descriptor: "(Ljava/lang/String;)V".into(),
     };
-    if owner != super::builder::OWNER
+    if !matches!(owner, super::builder::OWNER | "java/io/FileInputStream")
         || !invoke_argument(e, &target, receiver, Some(Value::Reference(input)))?
     {
         return Err(invalid("unknown String constructor target"));

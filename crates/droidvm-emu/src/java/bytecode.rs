@@ -774,7 +774,7 @@ impl<'a> Frame<'a> {
                 super::constructors::invoke_argument(engine, target, receiver, arg)?
             }
             "(Ljava/lang/String;)V"
-                if owner == super::builder::OWNER
+                if matches!(owner, super::builder::OWNER | "java/io/FileInputStream")
                     || super::file::declared(engine, owner, &target.name, &target.descriptor)? =>
             {
                 let input = match self.get(registers[1])? {

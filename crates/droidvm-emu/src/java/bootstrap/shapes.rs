@@ -1744,6 +1744,7 @@ mod tests {
             .chain(crate::java::bootstrap::hash_map::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))
             .chain(crate::java::array_list::definition(name))
+            .chain(crate::java::bootstrap::streams::input::definitions(name))
             .chain(crate::java::arrays::copy_of::definitions(name))
             .chain(crate::java::bytecode::synchronized_list::definitions(name))
             .chain(

@@ -53,6 +53,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 文件读取使用客体 IOException 和 FileNotFoundException 的受检异常继承链。ErrnoException 保留系统调用名与 errno 的字段声明，不提供无参或仅字符串的构造器。
 
+`FileInputStream(String)` 从客体文件系统打开路径，支持 read(byte[], int, int) 和 close。已知缺失与未建模路径分开处理，流仅关闭自身拥有的描述符，拒绝误用已复用的槽位。
+
 已确立的显式输入（现有 API 签名不得变更语义）：
 
 | API | 语义 |

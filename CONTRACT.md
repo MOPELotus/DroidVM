@@ -166,7 +166,7 @@ pub enum Construction {
 
 `Character.isWhitespace(char)` 与 `isSpaceChar(char)` 按 Android 的 BMP 规则判断。类初始化发布 char 类型镜像和方向表。
 
-`CharSequence.length()` 支持 DEX 接口调用的普通和范围寄存器形式。String 按 UTF-16 单元计数，其他接收者走虚分派。 charAt 按有符号索引读取 UTF-16 单元。String 越界时 DEX 和 JNI 均产生包含长度与索引的 StringIndexOutOfBoundsException。
+`CharSequence.length()` 支持 DEX 接口调用的普通和范围寄存器形式。String 按 UTF-16 单元计数，其他接收者走虚分派。 charAt 按有符号索引读取 UTF-16 单元。String 越界时 DEX 和 JNI 均产生包含长度与索引的 StringIndexOutOfBoundsException。 String.substring 和 subSequence 的完整区间复用原引用，其他合法区间按 UTF-16 单元复制。
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。
 

@@ -483,3 +483,73 @@ fn char_sequence_char_at_uses_utf16_code_units_and_signed_bounds() {
         }
     }
 }
+
+#[test]
+fn string_subsequences_follow_utf16_boundaries_and_copy_proper_slices() {
+    let mut e = Engine::new().unwrap();
+    let text = e.new_string("a😀").unwrap();
+    for (owner, name, result, opcode, regs) in [
+        (
+            "Ljava/lang/CharSequence;",
+            "subSequence",
+            "Ljava/lang/CharSequence;",
+            0x0378,
+            0,
+        ),
+        (
+            "Ljava/lang/String;",
+            "subSequence",
+            "Ljava/lang/CharSequence;",
+            0x306e,
+            0x210,
+        ),
+        (
+            "Ljava/lang/String;",
+            "substring",
+            "Ljava/lang/String;",
+            0x0374,
+            0,
+        ),
+    ] {
+        let src = bootstrap_method_source(owner, name, result, "LII");
+        let mut m = ordinary(
+            &format!("({owner}II){result}"),
+            3,
+            3,
+            &[opcode, 0, regs, 0x000c, 0x0011],
+        );
+        m.code.as_mut().unwrap().outgoing = 3;
+        let run = |e: &mut Engine, a, b| {
+            execute_static(
+                OBJECT,
+                &m,
+                Some(&src),
+                &[
+                    Register::Reference(text),
+                    Register::Word(a),
+                    Register::Word(b),
+                ],
+                Some(e),
+            )
+        };
+        assert_eq!(run(&mut e, 0, 3).unwrap(), Returned::Reference(text));
+        let Returned::Reference(part) = run(&mut e, 1, 2).unwrap() else {
+            panic!()
+        };
+        assert_eq!(&*crate::strings::contents(&e, part).unwrap(), &[0xd83d]);
+        let Returned::Reference(empty) = run(&mut e, 3, 3).unwrap() else {
+            panic!()
+        };
+        assert!(crate::strings::contents(&e, empty).unwrap().is_empty());
+        assert_ne!(run(&mut e, 3, 3).unwrap(), Returned::Reference(empty));
+        for (a, b) in [(u32::MAX, 0), (2, 1), (0, 4)] {
+            let Err(Error::UncaughtJavaException { object }) = run(&mut e, a, b) else {
+                panic!()
+            };
+            assert_eq!(
+                e.java_instances.values[&object].class,
+                "java/lang/StringIndexOutOfBoundsException"
+            );
+        }
+    }
+}

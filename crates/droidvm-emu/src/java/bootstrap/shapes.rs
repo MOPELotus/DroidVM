@@ -1566,7 +1566,7 @@ mod tests {
     }
 
     fn check_string_methods(class: &RuntimeClass) {
-        assert_eq!(class.definition.methods.len(), 23);
+        assert_eq!(class.definition.methods.len(), 25);
         let overloads: Vec<_> = class
             .definition
             .methods
@@ -2038,7 +2038,7 @@ mod tests {
             assert_eq!(
                 methods.len(),
                 if name == "java/lang/CharSequence" {
-                    2
+                    4
                 } else {
                     1
                 }

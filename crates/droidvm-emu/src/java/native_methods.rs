@@ -50,7 +50,7 @@ fn declarations() -> &'static [Declaration] {
 // Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882 and 3929.
 // charAt is native. The others have explicit VM implementations for their
 // Java bodies. No inherited method, overloaded name or static call is implied.
-const STRING_METHODS: [(&str, &str, u32); 22] = [
+const STRING_METHODS: [(&str, &str, u32); 24] = [
     ("valueOf", "(I)Ljava/lang/String;", 9),
     ("valueOf", "(J)Ljava/lang/String;", 9),
     ("valueOf", "(Z)Ljava/lang/String;", 9),
@@ -66,6 +66,8 @@ const STRING_METHODS: [(&str, &str, u32); 22] = [
     ("length", "()I", 1),
     ("isEmpty", "()Z", 1),
     ("charAt", "(I)C", 0x101),
+    ("subSequence", "(II)Ljava/lang/CharSequence;", 1),
+    ("substring", "(II)Ljava/lang/String;", 1),
     ("equals", "(Ljava/lang/Object;)Z", 1),
     ("startsWith", "(Ljava/lang/String;)Z", 1),
     ("startsWith", "(Ljava/lang/String;I)Z", 1),
@@ -181,18 +183,25 @@ fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
         }))
 }
 
+// Android 16 CharSequence.java:67,87,122,131.
+pub(super) const CHAR_SEQUENCE: [(&str, &str); 4] = [
+    ("length", "()I"),
+    ("charAt", "(I)C"),
+    ("subSequence", "(II)Ljava/lang/CharSequence;"),
+    ("toString", "()Ljava/lang/String;"),
+];
+
 pub(super) fn definitions(class: &str) -> Vec<Method> {
     // Collect in batches to bound nested Chain frames on small host stacks.
     let mut methods = core_definitions(class);
     methods.extend(additional_definitions(class));
-    // Android 16 CharSequence.java:87
     if class == "java/lang/CharSequence" {
-        methods.push(Method {
-            name: "charAt".into(),
-            descriptor: "(I)C".into(),
+        methods.extend(CHAR_SEQUENCE.into_iter().map(|(name, descriptor)| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
             access_flags: 0x401,
             code: None,
-        });
+        }));
     }
     methods
 }
@@ -225,7 +234,6 @@ fn core_definitions(class: &str) -> Vec<Method> {
                     "onReceive",
                     "(Landroid/content/Context;Landroid/content/Intent;)V",
                 )),
-                "java/lang/CharSequence" => Some(("length", "()I")),
                 "java/lang/Runnable" => Some(("run", "()V")),
                 "java/lang/Thread$UncaughtExceptionHandler" => Some((
                     "uncaughtException",

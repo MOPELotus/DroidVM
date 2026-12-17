@@ -899,6 +899,35 @@ fn string_char_at(e: &mut Engine, units: &[u16], index: i32) -> Result<Returned,
     })
 }
 
+// String.java:2535–2549,2586–2588,4517–4522. ART native/java_lang_String.cc:70–81
+// allocates a fresh String for every proper slice, including empty slices.
+fn substring(
+    e: &mut Engine,
+    receiver: u64,
+    units: &[u16],
+    begin: i32,
+    end: i32,
+) -> Result<Returned, Error> {
+    use crate::java::constructors::throwable;
+    let length = units.len() as i32;
+    if begin < 0 || begin > end || end > length {
+        let message = format!("begin {begin}, end {end}, length {length}");
+        return Err(Error::UncaughtJavaException {
+            object: throwable::construct(
+                e,
+                "java/lang/StringIndexOutOfBoundsException",
+                throwable::Message::Text(&message),
+            )?,
+        });
+    }
+    if begin == 0 && end == length {
+        return Ok(Returned::Reference(receiver));
+    }
+    Ok(Returned::Reference(
+        e.new_utf16_string(&units[begin as usize..end as usize])?,
+    ))
+}
+
 pub(super) fn invoke(
     e: &mut Engine,
     target: &MemberReference,
@@ -956,6 +985,9 @@ pub(super) fn invoke(
         ("toCharArray", []) => {
             return native_methods::invoke_virtual(e, target, receiver)
                 .map(|id| id.map(Returned::Reference))
+        }
+        ("substring" | "subSequence", [Word(begin), Word(end)]) => {
+            substring(e, receiver, &contents, *begin as i32, *end as i32)?
         }
         ("charAt", [Word(index)]) => string_char_at(e, &contents, *index as i32)?,
         ("startsWith", [Reference(other)]) => Returned::Word(u32::from(

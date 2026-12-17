@@ -130,10 +130,8 @@ impl<'a> Frame<'a> {
         }
         let interface = match target.owner.as_str() {
             "Ljava/lang/CharSequence;"
-                if matches!(
-                    (target.name.as_str(), target.descriptor.as_str()),
-                    ("length", "()I") | ("charAt", "(I)C")
-                ) =>
+                if crate::java::native_methods::CHAR_SEQUENCE
+                    .contains(&(target.name.as_str(), target.descriptor.as_str())) =>
             {
                 SEQUENCE
             }

@@ -13,6 +13,7 @@ mod context_impl;
 pub use context::ApplicationContextInputs;
 mod loader;
 mod paths;
+mod providers;
 mod resource_key;
 mod static_resources;
 const PKG: &str = "android/app/LoadedApk";

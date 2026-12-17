@@ -61,7 +61,7 @@ struct Snapshot {
 
 #[derive(Clone, Default, Debug)]
 pub(super) struct Store {
-    unlocked: Option<bool>,
+    pub(super) unlocked: Option<bool>,
     cache: HashMap<(String, String), u64>,
     entries: HashMap<u64, Snapshot>,
     editors: HashMap<u64, editor::Editor>,

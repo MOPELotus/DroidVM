@@ -397,6 +397,8 @@ Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，
 
 `Engine::attach_provider_info` 分派公开 attachInfo，包括 DEX 覆写和父类调用。框架首次附加时查询客体 appops、读取进程 UID、设置声明权限与 authority 并调用 onCreate。已绑定非空上下文时不重复回调。要求显式配置非调试系统构建，调试日志代理尚未实现。
 
+`call_primary_provider_callbacks` 在主应用发布后、应用 onCreate 前由调用方执行一次。要求主线程和已解锁用户，按 initOrder 依次构造并附加当前进程的组件。返回实例引用，不向系统进程发布。缺少必要输入、需要归因上下文或客体抛出异常时中止后续调用。
+
 `Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合、32 位整数和布尔快照。getString、getStringSet、getInt、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
 显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putInt、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
@@ -429,8 +431,9 @@ Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，
    2.2 instantiateClassLoader / instantiateApplication（走真实工厂）
    2.3 Application.attachBaseContext(context)
    2.4 发布主应用与包缓存
-   2.5 Instrumentation.callApplicationOnCreate -> Application.onCreate()
-   2.6 静态字段由 onCreate 里的 sput-object 真实发布
+   2.5 call_primary_provider_callbacks（本地回调，不向 AMS 发布）
+   2.6 Instrumentation.callApplicationOnCreate -> Application.onCreate()
+   2.7 静态字段由 onCreate 里的 sput-object 真实发布
 3. 后续 Activity / Service / Receiver 生命周期
 ```
 
@@ -554,7 +557,7 @@ AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配�
 
 | 缺口 | 说明 |
 | --- | --- |
-| **Application 生命周期** | §3.6。已验证多个第三方 APK 的默认和自定义 onCreate。Provider 安装及更多应用依赖仍待实现 |
+| **Application 生命周期** | §3.6。已验证多个第三方 APK 的默认和自定义 onCreate。已支持本地 Provider 回调，系统发布及更多应用依赖仍待实现 |
 | 引导类反射 | 未支持的实例方法、构造器及无实现的静态方法仍显式失败 |
 | `java/text/DateFormatSymbols` | 符号数据未实现，存储槽已移除（不是 null 占位） |
 | `java/text/NumberFormat` | 整数格式器未实现，存储槽已移除 |

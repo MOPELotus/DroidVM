@@ -281,3 +281,30 @@ fn dex_provider_override_delegates_to_framework_once_per_call() -> Result<()> {
     assert!(matches!(result, NativeReturn::Boolean(true)));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn manifest_provider_observes_published_application_before_its_callback() -> Result<()> {
+    let (mut e, app, pkg) = published("provider.apk")?;
+    e.configure_guest_user_unlocking_or_unlocked(true)?;
+    e.configure_build_debuggable(false)?;
+    e.configure_use_round_icon(false)?;
+    e.bind_cached_service_index("appops", 1)?;
+    e.register_missing_cached_service("appops")?;
+    let entries = e.primary_process_providers()?;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].name, "org.droidvm.library.LibraryProvider");
+    let providers = e.call_primary_provider_callbacks(pkg)?;
+    assert_eq!(providers.len(), 1);
+    let observed = e.call_static_java(
+        "org/droidvm/lifecycle/ProbeProvider",
+        "observed",
+        "()Z",
+        &[],
+    )?;
+    assert!(matches!(observed, NativeReturn::Boolean(true)));
+    assert_sequence(&mut e, 123)?;
+    e.call_application_on_create(app)?;
+    assert_sequence(&mut e, 1234)?;
+    Ok(())
+}

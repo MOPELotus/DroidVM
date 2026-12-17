@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 
 public class ProbeProvider extends ContentProvider {
+    private static ProbeProvider last;
     boolean created;
     int attachments;
     int creations;
@@ -17,9 +18,15 @@ public class ProbeProvider extends ContentProvider {
     }
 
     @Override public boolean onCreate() {
+        last = this;
         creations++;
         created = true;
         return getContext() != null;
+    }
+
+    public static boolean observed() {
+        return last != null && last.getContext() instanceof ProbeApp && last.attachments == 1
+                && last.creations == 1 && ProbeApp.publishedName() == null;
     }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection,

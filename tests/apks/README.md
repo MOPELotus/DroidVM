@@ -92,3 +92,7 @@ This test sets an explicit release build and an absent AppOps service.
 
 The selected factory constructs `org.droidvm.library.LibraryProvider`
 from the same APK. Its binary name lies outside the application package.
+
+`provider.apk` uses a separate manifest with a custom factory and one
+library provider. Its callback receives the published application before
+the application's own `onCreate()`. The test drives local callbacks only.

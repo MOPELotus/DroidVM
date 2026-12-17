@@ -56,6 +56,7 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 | `configure_clock(realtime, monotonic)` | 客体墙钟与单调钟。未配置则 `nanoTime`/`currentTimeMillis` 不得走宿主 |
 | `configure_guest_fixed_timezone(seconds)` | 客体时区，±18h 固定偏移。未配置读取报 `JavaDateEnvironmentUnavailable` |
 | `configure_java_format_locale(constant)` | `Locale.getDefault(Category.FORMAT)`。只接受内建常量，未知常量报错 |
+| `configure_use_round_icon(enabled)` | 配置一次系统圆形图标策略。仅在选择会改变应用图标时必需，两个原始资源 ID 保留 |
 | `configure_application_uid(uid)` | 客体 UID |
 | `configure_android_id(id)` | `Settings.System` 的 android_id |
 | `configure_primary_storage(pkg, user, path)` | 主卷路径 |

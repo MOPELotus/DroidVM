@@ -4,6 +4,7 @@
   "empty_directories": ["/system/lib64"],
   "application_uid": 10000,
   "debug_store_enabled": false,
+  "use_round_icon": false,
   "panel_density": 420,
   "emulator_density": null,
   "hardware_timeout": null,

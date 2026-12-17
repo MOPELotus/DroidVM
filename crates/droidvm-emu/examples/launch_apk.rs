@@ -21,6 +21,7 @@ struct Guest {
     empty_directories: Vec<String>,
     application_uid: u32,
     debug_store_enabled: bool,
+    use_round_icon: Option<bool>,
     panel_density: Option<i32>,
     emulator_density: Option<i32>,
     hardware_timeout: Option<i32>,
@@ -114,6 +115,10 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
         .context("configure_application_uid")?;
     e.configure_debug_store_enabled(g.debug_store_enabled)
         .context("configure_debug_store_enabled")?;
+    if let Some(enabled) = g.use_round_icon {
+        e.configure_use_round_icon(enabled)
+            .context("configure_use_round_icon")?;
+    }
     e.configure_display_properties(g.panel_density, g.emulator_density)
         .context("configure_display_properties")?;
     e.configure_hardware_timeout(g.hardware_timeout)

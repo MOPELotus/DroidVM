@@ -24,6 +24,33 @@ fn set(e: &mut Engine, id: u64, owner: &str, name: &str, value: Operand) -> Resu
 }
 
 impl Engine {
+    /// Supply the guest's `config_useRoundIcon` overlay value once.
+    /// Android 16 ParsingPackageUtils.java:3363–3393.
+    pub fn configure_use_round_icon(&mut self, enabled: bool) -> Result<(), Error> {
+        if self.java_methods.use_round_icon.is_some() {
+            return Err(Error::DeviceProfile(
+                "round icon policy already configured".into(),
+            ));
+        }
+        self.java_methods.use_round_icon = Some(enabled);
+        Ok(())
+    }
+
+    // Android 16 PackageImpl.java:2660–2663. Only PackageItemInfo.icon
+    // uses the policy. ApplicationInfo keeps both original resource IDs.
+    fn application_icon(&self, icon: u32, round_icon: u32) -> Result<u32, Error> {
+        if round_icon == 0 || round_icon == icon {
+            return Ok(icon);
+        }
+        match self.java_methods.use_round_icon {
+            Some(true) => Ok(round_icon),
+            Some(false) => Ok(icon),
+            None => Err(Error::DeviceProfile(
+                "round icon selection policy unavailable".into(),
+            )),
+        }
+    }
+
     /// Construct a detached `ApplicationInfo` with identity, version and internal
     /// paths. Other package-manager state (including permissions
     /// and unrelated flags) remains unpopulated. Never publish it as a package.
@@ -57,17 +84,13 @@ impl Engine {
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
         let version = archive.application_version()?;
         let (resources, _) = archive.application_metadata(&package)?;
-        if resources.round_icon != 0 && resources.round_icon != resources.icon {
-            return Err(Error::DeviceProfile(
-                "round icon selection policy unavailable".into(),
-            ));
-        }
+        let icon = self.application_icon(resources.icon, resources.round_icon)?;
         let paths = self.installed_internal_directories(loader)?;
         let id = bootstrap::new_default(self, INFO, "Landroid/content/pm/ApplicationInfo;")?;
         let package = self.new_string(&package)?;
         let source = self.new_string(&source)?;
         set(self, id, ITEM, "labelRes", Operand::Word(resources.label))?;
-        set(self, id, ITEM, "icon", Operand::Word(resources.icon))?;
+        set(self, id, ITEM, "icon", Operand::Word(icon))?;
         set(self, id, ITEM, "packageName", Operand::Reference(package))?;
         for (name, value) in [
             ("processName", package),
@@ -115,5 +138,37 @@ impl Engine {
             Operand::Wide(version.long_version_code),
         )?;
         Ok(id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_icon_policy_is_required_only_if_it_changes_the_result() {
+        const ICON: u32 = 0x7f08_0001;
+        const ROUND: u32 = 0x7f08_0002;
+        for enabled in [false, true] {
+            let mut e = Engine::new().unwrap();
+            for (regular, round) in [(0, 0), (ICON, 0), (ICON, ICON)] {
+                assert_eq!(e.application_icon(regular, round).unwrap(), regular);
+            }
+            for regular in [0, ICON] {
+                assert!(matches!(
+                    e.application_icon(regular, ROUND),
+                    Err(Error::DeviceProfile(_))
+                ));
+            }
+            e.configure_use_round_icon(enabled).unwrap();
+            assert!(e.configure_use_round_icon(!enabled).is_err());
+            assert_eq!(e.application_icon(ICON, 0).unwrap(), ICON);
+            for regular in [0, ICON] {
+                assert_eq!(
+                    e.application_icon(regular, ROUND).unwrap(),
+                    if enabled { ROUND } else { regular }
+                );
+            }
+        }
     }
 }

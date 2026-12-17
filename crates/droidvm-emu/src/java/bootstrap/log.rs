@@ -26,6 +26,11 @@ pub(crate) struct MainLog {
 }
 
 impl MainLog {
+    #[cfg(test)]
+    pub(in crate::java) fn records(&self) -> &VecDeque<Vec<u8>> {
+        &self.records
+    }
+
     fn write(&mut self, priority: u8, tag: Option<&[u8]>, message: &[u8]) -> Result<i32, Error> {
         // No log.tag.* properties in the pinned device property store.
         if priority < self.minimum.unwrap_or(2) {

@@ -80,6 +80,7 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 | `configure_filesystem_statistics(path, stat)` | `statfs` 结果 |
 | `configure_display_properties(density, ...)` | 显示密度 |
 | `configure_service_cache_slots(n)` | `ContextImpl` 服务缓存长度 |
+| `register_missing_cached_service(name)` | 明确指定已绑定槽位对应的服务不存在。普通应用查询时记录客体警告、通知等待者并返回 null，后续查询可重试。未配置的服务继续报错 |
 | `configure_debug_store_enabled(bool)` | `LoadedApk` 和 `BroadcastReceiver` 的 `DEBUG_STORE_ENABLED`，在两者初始化前提供 |
 | `configure_hardware_timeout(Option<i32>)` | 超时倍率 |
 | `configure_queue_mode(build, ...)` | 消息队列构造方式 |

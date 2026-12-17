@@ -6,6 +6,12 @@
 /// is distinct from a failed constructor and is retried on the next lookup.
 pub type ServiceFactory = fn(&mut Engine, u64) -> Result<u64, Error>;
 
+#[derive(Clone)]
+enum CachedService {
+    Factory(ServiceFactory),
+    NotFound(std::sync::Arc<str>),
+}
+
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
@@ -372,7 +378,7 @@ pub struct Engine {
     application_uid: Option<u32>,
     service_cache_slots: Option<i32>,
     cached_service_indices: HashMap<Vec<u16>, i32>,
-    cached_service_factories: HashMap<i32, ServiceFactory>,
+    cached_services: HashMap<i32, CachedService>,
     host_callbacks: HashMap<(String, String, String), java::HostCallbackResult>,
     host_instance_callbacks: HashMap<(String, String, String), java::HostCallbackResult>,
     filesystem_statistics: HashMap<String, syscall::FilesystemStatistics>,
@@ -459,7 +465,7 @@ impl Engine {
             application_uid: None,
             service_cache_slots: None,
             cached_service_indices: HashMap::new(),
-            cached_service_factories: HashMap::new(),
+            cached_services: HashMap::new(),
             host_callbacks: HashMap::new(),
             host_instance_callbacks: HashMap::new(),
             filesystem_statistics: HashMap::new(),

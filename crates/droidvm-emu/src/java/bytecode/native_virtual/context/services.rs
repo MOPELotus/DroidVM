@@ -1,7 +1,7 @@
 //! Android 16 SystemServiceRegistry.java:2296–2365. A competing initializer
 //! needs suspended DEX frames, so it cannot be treated as a cache miss.
-use crate::java::{arrays, monitor};
-use crate::{Engine, Error, ServiceFactory};
+use crate::java::{arrays, bootstrap::log, classes, monitor};
+use crate::{CachedService, Engine, Error, ServiceFactory};
 
 const NEW: i32 = 0;
 const INITIALIZING: i32 = 1;
@@ -15,17 +15,27 @@ impl Engine {
         name: &str,
         factory: ServiceFactory,
     ) -> Result<(), Error> {
+        self.register_cached_service(name, CachedService::Factory(factory))
+    }
+
+    /// Model a bound cached fetcher whose `ServiceManager.getServiceOrThrow`
+    /// raises `ServiceNotFoundException` for the same name on every attempt.
+    pub fn register_missing_cached_service(&mut self, name: &str) -> Result<(), Error> {
+        self.register_cached_service(name, CachedService::NotFound(name.into()))
+    }
+
+    fn register_cached_service(&mut self, name: &str, service: CachedService) -> Result<(), Error> {
         let key: Vec<u16> = name.encode_utf16().collect();
         let index = *self
             .cached_service_indices
             .get(&key)
             .ok_or_else(|| Error::DeviceProfile("service slot not bound".into()))?;
-        self.cached_service_factories
+        self.cached_services
             .try_reserve(1)
             .map_err(|_| Error::Allocation("service factory".into()))?;
-        match self.cached_service_factories.entry(index) {
+        match self.cached_services.entry(index) {
             std::collections::hash_map::Entry::Vacant(v) => {
-                v.insert(factory);
+                v.insert(service);
                 Ok(())
             }
             std::collections::hash_map::Entry::Occupied(_) => {
@@ -48,7 +58,27 @@ fn state(e: &Engine, gates: u64, index: i32) -> Result<i32, Error> {
 
 enum Lookup {
     Hit(u64),
-    Create(ServiceFactory),
+    Create(CachedService),
+}
+
+// ServiceManager.java:198–204,420–423 and SystemServiceRegistry.java:2425–2434.
+// configure_application_uid accepts only regular apps, so Log.w is the only
+// reachable branch. Preserve the normal guest Log class initialization and sink.
+fn on_service_not_found(e: &mut Engine, name: &str) -> Result<(), Error> {
+    e.application_uid.ok_or_else(|| {
+        Error::JavaLinkingUnavailable("missing guest UID for service warning".into())
+    })?;
+    classes::initialize_engine(e, log::OWNER, e.current_tid)?;
+    log::declared(
+        e,
+        log::OWNER,
+        "w",
+        "(Ljava/lang/String;Ljava/lang/String;)I",
+    )?;
+    let tag = e.intern_utf16_string(&"SystemServiceRegistry".encode_utf16().collect::<Vec<_>>())?;
+    let message = e.new_string(&format!("No service published for: {name}"))?;
+    log::invoke(e, "w", tag, message, None)?;
+    Ok(())
 }
 
 pub(super) fn resolve(
@@ -72,34 +102,38 @@ pub(super) fn resolve(
             }
             _ => return Err(Error::InvalidJavaObject("invalid service state".into())),
         }
-        let factory = *e.cached_service_factories.get(&index).ok_or_else(|| {
+        let service = e.cached_services.get(&index).cloned().ok_or_else(|| {
             Error::JavaLinkingUnavailable("system service requires initialization".into())
         })?;
         arrays::put_element(e, gates, index, "[I", &INITIALIZING.to_le_bytes())?;
-        Ok(Lookup::Create(factory))
+        Ok(Lookup::Create(service))
     })?;
-    let factory = match lookup {
+    // Some(0) is a successful null factory result (READY). None is the
+    // caught ServiceNotFoundException (NOT_FOUND), also returned as null.
+    let result = match lookup {
         Lookup::Hit(id) => return Ok(id),
-        Lookup::Create(f) => f,
-    };
-    let result = factory(e, ctx).and_then(|value| {
-        if crate::java::is_reference_or_null(e, value) {
-            Ok(value)
-        } else {
-            Err(Error::InvalidJavaObject(
-                "invalid service factory reference".into(),
-            ))
+        Lookup::Create(CachedService::NotFound(name)) => {
+            on_service_not_found(e, &name).map(|()| None)
         }
-    });
+        Lookup::Create(CachedService::Factory(factory)) => factory(e, ctx).and_then(|value| {
+            if crate::java::is_reference_or_null(e, value) {
+                Ok(Some(value))
+            } else {
+                Err(Error::InvalidJavaObject(
+                    "invalid service factory reference".into(),
+                ))
+            }
+        }),
+    };
     monitor::synchronized_notify_all(e, cache, |e| {
         let (id, gate) = match &result {
-            Ok(id) => (*id, READY),
-            Err(_) => (0, NOT_FOUND),
+            Ok(Some(id)) => (*id, READY),
+            Ok(None) | Err(_) => (0, NOT_FOUND),
         };
         arrays::put_reference(e, cache, index, id)?;
         arrays::put_element(e, gates, index, "[I", &gate.to_le_bytes())
     })?;
-    result
+    result.map(Option::unwrap_or_default)
 }
 
 #[cfg(test)]
@@ -129,6 +163,63 @@ mod tests {
         e.new_string("example service")
     }
     #[test]
+    fn missing_service_logs_a_guest_warning_per_attempt_and_retries() {
+        let (mut e, _, _, _, _, ctx) = context_fixture();
+        let (cache, gates) = fields(&mut e, ctx);
+        assert!(e.register_missing_cached_service("example").is_err());
+        e.bind_cached_service_index("example", 0).unwrap();
+        assert!(matches!(
+            lookup(&mut e, ctx),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+        assert_eq!(state(&e, gates, 0).unwrap(), NEW);
+        e.register_missing_cached_service("example").unwrap();
+        assert!(e
+            .register_cached_service_factory("example", factory)
+            .is_err());
+        assert!(e.register_missing_cached_service("example").is_err());
+        let before = e.main_log.records().len();
+        let cached = e.new_string("cached").unwrap();
+        arrays::put_reference(&mut e, cache, 0, cached).unwrap();
+        assert_eq!(lookup(&mut e, ctx).unwrap(), cached);
+        assert_eq!(e.main_log.records().len(), before);
+        arrays::put_reference(&mut e, cache, 0, 0).unwrap();
+        for attempt in 1..=2 {
+            assert_eq!(lookup(&mut e, ctx).unwrap(), 0);
+            assert_eq!(state(&e, gates, 0).unwrap(), NOT_FOUND);
+            assert_eq!(arrays::get_reference(&e, cache, 0).unwrap(), 0);
+            assert!(monitor::unlocked(&e, cache).unwrap());
+            assert_eq!(e.main_log.records().len(), before + attempt);
+            assert_eq!(
+                e.main_log.records().back().unwrap(),
+                b"\x05SystemServiceRegistry\0No service published for: example\0"
+            );
+        }
+        assert_eq!(crate::stdio::captured_stderr(&e), b"");
+        e.configure_android_log("guest", Some(6)).unwrap();
+        assert_eq!(lookup(&mut e, ctx).unwrap(), 0);
+        assert_eq!(state(&e, gates, 0).unwrap(), NOT_FOUND);
+        assert_eq!(e.main_log.records().len(), before + 2);
+    }
+
+    #[test]
+    fn missing_uid_propagates_after_publishing_not_found_and_releasing_the_lock() {
+        let (mut e, _, _, _, _, ctx) = context_fixture();
+        let (cache, gates) = fields(&mut e, ctx);
+        e.bind_cached_service_index("example", 0).unwrap();
+        e.register_missing_cached_service("example").unwrap();
+        e.application_uid = None;
+        assert!(matches!(
+            lookup(&mut e, ctx),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+        assert_eq!(state(&e, gates, 0).unwrap(), NOT_FOUND);
+        assert!(monitor::unlocked(&e, cache).unwrap());
+        e.configure_application_uid(10_000).unwrap();
+        assert_eq!(lookup(&mut e, ctx).unwrap(), 0);
+    }
+
+    #[test]
     fn initialize_outside_lock_and_recreate_after_eviction() {
         let (mut e, thread, pkg, _, _, ctx) = context_fixture();
         assert!(e
@@ -141,6 +232,7 @@ mod tests {
             .register_cached_service_factory("example", |_, _| panic!())
             .is_err());
         let (cache, gates) = fields(&mut e, ctx);
+        assert!(e.register_missing_cached_service("example").is_err());
         let service = lookup(&mut e, ctx).unwrap();
         assert_ne!(service, 0);
         assert_eq!(lookup(&mut e, ctx).unwrap(), service);

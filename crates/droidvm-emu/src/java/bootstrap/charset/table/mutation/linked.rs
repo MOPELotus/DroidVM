@@ -1,5 +1,5 @@
 //! Android 16 LinkedHashMap.java:223–229,252–273,298–303.
-//! Only insertion order and ordinary (non-tree) entries are supported.
+//! Ordinary entries support insertion and access order.
 use super::{assign, invalid, Value, NODE, OBJECT};
 use crate::java::constructors::class_value::construct;
 use crate::{Engine, Error};
@@ -67,4 +67,33 @@ pub(super) fn unlink(e: &mut Engine, map: u64, id: u64) -> Result<(), Error> {
     assign(e, id, ENTRY, "after", LINK, Value::Reference(0))?;
     assign(e, prev.0, prev.1, prev.2, LINK, Value::Reference(after))?;
     assign(e, next.0, next.1, next.2, LINK, Value::Reference(before))
+}
+
+// LinkedHashMap.java:354–378,552–558. Reuse the existing node, leaving
+// its hash bin and key identity untouched. Tail accesses are not structural.
+pub(super) fn after_access(e: &mut Engine, map: u64, id: u64, mods: i32) -> Result<(), Error> {
+    use super::super::{complete, field, reference};
+    let obj = complete(e, map, MAP)?;
+    if field(obj, "accessOrder", "Z")? != Value::Boolean(true) {
+        return Ok(());
+    }
+    let tail = reference(obj, "tail", LINK)?;
+    if id == tail {
+        return Ok(());
+    }
+    if reference(complete(e, tail, ENTRY)?, "after", LINK)? != 0 {
+        return Err(invalid("inconsistent LinkedHashMap tail"));
+    }
+    unlink(e, map, id)?;
+    assign(e, tail, ENTRY, "after", LINK, Value::Reference(id))?;
+    assign(e, id, ENTRY, "before", LINK, Value::Reference(tail))?;
+    assign(e, map, MAP, "tail", LINK, Value::Reference(id))?;
+    assign(
+        e,
+        map,
+        super::MAP,
+        "modCount",
+        "I",
+        Value::Int(mods.wrapping_add(1)),
+    )
 }

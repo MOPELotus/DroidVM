@@ -118,4 +118,56 @@ mod tests {
                 .any(|obj| obj.class == LINKED));
         }
     }
+
+    #[test]
+    fn access_order_preserves_identity_and_only_counts_structural_changes() {
+        use crate::java::bootstrap::hash_map;
+        let mut e = Engine::new().unwrap();
+        let cache = create(&mut e, 3).unwrap();
+        let Value::Reference(map) =
+            e.java_instances.values[&cache].fields[&(OWNER.into(), "map".into(), MAP.into())]
+        else {
+            panic!()
+        };
+        let [a, b, c, equal] = ["Aa", "BB", "C", "Aa"].map(|s| e.new_string(s).unwrap());
+        let order = |e: &Engine| {
+            let read = |id, owner: &str, field: &str, ty: &str| {
+                let Value::Reference(id) =
+                    e.java_instances.values[&id].fields[&(owner.into(), field.into(), ty.into())]
+                else {
+                    panic!()
+                };
+                id
+            };
+            let ty = "Ljava/util/LinkedHashMap$Entry;";
+            let mut id = read(map, LINKED, "head", ty);
+            let mut keys = vec![];
+            while id != 0 {
+                keys.push(read(
+                    id,
+                    "java/util/HashMap$Node",
+                    "key",
+                    "Ljava/lang/Object;",
+                ));
+                id = read(id, "java/util/LinkedHashMap$Entry", "after", ty);
+                assert!(keys.len() <= 3);
+            }
+            let mods = e.java_instances.values[&map].fields
+                [&(HASH.into(), "modCount".into(), "I".into())]
+                .clone();
+            (keys, mods)
+        };
+        for key in [a, b, c] {
+            hash_map::access(&mut e, map, key, Some(key)).unwrap();
+        }
+        assert!(hash_map::contains_key(&mut e, map, b).unwrap());
+        assert_eq!(order(&e), (vec![a, b, c], Value::Int(3)));
+        assert_eq!(hash_map::access(&mut e, map, equal, None).unwrap(), a);
+        assert_eq!(hash_map::access(&mut e, map, a, None).unwrap(), a);
+        assert_eq!(order(&e), (vec![b, c, a], Value::Int(4)));
+        assert_eq!(hash_map::access(&mut e, map, c, Some(b)).unwrap(), c);
+        assert_eq!(order(&e), (vec![b, a, c], Value::Int(5)));
+        assert_eq!(hash_map::remove(&mut e, map, b).unwrap(), b);
+        assert_eq!(order(&e), (vec![a, c], Value::Int(6)));
+    }
 }

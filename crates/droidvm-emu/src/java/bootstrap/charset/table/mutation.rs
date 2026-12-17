@@ -1,4 +1,4 @@
-//! Android 16 HashMap.putVal and HashMap.removeNode for ordinary linked bins. Includes insertion-ordered `LinkedHashMap`.
+//! Android 16 HashMap.putVal and HashMap.removeNode for ordinary linked bins. Includes insertion- and access-ordered `LinkedHashMap`.
 mod linked;
 use super::{invalid, LINK, MAP, NODE, OBJECT, TABLE};
 use crate::java::{
@@ -235,7 +235,7 @@ pub(in crate::java) fn access(
     if let Some(value) = put {
         return operate(e, map, key, Operation::Put(value));
     }
-    let node = operate(e, map, key, Operation::Find)?;
+    let node = operate(e, map, key, Operation::Get)?;
     if node == 0 {
         return Ok(0);
     }
@@ -254,6 +254,7 @@ pub(in crate::java) fn remove(e: &mut Engine, map: u64, key: u64) -> Result<u64,
 #[derive(Clone, Copy)]
 enum Operation {
     Find,
+    Get,
     Put(u64),
     Remove,
 }
@@ -273,7 +274,7 @@ fn layout(e: &Engine, map: u64) -> Result<Layout, Error> {
     }
     let linked = obj.class == linked::MAP;
     if linked
-        && (super::field(obj, "accessOrder", "Z")? != Value::Boolean(false)
+        && (!matches!(super::field(obj, "accessOrder", "Z")?, Value::Boolean(_))
             || super::field(obj, "putMode", "I")? != Value::Int(0))
     {
         return Err(invalid("unsupported LinkedHashMap ordering"));
@@ -325,7 +326,7 @@ fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Err
     }
     // getNode checks the table before it computes the hash. Looking up a
     // Class on an unallocated map must not consume an identity hash.
-    if matches!(op, Operation::Find) && cap == 0 {
+    if matches!(op, Operation::Find | Operation::Get) && cap == 0 {
         if !crate::java::is_reference_or_null(e, key) {
             return Err(invalid("invalid map key"));
         }
@@ -355,10 +356,13 @@ fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Err
                     && strings::is_string(e, other)
                     && strings::contents(e, key)? == strings::contents(e, other)?))
         {
-            if matches!(op, Operation::Find) {
+            if linked && matches!(op, Operation::Get | Operation::Put(_)) {
+                linked::after_access(e, map, cur, mods)?;
+            }
+            if matches!(op, Operation::Find | Operation::Get) {
                 return Ok(cur);
             }
-            let old = reference(n, "value", OBJECT)?;
+            let old = reference(complete(e, cur, NODE)?, "value", OBJECT)?;
             if matches!(op, Operation::Remove) {
                 let successor = next(e, cur)?;
                 if size <= 0 || successor == cur {

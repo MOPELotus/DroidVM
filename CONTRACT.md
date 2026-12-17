@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+LinkedHashMap 按 accessOrder 调整命中条目顺序，仅实际重排时增加结构修改计数。
+
 按 Android DatabaseUtils 解析 UTF-16 SQL 前缀、注释和保存点语句，区分内部分类与公开语句类型。
 
 连接池测试以 SDK 资源表校验同步模式与日志设置。

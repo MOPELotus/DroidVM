@@ -143,6 +143,7 @@ fn io_dispatch(engine: &mut Engine, name: &str, initializer: IoInit) -> Result<(
 #[serde(rename_all = "snake_case")]
 pub(in crate::java) enum ApplicationInit {
     Bundle,
+    SqliteConnection,
     SqliteDatabase,
     Intent,
     IntentFilter,
@@ -167,6 +168,7 @@ fn application_dispatch(
 ) -> Result<(), Error> {
     match initializer {
         ApplicationInit::Bundle => super::bundle::initialize(engine),
+        ApplicationInit::SqliteConnection => super::sqlite_connection::initialize(engine),
         ApplicationInit::SqliteDatabase => super::sqlite_database::initialize(engine),
         ApplicationInit::Intent => super::intent::initialize(engine),
         ApplicationInit::SqliteConfiguration => super::sqlite_configuration::initialize(engine),
@@ -372,6 +374,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/random.json"),
     include_str!("../../../../../profiles/android-36/rate-limiting-cache.json"),
     include_str!("../../../../../profiles/android-36/date-format.json"),
+    include_str!("../../../../../profiles/android-36/sqlite-connection.json"),
     include_str!("../../../../../profiles/android-36/sqlite-database.json"),
     include_str!("../../../../../profiles/android-36/sqlite-open-helper.json"),
     include_str!("../../../../../profiles/android-36/sqlite-configuration.json"),
@@ -2270,7 +2273,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 542);
+        assert_eq!(count, 544);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

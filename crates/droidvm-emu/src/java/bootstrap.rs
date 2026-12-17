@@ -101,6 +101,7 @@ pub(super) mod readers;
 pub(super) mod settings;
 pub(super) mod shapes;
 pub(super) mod sqlite_configuration;
+pub(super) mod sqlite_connection;
 pub(super) mod sqlite_database;
 pub(super) mod sqlite_open_helper;
 mod standard_streams;

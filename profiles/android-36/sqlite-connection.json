@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteConnection.java:105–139,186–211. Class initialization and registration for finalization. CancellationSignal.java:200–205 supplies the listener interface.",
+  "classes": [
+    {
+      "name": "android/os/CancellationSignal$OnCancelListener",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/CancellationSignal.java",
+      "source_sha256": "a671b35dfef0e319cc2855551d696aca845bc6ce25c59bb18867de5386048adc",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteConnection",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnection.java",
+      "source_sha256": "70b4ebf7ac103796af5436672c066044442216e203668bb5867aafeb08a485ff",
+      "parent": "java/lang/Object",
+      "interfaces": ["android/os/CancellationSignal$OnCancelListener"],
+      "flags": 17,
+      "declares_finalizer": true,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "SQLiteConnection" },
+        { "name": "DEBUG", "descriptor": "Z", "flags": 26, "seed": false },
+        { "name": "EMPTY_STRING_ARRAY", "descriptor": "[Ljava/lang/String;", "flags": 26 },
+        { "name": "EMPTY_BYTE_ARRAY", "descriptor": "[B", "flags": 26 },
+        { "name": "mCloseGuard", "descriptor": "Ldalvik/system/CloseGuard;", "flags": 18 },
+        { "name": "mPool", "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool;", "flags": 18 },
+        { "name": "mConfiguration", "descriptor": "Landroid/database/sqlite/SQLiteDatabaseConfiguration;", "flags": 18 },
+        { "name": "mConnectionId", "descriptor": "I", "flags": 18 },
+        { "name": "mIsPrimaryConnection", "descriptor": "Z", "flags": 18 },
+        { "name": "mIsReadOnlyConnection", "descriptor": "Z", "flags": 18 },
+        { "name": "mPreparedStatementPool", "descriptor": "Landroid/database/sqlite/SQLiteConnection$PreparedStatement;", "flags": 2 },
+        { "name": "mPreparedStatementCache", "descriptor": "Landroid/database/sqlite/SQLiteConnection$PreparedStatementCache;", "flags": 18 },
+        { "name": "mRecentOperations", "descriptor": "Landroid/database/sqlite/SQLiteConnection$OperationLog;", "flags": 18 },
+        { "name": "mConnectionPtr", "descriptor": "J", "flags": 2 },
+        { "name": "mOnlyAllowReadOnlyOperations", "descriptor": "Z", "flags": 2 },
+        { "name": "mCancellationSignalAttachCount", "descriptor": "I", "flags": 2 }
+      ],
+      "initializer": "sqlite_connection"
+    }
+  ]
+}

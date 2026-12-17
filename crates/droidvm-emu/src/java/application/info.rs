@@ -13,6 +13,7 @@ fn set(e: &mut Engine, id: u64, owner: &str, name: &str, value: Operand) -> Resu
     let (descriptor, kind) = match value {
         Operand::Word(_) => ("I", 0),
         Operand::Wide(_) => ("J", 1),
+        Operand::Reference(_) if name == "nonLocalizedLabel" => ("Ljava/lang/CharSequence;", 2),
         Operand::Reference(_) => ("Ljava/lang/String;", 2),
     };
     let field = MemberReference {
@@ -21,6 +22,32 @@ fn set(e: &mut Engine, id: u64, owner: &str, name: &str, value: Operand) -> Resu
         descriptor: descriptor.into(),
     };
     fields::write_instance(e, INFO, "initForUser", &field, kind, id, value)
+}
+
+// Android 16 ParsingPackageUtils.java:2010–2015,2051–2095.
+fn install_metadata(
+    e: &mut Engine,
+    id: u64,
+    metadata: &droidvm_apk::resources::ApplicationMetadata,
+) -> Result<(), Error> {
+    set(
+        e,
+        id,
+        ITEM,
+        "labelRes",
+        Operand::Word(metadata.resources.label),
+    )?;
+    if let Some(text) = &metadata.non_localized_label {
+        let label = e.new_string(text)?;
+        set(e, id, ITEM, "nonLocalizedLabel", Operand::Reference(label))?;
+    }
+    set(
+        e,
+        id,
+        INFO,
+        "fullBackupContent",
+        Operand::Word(metadata.full_backup_content as u32),
+    )
 }
 
 impl Engine {
@@ -83,13 +110,14 @@ impl Engine {
             .as_ref()
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
         let version = archive.application_version()?;
-        let (resources, _) = archive.application_metadata(&package)?;
+        let (metadata, _) = archive.application_metadata(&package)?;
+        let resources = metadata.resources;
         let icon = self.application_icon(resources.icon, resources.round_icon)?;
         let paths = self.installed_internal_directories(loader)?;
         let id = bootstrap::new_default(self, INFO, "Landroid/content/pm/ApplicationInfo;")?;
         let package = self.new_string(&package)?;
         let source = self.new_string(&source)?;
-        set(self, id, ITEM, "labelRes", Operand::Word(resources.label))?;
+        install_metadata(self, id, &metadata)?;
         set(self, id, ITEM, "icon", Operand::Word(icon))?;
         set(self, id, ITEM, "packageName", Operand::Reference(package))?;
         for (name, value) in [
@@ -144,6 +172,44 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn literal_label_uses_char_sequence_and_preserves_whitespace_before_copy() {
+        use crate::java::values::Value;
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let id =
+            bootstrap::new_default(&mut e, INFO, "Landroid/content/pm/ApplicationInfo;").unwrap();
+        let metadata = droidvm_apk::resources::ApplicationMetadata {
+            resources: droidvm_apk::resources::ApplicationResources::default(),
+            non_localized_label: Some(" hello ".into()),
+            full_backup_content: -1,
+        };
+        install_metadata(&mut e, id, &metadata).unwrap();
+        let copy = e.copy_application_info(id).unwrap();
+        for (obj, expected) in [(id, " hello "), (copy, "hello")] {
+            let fields = &e.java_instances.values[&obj].fields;
+            assert_eq!(
+                fields[&(ITEM.into(), "labelRes".into(), "I".into())],
+                Value::Int(0)
+            );
+            assert_eq!(
+                fields[&(INFO.into(), "fullBackupContent".into(), "I".into())],
+                Value::Int(-1)
+            );
+            let Value::Reference(text) = fields[&(
+                ITEM.into(),
+                "nonLocalizedLabel".into(),
+                "Ljava/lang/CharSequence;".into(),
+            )] else {
+                panic!("expected label")
+            };
+            assert_eq!(
+                crate::strings::contents(&e, text).unwrap().as_ref(),
+                expected.encode_utf16().collect::<Vec<_>>()
+            );
+        }
+    }
 
     #[test]
     fn round_icon_policy_is_required_only_if_it_changes_the_result() {

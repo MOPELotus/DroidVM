@@ -39,6 +39,7 @@ fn named_manifest(key: &str, map: &[u32], applications: &[&[[u32; 5]]]) -> Vec<u
         "application",
         "http://schemas.android.com/apk/res/android",
         "other",
+        "allowBackup",
     ] {
         offsets.push(data.len() as u32);
         data.extend([s.len() as u8; 2]);
@@ -160,4 +161,49 @@ fn default_storage_flag_requires_its_own_compiled_boolean() {
         flag[index] = value;
         assert!(matches!(read(&make(&ids, &[flag])), Err(ApkError::Axml(_))));
     }
+}
+
+#[test]
+fn literal_labels_and_references_are_mutually_exclusive() {
+    let parse = |attrs: &[[u32; 5]]| {
+        super::resources::parse(&named_manifest("label", &[0x0101_0001], &[attrs]))
+    };
+    let text = [3, 0, 4, 0x0300_0008, 4];
+    let reference = [3, 0, ABSENT, 0x0100_0008, 0x7f03_0000];
+    let literal = parse(&[text]).unwrap();
+    assert_eq!(literal.non_localized_label.as_deref(), Some("other"));
+    assert_eq!(literal.resources.label, 0);
+    let localized = parse(&[reference]).unwrap();
+    assert_eq!(localized.non_localized_label, None);
+    assert_eq!(localized.resources.label, reference[4]);
+    assert!(parse(&[text, reference]).is_err());
+    assert!(parse(&[reference, text]).is_err());
+    assert!(parse(&[[3, 0, 1, 0x0300_0008, 4]]).is_err());
+    assert!(parse(&[FLAG]).is_err());
+}
+
+#[test]
+fn backup_content_distinguishes_boolean_xml_and_disallowed_backup() {
+    let parse = |attrs: &[[u32; 5]]| {
+        super::resources::parse(&named_manifest(
+            "fullBackupContent",
+            &[0x0101_04eb, 0, 0, 0, 0, 0x0101_0280],
+            &[attrs],
+        ))
+    };
+    let disabled = [3, 0, ABSENT, 0x1200_0008, 0];
+    let disallowed = [3, 5, ABSENT, 0x1200_0008, 0];
+    let reference = [3, 0, ABSENT, 0x0100_0008, 0x7f03_0000];
+    assert_eq!(parse(&[disabled]).unwrap().full_backup_content, -1);
+    assert_eq!(parse(&[FLAG]).unwrap().full_backup_content, 0);
+    assert_eq!(
+        parse(&[disabled, disallowed]).unwrap().full_backup_content,
+        0
+    );
+    assert_eq!(
+        parse(&[reference]).unwrap().full_backup_content,
+        0x7f03_0000
+    );
+    assert!(parse(&[disabled, reference]).is_err());
+    assert!(parse(&[FLAG, disabled]).is_err());
 }

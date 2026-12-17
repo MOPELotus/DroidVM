@@ -124,7 +124,7 @@ fn style_flags(c: &Chunk<'_>, strings: &[String]) -> Result<Vec<bool>, ApkError>
     Ok(flags)
 }
 
-/// Direct package-local references. Zero denotes an omitted attribute.
+/// Direct package-local references. Zero denotes no resource reference.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct ApplicationResources {
     pub theme: u32,
@@ -134,6 +134,15 @@ pub struct ApplicationResources {
     pub full_backup: u32,
     pub network_security: u32,
     pub data_extraction: u32,
+}
+
+/// Manifest resource IDs and the literal alternatives needed by `ApplicationInfo`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationMetadata {
+    pub resources: ApplicationResources,
+    pub non_localized_label: Option<String>,
+    /// Effective Android `fullBackupContent`. False maps to -1, true to zero.
+    pub full_backup_content: i32,
 }
 
 /// Require the loader package, manifest, resource table and each declared
@@ -152,15 +161,25 @@ pub fn application_metadata<R: Read + Seek>(
     zip: &mut ZipArchive<R>,
     package: &str,
 ) -> Result<(ApplicationResources, Option<Directory>), ApkError> {
+    let (metadata, table) = application_details(zip, package)?;
+    Ok((metadata.resources, table))
+}
+
+/// Read and validate both literal values and resource references.
+pub fn application_details<R: Read + Seek>(
+    zip: &mut ZipArchive<R>,
+    package: &str,
+) -> Result<(ApplicationMetadata, Option<Directory>), ApkError> {
     let xml = metadata_read::read(zip, "AndroidManifest.xml", crate::MAX_MANIFEST)?;
-    let refs = axml::resources::parse(&xml)?;
+    let metadata = axml::resources::parse(&xml)?;
+    let refs = metadata.resources;
     if package.is_empty() || axml::parse_application(&xml)?.0.package != package {
         return Err(invalid("清单和加载器包名不一致"));
     }
     let bytes = metadata_read::read(zip, "resources.arsc", 64 * 1024 * 1024)?;
     let Some(table) = parse_table(&bytes)? else {
         axml::resources::require_no_local_references(&xml, package)?;
-        return Ok((refs, None));
+        return Ok((metadata, None));
     };
     if package != table.package {
         return Err(invalid("清单、资源包和加载器包名不一致"));
@@ -184,7 +203,7 @@ pub fn application_metadata<R: Read + Seek>(
             return Err(invalid("清单引用的资源缺失或类型不符"));
         }
     }
-    Ok((refs, Some(table)))
+    Ok((metadata, Some(table)))
 }
 
 /// Read from the same bounded ZIP snapshot as the application manifest.

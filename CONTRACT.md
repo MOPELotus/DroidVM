@@ -329,6 +329,8 @@ Engine::new_detached_context(thread: u64, package: u64, override_name: u64) -> R
 Engine::prepare_main_looper() -> Result<u64, Error>
 ```
 
+清单的字面量标签写入 `ApplicationInfo.nonLocalizedLabel`，复制时按框架规则去掉首尾空白。资源标签保留 ID。允许备份时，`fullBackupContent` 的 false、true 和资源引用分别对应 -1、0 和资源 ID。禁用备份时该字段为 0。
+
 按 Android 清单默认值，省略 `android:debuggable` 时视为 false。显式可调试应用、自定义 `android:classLoader` 及有歧义的属性不使用默认加载路径。
 
 主 Looper 上的 `attach_activity_thread` 发布唯一的主线程。`bind_primary_application`

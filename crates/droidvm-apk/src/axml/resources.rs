@@ -1,10 +1,31 @@
 //! Resource-valued application attributes. IDs follow Android 16 public-final.xml.
 use super::{application_attributes, invalid, string, u16_at, u32_at};
-use crate::{resources::ApplicationResources, ApkError};
+use crate::{
+    resources::{ApplicationMetadata, ApplicationResources},
+    ApkError,
+};
 
-pub(crate) fn parse(data: &[u8]) -> Result<ApplicationResources, ApkError> {
+pub(crate) fn parse(data: &[u8]) -> Result<ApplicationMetadata, ApkError> {
     let mut refs = ApplicationResources::default();
+    let mut label = None;
+    let mut backup = None;
+    let mut allowed = None;
     application_attributes(data, |name, id, attr, pool| {
+        // Android 16 ParsingPackageUtils.java:2010–2015,2051–2095,2395.
+        if name == "allowBackup" || id == Some(0x0101_0280) {
+            if allowed.is_some()
+                || name != "allowBackup"
+                || id != Some(0x0101_0280)
+                || string(pool, u32_at(attr, 0)?)? != "http://schemas.android.com/apk/res/android"
+                || u16_at(attr, 12)? != 8
+                || attr[14] != 0
+                || attr[15] != 0x12
+            {
+                return Err(invalid("重复或无效的 android:allowBackup"));
+            }
+            allowed = Some(u32_at(attr, 16)? != 0);
+            return Ok(());
+        }
         for (key, expected, slot) in [
             ("theme", 0x0101_0000, &mut refs.theme),
             ("label", 0x0101_0001, &mut refs.label),
@@ -29,20 +50,41 @@ pub(crate) fn parse(data: &[u8]) -> Result<ApplicationResources, ApkError> {
                 || name != key
                 || id != Some(expected)
                 || string(pool, u32_at(attr, 0)?)? != "http://schemas.android.com/apk/res/android"
-                || u32_at(attr, 8)? != u32::MAX
                 || u16_at(attr, 12)? != 8
                 || attr[14] != 0
-                || attr[15] != 1
-                || u32_at(attr, 16)? == 0
+                || (key == "label" && label.is_some())
+                || (key == "fullBackupContent" && backup.is_some())
             {
                 return Err(invalid("应用资源属性重复或不是直接编译资源引用"));
             }
-            *slot = u32_at(attr, 16)?;
+            let value = u32_at(attr, 16)?;
+            match (key, attr[15]) {
+                ("label", 3) => {
+                    let text = string(pool, value)?;
+                    if text.contains('\0') || super::text_value(attr, pool)? != text {
+                        return Err(invalid("应用标签字符串无效或不一致"));
+                    }
+                    label = Some(text.to_owned());
+                }
+                ("fullBackupContent", 0x12) => backup = Some(value != 0),
+                (_, 1) if value != 0 && u32_at(attr, 8)? == u32::MAX => *slot = value,
+                _ => return Err(invalid("应用资源属性类型无效")),
+            }
             break;
         }
         Ok(())
     })?;
-    Ok(refs)
+    Ok(ApplicationMetadata {
+        resources: refs,
+        non_localized_label: label,
+        full_backup_content: if allowed == Some(false) {
+            0
+        } else if backup == Some(false) {
+            -1
+        } else {
+            refs.full_backup as i32
+        },
+    })
 }
 
 // Android 16 ResourceTypes.h:304–323. A framework reference in another

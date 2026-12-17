@@ -62,7 +62,7 @@ fn invalid() -> Error {
     Error::Scheduler("inconsistent native thread lifecycle".into())
 }
 
-fn reap(e: &mut Engine, p: u64) -> Result<(), Error> {
+pub(super) fn reap(e: &mut Engine, p: u64) -> Result<(), Error> {
     let m = &e.pthreads.children.get(&p).ok_or_else(invalid)?.primary;
     let (base, size) = (m.base, m.size);
     thread_list::remove(e, p)?;
@@ -161,10 +161,27 @@ pub(crate) fn exit(e: &mut Engine, gate: &ResumeGate, returning: bool) -> Result
         e.set_ret(arg)?;
         return Ok(pc);
     }
-    finish(e, p, gate)
+    finish_record(e, p)?;
+    gate.exit(e)
 }
 
-fn finish(e: &mut Engine, p: u64, gate: &ResumeGate) -> Result<u64, Error> {
+pub(super) fn exit_managed(e: &mut Engine, p: u64) -> Result<(), Error> {
+    if tls::current_thread(e)? != p || crate::jni::is_attached(e) || state(e, p)? != DETACHED {
+        return Err(invalid());
+    }
+    let mut exit = Exit::ThreadLocals {
+        result: 0,
+        active: None,
+    };
+    if exit.next(e, p)?.is_some() {
+        return Err(Error::Scheduler(
+            "native exit callbacks on a Java-started thread".into(),
+        ));
+    }
+    finish_record(e, p)
+}
+
+fn finish_record(e: &mut Engine, p: u64) -> Result<(), Error> {
     let base = e.pthreads.children[&p].primary.base;
     let status = state(e, p)?;
     if !matches!(status, OPEN | JOINED | DETACHED) {
@@ -188,7 +205,7 @@ fn finish(e: &mut Engine, p: u64, gate: &ResumeGate) -> Result<u64, Error> {
         e.pthreads.children.get_mut(&p).unwrap().exited = true;
         e.scheduler.wake_all(Wait::Join(p))?;
     }
-    gate.exit(e)
+    Ok(())
 }
 
 #[cfg(test)]

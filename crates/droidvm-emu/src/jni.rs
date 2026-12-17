@@ -33,8 +33,9 @@ pub(crate) fn raise_with_origin(
     pending::raise_with_origin(engine, object, registration)
 }
 pub(crate) use invocation::{
-    current_peer, interrupt_status, is_attached, main_peer, monitor_state, monitor_thread,
-    start_main, take_interrupt, thin_lock_id, valid_jni_version, validate_env, Invocation,
+    bind_java_thread, current_peer, interrupt_status, is_attached, main_peer, monitor_state,
+    monitor_thread, start_main, take_interrupt, thin_lock_id, unbind_java_thread,
+    valid_jni_version, validate_env, Invocation,
 };
 pub use invocation::{install_env, install_jvm, jvm_call};
 

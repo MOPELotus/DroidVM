@@ -2,6 +2,7 @@
 //! guest PCs, including a separate start boundary and a non-returning exit.
 pub(crate) mod cxx;
 pub(crate) mod lifecycle;
+pub(crate) mod managed;
 #[cfg(test)]
 mod priority_tests;
 use crate::{
@@ -23,6 +24,7 @@ const SHADOW: u64 = 0x0900_0000;
 
 #[derive(Default)]
 pub(crate) struct Store {
+    managed: std::collections::VecDeque<managed::Task>,
     children: HashMap<u64, Child>,
     // The initial guest task starts at normal nice, independent of the host.
     pub(crate) main_nice: i8,
@@ -44,6 +46,24 @@ pub(crate) fn running_child(e: &Engine) -> Result<bool, Error> {
     Ok(e.pthreads.children.get(&record).is_some_and(|child| {
         child.tid == e.current_tid && child.started && !child.exited && child.exiting.is_none()
     }))
+}
+
+// ART thread.cc:652–655,4888–4891, palette_android.cc:47–79.
+// Only update the guest pthread entering its Java start callback.
+pub(crate) fn set_java_child_priority(e: &mut Engine, priority: i32) -> Result<(), Error> {
+    let value = priority
+        .checked_sub(1)
+        .and_then(|v| crate::palette::NICE.get(v as usize))
+        .ok_or_else(|| Error::InvalidJavaObject("invalid Thread priority".into()))?;
+    let record = tls::current_thread(e)?;
+    let child = e
+        .pthreads
+        .children
+        .get_mut(&record)
+        .filter(|c| c.tid == e.current_tid && c.started && !c.exited && c.exiting.is_none())
+        .ok_or_else(|| Error::JniContext("Java thread requires a running child".into()))?;
+    child.nice = *value;
+    Ok(())
 }
 
 pub(crate) fn nice(e: &Engine, tid: u32) -> Option<i8> {
@@ -165,6 +185,7 @@ impl Attributes {
             e.write(addr, raw)?;
         } else {
             pthread_attr::initialize(e, addr)?;
+            e.write_u32(addr, self.flags)?;
         }
         e.write_u64(addr + 8, self.base)?;
         e.write_u64(addr + 16, self.size)?;

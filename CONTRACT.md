@@ -228,6 +228,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `Executors.defaultThreadFactory()` 根据当前客体线程组创建工厂。工厂共享线程池序号，各自维护线程序号。创建工厂不启动线程。
 
+Thread.start 在默认栈配置下创建独立客体 pthread 和 JNI 环境，加入线程组后排队。宿主在没有活动调用帧时用 run_pending_java_threads(limit) 按启动顺序调度，每个线程运行到返回或出错。退出时解绑、通知等待者并释放栈，阻塞的解绑可以重试。当前不支持自定义 Java 栈、原生调用中嵌套启动或抢占式 Java 调度。
+
 直接调用 Thread.run 在当前线程执行，支持 DEX 虚调用、接口与父类分派以及 JNI 虚调用和非虚调用。
 
 Thread(Runnable) 使用当前客体线程的组、类加载器、优先级和守护状态。需要调用继承线程变量回调时明确停止。

@@ -59,6 +59,7 @@ mod thread_join_tests;
 mod thread_local;
 #[cfg(test)]
 mod thread_peer_tests;
+mod thread_start;
 #[cfg(test)]
 mod thread_uncaught_tests;
 

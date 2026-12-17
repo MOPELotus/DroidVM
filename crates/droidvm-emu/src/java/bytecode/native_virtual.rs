@@ -4,6 +4,8 @@ pub(super) mod explicit_intent;
 mod on_create;
 mod provider;
 mod sqlite;
+#[cfg(test)]
+mod thread_start_tests;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;
 use crate::{Engine, Error};
@@ -350,6 +352,24 @@ impl<'a> Frame<'a> {
         } else {
             Dispatch::Virtual
         };
+        if target.name == "start" && target.descriptor == "()V" {
+            if receiver == 0 && !is_super {
+                check_null_virtual(engine, &target)?;
+            }
+            let (owner, index) = crate::java::linking::virtual_method(
+                engine,
+                &self.class,
+                &target,
+                receiver,
+                dispatch,
+            )?;
+            if owner != "java/lang/Thread" {
+                return resolved_frame(engine, owner, index, args).map(Some);
+            }
+            crate::java::thread_start::start(engine, receiver)?;
+            self.pending_result = Some(super::Returned::Void);
+            return Ok(None);
+        }
         if target.name == "run" && target.descriptor == "()V" {
             return self.invoke_run(engine, dispatch, &target, receiver);
         }

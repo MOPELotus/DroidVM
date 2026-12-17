@@ -17,6 +17,7 @@ const PREFIX: u64 = 24;
 pub(super) struct Record {
     pub(super) env: u64,
     pub(super) java_peer: Option<u64>,
+    pub(super) java_started: bool,
     pub(super) interrupted: bool,
     pub(super) attaching: Option<crate::java::PendingPeer>,
     pub(super) detach: Option<crate::java::monitor::Detach>,
@@ -110,6 +111,7 @@ pub(super) fn install(e: &mut Engine, table: u64, daemon: bool) -> Result<Record
         slot,
         id,
         java_peer: None,
+        java_started: false,
         interrupted: false,
         attaching: None,
         detach: None,

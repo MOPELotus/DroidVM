@@ -5,7 +5,7 @@ pub(crate) const GET_PRIORITY: &str = "PaletteSchedGetPriority";
 const OK: u64 = 0;
 const CHECK_ERRNO: u64 = 1;
 const NORMAL: i32 = 5;
-const NICE: [i8; 10] = [19, 16, 13, 10, 0, -2, -4, -5, -6, -8];
+pub(crate) const NICE: [i8; 10] = [19, 16, 13, 10, 0, -2, -4, -5, -6, -8];
 
 // Android chooses the first matching threshold, saturating at MAX_PRIORITY.
 // In particular -1 is a valid nice value, independent of the previous errno.

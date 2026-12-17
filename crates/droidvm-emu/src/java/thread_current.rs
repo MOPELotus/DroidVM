@@ -4,7 +4,8 @@ use crate::{Engine, Error};
 use droidvm_apk::dex::Method;
 
 const OWNER: &str = "java/lang/Thread";
-const METHODS: [(&str, &str, u32); 12] = [
+const METHODS: [(&str, &str, u32); 13] = [
+    ("start", "()V", 0x20001),
     ("run", "()V", 1),
     ("currentThread", "()Ljava/lang/Thread;", 0x109),
     ("interrupted", "()Z", 0x109),
@@ -89,7 +90,7 @@ pub(super) fn current(e: &Engine) -> Result<u64, Error> {
     let (peer, native) = crate::jni::current_peer(e)?;
     let field = (OWNER.into(), "nativePeer".into(), "J".into());
     if !e.java_instances.values.get(&peer).is_some_and(|instance| {
-        instance.class == OWNER
+        instance.constructed_owners.contains(OWNER)
             && instance.construction == Construction::Complete
             && instance.fields.get(&field) == Some(&Value::Long(native as i64))
     }) {
@@ -100,7 +101,7 @@ pub(super) fn current(e: &Engine) -> Result<u64, Error> {
     Ok(peer)
 }
 
-// Thread is not final. Restrict virtual dispatch to exact managed peers.
+// Subclasses inherit the private ART peer fields from Thread.
 pub(super) fn status(e: &mut Engine, peer: u64, set: bool) -> Result<bool, Error> {
     let native = native_peer(e, peer)?;
     let instance = &e.java_instances.values[&peer];
@@ -127,7 +128,9 @@ pub(super) fn native_peer(e: &Engine, peer: u64) -> Result<i64, Error> {
         .java_instances
         .values
         .get(&peer)
-        .filter(|v| v.class == OWNER && v.construction == Construction::Complete)
+        .filter(|v| {
+            v.constructed_owners.contains(OWNER) && v.construction == Construction::Complete
+        })
         .ok_or_else(|| Error::InvalidJavaObject("expected complete Thread receiver".into()))?;
     let field = |name: &str, ty: &str| instance.fields.get(&(OWNER.into(), name.into(), ty.into()));
     let Some(&Value::Long(native)) = field("nativePeer", "J") else {

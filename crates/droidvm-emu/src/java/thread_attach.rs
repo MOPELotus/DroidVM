@@ -1,4 +1,7 @@
 //! JNI attachment of a running pthread to the bootstrap main group.
+mod managed;
+#[cfg(test)]
+mod tests;
 use super::{thread_current, thread_group, thread_peer, values::Value};
 use crate::{Engine, Error};
 

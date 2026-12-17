@@ -5,10 +5,12 @@ use crate::{java::monitor::Detach, Engine, Error};
 use std::collections::HashMap;
 #[cfg(test)]
 mod attach_guest_tests;
+mod java_thread;
 #[cfg(test)]
 mod join_guest_tests;
 #[cfg(test)]
 mod monitor_guest_tests;
+pub(crate) use java_thread::{bind_java_thread, unbind_java_thread};
 mod peer;
 #[cfg(test)]
 mod peer_tests;
@@ -417,6 +419,43 @@ fn attach_native(
     status(e, 0)
 }
 
+fn detach_current(e: &mut Engine) -> Result<(), Error> {
+    let pending = super::pending(e).is_some();
+    let record = e.jni_state.environments[&e.current_tid];
+    // A bare JNIEnv has no Thread.dispatchUncaughtException receiver.
+    e.jni_state
+        .refs
+        .check_detach(e.current_tid, pending && record.java_peer.is_none())?;
+    record.preflight_release(e)?;
+    if let Some(Detach::Group(lock) | Detach::Join(lock)) = record.detach {
+        if let Some(retry) = e.scheduler.monitor_retry() {
+            if retry != lock {
+                return Err(Error::JniContext("detach lock mismatch".into()));
+            }
+            monitor_state(e, None)?;
+        }
+    }
+    let phase = match record.detach {
+        None => crate::java::monitor::detach(e, record.java_peer.is_some())?,
+        Some(Detach::Group(_)) => Some(crate::java::terminate_peer(e)?),
+        Some(join) => Some(join),
+    };
+    e.jni_state
+        .environments
+        .get_mut(&e.current_tid)
+        .unwrap()
+        .detach = phase;
+    match phase {
+        Some(Detach::Group(group)) => return Err(Error::MonitorBlocked(group)),
+        Some(Detach::Join(lock)) => crate::java::monitor::notify_joiners(e, lock)?,
+        None => {}
+    }
+    record.release(e)?;
+    e.jni_state.refs.release_thread(e.current_tid);
+    e.jni_state.environments.remove(&e.current_tid);
+    Ok(())
+}
+
 /// Handle the `JavaVM` ABI. Unimplemented lifecycle operations never claim `JNI_OK`.
 pub fn jvm_call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     if !matches!(slot, 3..=7) {
@@ -457,39 +496,12 @@ pub fn jvm_call(e: &mut Engine, slot: u32) -> Result<(), Error> {
             status(e, 0)
         }
         5 if e.current_tid != e.process_id => {
-            let pending = super::pending(e).is_some();
-            let record = e.jni_state.environments[&e.current_tid];
-            // A bare JNIEnv has no Thread.dispatchUncaughtException receiver.
-            e.jni_state
-                .refs
-                .check_detach(e.current_tid, pending && record.java_peer.is_none())?;
-            record.preflight_release(e)?;
-            if let Some(Detach::Group(lock) | Detach::Join(lock)) = record.detach {
-                if let Some(retry) = e.scheduler.monitor_retry() {
-                    if retry != lock {
-                        return Err(Error::JniContext("detach lock mismatch".into()));
-                    }
-                    monitor_state(e, None)?;
-                }
+            if e.jni_state.environments[&e.current_tid].java_started {
+                return Err(Error::GuestAbort(
+                    "cannot detach a Java-started thread".into(),
+                ));
             }
-            let phase = match record.detach {
-                None => crate::java::monitor::detach(e, record.java_peer.is_some())?,
-                Some(Detach::Group(_)) => Some(crate::java::terminate_peer(e)?),
-                Some(join) => Some(join),
-            };
-            e.jni_state
-                .environments
-                .get_mut(&e.current_tid)
-                .unwrap()
-                .detach = phase;
-            match phase {
-                Some(Detach::Group(group)) => return Err(Error::MonitorBlocked(group)),
-                Some(Detach::Join(lock)) => crate::java::monitor::notify_joiners(e, lock)?,
-                None => {}
-            }
-            record.release(e)?;
-            e.jni_state.refs.release_thread(e.current_tid);
-            e.jni_state.environments.remove(&e.current_tid);
+            detach_current(e)?;
             status(e, 0)
         }
         4 | 7 => {

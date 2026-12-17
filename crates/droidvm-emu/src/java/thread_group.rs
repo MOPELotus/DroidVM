@@ -1,6 +1,8 @@
 //! Android 16 libcore `ThreadGroup.java` lines 878–921. Guest dispatch does not
 //! switch threads during these synchronous group updates.
 mod inheritance;
+#[cfg(test)]
+mod lifecycle;
 use super::{
     arrays,
     fields::{self, Operand},
@@ -127,8 +129,35 @@ pub(super) fn cancel_reservation(e: &mut Engine, group: u64) -> Result<(), Error
     )
 }
 
+// Thread.java:1068–1095 and ThreadGroup.java:900–941. The caller holds
+// the peer monitor. Each group operation takes its own group monitor.
+pub(super) fn add_child(e: &mut Engine, group: u64, peer: u64) -> Result<(), Error> {
+    super::monitor::synchronized(e, group, |e| {
+        if group != main_group(e)? || crate::jni::main_peer(e).is_none_or(|main| main == peer) {
+            return Err(Error::JavaLinkingUnavailable(
+                "thread start requires a secondary thread in the main group".into(),
+            ));
+        }
+        add(e, group, peer)
+    })
+}
+
+pub(super) fn thread_start_failed(e: &mut Engine, group: u64, peer: u64) -> Result<(), Error> {
+    super::monitor::synchronized(e, group, |e| {
+        let previous = count(e, group, UNSTARTED)?;
+        prepare_removal(e, group, peer)?.apply(e)?;
+        set_count(
+            e,
+            group,
+            "threadStartFailed",
+            UNSTARTED,
+            previous.wrapping_add(1),
+        )
+    })
+}
+
 pub(super) fn add(e: &mut Engine, group: u64, thread: u64) -> Result<(), Error> {
-    check_live(e, group)?;
+    ensure_accepting(e, group)?;
     let used = count(e, group, "nthreads")?;
     let unstarted = count(e, group, UNSTARTED)?;
     let threads = field("threads", THREADS);
@@ -224,9 +253,9 @@ pub(super) fn prepare_removal(e: &mut Engine, group: u64, thread: u64) -> Result
             .values
             .get(&member)
             .is_some_and(|instance| {
-                instance.class == "java/lang/Thread"
-                    && instance.construction == super::instances::Construction::Complete
+                instance.construction == super::instances::Construction::Complete
             })
+            || !super::assignability::reference(e, member, "Ljava/lang/Thread;")?
         {
             return Err(Error::InvalidJavaObject("invalid main group member".into()));
         }

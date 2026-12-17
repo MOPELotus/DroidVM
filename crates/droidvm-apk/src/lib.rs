@@ -49,6 +49,28 @@ pub fn application_entry<R: Read + std::io::Seek>(
     axml::application_entry(&bytes)
 }
 
+/// A provider declared directly inside the application. Class and process names
+/// preserve manifest spelling. Authorities are separated by semicolons.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProviderEntry {
+    pub name: String,
+    pub authorities: String,
+    pub enabled: bool,
+    pub process: Option<String>,
+    pub init_order: i32,
+    pub meta_data: std::collections::BTreeMap<String, String>,
+}
+
+/// Read providers for a normal, unlocked-user startup in declaration order.
+/// The caller selects enabled providers for its process, then orders by
+/// descending initialization priority. Only literal string metadata is modeled.
+pub fn application_providers<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+) -> Result<Vec<ProviderEntry>, ApkError> {
+    let bytes = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    axml::providers::parse(&bytes)
+}
+
 /// Numeric SDK declarations for a primary APK with explicit min and target
 /// levels. The build SDK and the device API level are independent inputs.
 #[derive(Debug, Clone, PartialEq, Eq)]

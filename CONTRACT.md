@@ -332,6 +332,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
 此入口只处理默认进程，不连接系统的 ActivityManager。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
+清单工厂的 `instantiateClassLoader` 和 `instantiateApplication` 按虚方法分派，可继承或调用父类实现。单加载器模式拒绝返回空值或未绑定加载器。
 
 完成上下文挂接后，宿主调用 `publish_primary_application` 校验主线程、包、上下文和应用之间的引用。
 首个应用按顺序写入外层上下文、应用列表、包实例、包名缓存和主线程的初始应用字段。重复发布会报错。

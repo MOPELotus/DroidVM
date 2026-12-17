@@ -76,16 +76,22 @@ fn engine(filename: &str) -> Result<Engine> {
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn guest_publishes_reflected_process_name_only_in_on_create() -> Result<()> {
-    verify_publication("lifecycle.apk")
+    verify_publication("lifecycle.apk", 0)
 }
 
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn empty_resource_table_still_allows_application_startup() -> Result<()> {
-    verify_publication("nores.apk")
+    verify_publication("nores.apk", 0)
 }
 
-fn verify_publication(filename: &str) -> Result<()> {
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn manifest_factory_selects_loader_once_and_inherits_application_construction() -> Result<()> {
+    verify_publication("factory.apk", 1)
+}
+
+fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
     let mut e = engine(filename)?;
     e.prepare_main_looper()?;
     let at = e.new_detached_activity_thread()?;
@@ -105,6 +111,8 @@ fn verify_publication(filename: &str) -> Result<()> {
         panic!("expected Java String")
     };
     assert_ne!(name, 0);
+    let calls = e.call_static_java("org/droidvm/lifecycle/ProbeFactory", "calls", "()I", &[])?;
+    assert!(matches!(calls, NativeReturn::Int(n) if n == expected_calls));
     assert_eq!(
         e.intern_string_object(name)?,
         e.intern_utf16_string(&PACKAGE.encode_utf16().collect::<Vec<_>>())?

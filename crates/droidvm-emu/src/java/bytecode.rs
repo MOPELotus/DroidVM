@@ -11,7 +11,7 @@ mod dex_file_jni_tests;
 #[cfg(test)]
 mod dex_path_jni_tests;
 mod exceptions;
-mod factory;
+pub(super) mod factory;
 #[cfg(test)]
 mod file_jni_tests;
 mod filled;
@@ -3391,6 +3391,9 @@ mod tests {
             strings.push((
                 1,
                 match shorty {
+                    "LLL" if name == "instantiateClassLoader" => {
+                        "Landroid/content/pm/ApplicationInfo;"
+                    }
                     "LL" if name == "getSystemService" => "Ljava/lang/String;",
                     "VL" if owner == "Landroid/os/Handler;" => "Landroid/os/Looper;",
                     "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
@@ -3426,8 +3429,15 @@ mod tests {
             let offset = bytes.len() as u32;
             bytes[148..152].copy_from_slice(&offset.to_le_bytes());
             bytes.extend_from_slice(&((shorty.len() - 1) as u32).to_le_bytes());
-            for kind in shorty.bytes().skip(1) {
+            for (position, kind) in shorty.bytes().skip(1).enumerate() {
                 let index = match kind {
+                    b'L' if name == "instantiateClassLoader" => {
+                        if position == 0 {
+                            2
+                        } else {
+                            1
+                        }
+                    }
                     b'L' if matches!(
                         owner,
                         "Ljava/util/Map;" | "Ljava/util/concurrent/ConcurrentHashMap;"

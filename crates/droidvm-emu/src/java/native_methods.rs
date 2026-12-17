@@ -205,6 +205,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
             access_flags: 1,
             code: None,
         }))
+        .chain(super::bytecode::factory::definitions(class))
         .chain(super::object_equals::definition(class))
         .chain(context_methods(class))
         .chain(package_method(class))

@@ -1,17 +1,13 @@
 //! LoadedApk.java:273–282,1042–1048,1087–1094 with an already installed
 //! primary loader. No instrumentation, extra paths or process registration.
-use super::{member, reference, APP, INFO, PKG, STRING};
+use super::{member, reference, INFO, PKG, STRING};
 use crate::java::{
-    bytecode, class_queries, dex_file,
+    bytecode, class_queries,
     fields::{self, Operand},
 };
 use crate::{Engine, Error};
 const LOADER: &str = "Ljava/lang/ClassLoader;";
 const FACTORY: &str = "Landroid/app/AppComponentFactory;";
-const METHOD: &str = "instantiateClassLoader";
-const SIGNATURE: &str =
-    "(Ljava/lang/ClassLoader;Landroid/content/pm/ApplicationInfo;)Ljava/lang/ClassLoader;";
-
 fn invalid(reason: &str) -> Error {
     Error::JavaLinkingUnavailable(reason.into())
 }
@@ -43,48 +39,6 @@ fn factory(e: &mut Engine, pkg: u64, info: u64, loader: u64) -> Result<u64, Erro
     bytecode::new_public_instance(e, &expected)
 }
 
-// AppComponentFactory.java:56–59 returns the supplied loader. Only use
-// this implementation if no class in the actual hierarchy overrides it.
-fn select(e: &mut Engine, factory: u64, loader: u64, info: u64) -> Result<u64, Error> {
-    let copy = e.copy_application_info(info)?;
-    let obj = e
-        .java_instances
-        .values
-        .get(&factory)
-        .ok_or_else(|| invalid("missing factory receiver"))?;
-    let mut class = obj.class.clone();
-    for _ in 0..128 {
-        if class == super::super::FACTORY {
-            if !crate::java::assignability::reference(e, copy, APP)? {
-                return Err(invalid("invalid application info copy"));
-            }
-            return Ok(loader);
-        }
-        let definition = &e
-            .java_methods
-            .classes
-            .get(&class)
-            .ok_or_else(|| invalid("unresolved factory superclass"))?
-            .definition;
-        if definition
-            .methods
-            .iter()
-            .any(|m| m.name == METHOD && m.descriptor == SIGNATURE)
-        {
-            return Err(invalid(
-                "custom instantiateClassLoader requires DEX dispatch",
-            ));
-        }
-        class = crate::java::classes::name(
-            definition
-                .parent
-                .as_deref()
-                .ok_or_else(|| invalid("factory has no framework parent"))?,
-        )?;
-    }
-    Err(invalid("excessive factory hierarchy"))
-}
-
 impl Engine {
     /// Build a detached package around an already bound single-APK loader.
     /// This models factory selection only, without creating a process, shared
@@ -105,8 +59,10 @@ impl Engine {
         write(self, pkg, "mDefaultClassLoader", LOADER, loader)?;
         let factory = factory(self, pkg, info, loader)?;
         write(self, pkg, "mAppComponentFactory", FACTORY, factory)?;
-        let selected = select(self, factory, loader, info)?;
-        dex_file::check_bound_loader(self, selected)?;
+        // LoadedApk.java:1087–1094. Do not expose the package's own
+        // ApplicationInfo to mutations by a custom class loader factory.
+        let copy = self.copy_application_info(info)?;
+        let selected = bytecode::factory::select_loader(self, factory, loader, copy)?;
         write(self, pkg, "mClassLoader", LOADER, selected)
     }
 

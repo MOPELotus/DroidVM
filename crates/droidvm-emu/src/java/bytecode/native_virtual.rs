@@ -79,12 +79,6 @@ impl<'a> Frame<'a> {
         let owner = crate::java::classes::name(&target.owner)?;
         if crate::java::bootstrap::owns(&owner) {
             if let Some(value) =
-                super::factory::invoke_super(engine, &self.class, target, receiver, &args[1..])?
-            {
-                self.pending_result = Some(value);
-                return Ok(None);
-            }
-            if let Some(value) =
                 context::invoke_super(engine, &self.class, target, receiver, &args[1..])?
             {
                 self.pending_result = Some(value);
@@ -172,6 +166,29 @@ impl<'a> Frame<'a> {
         self.pending_result = Some(result);
         Ok(None)
     }
+    fn invoke_factory(
+        &mut self,
+        engine: &mut Engine,
+        target: &droidvm_apk::dex::MemberReference,
+        args: &[Register],
+        dispatch: Dispatch,
+    ) -> Result<Option<Frame<'a>>, Error> {
+        use super::factory::{self, Invocation};
+        if matches!(
+            args.first(),
+            Some(Register::Reference(0) | Register::Word(0))
+        ) {
+            check_null_virtual(engine, target)?;
+        }
+        match factory::dispatch(engine, &self.class, target, args, dispatch)? {
+            Invocation::Managed(frame) => Ok(Some(frame)),
+            Invocation::Framework(id) => {
+                self.pending_result = Some(super::Returned::Reference(id));
+                Ok(None)
+            }
+        }
+    }
+
     pub(super) fn invoke_virtual(
         &mut self,
         engine: &mut Engine,
@@ -214,6 +231,17 @@ impl<'a> Frame<'a> {
         if interface {
             return self.invoke_interface(engine, &target, receiver, &args);
         }
+        self.invoke_class_method(engine, instruction, target, receiver, &args)
+    }
+
+    fn invoke_class_method(
+        &mut self,
+        engine: &mut Engine,
+        instruction: u16,
+        target: droidvm_apk::dex::MemberReference,
+        receiver: u64,
+        args: &[Register],
+    ) -> Result<Option<Frame<'a>>, Error> {
         let is_super = matches!(instruction as u8, 0x6f | 0x75);
         if is_super && self.method.access_flags & 8 != 0 {
             return Err(self.invalid("invoke-super from static caller"));
@@ -223,6 +251,9 @@ impl<'a> Frame<'a> {
         } else {
             Dispatch::Virtual
         };
+        if super::factory::matches_target(&target) {
+            return self.invoke_factory(engine, &target, args, dispatch);
+        }
         if on_create::matches_target(&target) {
             let result = on_create::frame(engine, &self.class, &target, receiver, dispatch)?;
             if result.is_none() {
@@ -234,7 +265,7 @@ impl<'a> Frame<'a> {
             && target.name == "handleMessage"
             && target.descriptor == crate::java::bootstrap::handler::HANDLE
         {
-            let result = handler_frame(engine, &self.class, &target, &args, dispatch)?;
+            let result = handler_frame(engine, &self.class, &target, args, dispatch)?;
             if result.is_none() {
                 self.pending_result = Some(super::Returned::Void);
             }
@@ -244,10 +275,10 @@ impl<'a> Frame<'a> {
             return context::query(self, engine, &target, receiver, &args[1..], dispatch);
         }
         if is_super {
-            return self.invoke_parent(engine, &target, receiver, &args);
+            return self.invoke_parent(engine, &target, receiver, args);
         }
         if target.owner == "Ljava/lang/Object;" && target.name == "equals" {
-            return self.object_equals(engine, instruction, &target, receiver, &args);
+            return self.object_equals(engine, instruction, &target, receiver, args);
         }
         if matches!(
             target.owner.as_str(),
@@ -264,7 +295,7 @@ impl<'a> Frame<'a> {
         }
         let class = crate::java::classes::name(&target.owner)?;
         if !crate::java::bootstrap::owns(&class) {
-            return managed(engine, &self.class, &target, &args, Dispatch::Virtual).map(Some);
+            return managed(engine, &self.class, &target, args, Dispatch::Virtual).map(Some);
         }
         Err(Error::JavaInvocationUnavailable {
             caller: format!(
@@ -399,7 +430,7 @@ pub(super) fn managed(
     resolved_frame(engine, owner, index, args)
 }
 
-fn resolved_frame(
+pub(super) fn resolved_frame(
     engine: &mut Engine,
     owner: String,
     index: usize,

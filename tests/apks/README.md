@@ -28,3 +28,7 @@ and binds the repository's generic device. No device or emulator is required.
 
 The same build also produces `nores.apk`. Its manifest omits the label
 and AAPT2 emits an empty table. Both APKs must publish the same process name.
+
+`factory.apk` declares `ProbeFactory`, which calls the base loader factory
+and inherits application construction. Its counter must record exactly one
+loader selection. In the other two APKs it must stay at zero.

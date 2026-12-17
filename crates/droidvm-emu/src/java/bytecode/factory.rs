@@ -1,15 +1,32 @@
-//! Android 16 AppComponentFactory.java:73–76. Construction precedes attach.
+//! Android 16 AppComponentFactory.java:56–59,73–76. Construction precedes attach.
 use super::{execute_entry, native_virtual, new_public_instance, Register, Returned};
 use crate::java::{
     assignability, class_queries, classes, dex_file, instances::Construction, linking::Dispatch,
 };
 use crate::{Engine, Error};
-use droidvm_apk::dex::MemberReference;
+use droidvm_apk::dex::{MemberReference, Method};
 
 const FACTORY: &str = "android/app/AppComponentFactory";
 const METHOD: &str = "instantiateApplication";
 const SIGNATURE: &str = "(Ljava/lang/ClassLoader;Ljava/lang/String;)Landroid/app/Application;";
 const APP: &str = "Landroid/app/Application;";
+
+const FACTORY_TYPE: &str = "Landroid/app/AppComponentFactory;";
+const LOADER_METHOD: &str = "instantiateClassLoader";
+const LOADER_SIGNATURE: &str =
+    "(Ljava/lang/ClassLoader;Landroid/content/pm/ApplicationInfo;)Ljava/lang/ClassLoader;";
+
+pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
+    [(LOADER_METHOD, LOADER_SIGNATURE), (METHOD, SIGNATURE)]
+        .into_iter()
+        .filter(move |_| owner == FACTORY)
+        .map(|(name, descriptor)| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags: 1,
+            code: None,
+        })
+}
 
 fn unavailable(reason: &str) -> Error {
     Error::JavaLinkingUnavailable(reason.into())
@@ -32,31 +49,112 @@ fn framework(e: &mut Engine, loader: u64, name: u64) -> Result<u64, Error> {
     Ok(instance)
 }
 
-pub(super) fn invoke_super(
+pub(super) enum Invocation {
+    Managed(super::Frame<'static>),
+    Framework(u64),
+}
+
+pub(super) fn matches_target(target: &MemberReference) -> bool {
+    matches!(
+        (target.name.as_str(), target.descriptor.as_str()),
+        (METHOD, SIGNATURE) | (LOADER_METHOD, LOADER_SIGNATURE)
+    )
+}
+
+pub(super) fn dispatch(
     e: &mut Engine,
     caller: &str,
     target: &MemberReference,
-    receiver: u64,
     args: &[Register],
-) -> Result<Option<Returned>, Error> {
-    if target.owner != "Landroid/app/AppComponentFactory;"
-        || target.name != METHOD
-        || target.descriptor != SIGNATURE
-    {
-        return Ok(None);
+    kind: Dispatch,
+) -> Result<Invocation, Error> {
+    let Some(Register::Reference(receiver)) = args.first() else {
+        return Err(unavailable("invalid application factory receiver"));
+    };
+    let (owner, index) = crate::java::linking::virtual_method(e, caller, target, *receiver, kind)?;
+    if owner != FACTORY {
+        return native_virtual::resolved_frame(e, owner, index, args).map(Invocation::Managed);
     }
-    // Do not skip an override between this caller and the framework.
-    if !e.java_methods.classes.get(caller).is_some_and(|c| {
-        c.source.is_some() && c.definition.parent.as_deref() == Some(&target.owner)
-    }) || receiver == 0
-        || !assignability::reference(e, receiver, &format!("L{caller};"))?
-    {
-        return Err(unavailable("invalid application factory super call"));
-    }
-    let [Register::Reference(loader), Register::Reference(name)] = args else {
+    let [_, loader, argument] = args else {
         return Err(unavailable("invalid application factory arguments"));
     };
-    Ok(Some(Returned::Reference(framework(e, *loader, *name)?)))
+    let reference = |reg: &Register| match reg {
+        Register::Reference(id) => Ok(*id),
+        Register::Word(0) => Ok(0),
+        _ => Err(unavailable("expected factory reference argument")),
+    };
+    let (loader, argument) = (reference(loader)?, reference(argument)?);
+    let class = &e.java_methods.classes[&owner];
+    let method = &class.definition.methods[index];
+    if class.source.is_some()
+        || class.bootstrap_shape.is_none()
+        || method.access_flags != 1
+        || method.code.is_some()
+    {
+        return Err(unavailable("unexpected application factory declaration"));
+    }
+    let result = match (target.name.as_str(), target.descriptor.as_str()) {
+        (METHOD, SIGNATURE) => framework(e, loader, argument)?,
+        (LOADER_METHOD, LOADER_SIGNATURE) => {
+            if !assignability::reference(e, loader, "Ljava/lang/ClassLoader;")?
+                || !assignability::reference(e, argument, "Landroid/content/pm/ApplicationInfo;")?
+            {
+                return Err(unavailable("invalid class loader factory arguments"));
+            }
+            loader
+        }
+        _ => return Err(unavailable("unknown application factory method")),
+    };
+    Ok(Invocation::Framework(result))
+}
+
+fn call(
+    e: &mut Engine,
+    factory: u64,
+    method: &str,
+    signature: &str,
+    loader: u64,
+    arg: u64,
+) -> Result<u64, Error> {
+    if !e
+        .java_instances
+        .values
+        .get(&factory)
+        .is_some_and(|v| v.construction == Construction::Complete)
+    {
+        return Err(unavailable("expected completed application factory"));
+    }
+    let target = MemberReference {
+        owner: FACTORY_TYPE.into(),
+        name: method.into(),
+        descriptor: signature.into(),
+    };
+    let args = [factory, loader, arg].map(Register::Reference);
+    match dispatch(
+        e,
+        "android/app/LoadedApk",
+        &target,
+        &args,
+        Dispatch::Virtual,
+    )? {
+        Invocation::Framework(id) => Ok(id),
+        Invocation::Managed(frame) => match execute_entry(frame, Some(e))? {
+            Returned::Reference(id) => Ok(id),
+            _ => Err(unavailable("factory returned a non-reference")),
+        },
+    }
+}
+
+pub(in crate::java) fn select_loader(
+    e: &mut Engine,
+    factory: u64,
+    loader: u64,
+    info: u64,
+) -> Result<u64, Error> {
+    dex_file::check_bound_loader(e, loader)?;
+    let selected = call(e, factory, LOADER_METHOD, LOADER_SIGNATURE, loader, info)?;
+    dex_file::check_bound_loader(e, selected)?;
+    Ok(selected)
 }
 
 impl Engine {
@@ -82,23 +180,13 @@ impl Engine {
         }
         let binary = self.manifest_application_name()?.replace('/', ".");
         let name = self.new_string(&binary)?;
-        if owner == FACTORY {
-            return framework(self, loader, name);
+        if owner != FACTORY {
+            let mirror = self.intern_class(&owner)?;
+            if class_queries::class_loader(self, mirror)? != loader {
+                return Err(unavailable("factory defined by a different loader"));
+            }
         }
-        let mirror = self.intern_class(&owner)?;
-        if class_queries::class_loader(self, mirror)? != loader {
-            return Err(unavailable("factory defined by a different loader"));
-        }
-        let target = MemberReference {
-            owner: format!("L{owner};"),
-            name: METHOD.into(),
-            descriptor: SIGNATURE.into(),
-        };
-        let args = [factory, loader, name].map(Register::Reference);
-        let frame = native_virtual::managed(self, FACTORY, &target, &args, Dispatch::Virtual)?;
-        let Returned::Reference(id) = execute_entry(frame, Some(self))? else {
-            return Err(unavailable("factory returned a non-reference"));
-        };
+        let id = call(self, factory, METHOD, SIGNATURE, loader, name)?;
         if id == 0
             || !assignability::reference(self, id, APP)?
             || !self

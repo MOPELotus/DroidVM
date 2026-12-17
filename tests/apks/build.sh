@@ -11,9 +11,9 @@ mkdir -p "$out"
 tmp=$(mktemp -d "$out/build.XXXXXXXX")
 trap 'rm -r "$tmp"' EXIT
 
-javac --release 11 -g:none -classpath "$android" -d "$tmp" "$src/ProbeApp.java"
+javac --release 11 -g:none -classpath "$android" -d "$tmp" "$src/ProbeApp.java" "$src/ProbeFactory.java"
 "$tools/d8" --release --min-api 28 --lib "$android" --output "$tmp" \
-    "$tmp/org/droidvm/lifecycle/ProbeApp.class"
+    "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeFactory.class"
 "$tools/aapt2" compile --dir "$src/res" -o "$tmp/resources.zip"
 # Keep the DEX entry independent of the wall clock and umask.
 chmod 644 "$tmp/classes.dex"
@@ -31,3 +31,5 @@ build_apk() {
 build_apk lifecycle "$src/AndroidManifest.xml" "$tmp/resources.zip"
 sed 's| android:label="@string/app_name"||' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
 build_apk nores "$tmp/AndroidManifest.xml"
+sed 's|<application |<application android:appComponentFactory=".ProbeFactory" |' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
+build_apk factory "$tmp/AndroidManifest.xml" "$tmp/resources.zip"

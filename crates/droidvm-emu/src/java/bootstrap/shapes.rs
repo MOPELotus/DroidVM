@@ -1728,6 +1728,7 @@ mod tests {
     }
     fn pinned_method_count(name: &str) -> usize {
         crate::java::bytecode::cow::definitions(name)
+            .chain(crate::java::bytecode::factory::definitions(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))
             .chain(crate::java::bootstrap::message::definitions(name))

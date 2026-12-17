@@ -756,3 +756,66 @@ fn application_on_create_dispatches_inherited_dex_override_and_preserves_throw()
         assert!(e.java_methods.frames.is_empty());
     }
 }
+
+#[test]
+fn factory_loader_override_may_delegate_but_cannot_replace_the_bound_loader() {
+    const FACTORY: &str = "android/app/AppComponentFactory";
+    const INFO: &str = "android/content/pm/ApplicationInfo";
+    for (body, outcome) in [
+        // invoke-super {this, loader, info}, move-result-object, return-object
+        (&[0x306f, 0, 0x210, 0x000c, 0x0011][..], "delegate"),
+        (&[0x0012, 0x0011], "null"),
+        (&[0x0012, 0x0027], "throw"),
+        (&[], "inherit"),
+    ] {
+        let mut e = crate::java::dex_file::loader_fixture();
+        let (loader, dex) = e
+            .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
+            .unwrap();
+        e.bind_apk_class_loader(loader, dex).unwrap();
+        let info = crate::java::bootstrap::new_default(&mut e, INFO, &format!("L{INFO};")).unwrap();
+        install_boot_parent(&mut e, FACTORY, "V", 0);
+        let child = e.java_methods.classes.get_mut(CHILD).unwrap();
+        if !body.is_empty() {
+            let base = factory::definitions(FACTORY)
+                .find(|m| m.name == "instantiateClassLoader")
+                .unwrap();
+            let mut method = ordinary(&base.descriptor, 3, 3, body);
+            method.access_flags = 1;
+            method.name = base.name;
+            method.code.as_mut().unwrap().outgoing = 3;
+            Arc::get_mut(&mut child.definition)
+                .unwrap()
+                .methods
+                .push(method);
+        }
+        let instance = new_child(&mut e).unwrap();
+        e.java_methods.classes.get_mut(CHILD).unwrap().source =
+            Some(Arc::new(bootstrap_method_source(
+                "Landroid/app/AppComponentFactory;",
+                "instantiateClassLoader",
+                "Ljava/lang/ClassLoader;",
+                "LLL",
+            )));
+        let result = factory::select_loader(&mut e, instance, loader, info);
+        match outcome {
+            "delegate" => {
+                assert_eq!(result.unwrap(), loader);
+                assert_eq!(e.java_methods.execution_steps, 3);
+            }
+            "null" => assert!(
+                matches!(result, Err(Error::InvalidJavaObject(reason)) if reason == "unbound application loader")
+            ),
+            "throw" => assert!(
+                matches!(result, Err(Error::UncaughtJavaException { .. })),
+                "{result:?}"
+            ),
+            "inherit" => assert_eq!(result.unwrap(), loader),
+            _ => unreachable!(),
+        }
+        let other = e.boot_class_loader().unwrap();
+        assert!(factory::select_loader(&mut e, instance, other, info).is_err());
+        crate::java::dex_file::check_bound_loader(&e, loader).unwrap();
+        e.close_apk_dex(dex).unwrap();
+    }
+}

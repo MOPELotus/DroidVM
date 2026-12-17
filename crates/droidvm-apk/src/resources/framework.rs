@@ -176,6 +176,40 @@ fn sdk36_public_table() {
         "primary_device_default_dark"
     );
     assert!(theme.items.values().any(|item| item.style == 0x0103_0005));
+    let config = super::AssetConfig {
+        density: 420,
+        sdk: 36,
+        locale: Some(super::ResourceLocale::parse("en-US").unwrap()),
+        ui_mode: Some(0),
+    };
+    let raw = assets
+        .resolve_attribute(&theme, 0x0101_0433, false, config)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (raw.value.id, raw.value.kind, raw.value.data),
+        (0, 1, primary.data)
+    );
+    let resolved = assets
+        .resolve_attribute(&theme, 0x0101_0433, true, config)
+        .unwrap()
+        .unwrap();
+    assert_eq!(resolved.cookie, 1);
+    assert_eq!(resolved.value.id, 0x0106_0028);
+    assert_eq!(resolved.value.kind, 0x1d);
+    assert_eq!(resolved.value.spec_flags, 0x4000_1000);
+    let color = table.directory.entry(resolved.value.id).unwrap();
+    assert_eq!(
+        color.default,
+        Some(super::DefaultValue::Simple {
+            kind: resolved.value.kind,
+            data: resolved.value.data
+        })
+    );
+    assert!(assets
+        .resolve_attribute(&theme, 0, true, config)
+        .unwrap()
+        .is_none());
     assert_eq!(table.directory.entry_count(), expected_entries);
 }
 

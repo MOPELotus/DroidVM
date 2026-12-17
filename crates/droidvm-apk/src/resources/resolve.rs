@@ -1,6 +1,16 @@
 //! Android 16 AssetManager2.cpp:1174–1252. Fixed package IDs, with
 //! the active density used throughout (no initial density override).
-use super::{index, invalid, ApkError, DefaultValue, Directory};
+use super::{index, invalid, ApkError, DefaultValue, Directory, ResourceLocale, Style};
+
+/// Explicit qualifiers supported by the static asset resolver.
+#[derive(Debug, Clone, Copy)]
+pub struct AssetConfig {
+    pub density: u16,
+    pub sdk: u16,
+    pub locale: Option<ResourceLocale>,
+    /// Java Configuration.uiMode. A supplied zero differs from no input.
+    pub ui_mode: Option<u8>,
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ResourceValue {
@@ -91,12 +101,75 @@ impl<'a> StaticAssets<'a> {
         sdk: u16,
         locale: Option<super::ResourceLocale>,
     ) -> Result<Option<AssetValue<'a>>, ApkError> {
+        self.resolve_from(
+            id,
+            AssetConfig {
+                density,
+                sdk,
+                locale,
+                ui_mode: None,
+            },
+            None,
+        )
+    }
+
+    /// Android 16 `android_util_AssetManager.cpp:1458–1480`. A theme value
+    /// starts with resource ID and density zero until a reference is followed.
+    pub fn resolve_attribute(
+        &self,
+        style: &Style,
+        key: u32,
+        resolve_refs: bool,
+        config: AssetConfig,
+    ) -> Result<Option<AssetValue<'a>>, ApkError> {
+        let Some(item) = style.attribute(key) else {
+            return Ok(None);
+        };
+        let (cookie, table) = self.owner(item.style)?;
+        if cookie != item.cookie {
+            return Err(invalid("样式资源包顺序不匹配"));
+        }
+        let value = ResourceValue {
+            id: 0,
+            density: 0,
+            kind: item.kind,
+            data: item.data,
+            spec_flags: style.spec_flags,
+        };
+        if !resolve_refs || value.kind != 1 || value.data == 0 {
+            return Ok(Some(AssetValue {
+                cookie,
+                table,
+                value,
+            }));
+        }
+        self.resolve_from(0, config, Some(value))
+    }
+
+    fn resolve_from(
+        &self,
+        id: u32,
+        config: AssetConfig,
+        mut initial: Option<ResourceValue>,
+    ) -> Result<Option<AssetValue<'a>>, ApkError> {
+        let AssetConfig {
+            density,
+            sdk,
+            locale,
+            ui_mode,
+        } = config;
         let Some(value) = follow(id, |key, indirect| {
+            if !indirect && initial.is_some() {
+                return Ok(initial.take());
+            }
             let (_, table) = self.owner(key)?;
             let Some(entry) = table.entry(key) else {
                 return Ok(None);
             };
-            let Some(selection) = table.select_config(key, density, sdk, locale)? else {
+            let Some(selection) = table
+                .select_variant(key, density, sdk, locale, ui_mode)?
+                .map(super::Selection::from)
+            else {
                 return Ok(None);
             };
             let (kind, data) = match selection.value {

@@ -9,6 +9,7 @@ pub(super) struct Config {
     sdk: u16,
     minor: u16,
     locale: [u8; 4],
+    ui_mode: u8,
     other: bool,
 }
 
@@ -20,13 +21,29 @@ impl Config {
             sdk: read(24),
             minor: read(26),
             locale: [bytes[8], bytes[9], bytes[10], bytes[11]],
+            ui_mode: bytes[29],
             other: bytes
                 .iter()
                 .enumerate()
-                .any(|(i, &b)| b != 0 && !matches!(i,0..=3|8..=11|14..=15|24..=27)),
+                .any(|(i, &b)| b != 0 && !matches!(i,0..=3|8..=11|14..=15|24..=27|29)),
         }
     }
+    // ResourceTypes.cpp:2980–2990. An explicit zero mode only matches
+    // unqualified resources. Missing mode input remains a separate case.
+    fn matches_mode(self, request: Option<u8>) -> bool {
+        request.is_none_or(|mode| {
+            [0x0f, 0x30]
+                .into_iter()
+                .all(|mask| self.ui_mode & mask == 0 || self.ui_mode & mask == mode & mask)
+        })
+    }
     fn better(self, old: Self, target: u16) -> bool {
+        // ResourceTypes.cpp:2759–2766. Type, then night precede density.
+        for mask in [0x0f, 0x30] {
+            if self.ui_mode & mask != old.ui_mode & mask {
+                return self.ui_mode & mask != 0;
+            }
+        }
         if self.density == old.density {
             return self.sdk > old.sdk;
         }
@@ -81,7 +98,7 @@ impl Directory {
         locale: Option<ResourceLocale>,
     ) -> Result<Option<Selection>, ApkError> {
         Ok(self
-            .select_variant(id, density, sdk, locale)?
+            .select_variant(id, density, sdk, locale, None)?
             .map(Selection::from))
     }
 
@@ -91,6 +108,7 @@ impl Directory {
         density: u16,
         sdk: u16,
         locale: Option<ResourceLocale>,
+        ui_mode: Option<u8>,
     ) -> Result<Option<&Variant>, ApkError> {
         if (id >> 24) as u8 != self.id {
             return Ok(None);
@@ -103,7 +121,7 @@ impl Directory {
         else {
             return Ok(None);
         };
-        best_variant(&slot.variants, density, sdk, locale)
+        best_variant(&slot.variants, density, sdk, locale, ui_mode)
     }
 }
 
@@ -152,7 +170,7 @@ fn select_config(
     sdk: u16,
     locale: Option<ResourceLocale>,
 ) -> Result<Option<Selection>, ApkError> {
-    Ok(best_variant(variants, density, sdk, locale)?.map(Selection::from))
+    Ok(best_variant(variants, density, sdk, locale, None)?.map(Selection::from))
 }
 
 // ResourceTypes.cpp:2512–2615 and 2905–2956. Exact locale outranks
@@ -162,8 +180,15 @@ fn best_variant(
     density: u16,
     sdk: u16,
     locale: Option<ResourceLocale>,
+    ui_mode: Option<u8>,
 ) -> Result<Option<&Variant>, ApkError> {
-    let active = |c: Config| c.sdk <= sdk && c.minor == 0;
+    let valid_mode = |mode: u8| mode & 0x0f <= 7 && mode & 0xf0 <= 0x20;
+    if ui_mode.is_some_and(|mode| !valid_mode(mode))
+        || variants.iter().any(|v| !valid_mode(v.config.ui_mode))
+    {
+        return Err(invalid("界面模式限定符无效"));
+    }
+    let active = |c: Config| c.sdk <= sdk && c.minor == 0 && c.matches_mode(ui_mode);
     let mut selected = [0; 4];
     if let Some(ResourceLocale(request)) = locale {
         let mut same_language = false;
@@ -197,7 +222,10 @@ fn best_variant(
         if !active(c) || (locale.is_some() && c.locale != selected) {
             continue;
         }
-        if c.other || (locale.is_none() && c.locale != [0; 4]) {
+        if c.other
+            || (ui_mode.is_none() && c.ui_mode != 0)
+            || (locale.is_none() && c.locale != [0; 4])
+        {
             return Err(invalid("资源包含密度和 SDK 以外的限定符"));
         }
         if best.is_none_or(|old| c.better(old.config, target)) {
@@ -268,6 +296,36 @@ mod tests {
                 .unwrap()
                 .density,
             65535
+        );
+    }
+    #[test]
+    fn mode_uses_type_before_night_and_night_before_density() {
+        let mut cases = [
+            variant(420, 0),
+            variant(320, 0),
+            variant(160, 0),
+            variant(240, 0),
+        ];
+        for (v, mode) in cases.iter_mut().zip([0, 0x20, 0x04, 0x24]) {
+            v.config.ui_mode = mode;
+        }
+        let choose = |mode| {
+            best_variant(&cases, 420, 36, Some(ResourceLocale::parse("en-US")?), mode)
+                .map(|v| v.unwrap().config.density)
+        };
+        assert!(choose(None).is_err());
+        assert!(choose(Some(0x30)).is_err());
+        assert_eq!(choose(Some(0)).unwrap(), 420);
+        assert_eq!(choose(Some(0x21)).unwrap(), 320);
+        assert_eq!(choose(Some(0x14)).unwrap(), 160);
+        assert_eq!(choose(Some(0x24)).unwrap(), 240);
+        assert_eq!(
+            best_variant(&cases[..3], 420, 36, None, Some(0x24))
+                .unwrap()
+                .unwrap()
+                .config
+                .density,
+            160
         );
     }
     #[test]

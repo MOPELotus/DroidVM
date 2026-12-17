@@ -8,7 +8,7 @@ mod resolve;
 mod style;
 use crate::{axml, metadata_read, ApkError};
 pub use index::{DefaultValue, Entry, ResourceLocale, Selection};
-pub use resolve::{AssetValue, ResourceValue, StaticAssets};
+pub use resolve::{AssetConfig, AssetValue, ResourceValue, StaticAssets};
 use std::io::{Read, Seek};
 pub use style::{Style, StyleItem};
 use zip::ZipArchive;

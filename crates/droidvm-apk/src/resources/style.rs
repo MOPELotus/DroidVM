@@ -1,7 +1,7 @@
 //! Android 16 AssetManager2.cpp:1296–1505,1731–1816,1834–1858.
 //! Ordered static packages only. Keep the defining style and cookie when
 //! inheriting a value, including indices into its package's string pool.
-use super::{invalid, ApkError, DefaultValue, ResourceLocale, StaticAssets};
+use super::{invalid, ApkError, AssetConfig, DefaultValue, ResourceLocale, StaticAssets};
 use std::collections::{BTreeMap, HashSet};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -39,11 +39,33 @@ impl StaticAssets<'_> {
     /// the bag, while a repeated parent terminates the chain at the cycle.
     pub fn style(
         &self,
-        mut id: u32,
+        id: u32,
         density: u16,
         sdk: u16,
         locale: Option<ResourceLocale>,
     ) -> Result<Option<Style>, ApkError> {
+        self.style_config(
+            id,
+            AssetConfig {
+                density,
+                sdk,
+                locale,
+                ui_mode: None,
+            },
+        )
+    }
+
+    pub fn style_config(
+        &self,
+        mut id: u32,
+        config: AssetConfig,
+    ) -> Result<Option<Style>, ApkError> {
+        let AssetConfig {
+            density,
+            sdk,
+            locale,
+            ui_mode,
+        } = config;
         let mut visited = HashSet::new();
         let mut style = Style {
             spec_flags: 0,
@@ -57,7 +79,7 @@ impl StaticAssets<'_> {
             if entry.type_name != "style" {
                 return Ok(None);
             }
-            let Some(variant) = table.select_variant(id, density, sdk, locale)? else {
+            let Some(variant) = table.select_variant(id, density, sdk, locale, ui_mode)? else {
                 return Ok(None);
             };
             let DefaultValue::Bag { parent, .. } = variant.value else {

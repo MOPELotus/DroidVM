@@ -2,7 +2,10 @@
   "apk_path": "/data/app/{package}/base.apk",
   "data_dir": "/data/user/0/{package}",
   "empty_directories": ["/system/lib64"],
-  "writable_directories": ["/data/user/0/{package}/shared_prefs"],
+  "writable_directories": [
+    "/data/user/0/{package}/shared_prefs",
+    "/data/user/0/{package}/cache"
+  ],
   "user_unlocking_or_unlocked": true,
   "proc_version": "Linux version 6.12 (builder@generic) (Android clang) #1 SMP PREEMPT",
   "application_uid": 10000,

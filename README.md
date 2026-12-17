@@ -82,8 +82,9 @@ cargo run --locked -p droidvm-emu --example launch_apk -- \
 For an external APK, supply its expected SHA-256 and manifest package.
 The [guest configuration](crates/droidvm-emu/examples/launch_guest.json)
 describes a single internal installation with an empty system library
-directory. It sets guest clocks, locale, paths and Java startup values.
-`{package}` expands in the installation paths, empty directories and
+directory and writable shared_prefs and cache directories. It sets guest
+clocks, locale, paths and Java startup values.
+`{package}` expands in the installation paths, empty and writable directories and
 Java application class path. The example reports the failing step and
 exits with an error if the runtime encounters an unsupported operation.
 The supplied profile runs local provider callbacks after the application

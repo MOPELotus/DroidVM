@@ -128,6 +128,8 @@ fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
         ("getSharedPreferences", super::preferences::OPEN),
         // Context.java:1454. The concrete body is ContextImpl.getFilesDir.
         ("getFilesDir", "()Ljava/io/File;"),
+        // Context.java:1805, ContextWrapper.java:327–329, ContextImpl.java:920–927.
+        ("getCacheDir", "()Ljava/io/File;"),
         ("getResources", "()Landroid/content/res/Resources;"),
         ("getPackageManager", "()Landroid/content/pm/PackageManager;"),
         // Android 16 Context.java:911, ContextWrapper.java:151 and ContextImpl.java:475.
@@ -410,7 +412,7 @@ pub(super) fn check_context_declaration(
             "android/content/Context"
             | "android/content/ContextWrapper"
             | "android/app/ContextImpl",
-            "getFilesDir",
+            "getFilesDir" | "getCacheDir",
             "()Ljava/io/File;",
         )
         | (

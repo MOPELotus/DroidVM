@@ -155,6 +155,9 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
+    if target.name == "getCacheDir" && target.descriptor == "()Ljava/io/File;" {
+        return true;
+    }
     if (target.name == "getContext" && target.descriptor == crate::java::bootstrap::provider::GET)
         || (target.name == "getApplicationContext"
             && target.descriptor == "()Landroid/content/Context;")
@@ -479,6 +482,9 @@ fn impl_query(
         return read_ref(e, package, PKG, "mPackageName", "Ljava/lang/String;")
             .map(Returned::Reference);
     }
+    if target.name == "getCacheDir" {
+        return cache_dir::get(e, id, package).map(Returned::Reference);
+    }
     if target.name == "getFilesDir" {
         let data = read_ref(e, package, PKG, "mDataDirFile", FILE)?;
         if data == 0 {
@@ -495,4 +501,5 @@ fn impl_query(
     Ok(Returned::Reference(info))
 }
 
+mod cache_dir;
 mod services;

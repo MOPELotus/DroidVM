@@ -1717,6 +1717,10 @@ mod tests {
         assert_eq!(info.access_flags, expected_flags);
         assert!(info.code.is_none());
         // Context.java:1454. Declared on all three context shapes.
+        let cache = find("getCacheDir");
+        assert_eq!(cache.descriptor, "()Ljava/io/File;");
+        assert_eq!(cache.access_flags, expected_flags);
+        assert!(cache.code.is_none());
         let files = find("getFilesDir");
         assert_eq!(files.descriptor, "()Ljava/io/File;");
         assert_eq!(files.access_flags, expected_flags);
@@ -1751,6 +1755,7 @@ mod tests {
             "getApplicationInfo",
             "getApplicationContext",
             "getFilesDir",
+            "getCacheDir",
             "getResources",
             "getPackageName",
             "getPackageManager",

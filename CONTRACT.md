@@ -440,6 +440,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。
 
+`Context.getCacheDir()` 按客体应用数据目录查找 cache 并复用 File 实例。客体需挂载该目录，缺失时未实现自动创建。
+
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
 `Application.registerActivityLifecycleCallbacks` 经虚分派在回调列表的监视器内追加引用，保留重复项与 null。`unregisterActivityLifecycleCallbacks` 在同一监视器内按参数的 equals 结果移除首个匹配项。支持 DEX 覆写 equals，比较期间重入修改列表会报错。当前不触发 Activity 事件。

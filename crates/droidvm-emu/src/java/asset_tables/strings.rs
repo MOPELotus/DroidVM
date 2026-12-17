@@ -59,24 +59,34 @@ impl Engine {
                 let text = table
                     .plain_string(index)
                     .map_err(|err| Error::DeviceProfile(err.to_string()))?;
-                let key = i32::try_from(index).map_err(|_| invalid())?;
-                let cache = cache(e, asset.block, table.strings.len())?;
-                let old = match cache {
-                    Cache::Dense(id) => arrays::get_reference(e, id, key)?,
-                    Cache::Sparse(id) => sparse_strings::get(e, id, key)?,
-                };
-                if old != 0 {
-                    return Ok(old);
-                }
-                let string = e.new_string(text)?;
-                match cache {
-                    Cache::Dense(id) => arrays::put_reference(e, id, key, string)?,
-                    Cache::Sparse(id) => sparse_strings::put(e, id, key, string)?,
-                }
-                Ok(string)
+                pooled(e, asset.block, table.strings.len(), index, text)
             })
         })
     }
+}
+
+pub(super) fn pooled(
+    e: &mut Engine,
+    block: u64,
+    count: usize,
+    index: u32,
+    text: &str,
+) -> Result<u64, Error> {
+    let key = i32::try_from(index).map_err(|_| invalid())?;
+    let cache = cache(e, block, count)?;
+    let old = match cache {
+        Cache::Dense(id) => arrays::get_reference(e, id, key)?,
+        Cache::Sparse(id) => sparse_strings::get(e, id, key)?,
+    };
+    if old != 0 {
+        return Ok(old);
+    }
+    let string = e.new_string(text)?;
+    match cache {
+        Cache::Dense(id) => arrays::put_reference(e, id, key, string)?,
+        Cache::Sparse(id) => sparse_strings::put(e, id, key, string)?,
+    }
+    Ok(string)
 }
 
 #[test]

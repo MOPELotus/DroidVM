@@ -285,6 +285,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/message.json"),
     include_str!("../../../../../profiles/android-36/looper.json"),
     include_str!("../../../../../profiles/android-36/resources-impl.json"),
+    include_str!("../../../../../profiles/android-36/xml-parser.json"),
     include_str!("../../../../../profiles/android-36/long-sparse-array.json"),
     include_str!("../../../../../profiles/android-36/asset-manager.json"),
     include_str!("../../../../../profiles/android-36/resources.json"),
@@ -1822,6 +1823,7 @@ mod tests {
             .chain(crate::java::bootstrap::readers::definitions(name))
             .chain(crate::java::bootstrap::provider::definitions(name))
             .chain(crate::java::bootstrap::bundle::definitions(name))
+            .chain(crate::java::asset_tables::xml::definitions(name))
             .chain(crate::java::bytecode::synchronized_list::definitions(name))
             .chain(
                 crate::java::bytecode::hash_set::definitions(name)
@@ -1880,6 +1882,21 @@ mod tests {
         }
     }
 
+    fn check_resource_methods(class: &RuntimeClass) {
+        let methods = &class.definition.methods;
+        assert_eq!(methods.len(), 3);
+        for (method, (name, signature)) in methods.iter().zip([
+            ("getXml", "(I)Landroid/content/res/XmlResourceParser;"),
+            ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;"),
+            ("getString", "(I)Ljava/lang/String;"),
+        ]) {
+            assert_eq!(method.name, name);
+            assert_eq!(method.descriptor, signature);
+            assert_eq!(method.access_flags, 1);
+            assert!(method.code.is_none());
+        }
+    }
+
     fn check_method_shapes(name: &str, class: &RuntimeClass) {
         let count = pinned_method_count(name) + usize::from(name == "android/app/Application");
         if count != 0 {
@@ -1905,17 +1922,7 @@ mod tests {
         ) {
             check_package_methods(name, class);
         } else if name == "android/content/res/Resources" {
-            let methods = &class.definition.methods;
-            assert_eq!(methods.len(), 2);
-            for (method, (name, signature)) in methods.iter().zip([
-                ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;"),
-                ("getString", "(I)Ljava/lang/String;"),
-            ]) {
-                assert_eq!(method.name, name);
-                assert_eq!(method.descriptor, signature);
-                assert_eq!(method.access_flags, 1);
-                assert!(method.code.is_none());
-            }
+            check_resource_methods(class);
         } else if name == "java/util/UUID" {
             assert_eq!(class.definition.methods.len(), 6);
             assert_eq!(class.definition.fields.len(), 3);
@@ -2158,7 +2165,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 460);
+        assert_eq!(count, 464);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

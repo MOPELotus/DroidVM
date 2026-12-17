@@ -182,7 +182,7 @@ impl Archive {
         id: u32,
         density: u16,
         locale: Option<droidvm_apk::resources::ResourceLocale>,
-    ) -> Result<Vec<droidvm_apk::resources::XmlElement>, Error> {
+    ) -> Result<droidvm_apk::resources::XmlDocument, Error> {
         let mut contents = self.contents.lock();
         if !contents
             .resources
@@ -194,7 +194,7 @@ impl Archive {
             ));
         }
         table
-            .read_xml(&mut contents.zip, id, density, 36, locale)
+            .read_xml_document(&mut contents.zip, id, density, 36, locale)
             .map_err(|error| Error::DeviceProfile(error.to_string()))
     }
 

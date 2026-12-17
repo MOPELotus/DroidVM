@@ -234,6 +234,13 @@ impl Engine {
         wrapper: u64,
         resource: u32,
     ) -> Result<Vec<droidvm_apk::resources::XmlElement>, Error> {
+        Ok(self.xml_document(wrapper, resource)?.elements)
+    }
+    pub(super) fn xml_document(
+        &mut self,
+        wrapper: u64,
+        resource: u32,
+    ) -> Result<droidvm_apk::resources::XmlDocument, Error> {
         self.resource_metrics(wrapper)?;
         let (manager, density) = self.configured_manager(wrapper)?;
         monitor::synchronized(self, manager, |e| {

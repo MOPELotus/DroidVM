@@ -166,6 +166,8 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         || (target.name == "getPackageManager"
             && target.descriptor == "()Landroid/content/pm/PackageManager;")
         || (target.name == "getPackageName" && target.descriptor == "()Ljava/lang/String;")
+        || (target.name == "getResources"
+            && target.descriptor == "()Landroid/content/res/Resources;")
         || (target.name == "getApplicationInfo"
             && target.descriptor == "()Landroid/content/pm/ApplicationInfo;")
         || (target.name == "getSharedPreferences"
@@ -188,7 +190,6 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         (target.name.as_str(), target.descriptor.as_str()),
         ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;")
             | ("getFilesDir", "()Ljava/io/File;")
-            | ("getResources", "()Landroid/content/res/Resources;")
             | ("getContentResolver", "()Landroid/content/ContentResolver;")
     ) && matches!(
         target.owner.as_str(),
@@ -366,6 +367,9 @@ fn resources(
     args: &[Register],
 ) -> Result<Returned, Error> {
     let value = match (target.name.as_str(), target.descriptor.as_str(), args) {
+        ("getXml", "(I)Landroid/content/res/XmlResourceParser;", [Register::Word(res)]) => {
+            crate::java::asset_tables::xml::open(e, id, *res)?
+        }
         ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;", []) => e.resource_metrics(id)?,
         ("getString", "(I)Ljava/lang/String;", [Register::Word(resource)]) => {
             e.static_resource_text(id, *resource)?

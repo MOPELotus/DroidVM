@@ -280,6 +280,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::bootstrap::readers::definitions(class))
         .chain(super::bootstrap::provider::definitions(class))
         .chain(super::bootstrap::bundle::definitions(class))
+        .chain(super::asset_tables::xml::definitions(class))
         .chain(super::bytecode::cow::definitions(class))
         .chain(super::bytecode::synchronized_list::definitions(class))
         .chain(super::bytecode::hash_set::definitions(class))
@@ -350,7 +351,8 @@ pub(super) fn check_string_declaration(
     Ok(true)
 }
 
-pub(in crate::java) const RESOURCE_METHODS: [(&str, &str); 2] = [
+pub(in crate::java) const RESOURCE_METHODS: [(&str, &str); 3] = [
+    ("getXml", "(I)Landroid/content/res/XmlResourceParser;"),
     ("getDisplayMetrics", "()Landroid/util/DisplayMetrics;"),
     ("getString", "(I)Ljava/lang/String;"),
 ];

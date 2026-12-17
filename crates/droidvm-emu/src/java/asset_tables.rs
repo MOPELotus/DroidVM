@@ -2,6 +2,7 @@
 //! These stand for immutable decoded tables and cannot be dereferenced as C++.
 mod manager;
 mod strings;
+pub(super) mod xml;
 use super::{
     constructors::{assign, class_value::construct},
     monitor,
@@ -41,6 +42,7 @@ struct Asset {
 #[derive(Clone, Default, Debug)]
 pub(super) struct Store {
     next: u64,
+    xml: xml::Store,
     assets: HashMap<u64, Asset>,
     managers: HashMap<u64, manager::Manager>,
 }

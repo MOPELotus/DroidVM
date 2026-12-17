@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "coverage": "XmlBlock.java:131\u2013146,204,219,246,290\u2013394,645\u2013671. Static element-only XML. XmlPullParser constants are inlined at call sites and its static initializer is not available.",
+  "classes": [
+    {
+      "name": "org/xmlpull/v1/XmlPullParser",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/xml/src/main/java/org/xmlpull/v1/XmlPullParser.java",
+      "source_sha256": "ffd59aad6f26bc53e016d1d437e83059ebb09ff9aca7ff05d0decd43a718d458",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "unavailable"
+    },
+    {
+      "name": "android/util/AttributeSet",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/AttributeSet.java",
+      "source_sha256": "75c7030aa68cad1b7feb4d50a197d53cef795d47e0855c4775ff7cec4882fd4c",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "default String getAttributeNamespace (int index)"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/XmlResourceParser",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/XmlResourceParser.java",
+      "source_sha256": "c08a54ee3298b7b37208767df20c6397e02e03eddf2b73fba48270cc37df3731",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "org/xmlpull/v1/XmlPullParser",
+        "android/util/AttributeSet",
+        "java/lang/AutoCloseable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/XmlBlock$Parser",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/XmlBlock.java",
+      "source_sha256": "de99a9784f148220054ac6d11304b7c6b3296094b9390072a230613ddb7614d1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/res/XmlResourceParser"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/content/res/XmlBlock;",
+          "flags": 4112
+        },
+        {
+          "name": "mValidator",
+          "descriptor": "Landroid/content/res/Validator;",
+          "flags": 0
+        },
+        {
+          "name": "mParseState",
+          "descriptor": "J",
+          "flags": 0
+        },
+        {
+          "name": "mBlock",
+          "descriptor": "Landroid/content/res/XmlBlock;",
+          "flags": 18
+        },
+        {
+          "name": "mStarted",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mDecNextDepth",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mDepth",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mEventType",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty",
+      "declares_finalizer": true
+    }
+  ]
+}

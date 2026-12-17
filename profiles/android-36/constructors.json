@@ -638,6 +638,17 @@
       ]
     },
     {
+      "class": "android/content/IntentFilter",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/IntentFilter.java",
+      "source_sha256": "1aa9bd976d41b79fabe8fd5c8e084ae5b299cb354f5d984bd9278cf6482d971e",
+      "effects": [
+        "IntentFilter.java:482-486. Initialize priority and actions, then add the interned action."
+      ]
+    },
+    {
       "class": "android/util/ArraySet",
       "descriptor": "()V",
       "access_flags": 1,

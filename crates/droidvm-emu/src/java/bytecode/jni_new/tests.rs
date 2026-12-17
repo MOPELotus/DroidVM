@@ -966,3 +966,37 @@ fn random_new_object_paths_match_seeded_engine() {
         }
     }
 }
+
+#[test]
+fn intent_filter_string_constructor_interns_action_or_throws_on_null() {
+    use crate::java::values::Value;
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let owner = "android/content/IntentFilter";
+    let class = e.intern_class(owner).unwrap();
+    let method = lookup(&mut e, class, COPY).unwrap();
+    assert_ne!(method, 0);
+    let input = e.new_string("Aa").unwrap();
+    let canonical = e.intern_utf16_string(&[65, 97]).unwrap();
+    let receiver = construct(&mut e, 28, class, method, &[input]).unwrap();
+    let fields = &e.java_instances.values[&receiver].fields;
+    let Value::Reference(set) = fields[&(
+        owner.into(),
+        "mActions".into(),
+        "Landroid/util/ArraySet;".into(),
+    )] else {
+        panic!()
+    };
+    let (storage, size) =
+        crate::java::bootstrap::resource_collections::array_set::Storage::read(&e, set).unwrap();
+    assert_eq!(size, 1);
+    assert_eq!(
+        arrays::get_reference(&e, storage.values, 0).unwrap(),
+        canonical
+    );
+    assert_eq!(construct(&mut e, 28, class, method, &[0]).unwrap(), 0);
+    assert_eq!(
+        e.java_instances.values[&jni::pending(&e).unwrap()].class,
+        "java/lang/NullPointerException"
+    );
+}

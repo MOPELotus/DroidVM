@@ -114,7 +114,9 @@ fn uses_string_argument(e: &Engine, key: &crate::java::Key) -> Result<bool, Erro
         && (crate::java::file::declared(e, &key.class, &key.name, &key.descriptor)?
             || (matches!(
                 key.class.as_str(),
-                crate::java::builder::OWNER | crate::java::json_array::OWNER
+                crate::java::builder::OWNER
+                    | crate::java::json_array::OWNER
+                    | crate::java::bootstrap::intent_filter::OWNER
             ) && crate::java::constructors::declared(e, key)?)))
 }
 fn string_argument_constructor(

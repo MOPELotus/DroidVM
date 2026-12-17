@@ -117,26 +117,30 @@ pub(in crate::java) fn invoke(
             ))
         }
     };
+    if name == "addAction" {
+        add(e, set, action)?;
+        return Ok(Returned::Void);
+    }
     if action == 0 {
-        if name != "addAction" {
-            return Ok(Returned::Word(0));
-        }
+        return Ok(Returned::Word(0));
+    }
+    let hash = strings::hash_code(e, action)? as i32;
+    let (found, _) = locate(e, storage, size, hash, action)?;
+    Ok(Returned::Word(u32::from(found)))
+}
+
+pub(super) fn add(e: &mut Engine, set: u64, action: u64) -> Result<(), Error> {
+    if action == 0 {
         return Err(Error::UncaughtJavaException {
             object: throwable::throw_null(e)?,
         });
     }
-    let action = if name == "addAction" {
-        strings::intern_object(e, action)?
-    } else {
-        action
-    };
+    let action = strings::intern_object(e, action)?;
+    let (storage, size) = Storage::read(e, set)?;
     let hash = strings::hash_code(e, action)? as i32;
     let (found, index) = locate(e, storage, size, hash, action)?;
-    if name != "addAction" {
-        return Ok(Returned::Word(u32::from(found)));
-    }
     if !found {
         storage.insert(e, set, size, index, hash, action)?;
     }
-    Ok(Returned::Void)
+    Ok(())
 }

@@ -347,7 +347,7 @@ fn apply_body(
         }
         "java/util/HashSet" => hash_set(engine, object, &declaration.class)?,
         "android/util/ArrayMap" => super::bootstrap::array_map::initialize_storage(engine, object, 0)?,
-        super::bootstrap::intent_filter::OWNER => super::bootstrap::intent_filter::construct(engine, object)?,
+        super::bootstrap::intent_filter::OWNER => super::bootstrap::intent_filter::construct(engine, object, argument.as_ref())?,
         "java/util/WeakHashMap" | "android/util/ArraySet" => {
             super::bootstrap::resource_collections::empty(engine, object, &declaration.class)?;
         }
@@ -1060,7 +1060,10 @@ pub(super) fn string_argument(
     };
     if !matches!(
         owner,
-        super::builder::OWNER | super::json_array::OWNER | "java/io/FileInputStream"
+        super::builder::OWNER
+            | super::json_array::OWNER
+            | super::bootstrap::intent_filter::OWNER
+            | "java/io/FileInputStream"
     ) || !invoke_argument(e, &target, receiver, Some(Value::Reference(input)))?
     {
         return Err(invalid("unknown String constructor target"));

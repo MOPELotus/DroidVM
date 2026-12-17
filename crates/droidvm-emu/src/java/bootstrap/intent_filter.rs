@@ -1,4 +1,4 @@
-//! Android 16 IntentFilter.java:161–374,470–473,2937–2946.
+//! Android 16 IntentFilter.java:161–374,470–486,2937–2946.
 use crate::java::{constructors::assign, values::Value};
 use crate::{Engine, Error};
 
@@ -24,10 +24,21 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
     super::parcelling::creator(e, OWNER)
 }
 
-pub(in crate::java) fn construct(e: &mut Engine, id: u64) -> Result<(), Error> {
+pub(in crate::java) fn construct(
+    e: &mut Engine,
+    id: u64,
+    argument: Option<&Value>,
+) -> Result<(), Error> {
     assign(e, id, OWNER, "mPriority", "I", Value::Int(0))?;
     let actions = super::new_default(e, OWNER, SET)?;
-    assign(e, id, OWNER, "mActions", SET, Value::Reference(actions))
+    assign(e, id, OWNER, "mActions", SET, Value::Reference(actions))?;
+    match argument {
+        None => Ok(()),
+        Some(Value::Reference(action)) => actions::add(e, actions, *action),
+        Some(_) => Err(Error::InvalidJavaMethod(
+            "invalid IntentFilter constructor argument".into(),
+        )),
+    }
 }
 
 #[cfg(test)]

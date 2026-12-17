@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 IntentFilter constants, primitive and String array initializers, parcel creator and empty construction.",
+  "coverage": "Android 16 IntentFilter constants, primitive and String array initializers, parcel creator, empty and String construction, action insertion and queries.",
   "classes": [
     {
       "name": "android/content/IntentFilter$1",

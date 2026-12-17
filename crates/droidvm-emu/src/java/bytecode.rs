@@ -722,11 +722,14 @@ impl<'a> Frame<'a> {
         registers: &[usize],
     ) -> Result<bool, Error> {
         use super::{bootstrap::reentrant_lock, constructors::path_element};
-        if native_virtual::explicit_intent::matches(owner, &target.descriptor) {
-            let args = registers[1..]
+        let arguments = || {
+            registers[1..]
                 .iter()
-                .map(|r| self.get(*r))
-                .collect::<Result<Vec<_>, _>>()?;
+                .map(|i| self.get(*i))
+                .collect::<Result<Vec<_>, _>>()
+        };
+        if native_virtual::explicit_intent::matches(owner, &target.descriptor) {
+            let args = arguments()?;
             native_virtual::explicit_intent::initialize(
                 engine,
                 owner,
@@ -764,18 +767,12 @@ impl<'a> Frame<'a> {
             return Ok(true);
         }
         if path_element::specialized(owner, &target.descriptor) {
-            let args = registers[1..]
-                .iter()
-                .map(|i| self.get(*i))
-                .collect::<Result<Vec<_>, _>>()?;
+            let args = arguments()?;
             jni_new::path_element(&target.descriptor, engine, Some(receiver), &args)?;
             return Ok(true);
         }
         if let Some(spec) = super::constructors::filter_streams::spec(owner) {
-            let args = registers[1..]
-                .iter()
-                .map(|i| self.get(*i))
-                .collect::<Result<Vec<_>, _>>()?;
+            let args = arguments()?;
             let (input, options) =
                 jni_new::filter_arguments(engine, &spec, &target.descriptor, &args)?;
             super::constructors::filter_streams::initialize(
@@ -792,7 +789,10 @@ impl<'a> Frame<'a> {
             "(Ljava/lang/String;)V"
                 if matches!(
                     owner,
-                    super::builder::OWNER | super::json_array::OWNER | "java/io/FileInputStream"
+                    super::builder::OWNER
+                        | super::json_array::OWNER
+                        | super::bootstrap::intent_filter::OWNER
+                        | "java/io/FileInputStream"
                 ) || super::file::declared(engine, owner, &target.name, &target.descriptor)? =>
             {
                 let input = match self.get(registers[1])? {

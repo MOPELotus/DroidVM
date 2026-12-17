@@ -145,6 +145,13 @@ impl Engine {
     }
 }
 
+#[derive(Clone, Copy)]
+enum ValueTarget {
+    New,
+    Text(u64),
+    Existing(u64),
+}
+
 impl Engine {
     /// Resolve static assets in the given order, borrowing the final owner's
     /// live string block. All assets must remain open for the entire lookup.
@@ -154,7 +161,7 @@ impl Engine {
         resource: u32,
         density: u16,
     ) -> Result<Option<u64>, Error> {
-        self.lookup_assets(assets, resource, density, None, None)
+        self.lookup_assets(assets, resource, density, None, ValueTarget::New)
     }
     fn lookup_assets(
         &mut self,
@@ -162,7 +169,7 @@ impl Engine {
         resource: u32,
         density: u16,
         locale: Option<droidvm_apk::resources::ResourceLocale>,
-        text_target: Option<u64>,
+        target: ValueTarget,
     ) -> Result<Option<u64>, Error> {
         use droidvm_apk::resources::StaticAssets;
         if !(1..=255).contains(&assets.len()) {
@@ -187,13 +194,19 @@ impl Engine {
         } else {
             None
         };
-        if let Some(target) = text_target {
-            let string = text.ok_or_else(|| {
-                Error::JavaLinkingUnavailable("non-string resource coercion".into())
-            })?;
-            self.fill_typed_value(target, &value, cookie, Some(string))?;
-            return Ok(Some(string));
+        match target {
+            ValueTarget::New => self.new_typed_value(&value, cookie, text).map(Some),
+            ValueTarget::Text(id) => {
+                let string = text.ok_or_else(|| {
+                    Error::JavaLinkingUnavailable("non-string resource coercion".into())
+                })?;
+                self.fill_typed_value(id, &value, cookie, Some(string))?;
+                Ok(Some(string))
+            }
+            ValueTarget::Existing(id) => {
+                self.fill_typed_value(id, &value, cookie, text)?;
+                Ok(Some(id))
+            }
         }
-        self.new_typed_value(&value, cookie, text).map(Some)
     }
 }

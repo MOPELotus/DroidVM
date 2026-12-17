@@ -1,6 +1,8 @@
 //! AssetManager.java:122–140,172–219,321–329,427–435,1701–1718.
 //! Static resource tables only, explicit system asset, no loaders or XML streams.
-use super::{assign, construct, get, invalid, live, monitor, Engine, Error, Table, Value};
+use super::{
+    assign, construct, get, invalid, live, monitor, Engine, Error, Table, Value, ValueTarget,
+};
 use crate::java::{array_list, arrays, atomic, bootstrap::new_default};
 
 const OWNER: &str = "android/content/res/AssetManager";
@@ -185,7 +187,7 @@ impl Engine {
             let m = record(e, id)?;
             checked_size(e, m)?;
             let assets = m.assets.clone();
-            e.lookup_assets(&assets, resource, density, m.locale, None)
+            e.lookup_assets(&assets, resource, density, m.locale, ValueTarget::New)
         })
     }
 
@@ -229,6 +231,31 @@ impl Engine {
         Ok((manager, density))
     }
 
+    // Android 16 AssetManager.java:652–673. A caller-supplied TypedValue
+    // is populated even when the selected resource is not a string.
+    pub(super) fn xml_value(
+        &mut self,
+        wrapper: u64,
+        resource: u32,
+        value: u64,
+    ) -> Result<bool, Error> {
+        let (manager, density) = self.configured_manager(wrapper)?;
+        monitor::synchronized(self, manager, |e| {
+            let m = record(e, manager)?;
+            checked_size(e, m)?;
+            let assets = m.assets.clone();
+            Ok(resource != 0
+                && e.lookup_assets(
+                    &assets,
+                    resource,
+                    density,
+                    m.locale,
+                    ValueTarget::Existing(value),
+                )?
+                .is_some())
+        })
+    }
+
     pub(in crate::java) fn primary_xml_resource(
         &mut self,
         wrapper: u64,
@@ -267,9 +294,13 @@ impl Engine {
             checked_size(e, m)?;
             let assets = m.assets.clone();
             if resource != 0 {
-                if let Some(text) =
-                    e.lookup_assets(&assets, resource, density, m.locale, Some(target))?
-                {
+                if let Some(text) = e.lookup_assets(
+                    &assets,
+                    resource,
+                    density,
+                    m.locale,
+                    ValueTarget::Text(target),
+                )? {
                     return Ok(text);
                 }
             }

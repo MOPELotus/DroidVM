@@ -176,6 +176,10 @@ impl Archive {
         Ok((refs, table))
     }
 
+    pub(super) fn has_asset(&self, name: &str) -> bool {
+        self.contents.lock().zip.index_for_name(name).is_some()
+    }
+
     pub(super) fn xml_resource(
         &self,
         table: &Arc<Directory>,

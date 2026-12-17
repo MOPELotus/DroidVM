@@ -113,8 +113,107 @@ fn new_block(e: &mut Engine, wrapper: u64, res: u32, manager: u64) -> Result<u64
     Ok(owner)
 }
 
+const RESOURCE: &str = "android/content/res/Resources";
+const TYPED: &str = "android/util/TypedValue";
+const VALUE: &str = "Landroid/util/TypedValue;";
+
+// Resources.java:1365–1391,2563–2577. Only hold the temporary-value
+// monitor while borrowing or returning the slot, including on failure.
 pub(in crate::java) fn open(e: &mut Engine, wrapper: u64, res: u32) -> Result<u64, Error> {
-    let path = e.static_resource_text(wrapper, res)?;
+    let lock = reference(e, wrapper, RESOURCE, "mTmpValueLock", "Ljava/lang/Object;")?;
+    let tmp = monitor::synchronized(e, lock, |e| {
+        let Value::Reference(id) = get(e, wrapper, RESOURCE, "mTmpValue", VALUE)? else {
+            return Err(invalid());
+        };
+        if id != 0 {
+            assign(
+                e,
+                wrapper,
+                RESOURCE,
+                "mTmpValue",
+                VALUE,
+                Value::Reference(0),
+            )?;
+        }
+        Ok(id)
+    })?;
+    let value = if tmp == 0 {
+        crate::java::bootstrap::new_default(e, RESOURCE, VALUE)?
+    } else {
+        tmp
+    };
+    let result = load(e, wrapper, res, value);
+    monitor::synchronized(e, lock, |e| {
+        if get(e, wrapper, RESOURCE, "mTmpValue", VALUE)? == Value::Reference(0) {
+            assign(
+                e,
+                wrapper,
+                RESOURCE,
+                "mTmpValue",
+                VALUE,
+                Value::Reference(value),
+            )?;
+        }
+        Ok(())
+    })?;
+    result
+}
+
+fn missing(e: &mut Engine, res: u32, kind: Option<i32>) -> Result<u64, Error> {
+    use crate::java::constructors::throwable;
+    let text = match kind {
+        Some(kind) => format!("Resource ID #0x{res:x} type #0x{kind:x} is not valid"),
+        None => format!("Resource ID #0x{res:x}"),
+    };
+    let object = throwable::construct_native(
+        e,
+        throwable::RESOURCE_NOT_FOUND,
+        throwable::Message::Text(&text),
+    )?;
+    Err(Error::UncaughtJavaException { object })
+}
+
+// android_util_AssetManager.cpp:618–640 and ResourcesImpl.java:1372–1379.
+// A string resource can resolve to ordinary text rather than an archive
+// entry. Preserve the native lookup exception as the Java wrapper's cause.
+fn missing_file(e: &mut Engine, res: u32, file: &str) -> Result<u64, Error> {
+    use crate::java::constructors::throwable;
+    let cause = throwable::construct_native(
+        e,
+        "java/io/FileNotFoundException",
+        throwable::Message::Text(file),
+    )?;
+    let text = format!("File {file} from xml type xml resource ID #0x{res:x}");
+    let object = throwable::construct_native(
+        e,
+        throwable::RESOURCE_NOT_FOUND,
+        throwable::Message::Text(&text),
+    )?;
+    monitor::synchronized(e, object, |e| {
+        assign(
+            e,
+            object,
+            "java/lang/Throwable",
+            "cause",
+            "Ljava/lang/Throwable;",
+            Value::Reference(cause),
+        )
+    })?;
+    Err(Error::UncaughtJavaException { object })
+}
+
+// ResourcesImpl.java:280–286,1340–1375.
+fn load(e: &mut Engine, wrapper: u64, res: u32, value: u64) -> Result<u64, Error> {
+    if !e.xml_value(wrapper, res, value)? {
+        return missing(e, res, None);
+    }
+    let Value::Int(kind) = get(e, value, TYPED, "type", "I")? else {
+        return Err(invalid());
+    };
+    if kind != 3 {
+        return missing(e, res, Some(kind));
+    }
+    let path = reference(e, value, TYPED, "string", "Ljava/lang/CharSequence;")?;
     let implementation = reference(
         e,
         wrapper,
@@ -123,7 +222,6 @@ pub(in crate::java) fn open(e: &mut Engine, wrapper: u64, res: u32) -> Result<u6
         "Landroid/content/res/ResourcesImpl;",
     )?;
     let manager = reference(e, implementation, IMPL, "mAssets", MANAGER)?;
-    let value = reference(e, manager, ASSETS, "mValue", "Landroid/util/TypedValue;")?;
     let Value::Int(cookie) = get(e, value, "android/util/TypedValue", "assetCookie", "I")? else {
         return Err(invalid());
     };
@@ -160,6 +258,17 @@ pub(in crate::java) fn open(e: &mut Engine, wrapper: u64, res: u32) -> Result<u6
             return Err(invalid());
         }
         let slot = (last + 1) % len;
+        let file =
+            String::from_utf16(&crate::strings::contents(e, path)?).map_err(|_| invalid())?;
+        if !e
+            .java_methods
+            .archive
+            .as_ref()
+            .ok_or_else(invalid)?
+            .has_asset(&file)
+        {
+            return missing_file(e, res, &file);
+        }
         let owner = new_block(e, wrapper, res, manager)?;
         assign(
             e,
@@ -181,4 +290,76 @@ pub(in crate::java) fn open(e: &mut Engine, wrapper: u64, res: u32) -> Result<u6
         arrays::put_reference(e, blocks, slot, owner)?;
         parser(e, owner)
     })
+}
+
+#[test]
+fn missing_asset_preserves_the_native_cause() {
+    use crate::java::constructors::throwable;
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let Err(Error::UncaughtJavaException { object }) = missing_file(&mut e, 0x7f01_0000, "title")
+    else {
+        panic!()
+    };
+    let Value::Reference(cause) = e.java_instances.values[&object].fields[&(
+        "java/lang/Throwable".into(),
+        "cause".into(),
+        "Ljava/lang/Throwable;".into(),
+    )] else {
+        panic!()
+    };
+    for (id, class, text) in [
+        (
+            object,
+            throwable::RESOURCE_NOT_FOUND,
+            "File title from xml type xml resource ID #0x7f010000",
+        ),
+        (cause, "java/io/FileNotFoundException", "title"),
+    ] {
+        assert_eq!(e.java_instances.values[&id].class, class);
+        let message = throwable::message(&mut e, id).unwrap();
+        assert_eq!(
+            crate::strings::contents(&e, message).unwrap().as_ref(),
+            text.encode_utf16().collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
+fn failed_lookup_returns_the_borrowed_typed_value() {
+    use crate::java::bootstrap::new_default;
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let value = new_default(&mut e, RESOURCE, VALUE).unwrap();
+    let lock = new_default(&mut e, RESOURCE, "Ljava/lang/Object;").unwrap();
+    let wrapper = construct(&mut e, &[RESOURCE], |e, id, c| {
+        assign(
+            e,
+            id,
+            c,
+            "mTmpValueLock",
+            "Ljava/lang/Object;",
+            Value::Reference(lock),
+        )?;
+        assign(e, id, c, "mTmpValue", VALUE, Value::Reference(value))
+    })
+    .unwrap();
+    assert!(open(&mut e, wrapper, 0).is_err());
+    assert_eq!(
+        reference(&e, wrapper, RESOURCE, "mTmpValue", VALUE).unwrap(),
+        value
+    );
+    assign(
+        &mut e,
+        wrapper,
+        RESOURCE,
+        "mTmpValue",
+        VALUE,
+        Value::Reference(0),
+    )
+    .unwrap();
+    assert!(open(&mut e, wrapper, 0).is_err());
+    let next = reference(&e, wrapper, RESOURCE, "mTmpValue", VALUE).unwrap();
+    assert_ne!(next, value);
+    assert_eq!(e.java_instances.values[&next].class, TYPED);
 }

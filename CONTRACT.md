@@ -172,7 +172,7 @@ pub enum Construction {
 
 `AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。
 
-`WeakReference(Object)` 写入引用目标并保持队列为空，尚无自动清除和入队行为。
+`WeakReference(Object)` 写入引用目标并保持队列为空，尚无自动清除和入队行为。 无并发回收时，Reference.get 使用当前 volatile 引用值。
 
 `Integer.parseInt(String)` 和指定进制的重载按 UTF-16 单元识别数字、正负号与字母，支持 2 到 36 进制。非法输入、溢出或无效进制抛出客体 NumberFormatException。
 

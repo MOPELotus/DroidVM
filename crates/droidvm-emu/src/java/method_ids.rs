@@ -90,9 +90,8 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::native_methods::check_context_declaration(e, class, name, signature)?)
 }
 
-// True means the lookup completed, including a Java exception and a null ID.
-pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
-    if super::bootstrap::reentrant_lock::declared(
+fn bootstrap_method(engine: &Engine, key: &Key) -> Result<bool, Error> {
+    Ok(super::bootstrap::reentrant_lock::declared(
         engine,
         &key.class,
         &key.name,
@@ -134,8 +133,27 @@ pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
         )?
         || (!key.is_static
             && key.class == "java/lang/String"
-            && super::native_methods::check_string_declaration(engine, &key.name, &key.descriptor)?)
-    {
+            && super::native_methods::check_string_declaration(
+                engine,
+                &key.name,
+                &key.descriptor,
+            )?))
+}
+
+// True means the lookup completed, including a Java exception and a null ID.
+pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
+    use super::bootstrap::reference;
+    if !key.is_static && reference::declared(engine, &key.class, &key.name, &key.descriptor)? {
+        super::classes::initialize_engine(engine, &key.class, engine.current_tid)?;
+        return publish(
+            engine,
+            &Key {
+                class: reference::OWNER.into(),
+                ..key.clone()
+            },
+        );
+    }
+    if bootstrap_method(engine, key)? {
         super::classes::initialize_engine(engine, &key.class, engine.current_tid)?;
         return publish(engine, key);
     }

@@ -88,9 +88,19 @@
     "dex_format": "https://source.android.com/docs/core/runtime/dex-format",
     "compiler_assumptions": "The Android 16 member list confirms names and erased descriptors including Reference.<clinit>()V. Class and field access flags follow the libcore declarations. The member list omits DEX access flags and static values."
   },
+  "referent_sources": [
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/native/java_lang_ref_Reference.cc",
+      "source_sha256": "01d27981f4cb7cbc07809e0bccf644f837b05b8f9c0a03fb377f7c79e03fd4c6"
+    },
+    {
+      "source": "https://android.googlesource.com/platform/art/+/android-16.0.0_r1/runtime/gc/reference_processor.cc",
+      "source_sha256": "31779aec421255c5db3081b3e17817b258925185774c3cbead2bd47303565790"
+    }
+  ],
   "limits": [
     "Reference.java lines 53 and 64 explicitly assign false to both mutable static fields in the class initializer.",
     "WeakReference.java lines 48–70 declare only two public constructors. The class has no initializer of its own and requires its superclass Reference to initialize first. Reference.java lines 223–230 store the referent and optional queue. ReferenceQueue appears as a field and parameter type without an active use during class initialization.",
-    "Reference.java lines 345–375 place the reachabilityFence state in the separate SinkHolder class. This profile supplies no method bodies, native referent operations, garbage collector processing or queue management."
+    "Reference.java lines 345–375 place the reachabilityFence state in the separate SinkHolder class. Reference.java lines 110–115 delegate get() to getReferent(). The runtime supports the normal non-collecting read on a constructed WeakReference. Garbage collection, slow-path access and queue management remain unavailable."
   ]
 }

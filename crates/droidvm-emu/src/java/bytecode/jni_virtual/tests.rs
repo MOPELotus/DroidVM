@@ -1359,3 +1359,53 @@ fn looper_thread_jni_reads_final_field_and_refuses_an_unconstructed_receiver() {
             .unwrap();
     assert!(dispatch(&mut e, 34, empty, method, 0).is_err());
 }
+
+#[test]
+fn reference_get_is_inherited_and_reads_the_live_volatile_slot() {
+    use crate::java::fields::{self, Operand};
+    use droidvm_apk::dex::MemberReference;
+    const OWNER: &str = "java/lang/ref/Reference";
+    let mut e = Engine::new().unwrap();
+    let weak = e.intern_class("java/lang/ref/WeakReference").unwrap();
+    let inherited = lookup(&mut e, weak, "get", "()Ljava/lang/Object;").unwrap();
+    let base = e.intern_class(OWNER).unwrap();
+    let get = lookup(&mut e, base, "get", "()Ljava/lang/Object;").unwrap();
+    assert_ne!(get, 0);
+    assert_eq!(inherited, get);
+    let ctor = lookup(&mut e, weak, "<init>", "(Ljava/lang/Object;)V").unwrap();
+    let text = e.new_string("target").unwrap();
+    let id = dispatch(&mut e, 28, weak, ctor, text).unwrap();
+    for slot in 34..=36 {
+        assert_eq!(dispatch(&mut e, slot, id, get, 0).unwrap(), text);
+    }
+    let field = |name: &str, ty: &str| MemberReference {
+        owner: format!("L{OWNER};"),
+        name: name.into(),
+        descriptor: ty.into(),
+    };
+    fields::write_instance(
+        &mut e,
+        OWNER,
+        "clearReferent",
+        &field("referent", "Ljava/lang/Object;"),
+        2,
+        id,
+        Operand::Reference(0),
+    )
+    .unwrap();
+    assert_eq!(dispatch(&mut e, 34, id, get, 0).unwrap(), 0);
+    assert!(dispatch(&mut e, 34, text, get, 0).is_err());
+    fields::write(
+        &mut e,
+        OWNER,
+        "<clinit>",
+        &field("slowPathEnabled", "Z"),
+        3,
+        Operand::Word(1),
+    )
+    .unwrap();
+    assert!(matches!(
+        dispatch(&mut e, 34, id, get, 0),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+}

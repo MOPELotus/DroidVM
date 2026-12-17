@@ -35,6 +35,12 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
     }
     let pinned =
         crate::java::bootstrap::class_query_declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::reference::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || crate::java::bootstrap::enum_access::declared(
                 e,
                 &key.class,
@@ -974,6 +980,13 @@ pub(super) fn invoke(
     if target.name == "<init>" {
         return Err(invalid("virtual call to constructor"));
     }
+    if crate::java::bootstrap::reference::matches_get(target) {
+        if !args.is_empty() {
+            return Err(invalid("Reference.get takes no arguments"));
+        }
+        return crate::java::bootstrap::reference::get(e, target, receiver)
+            .map(|id| Some(Returned::Reference(id)));
+    }
     if target.owner == "Ljava/lang/Enum;"
         && crate::java::bootstrap::enum_access::declared(
             e,
@@ -991,6 +1004,15 @@ pub(super) fn invoke(
     if target.owner != "Ljava/lang/String;" {
         return non_string(e, target, receiver, args);
     }
+    string_call(e, target, receiver, args)
+}
+
+fn string_call(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
     if !native_methods::check_string_declaration(e, &target.name, &target.descriptor)? {
         return Ok(None);
     }

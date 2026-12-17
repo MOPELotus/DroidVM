@@ -64,6 +64,7 @@ pub(super) mod process_name;
 pub(super) mod properties;
 pub(super) mod random;
 pub(super) mod reentrant_lock;
+pub(super) mod reference;
 pub(super) mod reference_updater;
 pub(super) mod resource_collections;
 mod resources;

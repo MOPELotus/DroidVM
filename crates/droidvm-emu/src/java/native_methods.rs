@@ -298,6 +298,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
         .chain(super::bytecode::factory::definitions(class))
         .chain(super::object_equals::definition(class))
         .chain(super::bootstrap::enum_access::definitions(class))
+        .chain(super::bootstrap::reference::definition(class))
         .chain(context_methods(class))
         .chain(theme_method(class))
         .chain(super::preferences::definitions(class))

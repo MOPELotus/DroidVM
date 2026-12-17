@@ -177,20 +177,30 @@ pub(in crate::java) fn invoke(e: &mut Engine, id: u64, args: &[Register]) -> Res
 
 // SQLiteOpenHelper.java:334–338. The monitor is entered by the body.
 pub(in crate::java) const WRITABLE: &str = "()Landroid/database/sqlite/SQLiteDatabase;";
-// SQLiteOpenHelper.java:494. onConfigure has an empty framework body.
+// SQLiteOpenHelper.java:494,516,551,569–572,587.
 pub(in crate::java) const CALLBACK: &str = "(Landroid/database/sqlite/SQLiteDatabase;)V";
+pub(in crate::java) const MIGRATE: &str = "(Landroid/database/sqlite/SQLiteDatabase;II)V";
 pub(in crate::java) fn definition(
     class: &str,
 ) -> impl Iterator<Item = droidvm_apk::dex::Method> + '_ {
-    [("getWritableDatabase", WRITABLE), ("onConfigure", CALLBACK)]
-        .into_iter()
-        .filter(move |_| class == OWNER)
-        .map(|(name, descriptor)| droidvm_apk::dex::Method {
+    [
+        ("getWritableDatabase", WRITABLE, 1),
+        ("onConfigure", CALLBACK, 1),
+        ("onCreate", CALLBACK, 0x401),
+        ("onUpgrade", MIGRATE, 0x401),
+        ("onDowngrade", MIGRATE, 1),
+        ("onOpen", CALLBACK, 1),
+    ]
+    .into_iter()
+    .filter(move |_| class == OWNER)
+    .map(
+        |(name, descriptor, access_flags)| droidvm_apk::dex::Method {
             name: name.into(),
             descriptor: descriptor.into(),
-            access_flags: 1,
+            access_flags,
             code: None,
-        })
+        },
+    )
 }
 
 const OPEN: &str = "android/database/sqlite/SQLiteDatabase$OpenParams";

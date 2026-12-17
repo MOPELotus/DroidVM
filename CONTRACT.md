@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+SQLiteOpenHelper 按版本选择创建、升级或降级，提交后调用 onOpen 并缓存。嵌套事务共享外层连接，子事务失败使外层回滚。最低版本删除重建和只读转可写仍显式停止。
+
 getVersion 和 setVersion 通过 SQLiteProgram、SQLiteStatement 和线程会话执行 user_version，真实读取列名、列数和受影响行数，完成引用与主连接借还。
 
 每个数据库在每个线程延迟建立 SQLiteSession，复用线程内对象，移除后重新创建，已关闭的数据库不能创建新会话。

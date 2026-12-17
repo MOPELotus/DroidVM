@@ -1,8 +1,9 @@
-//! Android 16 SQLiteOpenHelper.java:334–338,364–410,452–457,494.
+//! Android 16 SQLiteOpenHelper.java:334–338,364–457,494,516,551,569–572,587.
+mod lifecycle;
 use super::{context, Dispatch, Frame, Register};
 use crate::java::{
     bootstrap::sqlite_database::version,
-    bootstrap::sqlite_open_helper::{build, open, CALLBACK, OWNER, WRITABLE},
+    bootstrap::sqlite_open_helper::{build, open, CALLBACK, MIGRATE, OWNER, WRITABLE},
     bytecode::Returned,
     constructors::{assign, throwable},
     linking::virtual_method,
@@ -24,34 +25,14 @@ fn invalid() -> Error {
 pub(super) fn matches(target: &MemberReference) -> bool {
     matches!(
         (target.name.as_str(), target.descriptor.as_str()),
-        ("getWritableDatabase", WRITABLE) | ("onConfigure", CALLBACK)
+        ("getWritableDatabase", WRITABLE)
+            | ("onConfigure" | "onCreate" | "onOpen", CALLBACK)
+            | ("onUpgrade" | "onDowngrade", MIGRATE)
     ) || target.owner == DB
         && matches!(
             (target.name.as_str(), target.descriptor.as_str()),
             ("getVersion", "()I") | ("setVersion", "(I)V")
         )
-}
-
-fn callback(e: &mut Engine, id: u64, db: u64) -> Result<(), Error> {
-    let target = MemberReference {
-        owner: format!("L{OWNER};"),
-        name: "onConfigure".into(),
-        descriptor: CALLBACK.into(),
-    };
-    let (owner, index) = virtual_method(e, OWNER, &target, id, Dispatch::Virtual)?;
-    if owner == OWNER {
-        return framework_method(e, &owner, index);
-    }
-    let frame = super::resolved_frame(
-        e,
-        owner,
-        index,
-        &[Register::Reference(id), Register::Reference(db)],
-    )?;
-    match super::super::execute_entry(frame, Some(e))? {
-        Returned::Void => Ok(()),
-        _ => Err(invalid()),
-    }
 }
 
 fn framework_method(e: &Engine, owner: &str, index: usize) -> Result<(), Error> {
@@ -94,8 +75,12 @@ pub(super) fn invoke(
         });
         return Ok(None);
     }
-    let configure = target.descriptor == CALLBACK;
-    if args.len() != 1 + usize::from(configure) {
+    let words = match target.descriptor.as_str() {
+        CALLBACK => 2,
+        MIGRATE => 4,
+        _ => 1,
+    };
+    if args.len() != words {
         return Err(Error::InvalidJavaMethod(
             "unexpected SQLiteOpenHelper arguments".into(),
         ));
@@ -105,12 +90,13 @@ pub(super) fn invoke(
         return super::resolved_frame(e, owner, index, args).map(Some);
     }
     framework_method(e, &owner, index)?;
-    if configure {
+    if words != 1 {
         match args[1] {
             Register::Reference(id) if crate::java::assignability::reference(e, id, DB)? => {}
             Register::Word(0) => {}
             _ => return Err(invalid()),
         }
+        lifecycle::framework_callback(e, &target.name, args)?;
         frame.pending_result = Some(Returned::Void);
         return Ok(None);
     }
@@ -140,10 +126,17 @@ fn initializing(e: &mut Engine, id: u64, state: bool) -> Result<(), Error> {
 }
 
 fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
-    if reference(e, id, "mDatabase", DB)? != 0 {
-        return Err(Error::JavaLinkingUnavailable(
-            "SQLiteDatabase.isOpen()".into(),
-        ));
+    let cached = reference(e, id, "mDatabase", DB)?;
+    if cached != 0 {
+        if lifecycle::is_open(e, cached)? {
+            if !lifecycle::read_only(e, cached)? {
+                return Ok(cached);
+            }
+            return Err(Error::JavaLinkingUnavailable(
+                "SQLiteDatabase.reopenReadWrite".into(),
+            ));
+        }
+        assign(e, id, OWNER, "mDatabase", DB, Value::Reference(0))?;
     }
     match field(e, id, "mIsInitializing", "Z")? {
         Value::Boolean(true) => {
@@ -176,10 +169,9 @@ fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
         if let Some(file) = file {
             crate::java::bootstrap::sqlite_open_helper::set_file_permissions_for_db(e, file)?;
         }
-        callback(e, id, db)?;
-        Err(Error::JavaLinkingUnavailable(
-            "SQLiteDatabase.getVersion".into(),
-        ))
+        lifecycle::configure(e, id, db)?;
+        assign(e, id, OWNER, "mDatabase", DB, Value::Reference(db))?;
+        Ok(db)
     });
     initializing(e, id, false)?;
     if opened != 0 && opened != reference(e, id, "mDatabase", DB)? {

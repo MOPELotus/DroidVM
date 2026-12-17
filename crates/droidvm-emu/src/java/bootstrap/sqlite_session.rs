@@ -88,7 +88,11 @@ pub(in crate::java) fn create(e: &mut Engine, db: u64) -> Result<u64, Error> {
 mod tests;
 
 mod pool;
+mod transaction;
 use super::sqlite_connection::statement;
+pub(in crate::java) use transaction::{
+    begin_transaction, end_transaction, set_transaction_successful,
+};
 const CONN: &str = "Landroid/database/sqlite/SQLiteConnection;";
 
 fn count(e: &Engine, session: u64) -> Result<i32, Error> {

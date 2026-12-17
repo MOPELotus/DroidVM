@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLiteSession.java:170–182,204–244, SQLiteDatabase.java:112–113,623–634,2942–2947. ArrayDeque.java:88–132,188–190,1169 and Deque.java:201,631. Lazy creation of one session per database and thread.",
+  "coverage": "Android 16 SQLiteSession.java:170–182,204–244, SQLiteDatabase.java:112–113,623–634,2942–2947. ArrayDeque.java:88–132,188–190,1169 and Deque.java:201,631. Lazy creation of one session per database and thread. SQLiteSession.java:1052–1079, nested transaction records.",
   "classes": [
     {
       "name": "java/util/Deque",
@@ -130,6 +130,43 @@
         }
       ],
       "initializer": "sqlite_session"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteSession$Transaction",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteSession.java",
+      "source_sha256": "b2f382f8d122276ef34e9c9b9f14ebcfcad4568605a884ee071e3f120c612d3d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mParent",
+          "descriptor": "Landroid/database/sqlite/SQLiteSession$Transaction;",
+          "flags": 1
+        },
+        {
+          "name": "mMode",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mListener",
+          "descriptor": "Landroid/database/sqlite/SQLiteTransactionListener;",
+          "flags": 1
+        },
+        {
+          "name": "mMarkedSuccessful",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "mChildFailed",
+          "descriptor": "Z",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
     }
   ]
 }

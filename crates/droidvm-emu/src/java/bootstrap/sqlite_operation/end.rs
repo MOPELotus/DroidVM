@@ -90,14 +90,8 @@ fn finish(e: &mut Engine, log: u64, op: u64) -> Result<Option<(u64, i64)>, Error
             "Trace.asyncTraceEnd requires native event recording".into(),
         ));
     }
-    let end = uptime(e)?;
-    assign(e, op, OP, "mEndTime", "J", Value::Long(end))?;
-    assign(e, op, OP, "mFinished", "Z", Value::Boolean(true))?;
-    let elapsed = end.wrapping_sub(wide(e, op, "mStartTime")?);
     let connection = reference(e, log, "this$0", OUTER)?;
-    if elapsed > 2000 {
-        long::record(e, log, connection, op)?;
-    }
+    let elapsed = finish_locked(e, log, connection, op)?;
     let pool = reference(e, connection, "mPool", POOL)?;
     pool::on_statement_executed(e, pool, elapsed)?;
     Ok(sqlite_debug::should_log_slow(e, elapsed)?.then_some((pool, elapsed)))
@@ -142,8 +136,7 @@ pub(super) fn with_operation(
 ) -> Result<(), Error> {
     let slots = reference(e, log, "mOperations", OPS)?;
     monitor::synchronized(e, slots, |e| {
-        let op = arrays::get_reference(e, slots, cookie & 0xff)?;
-        if op != 0 && int(e, op, "mCookie")? == cookie {
+        if let Some(op) = lookup(e, slots, cookie)? {
             action(e, op)?;
         }
         Ok(())
@@ -168,4 +161,67 @@ pub(in crate::java::bootstrap) fn end_changed(
         })?;
     }
     Ok(())
+}
+
+fn finish_locked(e: &mut Engine, log: u64, connection: u64, op: u64) -> Result<i64, Error> {
+    let end = uptime(e)?;
+    assign(e, op, OP, "mEndTime", "J", Value::Long(end))?;
+    assign(e, op, OP, "mFinished", "Z", Value::Boolean(true))?;
+    let elapsed = end.wrapping_sub(wide(e, op, "mStartTime")?);
+    if elapsed > 2000 {
+        long::record(e, log, connection, op)?;
+    }
+    Ok(elapsed)
+}
+
+// Android 16 SQLiteConnection.java:311–319,1706–1717,1759–1770. The
+// transaction spans multiple statements, possibly more than the entire ring.
+pub(in crate::java::bootstrap) fn begin_transaction(
+    e: &mut Engine,
+    connection: u64,
+    mode: &str,
+) -> Result<(), Error> {
+    let log = super::recent(e, connection)?;
+    let slots = reference(e, log, "mOperations", OPS)?;
+    let kind = e.intern_utf16_string(&mode.encode_utf16().collect::<Vec<_>>())?;
+    monitor::synchronized(e, slots, |e| {
+        let (op, _) = super::open::new_operation_locked(e, log, connection, slots, kind)?;
+        let tx = reference(e, log, "mTransaction", &OPS[1..])?;
+        // Operation.start clears mTraced. beginTransaction never sets it.
+        long::copy_from(e, tx, op)
+    })
+}
+
+pub(in crate::java::bootstrap) fn end_transaction(
+    e: &mut Engine,
+    connection: u64,
+    successful: bool,
+) -> Result<(), Error> {
+    let log = super::recent(e, connection)?;
+    let slots = reference(e, log, "mOperations", OPS)?;
+    monitor::synchronized(e, slots, |e| {
+        let tx = reference(e, log, "mTransaction", &OPS[1..])?;
+        assign(
+            e,
+            tx,
+            OP,
+            "mResultLong",
+            "J",
+            Value::Long(i64::from(successful)),
+        )?;
+        let elapsed = finish_locked(e, log, connection, tx)?;
+        let cookie = int(e, tx, "mCookie")?;
+        if let Some(op) = lookup(e, slots, cookie)? {
+            long::copy_from(e, op, tx)?;
+        }
+        assign(e, tx, OP, "mStartWallTime", "J", Value::Long(-1))?;
+        // recordEndTransaction ignores this result. No Log.d or pool counter.
+        sqlite_debug::should_log_slow(e, elapsed)?;
+        Ok(())
+    })
+}
+
+fn lookup(e: &Engine, slots: u64, cookie: i32) -> Result<Option<u64>, Error> {
+    let op = arrays::get_reference(e, slots, cookie & 0xff)?;
+    Ok((op != 0 && int(e, op, "mCookie")? == cookie).then_some(op))
 }

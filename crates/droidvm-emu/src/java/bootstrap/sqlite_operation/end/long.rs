@@ -41,6 +41,12 @@ fn snapshot(e: &mut Engine, log: u64, op: u64) -> Result<(), Error> {
         dest = operation(e, connection)?;
         arrays::put_reference(e, slots, index, dest)?;
     }
+    copy_from(e, dest, op)
+}
+
+// SQLiteConnection.java:1962–1980. Neither snapshots nor the transaction
+// record should keep the source operation's bind arguments alive.
+pub(super) fn copy_from(e: &mut Engine, dest: u64, op: u64) -> Result<(), Error> {
     for (name, ty) in [
         ("mStartWallTime", "J"),
         ("mStartTime", "J"),

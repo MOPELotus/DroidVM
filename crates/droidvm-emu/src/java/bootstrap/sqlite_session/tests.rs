@@ -174,3 +174,63 @@ fn version_queries_reuse_primary_and_nested_calls_borrow_once() {
         Err(Error::UncaughtJavaException { .. })
     ));
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn nested_transactions_propagate_rollback_reuse_records_and_release_the_pool() {
+    let (mut e, db) = memory_database();
+    let (session, _) = session_flags(&mut e, db, false).unwrap();
+    let read = e.new_string("PRAGMA user_version").unwrap();
+    let tx = "Landroid/database/sqlite/SQLiteSession$Transaction;";
+    let get = |e: &Engine, name: &str| reference(e, session, name, tx).unwrap();
+    for f in [end_transaction, set_transaction_successful] {
+        assert!(matches!(
+            f(&mut e, db),
+            Err(Error::UncaughtJavaException { .. })
+        ));
+    }
+    let mut first = 0;
+    for (value, child, outer, expected) in [
+        (7, true, true, 7),
+        (11, false, true, 7),
+        (13, true, false, 7),
+        (15, true, true, 15),
+    ] {
+        begin_transaction(&mut e, db).unwrap();
+        let top = get(&e, "mTransactionStack");
+        assert_ne!(top, 0);
+        if first == 0 {
+            first = top;
+        } else {
+            assert_eq!(top, first);
+        }
+        begin_transaction(&mut e, db).unwrap();
+        assert_ne!(get(&e, "mTransactionStack"), top);
+        let write = e
+            .new_string(&format!("PRAGMA user_version={value}"))
+            .unwrap();
+        execute_for_changed_row_count(&mut e, db, write, false).unwrap();
+        assert_eq!(execute_for_long(&mut e, db, read, true).unwrap(), value);
+        if child {
+            set_transaction_successful(&mut e, db).unwrap();
+        }
+        end_transaction(&mut e, db).unwrap();
+        assert_eq!(get(&e, "mTransactionStack"), top);
+        if outer {
+            set_transaction_successful(&mut e, db).unwrap();
+            for f in [begin_transaction, set_transaction_successful] {
+                assert!(matches!(
+                    f(&mut e, db),
+                    Err(Error::UncaughtJavaException { .. })
+                ));
+            }
+        }
+        assert_eq!(count(&e, session).unwrap(), 1);
+        end_transaction(&mut e, db).unwrap();
+        assert_eq!(get(&e, "mTransactionPool"), first);
+        assert_eq!(get(&e, "mTransactionStack"), 0);
+        assert_eq!(count(&e, session).unwrap(), 0);
+        assert_eq!(execute_for_long(&mut e, db, read, true).unwrap(), expected);
+    }
+    super::super::sqlite_database::close(&mut e, db).unwrap();
+}

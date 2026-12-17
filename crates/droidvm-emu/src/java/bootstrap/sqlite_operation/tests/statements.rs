@@ -1,5 +1,6 @@
 use super::*;
 use crate::java::{constructors::throwable, monitor};
+mod transaction;
 
 fn setup(debug: bool) -> (Engine, u64, u64, u64) {
     let mut e = fixture();

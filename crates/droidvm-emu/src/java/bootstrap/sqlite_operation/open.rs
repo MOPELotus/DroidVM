@@ -71,47 +71,7 @@ pub(super) fn begin(
     assign(e, log, LOG, "mResultLong", "J", Value::Long(i64::MIN))?;
     assign(e, log, LOG, "mResultString", STRING, Value::Reference(0))?;
     monitor::synchronized(e, operations, |e| {
-        let fields = &e.java_instances.values[&log].fields;
-        let int = |name: &str| match fields.get(&(LOG.into(), name.into(), "I".into())) {
-            Some(&Value::Int(v)) => Ok(v),
-            _ => Err(invalid()),
-        };
-        let old = int("mIndex")?;
-        if !(-1..20).contains(&old) || arrays::length(e, operations)? != 20 {
-            return Err(invalid());
-        }
-        let index = (old + 1) % 20;
-        let generation = int("mGeneration")?;
-        let mut op = arrays::get_reference(e, operations, index)?;
-        if op == 0 {
-            op = operation(e, connection)?;
-            arrays::put_reference(e, operations, index, op)?;
-        } else {
-            let obj = e
-                .java_instances
-                .values
-                .get(&op)
-                .filter(|v| v.class == OP && v.construction == Construction::Complete)
-                .ok_or_else(invalid)?;
-            if obj.fields.get(&(OP.into(), "this$0".into(), OUTER.into()))
-                != Some(&Value::Reference(connection))
-            {
-                return Err(invalid());
-            }
-        }
-        timestamp(e, op)?;
-        let cookie = (generation << 8) | index;
-        assign(
-            e,
-            log,
-            LOG,
-            "mGeneration",
-            "I",
-            Value::Int(generation.wrapping_add(1)),
-        )?;
-        assign(e, op, OP, "mCookie", "I", Value::Int(cookie))?;
-        assign(e, log, LOG, "mIndex", "I", Value::Int(index))?;
-        assign(e, op, OP, "mKind", STRING, Value::Reference(kind))?;
+        let (op, cookie) = new_operation_locked(e, log, connection, operations, kind)?;
         assign(e, op, OP, "mSql", STRING, Value::Reference(sql))?;
         if let Some(value) = argument {
             super::arguments::append(e, op, value)?;
@@ -125,4 +85,56 @@ pub(super) fn begin(
         }
         Ok(cookie)
     })
+}
+
+// Called with mOperations held. Android 16 SQLiteConnection.java:1723–1733.
+pub(super) fn new_operation_locked(
+    e: &mut Engine,
+    log: u64,
+    connection: u64,
+    operations: u64,
+    kind: u64,
+) -> Result<(u64, i32), Error> {
+    let fields = &e.java_instances.values[&log].fields;
+    let int = |name: &str| match fields.get(&(LOG.into(), name.into(), "I".into())) {
+        Some(&Value::Int(v)) => Ok(v),
+        _ => Err(invalid()),
+    };
+    let old = int("mIndex")?;
+    if !(-1..20).contains(&old) || arrays::length(e, operations)? != 20 {
+        return Err(invalid());
+    }
+    let index = (old + 1) % 20;
+    let generation = int("mGeneration")?;
+    let mut op = arrays::get_reference(e, operations, index)?;
+    if op == 0 {
+        op = operation(e, connection)?;
+        arrays::put_reference(e, operations, index, op)?;
+    } else {
+        let obj = e
+            .java_instances
+            .values
+            .get(&op)
+            .filter(|v| v.class == OP && v.construction == Construction::Complete)
+            .ok_or_else(invalid)?;
+        if obj.fields.get(&(OP.into(), "this$0".into(), OUTER.into()))
+            != Some(&Value::Reference(connection))
+        {
+            return Err(invalid());
+        }
+    }
+    timestamp(e, op)?;
+    let cookie = (generation << 8) | index;
+    assign(
+        e,
+        log,
+        LOG,
+        "mGeneration",
+        "I",
+        Value::Int(generation.wrapping_add(1)),
+    )?;
+    assign(e, op, OP, "mCookie", "I", Value::Int(cookie))?;
+    assign(e, log, LOG, "mIndex", "I", Value::Int(index))?;
+    assign(e, op, OP, "mKind", STRING, Value::Reference(kind))?;
+    Ok((op, cookie))
 }

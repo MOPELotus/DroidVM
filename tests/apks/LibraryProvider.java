@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
+import android.content.pm.ServiceInfo;
 import android.content.res.XmlResourceParser;
 
 import java.io.IOException;
@@ -51,6 +52,7 @@ public final class LibraryProvider extends ProbeProvider {
             throw new IllegalStateException("authority lookup");
         }
         try {
+            checkService(context, pm);
             ComponentName name = new ComponentName(context, LibraryProvider.class);
             ProviderInfo byName = pm.getProviderInfo(name, PackageManager.GET_META_DATA);
             if (!FIRST.equals(byName.authority)
@@ -61,6 +63,30 @@ public final class LibraryProvider extends ProbeProvider {
             throw new IllegalStateException(e);
         }
         return true;
+    }
+
+    private static void checkService(Context context, PackageManager pm)
+            throws PackageManager.NameNotFoundException {
+        String name = "org.droidvm.lifecycle.ProbeService";
+        ComponentName component = new ComponentName(context, name);
+        ServiceInfo service = pm.getServiceInfo(component, PackageManager.GET_META_DATA);
+        if (!name.equals(service.name) || !context.getPackageName().equals(service.packageName)
+                || service.applicationInfo == null || !service.enabled || service.exported
+                || service.directBootAware || !"org.droidvm.lifecycle:worker".equals(service.processName)
+                || !"org.droidvm.lifecycle.PRIVATE".equals(service.permission)
+                || service.flags != ServiceInfo.FLAG_STOP_WITH_TASK
+                || service.getForegroundServiceType() != (ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                        | ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                || !"service".equals(service.metaData.getString("example.Start"))
+                || pm.getServiceInfo(component, 0).metaData != null) {
+            throw new IllegalStateException("service information");
+        }
+        try {
+            pm.getServiceInfo(new ComponentName(context, "org.droidvm.lifecycle.ProbeService$Disabled"), 0);
+            throw new IllegalStateException("disabled service");
+        } catch (PackageManager.NameNotFoundException expected) {
+            // Disabled components are hidden by default.
+        }
     }
 
     private static void checkPaths(PackageManager pm, ProviderInfo info, int resource)

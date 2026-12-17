@@ -54,7 +54,8 @@ pub(super) fn query(
     match target.name.as_str() {
         "getPackageInfo" => info(e, args),
         "getXml" => xml::get(e, id, args),
-        "getProviderInfo" => provider(e, id, args),
+        "getProviderInfo" => component(e, id, args, Engine::new_primary_provider_info),
+        "getServiceInfo" => component(e, id, args, Engine::new_primary_service_info),
         "resolveContentProvider" => resolve(e, id, args),
         _ => Err(Error::InvalidJavaMethod(
             "unknown package manager query".into(),
@@ -106,10 +107,18 @@ fn resolve(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned, Error
         .map(Returned::Reference)
 }
 
-// ApplicationPackageManager.java:653–674 and ComputerEngine.java:4119–4150.
-fn provider(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned, Error> {
+// ApplicationPackageManager.java:631–674. Both component queries
+// throw NameNotFoundException when the requested component is unavailable.
+fn component(
+    e: &mut Engine,
+    id: u64,
+    args: &[Register],
+    lookup: fn(&mut Engine, u64, &str, u32) -> Result<u64, Error>,
+) -> Result<Returned, Error> {
     let [component, Register::Word(flags)] = args else {
-        return Err(Error::InvalidJavaMethod("getProviderInfo arguments".into()));
+        return Err(Error::InvalidJavaMethod(
+            "invalid component query arguments".into(),
+        ));
     };
     let component = match component {
         Register::Word(0) | Register::Reference(0) => {
@@ -153,8 +162,42 @@ fn provider(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned, Erro
             )?,
         });
     }
-    e.new_primary_provider_info(app, &name, *flags)
-        .map(Returned::Reference)
+    lookup(e, app, &name, *flags).map(Returned::Reference)
+}
+
+// ServiceInfo.java:656–658.
+pub(super) fn foreground_type(
+    e: &Engine,
+    id: u64,
+    target: &droidvm_apk::dex::MemberReference,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    use crate::java::native_methods::{check_context_declaration, SERVICE_INFO};
+    if !args.is_empty()
+        || !check_context_declaration(e, SERVICE_INFO, &target.name, &target.descriptor)?
+    {
+        return Err(Error::InvalidJavaMethod(
+            "invalid ServiceInfo getter".into(),
+        ));
+    }
+    let instance = e
+        .java_instances
+        .values
+        .get(&id)
+        .filter(|v| {
+            v.construction == Construction::Complete && v.constructed_owners.contains(SERVICE_INFO)
+        })
+        .ok_or_else(|| Error::InvalidJavaObject("expected constructed ServiceInfo".into()))?;
+    match instance.fields.get(&(
+        SERVICE_INFO.into(),
+        "mForegroundServiceType".into(),
+        "I".into(),
+    )) {
+        Some(Value::Int(value)) => Ok(Returned::Word(*value as u32)),
+        _ => Err(Error::InvalidJavaField(
+            "missing mForegroundServiceType".into(),
+        )),
+    }
 }
 
 fn info(e: &mut Engine, args: &[Register]) -> Result<Returned, Error> {

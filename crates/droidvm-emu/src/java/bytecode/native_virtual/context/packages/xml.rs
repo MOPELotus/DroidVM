@@ -38,7 +38,7 @@ pub(in crate::java::bytecode::native_virtual::context) fn load(
     }
     let package = read_ref(e, id, ITEM, "packageName", STRING)?;
     let app = match e.java_instances.values[&id].class.as_str() {
-        "android/content/pm/ProviderInfo" => read_ref(
+        "android/content/pm/ProviderInfo" | "android/content/pm/ServiceInfo" => read_ref(
             e,
             id,
             "android/content/pm/ComponentInfo",

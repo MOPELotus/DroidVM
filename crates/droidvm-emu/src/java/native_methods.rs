@@ -91,12 +91,18 @@ pub(super) fn string_flags(name: &str, descriptor: &str) -> Option<u32> {
 pub(super) const PACKAGE_INFO_SIG: &str = "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;";
 pub(super) const PROVIDER_INFO_SIG: &str =
     "(Landroid/content/ComponentName;I)Landroid/content/pm/ProviderInfo;";
+pub(super) const SERVICE_INFO: &str = "android/content/pm/ServiceInfo";
 pub(super) const ITEM: &str = "android/content/pm/PackageItemInfo";
 pub(super) const LOAD_XML: &str = "(Landroid/content/pm/PackageManager;Ljava/lang/String;)Landroid/content/res/XmlResourceParser;";
 pub(super) fn metadata_method(class: &str) -> Option<Method> {
-    (class == ITEM).then(|| Method {
-        name: "loadXmlMetaData".into(),
-        descriptor: LOAD_XML.into(),
+    let (name, descriptor) = match class {
+        ITEM => ("loadXmlMetaData", LOAD_XML),
+        SERVICE_INFO => ("getForegroundServiceType", "()I"),
+        _ => return None,
+    };
+    Some(Method {
+        name: name.into(),
+        descriptor: descriptor.into(),
         access_flags: 1,
         code: None,
     })
@@ -105,6 +111,7 @@ pub(super) const PACKAGE_METHODS: &[(&str, &str)] = &[
     ("getPackageInfo", PACKAGE_INFO_SIG),
     ("getXml","(Ljava/lang/String;ILandroid/content/pm/ApplicationInfo;)Landroid/content/res/XmlResourceParser;"),
     ("getProviderInfo", PROVIDER_INFO_SIG),
+    ("getServiceInfo","(Landroid/content/ComponentName;I)Landroid/content/pm/ServiceInfo;"),
     (
         "resolveContentProvider",
         "(Ljava/lang/String;I)Landroid/content/pm/ProviderInfo;",
@@ -425,7 +432,8 @@ pub(super) fn check_context_declaration(
 ) -> Result<bool, Error> {
     let flags = match (class, name, descriptor) {
         ("android/content/Context", "getString", "(I)Ljava/lang/String;") => 17,
-        (THEME, "resolveAttribute", RESOLVE_ATTRIBUTE) => 1,
+        (SERVICE_INFO, "getForegroundServiceType", "()I")
+        | (THEME, "resolveAttribute", RESOLVE_ATTRIBUTE) => 1,
         (_, name, descriptor) if PACKAGE_METHODS.contains(&(name, descriptor)) => {
             package_flags(class)
         }

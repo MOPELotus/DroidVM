@@ -163,6 +163,12 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     if theme::matches_query(target) {
         return true;
     }
+    if target.owner == "Landroid/content/pm/ServiceInfo;"
+        && target.name == "getForegroundServiceType"
+        && target.descriptor == "()I"
+    {
+        return true;
+    }
     if target.name == "getCacheDir" && target.descriptor == "()Ljava/io/File;" {
         return true;
     }
@@ -311,6 +317,10 @@ pub(super) fn resolve_query(
             *pending = Some(Returned::Reference(ctx));
             return Ok(None);
         }
+        if owner == crate::java::native_methods::SERVICE_INFO {
+            *pending = Some(packages::foreground_type(e, id, target, args)?);
+            return Ok(None);
+        }
         if owner == crate::java::native_methods::ITEM && target.name == "loadXmlMetaData" {
             *pending = Some(packages::xml::load(e, id, args)?);
             return Ok(None);
@@ -407,6 +417,17 @@ pub(in crate::java::bytecode) fn jni_query(
     args: &[Register],
 ) -> Result<Returned, Error> {
     use crate::java::linking::{virtual_method, Dispatch};
+    if target.owner == "Landroid/content/pm/ServiceInfo;"
+        && target.name == "getForegroundServiceType"
+    {
+        let (owner, _) = virtual_method(e, WRAPPER, target, id, Dispatch::Virtual)?;
+        if owner != crate::java::native_methods::SERVICE_INFO {
+            return Err(Error::JavaLinkingUnavailable(
+                "unsupported ServiceInfo override".into(),
+            ));
+        }
+        return packages::foreground_type(e, id, target, args);
+    }
     if target.name == "loadXmlMetaData"
         && target.descriptor == crate::java::native_methods::LOAD_XML
     {

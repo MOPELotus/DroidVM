@@ -2,6 +2,7 @@
 use super::{archive, assignability};
 mod info;
 mod provider_info;
+mod service_info;
 #[cfg(test)]
 pub(in crate::java) use package::context_fixture;
 mod package;

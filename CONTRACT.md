@@ -421,7 +421,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `droidvm_apk::application_services` 按清单顺序读取主包的服务声明，展开类名、进程名和继承权限。分别保留应用和服务启用状态、导出规则、前台类型、进程标志、展示属性与带类型的元数据。此接口不执行 Intent 匹配、权限授权或启动调度。
 
-客体 ServiceInfo 继承 ComponentInfo 和 PackageItemInfo 字段，前台服务类型初值为零。
+客体 ServiceInfo 继承 ComponentInfo 和 PackageItemInfo 字段，前台服务类型初值为零。 PackageManager.getServiceInfo 支持无标志和 GET_META_DATA，按当前用户解锁状态、组件启用情况筛选。getForegroundServiceType 读取已解析的前台类型位掩码。
 
 清单解析接口 `droidvm_apk::application_providers` 按声明顺序返回 provider、进程、启用状态、初始化顺序和带类型的元数据。字符串、布尔值、整数、浮点位模式与资源 ID 分开存储。另存元数据键的声明顺序，供哈希相同的键在客体 ArrayMap 中排序。它只读取声明，不执行组件。
 

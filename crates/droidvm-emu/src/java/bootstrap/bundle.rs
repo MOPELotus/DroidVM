@@ -79,34 +79,42 @@ impl Engine {
         &mut self,
         provider: Option<&droidvm_apk::ProviderEntry>,
     ) -> Result<u64, Error> {
-        use droidvm_apk::ProviderValue;
         let Some(provider) = provider else {
             return create(self);
         };
-        let invalid = || Error::InvalidJavaObject("inconsistent provider metadata order".into());
-        if provider.meta_data_order.len() != provider.meta_data.len() {
+        self.component_metadata(&provider.meta_data_order, &provider.meta_data)
+    }
+
+    pub(in crate::java) fn component_metadata(
+        &mut self,
+        order: &[String],
+        entries_by_name: &std::collections::BTreeMap<String, droidvm_apk::ComponentValue>,
+    ) -> Result<u64, Error> {
+        use droidvm_apk::ComponentValue;
+        let invalid = || Error::InvalidJavaObject("inconsistent component metadata order".into());
+        if order.len() != entries_by_name.len() {
             return Err(invalid());
         }
-        if provider.meta_data.is_empty() {
+        if entries_by_name.is_empty() {
             return Ok(0);
         }
         let mut seen = std::collections::BTreeSet::new();
-        let mut entries = Vec::with_capacity(provider.meta_data.len());
+        let mut entries = Vec::with_capacity(entries_by_name.len());
         let id = create(self)?;
-        for name in &provider.meta_data_order {
+        for name in order {
             if !seen.insert(name) {
                 return Err(invalid());
             }
             let key = self.intern_utf16_string(&name.encode_utf16().collect::<Vec<_>>())?;
             let hash = crate::strings::hash_code(self, key)?;
-            let value = match provider.meta_data.get(name).ok_or_else(invalid)? {
-                ProviderValue::Text(v) => self.new_string(v)?,
-                ProviderValue::Boolean(v) => super::boolean::value_of(self, *v)?,
-                ProviderValue::Integer(v) => integer::cache::value_of(self, *v)?,
-                ProviderValue::Resource(v) => integer::cache::value_of(self, *v as i32)?,
-                ProviderValue::FloatBits(_) => {
+            let value = match entries_by_name.get(name).ok_or_else(invalid)? {
+                ComponentValue::Text(v) => self.new_string(v)?,
+                ComponentValue::Boolean(v) => super::boolean::value_of(self, *v)?,
+                ComponentValue::Integer(v) => integer::cache::value_of(self, *v)?,
+                ComponentValue::Resource(v) => integer::cache::value_of(self, *v as i32)?,
+                ComponentValue::FloatBits(_) => {
                     return Err(Error::JavaLinkingUnavailable(
-                        "Float.valueOf for provider metadata".into(),
+                        "Float.valueOf for component metadata".into(),
                     ))
                 }
             };

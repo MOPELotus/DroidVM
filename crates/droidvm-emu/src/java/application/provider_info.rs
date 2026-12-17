@@ -10,19 +10,19 @@ use crate::java::{
 use crate::{strings, Engine, Error};
 use droidvm_apk::{ProviderEntry, ProviderPresentation};
 
-const ITEM: &str = "android/content/pm/PackageItemInfo";
+pub(super) const ITEM: &str = "android/content/pm/PackageItemInfo";
 const APP: &str = "android/content/pm/ApplicationInfo";
-const COMPONENT: &str = "android/content/pm/ComponentInfo";
+pub(super) const COMPONENT: &str = "android/content/pm/ComponentInfo";
 const PROVIDER: &str = "android/content/pm/ProviderInfo";
-const STRING: &str = "Ljava/lang/String;";
-const META: u32 = 0x80;
+pub(super) const STRING: &str = "Ljava/lang/String;";
+pub(super) const META: u32 = 0x80;
 const URI_PATTERNS: u32 = 0x800;
 
 fn invalid(text: &str) -> Error {
     Error::InvalidJavaObject(text.into())
 }
 
-fn identity(e: &Engine, info: u64) -> Result<(u64, String), Error> {
+pub(super) fn identity(e: &Engine, info: u64) -> Result<(u64, String), Error> {
     let instance = e
         .java_instances
         .values
@@ -47,7 +47,7 @@ fn identity(e: &Engine, info: u64) -> Result<(u64, String), Error> {
             .as_ref()
             .map_err(|s| Error::DeviceProfile(s.clone()))?;
         if declared.package != name {
-            return Err(invalid("provider package mismatch"));
+            return Err(invalid("component package mismatch"));
         }
     }
     Ok((package, name))
@@ -61,7 +61,7 @@ fn binary_name(package: &str, entry: &ProviderEntry) -> Result<String, Error> {
     .map(|name| name.replace('/', "."))
 }
 
-fn put_ref(
+pub(super) fn put_ref(
     e: &mut Engine,
     id: u64,
     owner: &str,
@@ -72,7 +72,13 @@ fn put_ref(
     assign(e, id, owner, name, ty, Value::Reference(value))
 }
 
-fn text(e: &mut Engine, id: u64, owner: &str, name: &str, value: &str) -> Result<(), Error> {
+pub(super) fn text(
+    e: &mut Engine,
+    id: u64,
+    owner: &str,
+    name: &str,
+    value: &str,
+) -> Result<(), Error> {
     let object = e.new_string(value)?;
     put_ref(e, id, owner, name, STRING, object)
 }
@@ -96,7 +102,7 @@ fn tags(e: &mut Engine, raw: Option<&str>) -> Result<u64, Error> {
     Ok(array)
 }
 
-fn presentation(
+pub(super) fn presentation(
     e: &mut Engine,
     id: u64,
     package: &str,
@@ -118,7 +124,7 @@ fn presentation(
                 .ok_or_else(|| Error::DeviceProfile("missing APK resources".into()))?;
             let (_, table) = archive.application_resources(package)?;
             if table.entry(value).is_none() {
-                return Err(Error::DeviceProfile("missing provider resource".into()));
+                return Err(Error::DeviceProfile("missing component resource".into()));
             }
         }
     }
@@ -170,6 +176,17 @@ fn authority_entry(mut entry: ProviderEntry, authority: &str) -> Option<Provider
 }
 
 impl Engine {
+    // PackageUserStateUtils.java:143–182, default component matching.
+    pub(super) fn component_available(&self, direct_boot_aware: bool) -> Result<bool, Error> {
+        if direct_boot_aware {
+            return Ok(true);
+        }
+        self.java_methods
+            .preferences
+            .unlocked
+            .ok_or_else(|| Error::DeviceProfile("missing guest user unlock state".into()))
+    }
+
     /// Providers selected for the installed primary APK's default process,
     /// in startup order with dotted binary names. Does not instantiate them.
     pub fn primary_process_providers(&self) -> Result<Vec<ProviderEntry>, Error> {
@@ -213,16 +230,8 @@ impl Engine {
         else {
             return Ok(0);
         };
-        if !entry.direct_boot_aware {
-            match self.java_methods.preferences.unlocked {
-                Some(true) => {}
-                Some(false) => return Ok(0),
-                None => {
-                    return Err(Error::DeviceProfile(
-                        "missing guest user unlock state".into(),
-                    ))
-                }
-            }
+        if !self.component_available(entry.direct_boot_aware)? {
+            return Ok(0);
         }
         self.new_provider_info(app, &entry, flags)
     }

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "coverage": "Default-charset file readers and buffered lines, without marks or custom readers.",
+  "classes": [
+    {
+      "name": "java/lang/Readable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/Readable.java",
+      "source_sha256": "80022ac80710ac53e689913725d244d17eca29aab15cbd089c0a8ec85a62167f",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/Reader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/Reader.java",
+      "source_sha256": "fe17c412a1ffdc790f938f65a487342fbf890819b5f0d3dfd36a615994c38552",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Readable",
+        "java/io/Closeable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "lock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 4
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/InputStreamReader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/InputStreamReader.java",
+      "source_sha256": "cdee1171f20775c3d6a38b2e4ca57714d6e0caa43897a47bee8e63c1403e5e69",
+      "parent": "java/io/Reader",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/BufferedReader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedReader.java",
+      "source_sha256": "4b8d7347e1246025aa15935a3ab979c3132e133a8db8c684d7f84b67884f60b5",
+      "parent": "java/io/Reader",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "in",
+          "descriptor": "Ljava/io/Reader;",
+          "flags": 2
+        },
+        {
+          "name": "cb",
+          "descriptor": "[C",
+          "flags": 2
+        },
+        {
+          "name": "nChars",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "nextChar",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "skipLF",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "markedChar",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "readAheadLimit",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "markedSkipLF",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "defaultCharBufferSize",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "defaultExpectedLineLength",
+          "descriptor": "I",
+          "flags": 10
+        }
+      ],
+      "initializer": "buffered_reader"
+    }
+  ]
+}

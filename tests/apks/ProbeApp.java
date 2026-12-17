@@ -4,6 +4,11 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
+import java.io.BufferedReader;
+import java.io.Closeable;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -83,6 +88,25 @@ public final class ProbeApp extends Application implements Application.ActivityL
     @Override public void onActivityStopped(Activity activity) {}
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
     @Override public void onActivityDestroyed(Activity activity) {}
+
+    public static String readGuestLines() throws IOException {
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream("/guest/text")));
+        String first = reader.readLine();
+        if (!"".equals(reader.readLine()) || !"done".equals(reader.readLine())
+                || reader.readLine() != null) {
+            throw new IllegalStateException("unexpected line boundaries");
+        }
+        Closeable source = reader;
+        source.close();
+        reader.close();
+        try {
+            reader.readLine();
+            throw new IllegalStateException("read after close");
+        } catch (IOException expected) {
+            return first;
+        }
+    }
 
     public static String publishedName() {
         return published;

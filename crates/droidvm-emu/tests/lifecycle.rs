@@ -101,6 +101,30 @@ fn manifest_without_a_custom_application_uses_the_framework_default() -> Result<
     assert_sequence(&mut e, 1)
 }
 
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_decodes_mounted_utf8_and_closes_the_reader() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    // The four-byte scalar starts in the last byte of the first decoder buffer.
+    let first = format!("{}😀文", "a".repeat(8191));
+    let data = format!("{first}\r\n\ndone");
+    e.mount_read_only(
+        b"/guest",
+        [(b"text".to_vec(), std::sync::Arc::from(data.as_bytes()))],
+    )?;
+    let NativeReturn::Reference(line) =
+        e.call_static_java(CLASS, "readGuestLines", "()Ljava/lang/String;", &[])?
+    else {
+        panic!("expected Java String")
+    };
+    assert_ne!(line, 0);
+    assert_eq!(
+        e.intern_string_object(line)?,
+        e.intern_utf16_string(&first.encode_utf16().collect::<Vec<_>>())?
+    );
+    Ok(())
+}
+
 fn assert_sequence(e: &mut Engine, expected: i32) -> Result<()> {
     let NativeReturn::Int(actual) = e.call_static_java(CLASS, "sequence", "()I", &[])? else {
         panic!("expected an integer lifecycle sequence");

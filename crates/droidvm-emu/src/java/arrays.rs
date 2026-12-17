@@ -392,14 +392,12 @@ pub(super) fn put_element(
     Ok(())
 }
 
-#[cfg(test)]
 pub(super) fn get_char(engine: &Engine, id: u64, index: i32) -> Result<u16, Error> {
     let ("[C", bytes) = element(engine, id, index)? else {
         return Err(invalid("char access requires char[]"));
     };
     Ok(u16::from_le_bytes(bytes.try_into().unwrap()))
 }
-#[cfg(test)]
 pub(super) fn set_char(engine: &mut Engine, id: u64, index: i32, value: u16) -> Result<(), Error> {
     put_element(engine, id, index, "[C", &value.to_le_bytes())
 }

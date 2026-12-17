@@ -63,3 +63,8 @@ The lifecycle probe changes the source array after calling
 `Arrays.asList(...).toArray()` and checks the view and snapshot separately.
 The SDK 36 target expects an Object array. The same DEX in `legacy.apk`
 targets SDK 34 and expects a String array.
+
+A separate host test mounts UTF-8 text in the guest and calls
+`ProbeApp.readGuestLines()`. A four-byte scalar crosses the decoder buffer
+boundary. The test also exercises CRLF, an empty line, EOF, repeated close
+and an attempted read after close.

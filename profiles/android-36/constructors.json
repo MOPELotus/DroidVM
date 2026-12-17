@@ -632,6 +632,39 @@
       "effects": []
     },
     {
+      "class": "java/io/Reader",
+      "descriptor": "(Ljava/lang/Object;)V",
+      "access_flags": 4,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/Reader.java",
+      "source_sha256": "fe17c412a1ffdc790f938f65a487342fbf890819b5f0d3dfd36a615994c38552",
+      "effects": [
+        "Reject null and retain the supplied synchronization lock."
+      ]
+    },
+    {
+      "class": "java/io/InputStreamReader",
+      "descriptor": "(Ljava/io/InputStream;)V",
+      "access_flags": 1,
+      "super": "java/io/Reader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/InputStreamReader.java",
+      "source_sha256": "cdee1171f20775c3d6a38b2e4ca57714d6e0caa43897a47bee8e63c1403e5e69",
+      "effects": [
+        "Initialize the default charset and a fresh stream decoder buffer."
+      ]
+    },
+    {
+      "class": "java/io/BufferedReader",
+      "descriptor": "(Ljava/io/Reader;)V",
+      "access_flags": 1,
+      "super": "java/io/Reader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/BufferedReader.java",
+      "source_sha256": "4b8d7347e1246025aa15935a3ab979c3132e133a8db8c684d7f84b67884f60b5",
+      "effects": [
+        "Allocate the default character buffer and retain the input reader."
+      ]
+    },
+    {
       "class": "java/io/InputStream",
       "descriptor": "()V",
       "access_flags": 1,

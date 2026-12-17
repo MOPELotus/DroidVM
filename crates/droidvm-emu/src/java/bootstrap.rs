@@ -73,6 +73,7 @@ mod weak_map;
 mod wide_number;
 pub(super) use integer::cache::value_of;
 mod invoke;
+pub(super) mod readers;
 pub(super) mod settings;
 pub(super) mod shapes;
 mod standard_streams;

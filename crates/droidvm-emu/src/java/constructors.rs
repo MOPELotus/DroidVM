@@ -149,6 +149,46 @@ pub(super) fn invoke_super(
     run_owner(engine, receiver, decl, argument)
 }
 
+fn super_arguments(
+    engine: &mut Engine,
+    declaration: &Declaration,
+    argument: Option<&Value>,
+) -> Result<(&'static str, Option<Value>), Error> {
+    Ok(
+        if declaration.class == super::bootstrap::properties::OWNER {
+            ("(Ljava/lang/Void;)V", Some(Value::Reference(0)))
+        } else if matches!(
+            declaration.class.as_str(),
+            "java/io/InputStreamReader" | "java/io/BufferedReader"
+        ) {
+            ("(Ljava/lang/Object;)V", argument.cloned())
+        } else if declaration.class == application::APP {
+            (application::WRAPPER_CTOR, Some(Value::Reference(0)))
+        } else if declaration.class == loader::BOOT {
+            (loader::PARENT_CTOR, Some(Value::Reference(0)))
+        } else if declaration.class == "java/util/LinkedHashSet" {
+            // Both public overloads supply 0.75f and true. Only capacity varies.
+            ("(IFZ)V", Some(argument.cloned().unwrap_or(Value::Int(16))))
+        } else if declaration.class == "java/lang/StringBuilder" {
+            let length = match argument {
+                None => 0,
+                Some(Value::Reference(0)) => {
+                    return Err(Error::UncaughtJavaException {
+                        object: throwable::throw_null(engine)?,
+                    })
+                }
+                Some(Value::Reference(value)) => {
+                    crate::strings::contents(engine, *value)?.len() as i32
+                }
+                _ => return Err(invalid("invalid StringBuilder argument")),
+            };
+            ("(I)V", Some(Value::Int(16 + length)))
+        } else {
+            ("()V", None)
+        },
+    )
+}
+
 fn run_owner(
     engine: &mut Engine,
     object: u64,
@@ -179,32 +219,7 @@ fn run_owner(
         return Err(invalid("constructor hierarchy differs from pinned source"));
     }
     if let Some(parent) = &declaration.parent {
-        let (signature, input) = if declaration.class == super::bootstrap::properties::OWNER {
-            ("(Ljava/lang/Void;)V", Some(Value::Reference(0)))
-        } else if declaration.class == application::APP {
-            (application::WRAPPER_CTOR, Some(Value::Reference(0)))
-        } else if declaration.class == loader::BOOT {
-            (loader::PARENT_CTOR, Some(Value::Reference(0)))
-        } else if declaration.class == "java/util/LinkedHashSet" {
-            // Both public overloads supply 0.75f and true. Only capacity varies.
-            ("(IFZ)V", Some(argument.clone().unwrap_or(Value::Int(16))))
-        } else if declaration.class == "java/lang/StringBuilder" {
-            let length = match &argument {
-                None => 0,
-                Some(Value::Reference(0)) => {
-                    return Err(Error::UncaughtJavaException {
-                        object: throwable::throw_null(engine)?,
-                    })
-                }
-                Some(Value::Reference(value)) => {
-                    crate::strings::contents(engine, *value)?.len() as i32
-                }
-                _ => return Err(invalid("invalid StringBuilder argument")),
-            };
-            ("(I)V", Some(Value::Int(16 + length)))
-        } else {
-            ("()V", None)
-        };
+        let (signature, input) = super_arguments(engine, declaration, argument.as_ref())?;
         let parent = declarations()
             .iter()
             .find(|d| d.class == *parent && d.descriptor == signature)
@@ -283,6 +298,8 @@ fn apply_body(
         | "android/content/BroadcastReceiver" // BroadcastReceiver.java:366–367.
         | "android/util/DisplayMetrics"
         | "java/util/AbstractMap" => {} // Their source bodies have no assignments.
+        "java/io/Reader" | "java/io/InputStreamReader" | "java/io/BufferedReader" =>
+            super::bootstrap::readers::initialize(engine, object, &declaration.class, argument.as_ref())?,
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
         "android/os/Handler" => engine.initialize_explicit_handler(object, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
@@ -1118,6 +1135,8 @@ pub(super) fn invoke_argument(
                     | "(Ljava/io/File;)V"
                     | "(Ljava/io/FileDescriptor;)V"
                     | "(Ljava/io/OutputStream;)V"
+                    | "(Ljava/io/InputStream;)V"
+                    | "(Ljava/io/Reader;)V"
                     | "(Ljava/util/Collection;)V"
                     | "(Ljava/util/Properties;)V"
                     | "(Landroid/os/Looper;)V"

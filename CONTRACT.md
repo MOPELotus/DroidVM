@@ -57,6 +57,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 `FileInputStream(String)` 从客体文件系统打开路径，支持 read(byte[], int, int) 和 close。已知缺失与未建模路径分开处理，流仅关闭自身拥有的描述符，拒绝误用已复用的槽位。
 
+从 FileInputStream 构造的 InputStreamReader 使用默认 UTF-8 解码。BufferedReader 的默认缓冲区支持跨块多字节字符和 CR、LF、CRLF 行尾，readLine 在没有剩余字符时返回 null。close 级联且允许重复调用。
+
 已确立的显式输入（现有 API 签名不得变更语义）：
 
 | API | 语义 |
@@ -507,7 +509,7 @@ AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配�
 
 | 缺口 | 说明 |
 | --- | --- |
-| **Application 生命周期** | §3.6。自建 APK 已跑通，仍需多种第三方 APK 验收 |
+| **Application 生命周期** | §3.6。已验证多个第三方 APK 的默认和自定义 onCreate。Provider 安装及更多应用依赖仍待实现 |
 | 引导类反射 | 未支持的实例方法、构造器及无实现的静态方法仍显式失败 |
 | `java/text/DateFormatSymbols` | 符号数据未实现，存储槽已移除（不是 null 占位） |
 | `java/text/NumberFormat` | 整数格式器未实现，存储槽已移除 |

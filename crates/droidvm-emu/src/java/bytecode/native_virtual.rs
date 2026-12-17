@@ -240,6 +240,17 @@ impl<'a> Frame<'a> {
                 return Ok(None);
             }
         }
+        if let Some(value) = crate::java::bootstrap::readers::invoke(
+            engine,
+            &self.class,
+            &target,
+            receiver,
+            instruction as u8,
+            args.len() - 1,
+        )? {
+            self.pending_result = Some(value);
+            return Ok(None);
+        }
         if let Some(value) =
             modeled_collection_call(engine, &self.class, &target, receiver, &args, interface)?
         {

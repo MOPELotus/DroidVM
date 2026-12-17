@@ -55,6 +55,7 @@ pub(in crate::java) enum Initializer {
     IoMode,
     BufferedInput,
     BufferedWriter,
+    BufferedReader,
     FileDescriptor,
     SharedSecrets,
     BaseDexLoader,
@@ -289,6 +290,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/class-loader.json"),
     include_str!("../../../../../profiles/android-36/file-descriptor.json"),
     include_str!("../../../../../profiles/android-36/finalizer-reference.json"),
+    include_str!("../../../../../profiles/android-36/readers.json"),
     include_str!("../../../../../profiles/android-36/input-stream.json"),
     include_str!("../../../../../profiles/android-36/output-stream.json"),
     include_str!("../../../../../profiles/android-36/print-stream.json"),
@@ -470,6 +472,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::CloseGuard => super::streams::initialize_guard(engine),
         Initializer::IoMode => initialize_enum_constants(engine, name, ["READ", "WRITE"]),
         Initializer::BufferedWriter => super::streams::initialize_writer(engine, name),
+        Initializer::BufferedReader => super::readers::initialize_buffer_sizes(engine),
         Initializer::BufferedInput => super::reference_updater::buffered(engine),
         Initializer::FileDescriptor => super::file_descriptor::initialize(engine),
         Initializer::SharedSecrets => super::file_descriptor::shared_secrets(engine),
@@ -1750,6 +1753,7 @@ mod tests {
             .chain(crate::java::array_list::definition(name))
             .chain(crate::java::bootstrap::streams::input::definitions(name))
             .chain(crate::java::arrays::copy_of::definitions(name))
+            .chain(crate::java::bootstrap::readers::definitions(name))
             .chain(crate::java::bytecode::synchronized_list::definitions(name))
             .chain(
                 crate::java::bytecode::hash_set::definitions(name)
@@ -2064,7 +2068,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 405);
+        assert_eq!(count, 409);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

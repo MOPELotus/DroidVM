@@ -79,7 +79,12 @@ pub(in crate::java) fn construct_on(
     })();
     if let Err(error) = result {
         if receiver.is_none() {
-            e.java_instances.discard_unpublished(id);
+            // FinalizerReference.add published its referent at allocation.
+            // Preserve that object and all partial field writes, but never
+            // let the abandoned constructor remain active on this thread.
+            if !e.java_instances.discard_unpublished(id) {
+                e.java_instances.values.get_mut(&id).unwrap().construction = Construction::Failed;
+            }
         } else {
             e.java_instances.values.get_mut(&id).unwrap().construction = Construction::Allocated;
         }

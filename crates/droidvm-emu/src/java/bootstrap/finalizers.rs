@@ -160,6 +160,42 @@ mod tests {
         }
     }
     #[test]
+    fn failed_internal_constructor_preserves_a_published_referent_and_its_fields() {
+        let mut e = Engine::new().unwrap();
+        let first = instances::allocate(&mut e, FINAL, STREAM).unwrap();
+        let previous = slot(&e, "head", FINAL_T).unwrap();
+        let lock = new_default(&mut e, FINAL, OBJ).unwrap();
+        let owner = "java/io/FileInputStream";
+        let mut object = 0;
+        let result = construct(&mut e, &["java/io/InputStream", owner], |e, id, class| {
+            if class == owner {
+                object = id;
+                assign(e, id, class, "closeLock", OBJ, Value::Reference(lock))?;
+                return Err(Error::JavaLinkingUnavailable(
+                    "constructor interrupted".into(),
+                ));
+            }
+            Ok(())
+        });
+        assert!(matches!(result, Err(Error::JavaLinkingUnavailable(_))));
+        let head = slot(&e, "head", FINAL_T).unwrap();
+        assert_ne!(head, previous);
+        let stream = &e.java_instances.values[&object];
+        assert_eq!(stream.construction, Construction::Failed);
+        assert_eq!(stream.finalizer, Some(head));
+        assert_eq!(read(&e, object, owner, "closeLock", OBJ), lock);
+        assert_eq!(read(&e, head, REF, "referent", OBJ), object);
+        assert_eq!(read(&e, head, FINAL, "next", FINAL_T), previous);
+        assert_eq!(read(&e, previous, FINAL, "prev", FINAL_T), head);
+        assert_eq!(read(&e, previous, REF, "referent", OBJ), first);
+        assert_eq!(
+            read(&e, head, REF, "queue", QUEUE_T),
+            slot(&e, "queue", QUEUE_T).unwrap()
+        );
+        assert_eq!(read(&e, head, REF, "queueNext", REF_T), 0);
+    }
+
+    #[test]
     fn failed_registration_does_not_publish_an_instance_or_lose_the_list() {
         let mut e = Engine::new().unwrap();
         let first = instances::allocate(&mut e, FINAL, STREAM).unwrap();

@@ -7,6 +7,7 @@ pub(in crate::java::asset_tables) struct Theme {
     manager: u64,
     implementation: u64,
     runner: u64,
+    pub(super) style: Option<std::sync::Arc<droidvm_apk::resources::Style>>,
 }
 
 impl Engine {
@@ -51,6 +52,7 @@ impl Engine {
                 manager,
                 implementation,
                 runner,
+                style: None,
             },
         );
         Ok(())

@@ -234,3 +234,53 @@ fn nested_transactions_propagate_rollback_reuse_records_and_release_the_pool() {
     }
     super::super::sqlite_database::close(&mut e, db).unwrap();
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn closing_while_borrowed_defers_native_close_then_rejects_the_cached_session() {
+    use super::super::{sqlite_database, weak_map};
+    let (mut e, db) = memory_database();
+    let (session, flags) = session_flags(&mut e, db, false).unwrap();
+    let pool = reference(&e, session, "mConnectionPool", POOL).unwrap();
+    let conn = acquire(&mut e, session, flags).unwrap();
+    sqlite_database::close(&mut e, db).unwrap();
+    let record=b"\x04SQLiteConnectionPool\0The connection pool for :memory: has been closed but there are still 1 connections in use.  They will be closed as they are released back to the pool.\0";
+    assert_eq!(
+        e.main_log.records().back().map(Vec::as_slice),
+        Some(record.as_slice())
+    );
+    assert_eq!(
+        weak_map::get(&e, pool, "mIsOpen", "Z").unwrap(),
+        Value::Boolean(false)
+    );
+    assert_ne!(
+        weak_map::get(&e, conn, "mConnectionPtr", "J").unwrap(),
+        Value::Long(0)
+    );
+    release(&mut e, session, conn).unwrap();
+    assert_eq!(
+        weak_map::get(&e, conn, "mConnectionPtr", "J").unwrap(),
+        Value::Long(0)
+    );
+    assert_eq!(
+        reference(&e, pool, "mAvailablePrimaryConnection", CONN).unwrap(),
+        0
+    );
+    let Err(Error::UncaughtJavaException { object }) = acquire(&mut e, session, flags) else {
+        panic!()
+    };
+    let cause = reference(&e, pool, "mClosedBy", "Ljava/lang/Throwable;").unwrap();
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        throwable::ILLEGAL_STATE
+    );
+    assert_eq!(
+        e.java_instances.values[&object].fields[&(
+            "java/lang/Throwable".into(),
+            "cause".into(),
+            "Ljava/lang/Throwable;".into()
+        )],
+        Value::Reference(cause)
+    );
+    assert_eq!(count(&e, session).unwrap(), 0);
+}

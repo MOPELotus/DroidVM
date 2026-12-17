@@ -7,7 +7,7 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
-pub(super) use dispose::close;
+pub(super) use dispose::{close, close_available, ensure_open};
 use droidvm_apk::dex::MemberReference;
 
 const OWNER: &str = "android/database/sqlite/SQLiteConnectionPool";

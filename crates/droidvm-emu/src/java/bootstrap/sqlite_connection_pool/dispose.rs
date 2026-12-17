@@ -12,7 +12,7 @@ use crate::java::{
 };
 
 const THROWABLE: &str = "Ljava/lang/Throwable;";
-fn ensure_open(e: &mut Engine, pool: u64) -> Result<(), Error> {
+pub(in crate::java::bootstrap) fn ensure_open(e: &mut Engine, pool: u64) -> Result<(), Error> {
     match weak_map::get(e, pool, "mIsOpen", "Z")? {
         Value::Boolean(true) => Ok(()),
         Value::Boolean(false) => {
@@ -36,7 +36,11 @@ fn ensure_open(e: &mut Engine, pool: u64) -> Result<(), Error> {
         _ => Err(Error::InvalidJavaField("mIsOpen".into())),
     }
 }
-fn close_available(e: &mut Engine, pool: u64, conn: u64) -> Result<(), Error> {
+pub(in crate::java::bootstrap) fn close_available(
+    e: &mut Engine,
+    pool: u64,
+    conn: u64,
+) -> Result<(), Error> {
     if let Err(error) = sqlite_connection::close(e, conn) {
         return close_error(e, conn, error);
     }
@@ -138,12 +142,12 @@ pub(in crate::java::bootstrap) fn close(e: &mut Engine, pool: u64) -> Result<(),
         )?;
         let available = get(e, pool, "mAvailableNonPrimaryConnections", LIST)?;
         for id in array_list::contents(e, available)? {
-            close_available(e, pool, id)?;
+            super::close_available(e, pool, id)?;
         }
         array_list::clear(e, available)?;
         let primary = get(e, pool, "mAvailablePrimaryConnection", CONNECTION)?;
         if primary != 0 {
-            close_available(e, pool, primary)?;
+            super::close_available(e, pool, primary)?;
             assign(
                 e,
                 pool,

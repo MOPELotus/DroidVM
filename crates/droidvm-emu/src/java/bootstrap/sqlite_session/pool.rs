@@ -3,7 +3,7 @@
 use super::{assign, reference, synchronized, throwable, Engine, Error, Value, OBJECT};
 use crate::java::{
     array_list,
-    bootstrap::{sqlite_connection, weak_map},
+    bootstrap::{sqlite_connection_pool, weak_map},
     classes,
 };
 const OWNER: &str = "android/database/sqlite/SQLiteConnectionPool";
@@ -45,9 +45,7 @@ fn idle(e: &Engine, pool: u64) -> Result<(), Error> {
 pub(super) fn acquire(e: &mut Engine, pool: u64, flags: i32) -> Result<u64, Error> {
     let lock = reference(e, pool, "mLock", OBJECT)?;
     let conn = synchronized(e, lock, |e| {
-        if weak_map::get(e, pool, "mIsOpen", "Z")? != Value::Boolean(true) {
-            return Err(unavailable("throwIfClosedLocked with close cause"));
-        }
+        sqlite_connection_pool::ensure_open(e, pool)?;
         let conn = reference(e, pool, "mAvailablePrimaryConnection", TY)?;
         if conn == 0 {
             return Err(unavailable("waitForConnection without available primary"));
@@ -100,7 +98,7 @@ pub(super) fn release(e: &mut Engine, pool: u64, conn: u64) -> Result<(), Error>
             return Err(state(e,"Cannot perform this operation because the specified connection was not acquired from this pool or has already been released.")?);
         }
         if weak_map::get(e, pool, "mIsOpen", "Z")? == Value::Boolean(false) {
-            return sqlite_connection::close(e, conn);
+            return sqlite_connection_pool::close_available(e, pool, conn);
         }
         if status != normal(e)?
             || weak_map::get(e, conn, "mIsPrimaryConnection", "Z")? != Value::Boolean(true)

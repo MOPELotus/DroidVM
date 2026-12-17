@@ -147,6 +147,8 @@ fn published(filename: &str) -> Result<(Engine, u64, u64)> {
     e.bind_apk_class_loader(loader, dex)?;
     let pkg = e.bind_primary_application(at, loader)?;
     let context = e.new_detached_context(at, pkg, 0)?;
+    e.configure_build_debuggable(false)?;
+    e.initialize_default_instrumentation(at, pkg, context)?;
     let app = e.instantiate_package_application(pkg)?;
     e.attach_application_context(app, context)?;
     e.publish_primary_application(at, pkg, context, app)?;
@@ -274,7 +276,6 @@ fn selected_factory_constructs_providers_through_the_package_loader() -> Result<
 #[ignore = "run tests/apks/build.sh first"]
 fn dex_provider_override_delegates_to_framework_once_per_call() -> Result<()> {
     let (mut e, app) = attached("lifecycle.apk")?;
-    e.configure_build_debuggable(false)?;
     e.bind_cached_service_index("appops", 1)?;
     e.register_missing_cached_service("appops")?;
     let result = e.call_instance_java(CLASS, "attachProbe", "()Z", app, &[])?;
@@ -287,7 +288,6 @@ fn dex_provider_override_delegates_to_framework_once_per_call() -> Result<()> {
 fn manifest_provider_observes_published_application_before_its_callback() -> Result<()> {
     let (mut e, app, pkg) = published("provider.apk")?;
     e.configure_guest_user_unlocking_or_unlocked(true)?;
-    e.configure_build_debuggable(false)?;
     e.configure_use_round_icon(false)?;
     e.bind_cached_service_index("appops", 1)?;
     e.register_missing_cached_service("appops")?;

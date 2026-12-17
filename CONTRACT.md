@@ -409,6 +409,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Handler()` 使用调用线程已准备的 Looper 与消息队列。尚未准备时抛出包含实际线程名、优先级和线程组的 RuntimeException。 Looper.getThread 返回该 Looper 记录的线程镜像，包括跨线程读取。
 
+`initialize_default_instrumentation` 在创建主应用之前初始化默认 Instrumentation，basicInit 绑定 ActivityThread。需要非调试构建和已建立的主包上下文。自定义测试启动器未实现。
+
 主 Looper 上的 `attach_activity_thread` 发布唯一的主线程。`bind_primary_application`
 要求该线程和已绑定的单 APK 加载器，返回主包 `LoadedApk`。在工厂运行前先发布
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。

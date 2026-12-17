@@ -26,6 +26,12 @@ pub(crate) struct MainLog {
 }
 
 impl MainLog {
+    // Android 16 android_util_Log.cpp:45–46, liblog/properties.cpp:243–255.
+    // Without log.tag overrides, Log.isLoggable falls back to INFO.
+    pub(super) fn is_loggable(&self, priority: u8) -> bool {
+        priority >= self.minimum.unwrap_or(4)
+    }
+
     #[cfg(test)]
     pub(in crate::java) fn records(&self) -> &VecDeque<Vec<u8>> {
         &self.records

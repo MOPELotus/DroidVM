@@ -113,13 +113,7 @@ fn load(apk: &Path, expected: &str, package: &str, device: &Path) -> Result<Engi
     Engine::from_profile(&contract, apk, device).context("Engine::from_profile")
 }
 
-fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
-    let expand = |s: &str| s.replace("{package}", package);
-    let apk = expand(&g.apk_path);
-    let data = expand(&g.data_dir);
-    for path in &mut g.java.class_path {
-        *path = expand(path);
-    }
+fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     if let Some(line) = &g.proc_version {
         e.configure_proc_version(line)?;
     }
@@ -169,6 +163,17 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
     e.configure_java_format_locale(&g.format_locale)
         .context("configure_java_format_locale")?;
     e.bind_java_startup(&g.java).context("bind_java_startup")?;
+    Ok(())
+}
+
+fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
+    let expand = |s: &str| s.replace("{package}", package);
+    let apk = expand(&g.apk_path);
+    let data = expand(&g.data_dir);
+    for path in &mut g.java.class_path {
+        *path = expand(path);
+    }
+    configure_guest(&mut e, &g, package)?;
     for path in g.empty_directories {
         e.mount_read_only(expand(&path).as_bytes(), [])
             .context("mount_read_only")?;
@@ -195,6 +200,8 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
     let context = e
         .new_detached_context(at, pkg, 0)
         .context("new_detached_context")?;
+    e.initialize_default_instrumentation(at, pkg, context)
+        .context("initialize_default_instrumentation")?;
     let app = e
         .instantiate_package_application(pkg)
         .context("instantiate_package_application")?;

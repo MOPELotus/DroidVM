@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Instrumentation.java lines 87\u2013149 and 2390\u20132396. The default application path initializes fields on non-debuggable builds and binds only the activity thread. Custom instrumentation and UI automation are outside this profile.",
+  "classes": [
+    {
+      "name": "android/app/Instrumentation",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Instrumentation.java",
+      "source_sha256": "e1e0d288a52f0c36e44b203bd6760ff5913c9dd8ebde3623d89cdd751a0820b6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "REPORT_KEY_IDENTIFIER",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "id"
+        },
+        {
+          "name": "REPORT_KEY_STREAMRESULT",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "stream"
+        },
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "Instrumentation"
+        },
+        {
+          "name": "CONNECT_TIMEOUT_MILLIS",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 60000
+        },
+        {
+          "name": "VERBOSE",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "DEBUG_START_ACTIVITY",
+          "descriptor": "Z",
+          "flags": 25
+        },
+        {
+          "name": "DEBUG_FINISH_ACTIVITY",
+          "descriptor": "Z",
+          "flags": 24
+        },
+        {
+          "name": "mSync",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mThread",
+          "descriptor": "Landroid/app/ActivityThread;",
+          "flags": 2
+        },
+        {
+          "name": "mMessageQueue",
+          "descriptor": "Landroid/os/MessageQueue;",
+          "flags": 2
+        },
+        {
+          "name": "mInstrContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 2
+        },
+        {
+          "name": "mAppContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 2
+        },
+        {
+          "name": "mComponent",
+          "descriptor": "Landroid/content/ComponentName;",
+          "flags": 2
+        },
+        {
+          "name": "mRunner",
+          "descriptor": "Ljava/lang/Thread;",
+          "flags": 2
+        },
+        {
+          "name": "mWaitingActivities",
+          "descriptor": "Ljava/util/List;",
+          "flags": 2
+        },
+        {
+          "name": "mActivityMonitors",
+          "descriptor": "Ljava/util/List;",
+          "flags": 2
+        },
+        {
+          "name": "mWatcher",
+          "descriptor": "Landroid/app/IInstrumentationWatcher;",
+          "flags": 2
+        },
+        {
+          "name": "mUiAutomationConnection",
+          "descriptor": "Landroid/app/IUiAutomationConnection;",
+          "flags": 2
+        },
+        {
+          "name": "mAutomaticPerformanceSnapshots",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mPerformanceCollector",
+          "descriptor": "Landroid/os/PerformanceCollector;",
+          "flags": 2
+        },
+        {
+          "name": "mPerfMetrics",
+          "descriptor": "Landroid/os/Bundle;",
+          "flags": 2
+        },
+        {
+          "name": "mUiAutomation",
+          "descriptor": "Landroid/app/UiAutomation;",
+          "flags": 2
+        }
+      ],
+      "initializer": "instrumentation"
+    }
+  ]
+}

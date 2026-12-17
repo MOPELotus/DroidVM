@@ -41,7 +41,8 @@
       "fields": [
         { "name": "info", "descriptor": "Landroid/app/LoadedApk;", "flags": 0 },
         { "name": "processName", "descriptor": "Ljava/lang/String;", "flags": 0 },
-        { "name": "appInfo", "descriptor": "Landroid/content/pm/ApplicationInfo;", "flags": 0 }
+        { "name": "appInfo", "descriptor": "Landroid/content/pm/ApplicationInfo;", "flags": 0 },
+        { "name": "instrumentationName", "descriptor": "Landroid/content/ComponentName;", "flags": 0 }
       ],
       "initializer": "empty"
     },

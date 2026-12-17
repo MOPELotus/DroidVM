@@ -47,6 +47,7 @@ mod file_tests;
 pub(super) mod finalizers;
 mod guest_env;
 pub(super) mod handler;
+mod instrumentation;
 mod integer;
 mod intent;
 pub(super) mod intent_filter;

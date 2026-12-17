@@ -5,15 +5,24 @@ pub(super) const MANAGER: &str = "android/app/ApplicationPackageManager";
 const INFO: &str = "android/content/pm/PackageInfo";
 const PM: &str = "Landroid/content/pm/PackageManager;";
 const STRING: &str = "Ljava/lang/String;";
+const CONTEXT: &str = "Landroid/app/ContextImpl;";
+const COMPONENT: &str = "android/content/ComponentName";
+const BASE: &str = "android/content/pm/PackageManager";
 
 pub(super) fn manager(e: &mut Engine, context: u64) -> Result<Returned, Error> {
     let cached = read_ref(e, context, IMPL, "mPackageManager", PM)?;
     if cached != 0 {
         return Ok(Returned::Reference(cached));
     }
-    let id = instances::allocate(e, IMPL, "Landroid/app/ApplicationPackageManager;")?;
-    // The single installed package is backed by the engine's verified archive.
-    e.java_instances.values.get_mut(&id).unwrap().construction = Construction::Complete;
+    // Android 16 ApplicationPackageManager.java:2232–2233,3642. The
+    // single-package manager answers from this ContextImpl's installed APK.
+    let id =
+        crate::java::constructors::class_value::construct(e, &[BASE, MANAGER], |e, id, owner| {
+            if owner == MANAGER {
+                assign(e, id, owner, "mContext", CONTEXT, Value::Reference(context))?;
+            }
+            Ok(())
+        })?;
     assign(
         e,
         context,
@@ -25,7 +34,85 @@ pub(super) fn manager(e: &mut Engine, context: u64) -> Result<Returned, Error> {
     Ok(Returned::Reference(id))
 }
 
-pub(super) fn info(e: &mut Engine, args: &[Register]) -> Result<Returned, Error> {
+pub(super) fn query(
+    e: &mut Engine,
+    id: u64,
+    target: &droidvm_apk::dex::MemberReference,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    if !crate::java::native_methods::check_context_declaration(
+        e,
+        MANAGER,
+        &target.name,
+        &target.descriptor,
+    )? {
+        return Err(Error::InvalidJavaMethod(
+            "invalid package manager method".into(),
+        ));
+    }
+    match target.name.as_str() {
+        "getPackageInfo" => info(e, args),
+        "getProviderInfo" => provider(e, id, args),
+        _ => Err(Error::InvalidJavaMethod(
+            "unknown package manager query".into(),
+        )),
+    }
+}
+
+// ApplicationPackageManager.java:653–674 and ComputerEngine.java:4119–4150.
+fn provider(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned, Error> {
+    let [component, Register::Word(flags)] = args else {
+        return Err(Error::InvalidJavaMethod("getProviderInfo arguments".into()));
+    };
+    let component = match component {
+        Register::Word(0) | Register::Reference(0) => {
+            return Err(Error::UncaughtJavaException{object:throwable::null_with_message(e,"Attempt to invoke virtual method 'java.lang.String android.content.ComponentName.toString()' on a null object reference")?});
+        }
+        Register::Reference(value)
+            if e.java_instances.values.get(value).is_some_and(|v| {
+                v.class == COMPONENT && v.construction == Construction::Complete
+            }) =>
+        {
+            *value
+        }
+        _ => {
+            return Err(Error::InvalidJavaObject(
+                "expected a constructed ComponentName".into(),
+            ))
+        }
+    };
+    let package = read_ref(e, component, COMPONENT, "mPackage", STRING)?;
+    let class = read_ref(e, component, COMPONENT, "mClass", STRING)?;
+    let context = read_ref(e, id, MANAGER, "mContext", CONTEXT)?;
+    let loaded = read_ref(e, context, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
+    let app = read_ref(e, loaded, super::PKG, "mApplicationInfo", super::INFO)?;
+    let expected = read_ref(
+        e,
+        app,
+        "android/content/pm/PackageItemInfo",
+        "packageName",
+        STRING,
+    )?;
+    let decode = |id| {
+        String::from_utf16(&crate::strings::contents(e, id)?)
+            .map_err(|_| Error::InvalidJavaString("invalid component name".into()))
+    };
+    let name = decode(class)?;
+    if crate::strings::contents(e, expected)? != crate::strings::contents(e, package)? {
+        let message = format!("ComponentInfo{{{}/{name}}}", decode(package)?);
+        return Err(Error::UncaughtJavaException {
+            object: throwable::construct_native(
+                e,
+                throwable::NAME_NOT_FOUND,
+                throwable::Message::Text(&message),
+            )?,
+        });
+    }
+    e.new_primary_provider_info(app, &name, *flags)
+        .map(Returned::Reference)
+}
+
+fn info(e: &mut Engine, args: &[Register]) -> Result<Returned, Error> {
     let [Register::Reference(name), Register::Word(_flags)] = args else {
         return Err(Error::InvalidJavaMethod("getPackageInfo arguments".into()));
     };
@@ -61,4 +148,68 @@ pub(super) fn info(e: &mut Engine, args: &[Register]) -> Result<Returned, Error>
     assign(e, id, INFO, "versionCode", "I", Value::Int(code as i32))?;
     e.java_instances.values.get_mut(&id).unwrap().construction = Construction::Complete;
     Ok(Returned::Reference(id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::java::bytecode::native_virtual::explicit_intent;
+
+    #[test]
+    fn package_manager_queries_use_the_originating_context_and_component() {
+        let (mut e, _, _, base, op, context) = crate::java::application::context_fixture();
+        let Returned::Reference(pm) = manager(&mut e, context).unwrap() else {
+            panic!()
+        };
+        assert_eq!(
+            read_ref(&mut e, pm, MANAGER, "mContext", CONTEXT).unwrap(),
+            context
+        );
+        assert!(
+            matches!(manager(&mut e,context).unwrap(), Returned::Reference(cached) if cached == pm)
+        );
+        let target = droidvm_apk::dex::MemberReference {
+            owner: PM.into(),
+            name: "getProviderInfo".into(),
+            descriptor: crate::java::native_methods::PROVIDER_INFO_SIG.into(),
+        };
+        let lookup = |e: &mut Engine, component| {
+            super::super::jni_query(
+                e,
+                &target,
+                pm,
+                &[Register::Reference(component), Register::Word(128)],
+            )
+        };
+        assert!(
+            matches!(lookup(&mut e,0), Err(Error::UncaughtJavaException {object}) if e.java_instances.values[&object].class == "java/lang/NullPointerException")
+        );
+        assert!(matches!(
+            lookup(&mut e, base),
+            Err(Error::InvalidJavaObject(_))
+        ));
+        let name = e.new_string("example.app.Init").unwrap();
+        for package in [op, base] {
+            let component =
+                instances::allocate(&mut e, COMPONENT, "Landroid/content/ComponentName;").unwrap();
+            explicit_intent::initialize(
+                &mut e,
+                COMPONENT,
+                "(Ljava/lang/String;Ljava/lang/String;)V",
+                component,
+                &[Register::Reference(package), Register::Reference(name)],
+            )
+            .unwrap();
+            let result = lookup(&mut e, component);
+            if package == op {
+                assert!(
+                    matches!(result, Err(Error::UncaughtJavaException {object}) if e.java_instances.values[&object].class == throwable::NAME_NOT_FOUND)
+                );
+            } else {
+                assert!(
+                    matches!(result,Err(Error::DeviceProfile(message)) if message=="missing APK snapshot")
+                );
+            }
+        }
+    }
 }

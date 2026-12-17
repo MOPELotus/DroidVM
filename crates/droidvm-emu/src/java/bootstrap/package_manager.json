@@ -20,7 +20,13 @@
       "interfaces": [],
       "flags": 1,
       "default_method_headers": [],
-      "fields": [],
+      "fields": [
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/app/ContextImpl;",
+          "flags": 18
+        }
+      ],
       "initializer": "empty"
     },
     {

@@ -1830,8 +1830,17 @@ mod tests {
             name,
             "android/content/pm/PackageManager" | "android/app/ApplicationPackageManager"
         ) {
-            assert_eq!(class.definition.methods.len(), 1);
-            assert_eq!(class.definition.methods[0].name, "getPackageInfo");
+            let [package, provider] = class.definition.methods.as_slice() else {
+                panic!("expected package and provider queries")
+            };
+            assert_eq!(package.name, "getPackageInfo");
+            assert_eq!(provider.name, "getProviderInfo");
+            assert_eq!(
+                provider.descriptor,
+                crate::java::native_methods::PROVIDER_INFO_SIG
+            );
+            assert_eq!(provider.access_flags, package.access_flags);
+            assert!(provider.code.is_none());
         } else if name == "android/content/res/Resources" {
             let methods = &class.definition.methods;
             assert_eq!(methods.len(), 2);

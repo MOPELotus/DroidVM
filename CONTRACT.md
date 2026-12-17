@@ -393,6 +393,8 @@ Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，
 
 ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaData、packageName 和 name。仅放行已核实的字段签名和继承路径。
 
+`PackageManager.getProviderInfo(ComponentName, int)` 通过来源 ContextImpl 找到已安装包的 ApplicationInfo，按类名和标志生成独立结果。跨包查询超出当前单包范围。
+
 `Engine::instantiate_package_provider` 使用当前 LoadedApk 的类加载器与 AppComponentFactory，支持 DEX 重写 instantiateProvider 并委托父类。传入完整二进制类名，返回已构造且类型匹配的实例。
 
 客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。

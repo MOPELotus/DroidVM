@@ -158,6 +158,9 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     if (target.name == "getContext" && target.descriptor == crate::java::bootstrap::provider::GET)
         || (target.name == "getApplicationContext"
             && target.descriptor == "()Landroid/content/Context;")
+        || (target.name == "getPackageManager"
+            && target.descriptor == "()Landroid/content/pm/PackageManager;")
+        || (target.name == "getPackageName" && target.descriptor == "()Ljava/lang/String;")
         || (target.name == "getApplicationInfo"
             && target.descriptor == "()Landroid/content/pm/ApplicationInfo;")
         || (target.name == "getSharedPreferences"
@@ -169,8 +172,16 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         target.owner.as_str(),
         "Landroid/content/pm/PackageManager;" | "Landroid/app/ApplicationPackageManager;"
     ) {
-        return target.name == "getPackageInfo"
-            && target.descriptor == crate::java::native_methods::PACKAGE_INFO_SIG;
+        return matches!(
+            (target.name.as_str(), target.descriptor.as_str()),
+            (
+                "getPackageInfo",
+                crate::java::native_methods::PACKAGE_INFO_SIG
+            ) | (
+                "getProviderInfo",
+                crate::java::native_methods::PROVIDER_INFO_SIG
+            )
+        );
     }
     if target.owner == "Landroid/content/res/Resources;" {
         return crate::java::native_methods::RESOURCE_METHODS
@@ -181,8 +192,6 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         ("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;")
             | ("getFilesDir", "()Ljava/io/File;")
             | ("getResources", "()Landroid/content/res/Resources;")
-            | ("getPackageManager", "()Landroid/content/pm/PackageManager;")
-            | ("getPackageName", "()Ljava/lang/String;")
             | ("getContentResolver", "()Landroid/content/ContentResolver;")
     ) && matches!(
         target.owner.as_str(),
@@ -286,8 +295,8 @@ pub(super) fn resolve_query(
             *pending = Some(Returned::Reference(ctx));
             return Ok(None);
         }
-        if owner == packages::MANAGER && target.name == "getPackageInfo" {
-            *pending = Some(packages::info(e, args)?);
+        if owner == packages::MANAGER {
+            *pending = Some(packages::query(e, id, target, args)?);
             return Ok(None);
         }
         if owner == "android/content/res/Resources" {
@@ -378,14 +387,14 @@ pub(in crate::java::bytecode) fn jni_query(
     if target.owner == "Landroid/content/res/Resources;" {
         return resources(e, id, target, args);
     }
-    if target.name == "getPackageInfo" {
+    if matches!(target.name.as_str(), "getPackageInfo" | "getProviderInfo") {
         let (owner, _) = virtual_method(e, WRAPPER, target, id, Dispatch::Virtual)?;
         if owner != packages::MANAGER {
             return Err(Error::JavaLinkingUnavailable(
                 "unsupported package manager override".into(),
             ));
         }
-        return packages::info(e, args);
+        return packages::query(e, id, target, args);
     }
     let base = MemberReference {
         owner: BASE.into(),

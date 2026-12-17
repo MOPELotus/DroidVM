@@ -1,5 +1,6 @@
 //! Android 16 array-backed iterators and Collections.enumeration.
 pub(super) mod as_list;
+pub(super) mod singleton;
 use super::Returned;
 use crate::java::{
     arrays,
@@ -23,10 +24,15 @@ const ARRAY: &str = "[Ljava/lang/Object;";
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
     let methods: &[(&str, &str)] = match owner {
-        COLLECTIONS => &[(
-            "enumeration",
-            "(Ljava/util/Collection;)Ljava/util/Enumeration;",
-        )],
+        singleton::ABSTRACT => &[("isEmpty", "()Z")],
+        singleton::LIST => &[("size", "()I"), ("iterator", "()Ljava/util/Iterator;")],
+        COLLECTIONS => &[
+            ("singletonList", singleton::DESC),
+            (
+                "enumeration",
+                "(Ljava/util/Collection;)Ljava/util/Enumeration;",
+            ),
+        ],
         ENUM | WRAPPER => &[
             ("hasMoreElements", "()Z"),
             ("nextElement", "()Ljava/lang/Object;"),
@@ -38,7 +44,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             ("toArray", "()[Ljava/lang/Object;"),
         ],
         as_list::ARRAYS => &[("asList", as_list::DESC)],
-        ITER | LIST_ITER | COW | ARRAY_IT => {
+        ITER | LIST_ITER | COW | ARRAY_IT | singleton::ITER => {
             &[("hasNext", "()Z"), ("next", "()Ljava/lang/Object;")]
         }
         _ => &[],
@@ -107,6 +113,13 @@ fn array(e: &mut Engine, id: u64, owner: &str, name: &str) -> Result<u64, Error>
 }
 
 fn iterator(e: &mut Engine, id: u64) -> Result<Returned, Error> {
+    if e.java_instances
+        .values
+        .get(&id)
+        .is_some_and(|v| v.class == singleton::LIST && v.construction == Construction::Complete)
+    {
+        return singleton::iterator(e, id);
+    }
     let (list, backing, owner, data) = match e
         .java_instances
         .values
@@ -153,6 +166,9 @@ pub(super) fn invoke(
     id: u64,
     interface: bool,
 ) -> Result<Option<Returned>, Error> {
+    if let Some(value) = singleton::invoke(e, caller, target, id, interface)? {
+        return Ok(Some(value));
+    }
     let owner = crate::java::classes::name(&target.owner)?;
     if !declared(e, &owner, &target.name, &target.descriptor)?
         || owner == COLLECTIONS

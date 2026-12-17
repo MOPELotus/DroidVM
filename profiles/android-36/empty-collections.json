@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Collections static thresholds, lazy Random reference and three canonical empty instances. Class flags follow the bootstrap binary type model. Private static nested class modifiers belong to the source nesting metadata. No collection methods or other nested singletons are supplied.",
+  "coverage": "Android 16 Collections static thresholds, lazy Random reference and three canonical empty instances. Class flags follow the bootstrap binary type model. Private static nested class modifiers belong to the source nesting metadata. Also includes SingletonList and its anonymous singleton iterator.",
   "classes": [
     {
       "name": "java/util/Collections",
@@ -152,6 +152,56 @@
           "descriptor": "J",
           "flags": 26,
           "seed": 6428348081105594320
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$SingletonList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/util/AbstractList",
+      "interfaces": [
+        "java/util/RandomAccess",
+        "java/io/Serializable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 3093736618740652951
+        },
+        {
+          "name": "element",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/Collections$1",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Collections.java",
+      "source_sha256": "07456c088057e558c183b6c2b387c57531a819bd81c4510327d315ab32468126",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "hasNext",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "val$e",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 4112
         }
       ],
       "initializer": "empty"

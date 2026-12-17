@@ -256,6 +256,9 @@ fn collection_or_path(
     if class == super::cow::COLLECTIONS
         && super::cow::declared(e, class, &method.name, &method.descriptor)?
     {
+        if method.name == "singletonList" {
+            return super::cow::singleton::factory(e, arguments).map(Some);
+        }
         return super::cow::enumeration(e, arguments).map(Some);
     }
     if crate::java::dex_path::declared(e, class, &method.name, &method.descriptor)? {

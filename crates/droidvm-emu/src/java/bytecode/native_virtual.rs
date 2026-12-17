@@ -665,7 +665,13 @@ pub(super) fn modeled_collection_call(
     if args.len() == 1
         && matches!(
             target.name.as_str(),
-            "iterator" | "hasNext" | "next" | "hasMoreElements" | "nextElement"
+            "size"
+                | "isEmpty"
+                | "iterator"
+                | "hasNext"
+                | "next"
+                | "hasMoreElements"
+                | "nextElement"
         )
     {
         return super::cow::invoke(engine, class, target, receiver, interface);

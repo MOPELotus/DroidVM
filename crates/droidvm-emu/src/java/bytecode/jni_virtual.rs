@@ -694,6 +694,15 @@ fn boxed_method(
     Ok(None)
 }
 
+// DEX const/4 vA, #0 can supply null for either Method.invoke parameter.
+fn reflection_reference(value: &Register) -> Result<u64, Error> {
+    match value {
+        Reference(id) => Ok(*id),
+        Word(0) => Ok(0),
+        _ => Err(invalid("expected reflection reference")),
+    }
+}
+
 fn reflection_call(
     e: &mut Engine,
     target: &MemberReference,
@@ -734,17 +743,17 @@ fn reflection_call(
                     crate::java::class_queries::reflection::public_field(e, receiver, name)?
                 }
                 ("getDeclaredMethod" | "getMethod", [name, params]) => {
-                    let reference = |v: &Register| match v {
-                        Reference(id) => Ok(*id),
-                        Word(0) => Ok(0),
-                        _ => Err(invalid("expected reflection reference")),
-                    };
                     let lookup = if target.name == "getMethod" {
                         crate::java::class_queries::reflection::public_method
                     } else {
                         crate::java::class_queries::reflection::declared_method
                     };
-                    lookup(e, receiver, reference(name)?, reference(params)?)?
+                    lookup(
+                        e,
+                        receiver,
+                        reflection_reference(name)?,
+                        reflection_reference(params)?,
+                    )?
                 }
                 ("getDeclaredConstructor", [Reference(parameters)]) => {
                     crate::java::class_queries::declared_constructor(e, receiver, *parameters)?
@@ -805,14 +814,13 @@ fn reflected_executable(
         ("newInstance", [Word(0)]) if owner.ends_with("Constructor") => {
             Returned::Reference(reflection::instantiate(e, receiver, 0)?)
         }
-        ("invoke", [Reference(target)]) if owner.ends_with("Method") => {
-            Returned::Reference(reflection::invoke(e, receiver, *target, 0)?)
-        }
-        ("invoke", [Reference(target), Reference(args)]) if owner.ends_with("Method") => {
-            Returned::Reference(reflection::invoke(e, receiver, *target, *args)?)
-        }
-        ("invoke", [Reference(target), Word(0)]) if owner.ends_with("Method") => {
-            Returned::Reference(reflection::invoke(e, receiver, *target, 0)?)
+        ("invoke", [target, arguments]) if owner.ends_with("Method") => {
+            Returned::Reference(reflection::invoke(
+                e,
+                receiver,
+                reflection_reference(target)?,
+                reflection_reference(arguments)?,
+            )?)
         }
         _ => return Err(invalid("invalid reflected executable arguments")),
     })

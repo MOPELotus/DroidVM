@@ -1,5 +1,5 @@
 //! Android 16 Class.getConstructor0 and ART mirror/executable.cc:25–38.
-//! Only unique declared executables in the VM's single DEX loader are modeled.
+//! Unique declarations from the single DEX loader and pinned bootstrap methods.
 use super::{descriptor, invalid, Engine, Error};
 use crate::java::{
     arrays, classes,
@@ -105,10 +105,9 @@ fn public_owner(
         crate::java::archive::ensure_loaded(e, &owner)?;
         let class = &e.java_methods.classes[&owner];
         let d = &class.definition;
-        if class.source.is_some()
-            && d.methods.iter().any(|m| {
-                m.access_flags & 1 != 0 && m.name == name && m.descriptor.starts_with(params)
-            })
+        if d.methods
+            .iter()
+            .any(|m| m.access_flags & 1 != 0 && m.name == name && m.descriptor.starts_with(params))
         {
             return Ok(Some(owner));
         }
@@ -151,16 +150,11 @@ fn lookup(
         (owner, mirror, ty)
     };
     let class = &e.java_methods.classes[&owner];
-    let Some(source) = class.source.as_ref() else {
-        let kind = if method_name.is_some() {
-            "method"
-        } else {
-            "constructor"
-        };
+    if class.source.is_none() && (method_name.is_none() || class.bootstrap_shape.is_none()) {
         return Err(Error::JavaLinkingUnavailable(format!(
-            "bootstrap {kind} reflection for {owner}"
+            "bootstrap executable metadata for {owner}"
         )));
-    };
+    }
     let mut found = class.definition.methods.iter().filter(|m| {
         (!public || m.access_flags & 1 != 0)
             && m.name == requested
@@ -171,7 +165,7 @@ fn lookup(
     };
     if found.next().is_some() {
         return Err(Error::JavaLinkingUnavailable(
-            "ambiguous reflected DEX signature".into(),
+            "ambiguous reflected signature".into(),
         ));
     }
     let flags = method.access_flags;
@@ -191,11 +185,17 @@ fn lookup(
         name: requested.into(),
         descriptor: method.descriptor.clone(),
     };
-    let index = source
-        .dex()?
-        .method_index(&target)
-        .map_err(|err| Error::InvalidJavaMethod(err.to_string()))?
-        .ok_or_else(|| invalid("missing executable method index"))?;
+    let index = if let Some(source) = &class.source {
+        Some(
+            source
+                .dex()?
+                .method_index(&target)
+                .map_err(|err| Error::InvalidJavaMethod(err.to_string()))?
+                .ok_or_else(|| invalid("missing executable method index"))?,
+        )
+    } else {
+        None
+    };
     let handle = e.java_methods.method_identity(Key {
         class: owner,
         name: target.name,
@@ -208,7 +208,17 @@ fn lookup(
                 assign(e, id, c, key, CLASS, Value::Reference(mirror))?;
             }
             assign(e, id, c, "artMethod", "J", Value::Long(handle as i64))?;
-            assign(e, id, c, "dexMethodIndex", "I", Value::Int(index as i32))?;
+            if let Some(index) = index {
+                assign(e, id, c, "dexMethodIndex", "I", Value::Int(index as i32))?;
+            } else {
+                // Rust-backed methods have no DEX slot. Do not expose a fabricated index 0.
+                e.java_instances
+                    .values
+                    .get_mut(&id)
+                    .unwrap()
+                    .fields
+                    .remove(&(EXEC.into(), "dexMethodIndex".into(), "I".into()));
+            }
             assign(e, id, c, "accessFlags", "I", Value::Int(flags as i32))?;
         }
         Ok(())
@@ -258,17 +268,15 @@ fn target(e: &Engine, id: u64) -> Result<(&Key, bool), Error> {
             (key.name == "<init>") == constructor
                 && (!constructor || !key.is_static)
                 && e.classes.get(&key.class) == Some(&mirror)
-                && e.java_methods
-                    .classes
-                    .get(&key.class)
-                    .is_some_and(|c| c.source.is_some())
+                && e.java_methods.classes.get(&key.class).is_some_and(|c| {
+                    c.source.is_some() || (!constructor && c.bootstrap_shape.is_some())
+                })
         })
-        .ok_or_else(|| invalid("unknown reflected DEX executable"))?;
+        .ok_or_else(|| invalid("unknown reflected executable"))?;
     Ok((key, access))
 }
 
-// AccessibleObject.java:128–163. This path only admits APK declarations,
-// which excludes all reserved framework constructor owners.
+// AccessibleObject.java:128–163. Framework constructors are excluded by target().
 pub(in crate::java) fn set_access(e: &mut Engine, id: u64, flag: bool) -> Result<(), Error> {
     target(e, id)?;
     assign(e, id, ACCESS, "override", "Z", Value::Boolean(flag))
@@ -277,40 +285,51 @@ pub(in crate::java) fn access(e: &Engine, id: u64) -> Result<bool, Error> {
     target(e, id).map(|(_, v)| v)
 }
 
-// Method.java:invoke. The handle resolves to a declared method of an
-// APK class; reference arguments pass through unchanged and a primitive
-// parameter requires the matching wrapper. A thrown target exception is
-// wrapped in InvocationTargetException, never leaked to the caller's handlers.
+// Android 16 ART runtime/reflection.cc:698–777. Initialize on invocation,
+// ignore static receivers and wrap exceptions thrown by the body only.
 pub(in crate::java) fn invoke(
     e: &mut Engine,
     id: u64,
     receiver: u64,
     args: u64,
 ) -> Result<u64, Error> {
-    let (key, _) = target(e, id)?;
+    let (key, accessible) = target(e, id)?;
+    if key.name == "<init>" {
+        return Err(invalid("expected a reflected method"));
+    }
     let is_static = key.is_static;
     let owner = key.class.clone();
     let class = &e.java_methods.classes[&owner];
-    let source = class
-        .source
-        .clone()
-        .ok_or_else(|| invalid("reflected method lacks DEX source"))?;
     let index = class
         .definition
         .methods
         .iter()
-        .position(|m| m.name == key.name && m.descriptor == key.descriptor)
+        .position(|m| {
+            m.name == key.name
+                && m.descriptor == key.descriptor
+                && (m.access_flags & 8 != 0) == is_static
+        })
         .ok_or_else(|| invalid("reflected method declaration disappeared"))?;
+    let flags = class.definition.methods[index].access_flags;
+    if class.source.is_none()
+        && (!is_static
+            || (!accessible && (flags & 1 == 0 || class.definition.access_flags & 1 == 0)))
+    {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "unsupported bootstrap method dispatch or access for {owner}.{}",
+            key.name
+        )));
+    }
     let descriptor = crate::java::Descriptor::parse(&key.descriptor)?;
+    classes::initialize_engine(e, &owner, e.current_tid)?;
     let passed = unbox(e, args, &descriptor.parameters)?;
     let mut registers = Vec::with_capacity(passed.len() + 1);
     if !is_static {
         registers.push(crate::java::bytecode::Register::Reference(receiver));
     }
     registers.extend(passed);
-    classes::initialize_engine(e, &owner, e.current_tid)?;
-    match crate::java::bytecode::reflected_invoke(e, owner, index, source, &registers) {
-        Ok(returned) => box_result(e, returned),
+    match crate::java::bytecode::reflected_invoke(e, owner, index, &registers) {
+        Ok(returned) => box_result(e, returned, descriptor.result.as_ref()),
         // The reflected body threw: wrap it so the caller's catch handlers see
         // InvocationTargetException instead of the target's own type.
         Err(Error::UncaughtJavaException { object }) => {
@@ -367,6 +386,14 @@ fn unbox(
                 Register::Reference(item)
             }
             crate::java::Type::Primitive(kind) => {
+                if *kind == b'J' {
+                    let bits = crate::java::boxed::long_value(e, item)?;
+                    out.extend([
+                        Register::Word(bits as u32),
+                        Register::Word((bits >> 32) as u32),
+                    ]);
+                    continue;
+                }
                 let wrapper = crate::java::boxed::unbox_primitive(e, item, *kind)?;
                 Register::Word(wrapper)
             }
@@ -375,14 +402,28 @@ fn unbox(
     Ok(out)
 }
 
-fn box_result(e: &mut Engine, returned: crate::java::bytecode::Returned) -> Result<u64, Error> {
-    use crate::java::bytecode::Returned;
-    Ok(match returned {
-        Returned::Void => 0,
-        Returned::Reference(id) => id,
-        Returned::Word(value) => crate::java::boxed::box_word(e, value)?,
-        Returned::Wide(value) => crate::java::boxed::box_wide(e, value)?,
-    })
+fn box_result(
+    e: &mut Engine,
+    returned: crate::java::bytecode::Returned,
+    result: Option<&crate::java::Type>,
+) -> Result<u64, Error> {
+    use crate::java::{boxed, bytecode::Returned, Type};
+    match (returned, result) {
+        (Returned::Void, None) => Ok(0),
+        (Returned::Reference(id), Some(Type::Object(_) | Type::Array(..))) => Ok(id),
+        (Returned::Word(value), Some(Type::Primitive(b'Z'))) => {
+            classes::initialize_engine(e, boxed::BOOLEAN, e.current_tid)?;
+            crate::java::bootstrap::boolean::value_of(e, value != 0)
+        }
+        (Returned::Word(value), Some(Type::Primitive(b'I'))) => boxed::box_word(e, value),
+        (Returned::Wide(value), Some(Type::Primitive(b'J'))) => {
+            classes::initialize_engine(e, boxed::LONG, e.current_tid)?;
+            boxed::box_wide(e, value)
+        }
+        _ => Err(Error::JavaLinkingUnavailable(
+            "reflective return type".into(),
+        )),
+    }
 }
 
 // Constructor.java:338–355. Initial scope is ordinary public no-arg DEX
@@ -390,6 +431,9 @@ fn box_result(e: &mut Engine, returned: crate::java::bytecode::Returned) -> Resu
 // an unwrapped exception into the caller's catch handlers.
 pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result<u64, Error> {
     let (key, _) = target(e, id)?;
+    if key.name != "<init>" {
+        return Err(invalid("expected a reflected constructor"));
+    }
     let owner = key.class.clone();
     let class = &e.java_methods.classes[&owner].definition;
     if class.access_flags & 0x601 != 1
@@ -542,3 +586,6 @@ pub(in crate::java) fn public_field(e: &mut Engine, mirror: u64, name: u64) -> R
 #[cfg(test)]
 #[path = "field_tests.rs"]
 mod field_tests;
+#[cfg(test)]
+#[path = "method_tests.rs"]
+mod method_tests;

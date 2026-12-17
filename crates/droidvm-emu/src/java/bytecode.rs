@@ -1298,21 +1298,33 @@ pub(in crate::java) fn host_instance_invoke(
     execute_entry(frame, Some(engine))
 }
 
-// A reflected method runs through the ordinary DEX frame path. The caller
-// supplies the resolved owner, declaration index and source; the frame type
-// itself stays private to this module.
+// Reflection has already resolved the declaration and initialized its owner.
+// Reuse the same checked static bodies as invoke-static and CallStatic*Method.
 pub(in crate::java) fn reflected_invoke(
     engine: &mut crate::Engine,
     owner: String,
     index: usize,
-    source: std::sync::Arc<super::source::Source>,
     arguments: &[Register],
 ) -> Result<Returned, Error> {
     let class = &engine.java_methods.classes[&owner];
-    let is_static = class.definition.methods[index].access_flags & 8 != 0;
+    let definition = class.definition.clone();
+    let method = &definition.methods[index];
+    let is_static = method.access_flags & 8 != 0;
+    let Some(source) = class.source.clone() else {
+        if is_static && class.bootstrap_shape.is_some() {
+            if let Some(value) = jni_static::bootstrap(engine, &owner, method, arguments)? {
+                return Ok(value);
+            }
+        }
+        return Err(Error::JavaBytecodeExecutionUnavailable {
+            class: owner,
+            method: method.name.clone(),
+            descriptor: method.descriptor.clone(),
+        });
+    };
     let frame = prepare_frame(
         Cow::Owned(owner),
-        MethodRef::Loaded(class.definition.clone(), index),
+        MethodRef::Loaded(definition, index),
         Some(SourceRef::Loaded(source)),
         arguments,
         Some(engine),

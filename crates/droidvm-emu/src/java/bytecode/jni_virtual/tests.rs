@@ -1100,3 +1100,38 @@ fn string_builder_length_answers_a_word_tracking_count() {
     // Arguments are rejected rather than silently ignored.
     assert!(super::invoke(&mut e, &target, id, &[super::Register::Word(0)]).is_err());
 }
+
+#[test]
+fn reflective_static_call_accepts_dex_null_words_for_both_parameters() {
+    use super::{reflection_call, MemberReference, Reference, Returned, Word};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    e.configure_debug_store_enabled(false).unwrap();
+    e.configure_hardware_timeout(None).unwrap();
+    let class = e.intern_class("android/app/ActivityThread").unwrap();
+    let name = e.new_string("currentProcessName").unwrap();
+    let query = MemberReference {
+        owner: "Ljava/lang/Class;".into(),
+        name: "getDeclaredMethod".into(),
+        descriptor: "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;".into(),
+    };
+    let Some(Returned::Reference(method)) =
+        reflection_call(&mut e, &query, class, &[Reference(name), Word(0)]).unwrap()
+    else {
+        panic!()
+    };
+    let invoke = MemberReference {
+        owner: "Ljava/lang/reflect/Method;".into(),
+        name: "invoke".into(),
+        descriptor: "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;".into(),
+    };
+    let empty = arrays::allocate(&mut e, STRING, "[Ljava/lang/Object;", 0).unwrap();
+    for args in [Word(0), Reference(empty)] {
+        assert!(matches!(
+            reflection_call(&mut e, &invoke, method, &[Word(0), args]),
+            Ok(Some(Returned::Reference(0)))
+        ));
+    }
+    assert!(reflection_call(&mut e, &invoke, method, &[Word(1), Word(0)]).is_err());
+    assert!(reflection_call(&mut e, &invoke, method, &[Reference(0)]).is_err());
+}

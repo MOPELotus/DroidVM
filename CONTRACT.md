@@ -341,12 +341,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 3. 后续 Activity / Service / Receiver 生命周期
 ```
 
-**当前断点**：真实应用在 `attachBaseContext` 里通过反射读
-`ActivityThread.currentProcessName()`，现有反射实现只接受有 DEX 源码的类，
-引导类的方法反射直接报 `JavaLinkingUnavailable`。
-
-这一段需要做的是**让引导类的静态方法也能被反射拿到并调用**，
-而不是给应用类加特殊分支，或用宿主回调替代真实执行。
+`attachBaseContext` 可通过 `Class.getDeclaredMethod` 和 `Method.invoke` 读取
+`ActivityThread.currentProcessName()`，值来自当前线程绑定的进程记录。
 
 ---
 
@@ -359,8 +355,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 - 解析出的成员必须真实存在于声明类。找不到抛 Java 异常（`NoSuchMethodException` 等），不是 `Err`。
 - `Method` 句柄不得到达构造器，`Constructor` 句柄不得到达普通方法。
-- **引导类的方法反射目前是缺口**——需要补，但补法是让引导类的声明可以被检索，
-  不是放宽容错。
+- 引导类方法按已有声明和精确参数查询，查询不触发类初始化。执行静态方法时初始化声明类，
+  复用已有的静态调用实现。无 DEX 的声明不暴露虚构的 dexMethodIndex。
 - 字段反射对引导类同样受限：没有完整字段元数据时显式报
   `incomplete bootstrap field metadata/policy for {owner}`，不猜。
 
@@ -447,7 +443,7 @@ UncaughtJavaException { object: u64 }
 | 缺口 | 说明 |
 | --- | --- |
 | **Application 生命周期** | §3.6。真实 `onCreate` 未跑通 |
-| **引导类方法反射** | §4。`Class.getDeclaredMethod` 拿不到引导类的方法 |
+| 引导类反射 | 未支持的实例方法、构造器及无实现的静态方法仍显式失败 |
 | `java/text/DateFormatSymbols` | 符号数据未实现，存储槽已移除（不是 null 占位） |
 | `java/text/NumberFormat` | 整数格式器未实现，存储槽已移除 |
 | `java/util/Calendar` | 公开 API 未声明也未实现 |

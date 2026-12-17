@@ -1,5 +1,6 @@
 //! Virtual entry for selected bootstrap methods and ordinary DEX classes.
 pub(super) mod context;
+pub(super) mod explicit_intent;
 mod on_create;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;

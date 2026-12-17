@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Action-only Android 16 Intent construction. Consumer objects have VM-private names and are not callable. No IPC, parcel deserialization or action delivery.",
+  "coverage": "Android 16 action-only and explicit-component Intent construction. Consumer objects have VM-private names and are not callable. No IPC, parcel deserialization or action delivery.",
   "classes": [
     {
       "name": "java/util/function/Consumer",
@@ -40,6 +40,50 @@
       "default_method_headers": [],
       "fields": [],
       "initializer": "empty"
+    },
+    {
+      "name": "android/content/ComponentName$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ComponentName.java",
+      "source_sha256": "8077358457df668ce7d2f92c058ceaab6562e13d9026ccf85f98ca85d62e1ad4",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ComponentName",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ComponentName.java",
+      "source_sha256": "8077358457df668ce7d2f92c058ceaab6562e13d9026ccf85f98ca85d62e1ad4",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable",
+        "java/lang/Cloneable",
+        "java/lang/Comparable"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mPackage",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "mClass",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
     },
     {
       "name": "android/content/Intent$1",

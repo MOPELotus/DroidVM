@@ -672,6 +672,27 @@ impl<'a> Frame<'a> {
         }
         Ok(false)
     }
+    fn single_reference_constructor(owner: &str, signature: &str) -> bool {
+        use super::constructors::path_element;
+        matches!(
+            (owner, signature),
+            (
+                "android/content/ContextWrapper",
+                "(Landroid/content/Context;)V"
+            ) | (
+                "java/io/FileInputStream" | "java/io/FileOutputStream",
+                "(Ljava/io/FileDescriptor;)V"
+            ) | ("java/io/FilterOutputStream", "(Ljava/io/OutputStream;)V")
+                | ("android/os/Handler", "(Landroid/os/Looper;)V")
+                | ("java/util/ArrayList", "(Ljava/util/Collection;)V")
+                | ("java/util/Properties", "(Ljava/util/Properties;)V")
+                | (
+                    path_element::RESOURCE | path_element::NATIVE,
+                    "(Ljava/io/File;)V"
+                )
+        )
+    }
+
     fn bootstrap_constructor(
         &self,
         engine: &mut crate::Engine,
@@ -681,6 +702,11 @@ impl<'a> Frame<'a> {
         registers: &[usize],
     ) -> Result<bool, Error> {
         use super::{bootstrap::reentrant_lock, constructors::path_element};
+        if native_virtual::explicit_intent::matches(owner, &target.descriptor) {
+            let args = [self.get(registers[1])?, self.get(registers[2])?];
+            native_virtual::explicit_intent::initialize(engine, owner, receiver, &args)?;
+            return Ok(true);
+        }
         if self.random_constructor(engine, target, owner, receiver, registers)? {
             return Ok(true);
         }
@@ -729,25 +755,7 @@ impl<'a> Frame<'a> {
             return Ok(true);
         }
         Ok(match target.descriptor.as_str() {
-            signature
-                if matches!(
-                    (owner, signature),
-                    (
-                        "android/content/ContextWrapper",
-                        "(Landroid/content/Context;)V"
-                    ) | (
-                        "java/io/FileInputStream" | "java/io/FileOutputStream",
-                        "(Ljava/io/FileDescriptor;)V"
-                    ) | ("java/io/FilterOutputStream", "(Ljava/io/OutputStream;)V")
-                        | ("android/os/Handler", "(Landroid/os/Looper;)V")
-                        | ("java/util/ArrayList", "(Ljava/util/Collection;)V")
-                        | ("java/util/Properties", "(Ljava/util/Properties;)V")
-                        | (
-                            path_element::RESOURCE | path_element::NATIVE,
-                            "(Ljava/io/File;)V"
-                        )
-                ) =>
-            {
+            signature if Self::single_reference_constructor(owner, signature) => {
                 let arg =
                     jni_new::bootstrap_argument(&target.descriptor, &[self.get(registers[1])?])?;
                 super::constructors::invoke_argument(engine, target, receiver, arg)?

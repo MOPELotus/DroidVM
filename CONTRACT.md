@@ -157,7 +157,7 @@ pub enum Construction {
 规则：
 
 - R8 内联构造器可对新分配的 DEX 子类直接调用 `Object.<init>()V`。必须验证完整的 DEX 继承链，不可跳过框架父类构造器。 保留的 DEX 构造器也可内联中间 DEX 父类，直接调用一次 Object 构造器。只登记实际执行的构造器。
-- 新分配的枚举子类允许内联调用受保护的 `Enum(String, int)`，校验 DEX 父链与调用方权限后保存原名称引用和有符号序号。 DEX 和 JNI 可通过 Enum.name 与 ordinal 读取已构造实例的相同字段。
+- 新分配的枚举子类允许内联调用受保护的 `Enum(String, int)`，校验 DEX 父链与调用方权限后保存原名称引用和有符号序号。 DEX 和 JNI 可通过 Enum.name 与 ordinal 读取已构造实例的相同字段。 Enum.compareTo(Enum) 按声明类校验后返回序号差，对 null 和异类分别抛出客体异常。
 - `Allocated` 的实例**不得**被普通 DEX 代码当完整对象使用。
   只有宿主发起的 native 调用可以拿它当 receiver。
 - `Running(tid)` 只允许 `tid` 线程重入（构造器委托 / 父类构造器）。

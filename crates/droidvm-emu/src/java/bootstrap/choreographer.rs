@@ -1,4 +1,5 @@
 //! Android 16 Choreographer.java:90–170,280–282,334–359,369–380,407–408,465–466.
+mod timing;
 use super::class_value::store;
 use crate::java::{
     arrays,
@@ -117,7 +118,8 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 }
 
 pub(in crate::java) fn initial_value(e: &mut Engine, key: u64) -> Result<u64, Error> {
-    if e.my_looper()? == 0 {
+    let looper = e.my_looper()?;
+    if looper == 0 {
         return Err(Error::UncaughtJavaException {
             object: throwable::construct_native(
                 e,
@@ -126,19 +128,32 @@ pub(in crate::java) fn initial_value(e: &mut Engine, key: u64) -> Result<u64, Er
             )?,
         });
     }
-    let source = match e
+    let app = match e
         .java_instances
         .values
         .get(&key)
         .map(|obj| obj.class.as_str())
     {
-        Some(APP_KEY) => "application",
-        Some(SF_KEY) => "SurfaceFlinger",
+        Some(APP_KEY) => true,
+        Some(SF_KEY) => false,
         _ => return Err(invalid()),
     };
-    Err(Error::JavaLinkingUnavailable(format!(
-        "Choreographer {source} instance requires frame timing and display integration"
-    )))
+    let id = timing::new_instance(e, looper)?;
+    if app && looper == e.main_looper()? {
+        fields::write(
+            e,
+            OWNER,
+            "initialValue",
+            &MemberReference {
+                owner: TY.into(),
+                name: "mMainInstance".into(),
+                descriptor: TY.into(),
+            },
+            2,
+            Operand::Reference(id),
+        )?;
+    }
+    Ok(id)
 }
 
 fn read(e: &mut Engine, name: &str, ty: &str, kind: u8) -> Result<Operand, Error> {

@@ -119,11 +119,163 @@ fn missing_looper_throws_and_a_failed_retry_publishes_no_instance() {
     e.prepare_main_looper().unwrap();
     for name in ["getInstance", "getSfInstance", "getInstance"] {
         assert!(
-            matches!(call(&mut e,name),Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("frame timing"))
+            matches!(call(&mut e,name),Err(Error::DeviceProfile(reason)) if reason.contains("frame timing"))
         );
         assert_eq!(
             call(&mut e, "getMainThreadInstance").unwrap(),
             Returned::Reference(0)
         );
     }
+}
+
+fn prepared(vsync: Option<bool>) -> (Engine, u64) {
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    e.configure_queue_mode(
+        QueueBuild::Combined {
+            force_legacy: Some(true),
+            force_concurrent: None,
+            robolectric_present: None,
+        },
+        None,
+    )
+    .unwrap();
+    let looper = e.prepare_main_looper().unwrap();
+    e.configure_choreographer_properties(vsync, None, None)
+        .unwrap();
+    start(&mut e).unwrap();
+    (e, looper)
+}
+
+fn clock(e: &mut Engine) {
+    use std::time::Duration;
+    e.configure_clock(Duration::from_secs(123), Duration::from_millis(42))
+        .unwrap();
+}
+
+fn slot(e: &Engine, id: u64, name: &str) -> Value {
+    let obj = &e.java_instances.values[&id];
+    obj.fields
+        .iter()
+        .find(|((_, key, _), _)| key == name)
+        .unwrap()
+        .1
+        .clone()
+}
+
+fn child(e: &Engine, id: u64, name: &str) -> u64 {
+    let Value::Reference(value) = slot(e, id, name) else {
+        panic!()
+    };
+    value
+}
+
+#[test]
+fn vsync_requires_a_real_receiver_even_with_timing_and_clock() {
+    let (mut e, _) = prepared(None);
+    clock(&mut e);
+    e.configure_choreographer_timing(60.0, 1).unwrap();
+    for name in ["getInstance", "getSfInstance"] {
+        assert!(
+            matches!(call(&mut e,name),Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("DisplayEventReceiver"))
+        );
+        assert_eq!(
+            call(&mut e, "getMainThreadInstance").unwrap(),
+            Returned::Reference(0)
+        );
+        assert_eq!(e.rt_animations_enabled, None);
+    }
+}
+
+#[test]
+fn disabled_vsync_binds_only_the_app_instance_to_the_main_thread() {
+    let (mut e, looper) = prepared(Some(false));
+    for invalid_hz in [f32::INFINITY, f32::NAN, -1.0] {
+        assert!(e.configure_choreographer_timing(invalid_hz, 1).is_err());
+    }
+    e.configure_choreographer_timing(60.0, 2).unwrap();
+    assert!(e.configure_choreographer_timing(90.0, 1).is_err());
+    assert!(matches!(call(&mut e, "getInstance"), Err(Error::Clock(_))));
+    clock(&mut e);
+    let sf = call(&mut e, "getSfInstance").unwrap();
+    assert_ne!(sf, Returned::Reference(0));
+    assert_eq!(
+        call(&mut e, "getMainThreadInstance").unwrap(),
+        Returned::Reference(0)
+    );
+    let app = call(&mut e, "getInstance").unwrap();
+    assert_ne!(app, sf);
+    assert_eq!(call(&mut e, "getInstance").unwrap(), app);
+    assert_eq!(call(&mut e, "getMainThreadInstance").unwrap(), app);
+    assert_eq!(call(&mut e, "getSfInstance").unwrap(), sf);
+    let Returned::Reference(id) = app else {
+        panic!()
+    };
+    assert_eq!(child(&e, id, "mLooper"), looper);
+    let handler = child(&e, id, "mHandler");
+    assert_eq!(child(&e, handler, "this$0"), id);
+    assert_eq!(child(&e, handler, "mLooper"), looper);
+    assert_eq!(child(&e, handler, "mQueue"), child(&e, looper, "mQueue"));
+    assert_eq!(slot(&e, handler, "mAsynchronous"), Value::Boolean(false));
+    assert_eq!(child(&e, id, "mDisplayEventReceiver"), 0);
+    assert_eq!(slot(&e, id, "mFrameScheduled"), Value::Boolean(false));
+    assert_eq!(slot(&e, id, "mLastFrameTimeNanos"), Value::Long(i64::MIN));
+    // The rate is a Java float, not a double.
+    assert_eq!(slot(&e, id, "mFrameIntervalNanos"), Value::Long(16_666_667));
+    assert_eq!(slot(&e, id, "mFPSDivisor"), Value::Int(2));
+    assert_eq!(e.rt_animations_enabled, Some(false));
+    let q = child(&e, id, "mCallbackQueues");
+    assert_eq!(arrays::length(&e, q).unwrap(), 5);
+    for i in 0..5 {
+        let queue = arrays::get_reference(&e, q, i).unwrap();
+        assert_eq!(child(&e, queue, "this$0"), id);
+        assert_eq!(child(&e, queue, "mHead"), 0);
+        if i > 0 {
+            assert_ne!(queue, arrays::get_reference(&e, q, i - 1).unwrap());
+        }
+    }
+}
+
+#[test]
+fn constructor_timelines_use_guest_nanos_without_publishing_a_vsync() {
+    let (mut e, _) = prepared(Some(false));
+    e.configure_choreographer_timing(0.0, -3).unwrap();
+    clock(&mut e);
+    let Returned::Reference(id) = call(&mut e, "getInstance").unwrap() else {
+        panic!()
+    };
+    assert_eq!(slot(&e, id, "mFrameIntervalNanos"), Value::Long(i64::MAX));
+    assert_eq!(slot(&e, id, "mFPSDivisor"), Value::Int(1));
+    assert_eq!(e.rt_animations_enabled, Some(true));
+    let event = child(&e, id, "mLastVsyncEventData");
+    assert_eq!(slot(&e, event, "frameTimelinesLength"), Value::Int(1));
+    assert_eq!(slot(&e, event, "frameInterval"), Value::Long(-1));
+    let lines = child(&e, event, "frameTimelines");
+    let raw = child(&e, child(&e, id, "mFrameData"), "mFrameTimelines");
+    assert_eq!(arrays::length(&e, lines).unwrap(), 7);
+    assert_eq!(arrays::length(&e, raw).unwrap(), 7);
+    for index in 0..7 {
+        let a = arrays::get_reference(&e, lines, index).unwrap();
+        let b = arrays::get_reference(&e, raw, index).unwrap();
+        assert_eq!(slot(&e, a, "vsyncId"), Value::Long(-1));
+        assert_eq!(slot(&e, a, "deadline"), Value::Long(52_000_000));
+        assert_eq!(
+            slot(&e, a, "expectedPresentationTime"),
+            Value::Long(62_000_000)
+        );
+        for key in [
+            "mVsyncId",
+            "mDeadlineNanos",
+            "mExpectedPresentationTimeNanos",
+        ] {
+            assert_eq!(slot(&e, b, key), Value::Long(-1));
+        }
+    }
+    let info = child(&e, id, "mFrameInfo");
+    assert_eq!(
+        arrays::length(&e, child(&e, info, "frameInfo")).unwrap(),
+        13
+    );
+    let stuffed = child(&e, child(&e, id, "mBufferStuffingState"), "isStuffed");
+    assert_eq!(slot(&e, stuffed, "value"), Value::Int(0));
 }

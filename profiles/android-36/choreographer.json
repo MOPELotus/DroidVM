@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Choreographer.java:90-332,369-380,407-408,465-466. Static state, thread-local keys and callback tokens. Frame construction and scheduling are unavailable.",
+  "coverage": "Android 16 Choreographer.java:90-380,407-408,465-466,901-905,1280-1290,1339-1347,1384-1393,1475-1479,1585-1586; DisplayEventReceiver.java:156-217; FrameInfo.java:42-102; HardwareRenderer.java:83-190,464,1060-1062. The no-vsync path needs an explicit guest clock, refresh rate and FPS divisor. No display events, frame execution or rendering.",
   "classes": [
     {
       "name": "android/view/Choreographer",
@@ -279,6 +279,461 @@
       "flags": 0,
       "default_method_headers": [],
       "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/DisplayEventReceiver$VsyncEventData",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/DisplayEventReceiver.java",
+      "source_sha256": "eb2d079631856516b51dfb8d19cafc9bf11b06e852797c2235f065afa3fc723d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "FRAME_TIMELINES_CAPACITY",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 7
+        },
+        {
+          "name": "frameInterval",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "frameTimelines",
+          "descriptor": "[Landroid/view/DisplayEventReceiver$VsyncEventData$FrameTimeline;",
+          "flags": 17
+        },
+        {
+          "name": "preferredFrameTimelineIndex",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "frameTimelinesLength",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "numberQueuedBuffers",
+          "descriptor": "I",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/DisplayEventReceiver$VsyncEventData$FrameTimeline",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/DisplayEventReceiver.java",
+      "source_sha256": "eb2d079631856516b51dfb8d19cafc9bf11b06e852797c2235f065afa3fc723d",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "vsyncId",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "expectedPresentationTime",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "deadline",
+          "descriptor": "J",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$FrameData",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mFrameTimeNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mFrameTimelines",
+          "descriptor": "[Landroid/view/Choreographer$FrameTimeline;",
+          "flags": 2
+        },
+        {
+          "name": "mPreferredFrameTimelineIndex",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mInCallback",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$FrameTimeline",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mVsyncId",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mExpectedPresentationTimeNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mDeadlineNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mInCallback",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$BufferStuffingState",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "isStuffed",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicBoolean;",
+          "flags": 1
+        },
+        {
+          "name": "isRecovering",
+          "descriptor": "Z",
+          "flags": 1
+        },
+        {
+          "name": "numberWaitsForNextVsync",
+          "descriptor": "I",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$FrameHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "android/os/Handler",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/view/Choreographer;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$CallbackQueue",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/view/Choreographer;",
+          "flags": 4112
+        },
+        {
+          "name": "mHead",
+          "descriptor": "Landroid/view/Choreographer$CallbackRecord;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/graphics/FrameInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/FrameInfo.java",
+      "source_sha256": "b95ec6e9dd2643ddcc17ef798a7e3e362c979a676d6c14658daa199003a6fa18",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "frameInfo",
+          "descriptor": "[J",
+          "flags": 1
+        },
+        {
+          "name": "FLAGS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "FLAG_WINDOW_VISIBILITY_CHANGED",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "FLAG_SURFACE_CANVAS",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "INVALID_VSYNC_ID",
+          "descriptor": "J",
+          "flags": 25,
+          "seed": -1
+        },
+        {
+          "name": "FRAME_TIMELINE_VSYNC_ID",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "INTENDED_VSYNC",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "VSYNC",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "INPUT_EVENT_ID",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "HANDLE_INPUT_START",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "ANIMATION_START",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "PERFORM_TRAVERSALS_START",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "DRAW_START",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "FRAME_DEADLINE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "FRAME_START_TIME",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "FRAME_INTERVAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "WORKLOAD_TARGET",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "FRAME_INFO_SIZE",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 13
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/graphics/HardwareRenderer",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/graphics/java/android/graphics/HardwareRenderer.java",
+      "source_sha256": "35626890a527069991ad6a0797cdfcd1fb32c16773e10150b0c245eafea107e9",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "LOG_TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "HardwareRenderer"
+        },
+        {
+          "name": "SYNC_OK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "SYNC_REDRAW_REQUESTED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "SYNC_LOST_SURFACE_REWARD_IF_FOUND",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "SYNC_CONTEXT_IS_STOPPED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "SYNC_FRAME_DROPPED",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "FLAG_DUMP_FRAMESTATS",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "FLAG_DUMP_RESET",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "FLAG_DUMP_ALL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CACHE_TRIM_ALL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "CACHE_TRIM_FONT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CACHE_TRIM_RESOURCES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "CACHE_PATH_SHADERS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "com.android.opengl.shaders_cache"
+        },
+        {
+          "name": "CACHE_PATH_SKIASHADERS",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "com.android.skia.shaders_cache"
+        },
+        {
+          "name": "sDensityDpi",
+          "descriptor": "I",
+          "flags": 10
+        },
+        {
+          "name": "mNativeProxy",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mRootNode",
+          "descriptor": "Landroid/graphics/RenderNode;",
+          "flags": 4
+        },
+        {
+          "name": "mOpaque",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mForceDark",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mColorMode",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mDesiredSdrHdrRatio",
+          "descriptor": "F",
+          "flags": 2
+        },
+        {
+          "name": "mRenderRequest",
+          "descriptor": "Landroid/graphics/HardwareRenderer$FrameRenderRequest;",
+          "flags": 2
+        }
+      ],
       "initializer": "empty"
     }
   ]

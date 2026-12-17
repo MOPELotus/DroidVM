@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Resources.newTheme on a live static manager before GC or theme rebase.",
+  "classes": [
+    {
+      "name": "android/content/res/Resources$Theme",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Resources.java",
+      "source_sha256": "1dfe203c8f3a13b9a08ed6d40abe280e7c66a562c9f3629b898c6c3a41f15b53",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/content/res/Resources;",
+          "flags": 4112
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mThemeImpl",
+          "descriptor": "Landroid/content/res/ResourcesImpl$ThemeImpl;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/Resources$ThemeKey",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/Resources.java",
+      "source_sha256": "1dfe203c8f3a13b9a08ed6d40abe280e7c66a562c9f3629b898c6c3a41f15b53",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mResId",
+          "descriptor": "[I",
+          "flags": 0
+        },
+        {
+          "name": "mForce",
+          "descriptor": "[Z",
+          "flags": 0
+        },
+        {
+          "name": "mCount",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mHashCode",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/res/ResourcesImpl$ThemeImpl",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/res/ResourcesImpl.java",
+      "source_sha256": "d51a4fa1211081bf64e9c7059ea1ad9722d5325a61c24254f3d78ca6f514d520",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/content/res/ResourcesImpl;",
+          "flags": 4112
+        },
+        {
+          "name": "mKey",
+          "descriptor": "Landroid/content/res/Resources$ThemeKey;",
+          "flags": 18
+        },
+        {
+          "name": "mAssets",
+          "descriptor": "Landroid/content/res/AssetManager;",
+          "flags": 2
+        },
+        {
+          "name": "mTheme",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mThemeResId",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

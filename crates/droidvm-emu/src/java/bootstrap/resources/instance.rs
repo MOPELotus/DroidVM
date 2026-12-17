@@ -1,4 +1,5 @@
 //! Resources.java:342 and ResourcesManager.java:2056. Pre-GC registration.
+mod theme;
 use super::{
     assign, construct, new_default, Engine, Error, Value, BACKING, COLLECTION, OBJ, OWNER, SET,
 };

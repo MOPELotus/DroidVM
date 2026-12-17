@@ -45,6 +45,7 @@ pub(super) struct Store {
     xml: xml::Store,
     assets: HashMap<u64, Asset>,
     managers: HashMap<u64, manager::Manager>,
+    themes: HashMap<u64, manager::theme::Theme>,
 }
 
 fn invalid() -> Error {

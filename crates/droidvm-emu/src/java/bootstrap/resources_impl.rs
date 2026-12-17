@@ -7,8 +7,8 @@ use crate::{Engine, Error};
 const OWNER: &str = "android/content/res/ResourcesImpl";
 // ResourcesImpl.java:1431–1433, android_util_AssetManager.cpp:1374–1380.
 // VM-local deallocator identity, never invoked as a host function.
-const DESTROY_THEME: u64 = 0x001a_0000_0000_0000;
-const REGISTRY: &str = "Llibcore/util/NativeAllocationRegistry;";
+pub(super) const DESTROY_THEME: u64 = 0x001a_0000_0000_0000;
+pub(super) const REGISTRY: &str = "Llibcore/util/NativeAllocationRegistry;";
 const OBJ: &str = "Ljava/lang/Object;";
 const LONG_MAP: &str = "Landroid/util/LongSparseArray;";
 const MAPS: &str = "[Landroid/util/LongSparseArray;";

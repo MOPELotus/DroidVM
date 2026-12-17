@@ -1,5 +1,6 @@
 //! AssetManager.java:122–140,172–219,321–329,427–435,1701–1718.
 //! Static resource tables only, explicit system asset, no loaders or XML streams.
+pub(super) mod theme;
 use super::{
     assign, construct, get, invalid, live, monitor, Engine, Error, Table, Value, ValueTarget,
 };

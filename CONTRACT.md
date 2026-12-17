@@ -172,6 +172,8 @@ pub enum Construction {
 
 `AtomicReference()` 初始化指向 Object 字段的静态 VALUE 句柄，实例初值为 null。 get 读取 volatile 引用。compareAndSet 校验字段句柄并按引用身份比较，比较与写回之间不让出执行权。
 
+`Engine::new_rate_limiting_cache` 和 `rate_limited_value` 使用客体时钟、限额与随机偏移。回调重入时用引用比较交换保留胜出的条目。
+
 `WeakReference(Object)` 写入引用目标并保持队列为空，尚无自动清除和入队行为。 无并发回收时，Reference.get 使用当前 volatile 引用值。
 
 `Integer.parseInt(String)` 和指定进制的重载按 UTF-16 单元识别数字、正负号与字母，支持 2 到 36 进制。非法输入、溢出或无效进制抛出客体 NumberFormatException。

@@ -99,7 +99,7 @@ pub(in crate::java) fn declared(
     Ok(true)
 }
 
-fn counter(e: &mut Engine, owner: &str, initial: i32) -> Result<u64, Error> {
+pub(super) fn counter(e: &mut Engine, owner: &str, initial: i32) -> Result<u64, Error> {
     let id = instances::allocate(e, owner, ATOMIC)?;
     let ctor = MemberReference {
         owner: ATOMIC.into(),

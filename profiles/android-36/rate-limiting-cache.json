@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 RateLimitingCache.java:46\u201365,80\u2013102,109\u2013154. VM-internal caches with a supplied fetch operation. The Android 16 member list has no synthetic enclosing field on CachedValue.",
+  "classes": [
+    {
+      "name": "com/android/internal/util/RateLimitingCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/RateLimitingCache.java",
+      "source_sha256": "bee6cafee4b7a36ce26b47c12145bdc175216c5dbd283f9a21821d1635bdee53",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mPeriodMillis",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mLimit",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mRandomOffset",
+          "descriptor": "J",
+          "flags": 18
+        },
+        {
+          "name": "mCachedValue",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicReference;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "com/android/internal/util/RateLimitingCache$CachedValue",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/com/android/internal/util/RateLimitingCache.java",
+      "source_sha256": "bee6cafee4b7a36ce26b47c12145bdc175216c5dbd283f9a21821d1635bdee53",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "value",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "timestamp",
+          "descriptor": "J",
+          "flags": 0
+        },
+        {
+          "name": "count",
+          "descriptor": "Ljava/util/concurrent/atomic/AtomicInteger;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

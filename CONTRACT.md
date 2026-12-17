@@ -178,6 +178,8 @@ pub enum Construction {
 
 `ArrayList.addAll(Collection)` 先取得来源数组，再按新长度扩容。向自身追加时只复制原有元素。即使来源为空，调用也会递增一次 modCount 并返回 false。 size 和 isEmpty 读取逻辑长度，支持经 ArrayList、List 和 Collection 调用。 ArrayList 和 List 的 get 按逻辑长度检查索引，越界抛出客体 IndexOutOfBoundsException。
 
+DEX 虚调用数组 `clone()` 保留运行时数组类型和长度。基本类型逐字节复制，引用类型复制元素引用，多维数组共享内层数组。
+
 `Arrays.copyOf` 的两个引用数组重载保留原数组类型或使用指定的数组类。复制时只检查目标长度内的元素，扩展部分填 null。空引用、负长度和类型冲突按求值顺序抛出客体异常。
 
 `Arrays.asList` 保留引用数组作为底层存储。无参 toArray 返回独立快照。在无兼容性覆盖的环境，目标 SDK 低于 35 时保留原组件类型，从 35 起返回 Object[]。客体应用子类可直接调用继承的 getApplicationInfo 读取目标 SDK。

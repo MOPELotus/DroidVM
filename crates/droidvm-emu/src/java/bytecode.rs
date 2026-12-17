@@ -1551,6 +1551,7 @@ pub(in crate::java) fn type_descriptor(ty: &super::Type) -> String {
 
 #[cfg(test)]
 mod tests {
+    mod array_clone;
     mod atomic_constructor;
     mod boolean_boxing;
     mod boxing;

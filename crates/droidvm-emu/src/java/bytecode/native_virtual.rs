@@ -244,6 +244,17 @@ impl<'a> Frame<'a> {
             .iter()
             .map(|&i| self.get(i))
             .collect::<Result<Vec<_>, _>>()?;
+        if target.owner.starts_with('[') && target.name == "clone" {
+            if !matches!(instruction as u8, 0x6e | 0x74)
+                || target.descriptor != "()Ljava/lang/Object;"
+                || args.len() != 1
+            {
+                return Err(self.invalid("invalid array clone invocation"));
+            }
+            let copy = crate::java::arrays::clone::invoke(engine, &self.class, &target, receiver)?;
+            self.pending_result = Some(super::Returned::Reference(copy));
+            return Ok(None);
+        }
         let interface = matches!(instruction as u8, 0x72 | 0x78);
         if interface {
             if let Some(value) = crate::java::asset_tables::xml::invoke(

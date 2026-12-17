@@ -1,4 +1,5 @@
 //! VM array identity and zero-initialized contents; not ART physical heap layout.
+pub(super) mod clone;
 pub(super) mod copy_of;
 mod elements;
 mod objects;
@@ -92,6 +93,7 @@ enum Init<'a> {
     JniReference(u64),
     // Arrays.copyOf has a resolved runtime type and a checked prefix.
     CopyReferences(u64),
+    CopyPrimitive(u64),
 }
 
 fn allocate_initialized(
@@ -103,7 +105,7 @@ fn allocate_initialized(
     let (caller, chars, initial) = match init {
         Init::Managed(caller, chars) => (Some(caller), chars, 0),
         Init::JniReference(value) => (None, None, value),
-        Init::CopyReferences(_) => (None, None, 0),
+        Init::CopyReferences(_) | Init::CopyPrimitive(_) => (None, None, 0),
     };
     if chars.is_some_and(|units| {
         descriptor != "[C" || usize::try_from(length).ok() != Some(units.len())
@@ -171,6 +173,9 @@ fn allocate_initialized(
             .try_reserve_exact(size)
             .map_err(|_| invalid("host array allocation failed"))?;
         bytes.resize(size, 0);
+        if let Init::CopyPrimitive(source) = init {
+            bytes.copy_from_slice(primitive_bytes(engine, source)?);
+        }
         if let Some(units) = chars {
             for (destination, unit) in bytes.chunks_exact_mut(2).zip(units) {
                 destination.copy_from_slice(&unit.to_le_bytes());

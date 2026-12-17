@@ -31,6 +31,12 @@ fn digit(unit: u16) -> Option<i32> {
 }
 
 pub(in crate::java) fn parse(units: &[u16], radix: i32) -> Option<i32> {
+    i32::try_from(parse_long(units, radix)?).ok()
+}
+
+// Long.java:699–752,862–864. Integer and Long use the same UTF-16
+// digit conversion. Narrow only after checking the requested signed range.
+pub(in crate::java) fn parse_long(units: &[u16], radix: i32) -> Option<i64> {
     let (negative, digits) = match units {
         [0x2d, rest @ ..] => (true, rest),
         [0x2b, rest @ ..] => (false, rest),
@@ -39,11 +45,13 @@ pub(in crate::java) fn parse(units: &[u16], radix: i32) -> Option<i32> {
     if digits.is_empty() || !(2..=36).contains(&radix) {
         return None;
     }
-    // Accumulate negatively so that the minimum signed int remains representable.
-    let mut result = 0i32;
+    // Accumulate negatively so that the minimum signed value remains representable.
+    let mut result = 0i64;
     for &unit in digits {
         let value = digit(unit).filter(|&n| n < radix)?;
-        result = result.checked_mul(radix)?.checked_sub(value)?;
+        result = result
+            .checked_mul(i64::from(radix))?
+            .checked_sub(i64::from(value))?;
     }
     if negative {
         Some(result)

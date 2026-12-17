@@ -19,6 +19,10 @@ pub(super) const METHODS: &[(&str, &str)] = &[
         "(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;",
     ),
     (
+        "putLong",
+        "(Ljava/lang/String;J)Landroid/content/SharedPreferences$Editor;",
+    ),
+    (
         "putInt",
         "(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;",
     ),
@@ -101,6 +105,9 @@ pub(super) fn stage(
         ("remove", [key]) => Some((key, None)),
         ("putFloat", [key, Register::Word(bits)]) => {
             Some((key, Some(Preference::FloatBits(*bits))))
+        }
+        ("putLong", [key, Register::Word(lo), Register::Word(hi)]) => {
+            Some((key, Some(Preference::Long(super::wide(*lo, *hi) as i64))))
         }
         ("putInt", [key, Register::Word(value)]) => {
             Some((key, Some(Preference::Int(*value as i32))))

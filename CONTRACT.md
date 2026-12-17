@@ -427,11 +427,13 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 示例启动器的配置文件开启 provider_callbacks，并显式指定非调试系统和缺席的 appops 服务槽。关闭该选项可单独验证应用回调。
 
-`Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合、32 位整数、单精度浮点和布尔快照。getString、getStringSet、getInt、getFloat、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
+`Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合、32 位和 64 位整数、单精度浮点和布尔快照。getString、getStringSet、getInt、getLong、getFloat、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
-显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putInt、putFloat、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
+显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putInt、putLong、putFloat、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
 
 `putStringSet` 调用时复制精确 HashSet、LinkedHashSet 或 Collections 空集合中的非 null 字符串。传入 null 集合表示删除。读取时返回存储的集合或调用方给定的默认引用，XML 里的重复成员按值去重。
+
+`putLong` 与 getLong 保留全部 64 位有符号整数，偏好 XML 使用十进制 long 元素。
 
 `putFloat` 和 getFloat 保留单精度位模式。比较时区分正负零，所有 NaN 视为相等。XML 支持十进制和特殊值，遇十六进制浮点字面量报错。
 

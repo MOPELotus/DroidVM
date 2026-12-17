@@ -21,6 +21,7 @@ fn same(e: &Engine, left: Preference<u64>, right: Preference<u64>) -> Result<boo
             x == y || (f32::from_bits(x).is_nan() && f32::from_bits(y).is_nan())
         }
         (Preference::Int(x), Preference::Int(y)) => x == y,
+        (Preference::Long(x), Preference::Long(y)) => x == y,
         (Preference::Boolean(x), Preference::Boolean(y)) => x == y,
         (Preference::StringSet(first), Preference::StringSet(second)) => {
             let contents = |id| {

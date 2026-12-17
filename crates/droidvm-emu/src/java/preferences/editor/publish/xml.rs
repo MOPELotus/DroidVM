@@ -45,6 +45,7 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
             Preference::StringSet(_) => "    <set",
             Preference::FloatBits(_) => "    <float",
             Preference::Int(_) => "    <int",
+            Preference::Long(_) => "    <long",
             Preference::Boolean(_) => "    <boolean",
         });
         if let Some(key) = key {
@@ -81,8 +82,9 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
                 let value = crate::java::bytecode::jni_static::string_value::float_text(*bits);
                 writeln!(out, " value=\"{value}\" />").unwrap();
             }
-            // XmlUtils.java:871–877 writes a signed decimal value.
+            // XmlUtils.java:871–884 writes a signed decimal value.
             Preference::Int(v) => writeln!(out, " value=\"{v}\" />").unwrap(),
+            Preference::Long(v) => writeln!(out, " value=\"{v}\" />").unwrap(),
             Preference::Boolean(v) => writeln!(out, " value=\"{v}\" />").unwrap(),
         }
     }

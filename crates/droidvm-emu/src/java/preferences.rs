@@ -1,4 +1,4 @@
-//! Android 16, single-process, preferences for strings, booleans, integers, floats and string sets. The VM performs
+//! Android 16, single-process, preferences for strings, booleans, ints, longs, floats and string sets. The VM performs
 //! loading synchronously and maintains a shared view per package/file.
 use super::{
     bytecode::{Register, Returned},
@@ -29,6 +29,7 @@ const METHODS: &[(&str, &str)] = &[
     ("getBoolean", "(Ljava/lang/String;Z)Z"),
     ("getFloat", "(Ljava/lang/String;F)F"),
     ("getInt", "(Ljava/lang/String;I)I"),
+    ("getLong", "(Ljava/lang/String;J)J"),
     ("edit", "()Landroid/content/SharedPreferences$Editor;"),
 ];
 
@@ -49,6 +50,7 @@ enum Preference<T, S = T> {
     String(T),
     Boolean(bool),
     Int(i32),
+    Long(i64),
     FloatBits(u32),
 }
 type Entries<T, S = T> = HashMap<Option<Vec<u16>>, Preference<T, S>>;
@@ -263,6 +265,7 @@ fn load(e: &mut Engine, path: &str) -> Result<Entries<u64>, Error> {
             }
             Preference::Boolean(v) => Preference::Boolean(v),
             Preference::Int(v) => Preference::Int(v),
+            Preference::Long(v) => Preference::Long(v),
             Preference::FloatBits(bits) => Preference::FloatBits(bits),
         };
         entries.insert(key, entry);
@@ -340,6 +343,16 @@ fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
                     .ok_or_else(|| unsupported("missing XML float value"))?;
                 Preference::FloatBits(parse_float(text)?)
             }
+            // XmlUtils.java:191–198,1674–1675. Long.parseLong(value, 10).
+            "long" if !child.children().any(|n| n.is_text()) => {
+                let text = child
+                    .attribute("value")
+                    .ok_or_else(|| unsupported("missing XML long value"))?;
+                let units: Vec<_> = text.encode_utf16().collect();
+                let value = super::boxed::integer_parse::parse_long(&units, 10)
+                    .ok_or_else(|| unsupported("invalid XML long"))?;
+                Preference::Long(value)
+            }
             // XmlUtils.java:169–176,1647–1673. Integer.parseInt(value, 10).
             "int" if !child.children().any(|n| n.is_text()) => {
                 let text = child
@@ -361,7 +374,7 @@ fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
             }
             _ => {
                 return Err(unsupported(
-                    "expected string, string set, int, float or boolean XML value",
+                    "expected string, string set, int, long, float or boolean XML value",
                 ))
             }
         };
@@ -452,6 +465,10 @@ pub(super) fn contains(e: &Engine, store: u64, name: u64) -> Result<bool, Error>
         .contains_key(&key(e, &Register::Reference(name))?))
 }
 
+fn wide(lo: u32, hi: u32) -> u64 {
+    u64::from(lo) | (u64::from(hi) << 32)
+}
+
 pub(super) fn invoke(
     e: &mut Engine,
     id: u64,
@@ -460,17 +477,17 @@ pub(super) fn invoke(
 ) -> Result<Returned, Error> {
     match method {
         "edit" if args.is_empty() => return editor::create(e, id),
-        "getString" | "getBoolean" | "getStringSet" | "getInt" | "getFloat" => {}
+        "getString" | "getBoolean" | "getStringSet" | "getInt" | "getFloat" | "getLong" => {}
         _ => return editor::stage(e, id, method, args),
     }
-    let [name, default] = args else {
+    let [name, default @ ..] = args else {
         return Err(Error::InvalidJavaMethod("expected key and default".into()));
     };
     let entry = loaded(e, id)?.values.get(&key(e, name)?).copied();
     // SharedPreferencesImpl.java:309–354. Only a missing key uses the
     // caller's default. The cast is to the getter's boxed reference type.
     let (expected, actual) = match (method, default) {
-        ("getStringSet", default) => {
+        ("getStringSet", [default]) => {
             let default = reference(default)?;
             if !super::assignability::reference(e, default, "Ljava/util/Set;")? {
                 return Err(Error::InvalidJavaMethod("expected a Set default".into()));
@@ -481,7 +498,7 @@ pub(super) fn invoke(
                 Some(other) => ("java.util.Set", other),
             }
         }
-        ("getString", default) => {
+        ("getString", [default]) => {
             let default = reference(default)?;
             if default != 0 {
                 strings::contents(e, default)?;
@@ -492,17 +509,22 @@ pub(super) fn invoke(
                 Some(other) => ("java.lang.String", other),
             }
         }
-        ("getBoolean", Register::Word(default @ 0..=1)) => match entry {
+        ("getBoolean", [Register::Word(default @ 0..=1)]) => match entry {
             None => return Ok(Returned::Word(*default)),
             Some(Preference::Boolean(v)) => return Ok(Returned::Word(u32::from(v))),
             Some(other) => ("java.lang.Boolean", other),
         },
-        ("getFloat", Register::Word(default)) => match entry {
+        ("getFloat", [Register::Word(default)]) => match entry {
             None => return Ok(Returned::Word(*default)),
             Some(Preference::FloatBits(bits)) => return Ok(Returned::Word(bits)),
             Some(other) => ("java.lang.Float", other),
         },
-        ("getInt", Register::Word(default)) => match entry {
+        ("getLong", [Register::Word(lo), Register::Word(hi)]) => match entry {
+            None => return Ok(Returned::Wide(wide(*lo, *hi))),
+            Some(Preference::Long(v)) => return Ok(Returned::Wide(v as u64)),
+            Some(other) => ("java.lang.Long", other),
+        },
+        ("getInt", [Register::Word(default)]) => match entry {
             None => return Ok(Returned::Word(*default)),
             Some(Preference::Int(v)) => return Ok(Returned::Word(v as u32)),
             Some(other) => ("java.lang.Integer", other),
@@ -518,6 +540,7 @@ pub(super) fn invoke(
         Preference::String(_) => "java.lang.String",
         Preference::Boolean(_) => "java.lang.Boolean",
         Preference::Int(_) => "java.lang.Integer",
+        Preference::Long(_) => "java.lang.Long",
         Preference::FloatBits(_) => "java.lang.Float",
     };
     // ART runtime/common_throws.cc:164–168 formats source before destination.

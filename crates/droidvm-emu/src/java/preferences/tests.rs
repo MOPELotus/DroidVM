@@ -132,7 +132,7 @@ fn read_only_backups_and_unimplemented_xml_are_not_silent_cache_misses() {
     e.mount_writable(DIR.as_bytes()).unwrap();
     for (i, xml) in [
         "<map>",
-        "<map><long name='n' value='1'/></map>",
+        "<map><double name='n' value='1'/></map>",
         "<map><string><string/></string></map>",
         "<!DOCTYPE map [<!ENTITY test 'x'>]><map/>",
     ]
@@ -218,4 +218,5 @@ fn malformed_booleans_do_not_become_defaults() {
 
 mod floats;
 mod integers;
+mod longs;
 mod string_sets;

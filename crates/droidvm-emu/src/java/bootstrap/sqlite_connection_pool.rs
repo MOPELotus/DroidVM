@@ -197,7 +197,7 @@ pub(super) fn on_statement_executed(e: &mut Engine, pool: u64, elapsed: i64) -> 
 mod tests {
     use super::*;
     use crate::java::{array_list, instances::Construction};
-    fn setup() -> (Engine, u64) {
+    pub(super) fn setup() -> (Engine, u64) {
         let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
         crate::jni::start_main(&mut e).unwrap();
         e.configure_java_properties(crate::java_properties::fixture_plan(&[

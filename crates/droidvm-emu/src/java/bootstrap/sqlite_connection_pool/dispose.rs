@@ -37,7 +37,9 @@ fn ensure_open(e: &mut Engine, pool: u64) -> Result<(), Error> {
     }
 }
 fn close_available(e: &mut Engine, pool: u64, conn: u64) -> Result<(), Error> {
-    sqlite_connection::close(e, conn)?;
+    if let Err(error) = sqlite_connection::close(e, conn) {
+        return close_error(e, conn, error);
+    }
     if get(
         e,
         pool,
@@ -49,6 +51,37 @@ fn close_available(e: &mut Engine, pool: u64, conn: u64) -> Result<(), Error> {
             "IdleConnectionHandler.connectionClosed".into(),
         ));
     }
+    Ok(())
+}
+// SQLiteConnectionPool.java:646–657 catches RuntimeException. Preserve
+// VM interruptions and Java Errors without rendering them as close failures.
+fn close_error(e: &mut Engine, conn: u64, error: Error) -> Result<(), Error> {
+    let Error::UncaughtJavaException { object } = error else {
+        return Err(error);
+    };
+    if !crate::java::assignability::reference(e, object, "Ljava/lang/RuntimeException;")? {
+        return Err(error);
+    }
+    // SQLiteConnection.java:1450–1452 uses the original path, not the label.
+    let Value::Int(id) = weak_map::get(e, conn, "mConnectionId", "I")? else {
+        return Err(Error::InvalidJavaField("mConnectionId".into()));
+    };
+    let Value::Reference(config) = weak_map::get(e, conn, "mConfiguration", CONFIG)? else {
+        return Err(Error::InvalidJavaField("mConfiguration".into()));
+    };
+    let Value::Reference(path) = config::field(e, config, "path", "Ljava/lang/String;")? else {
+        return Err(Error::InvalidJavaField("path".into()));
+    };
+    let mut units:Vec<_>="Failed to close connection, its fate is now in the hands of the merciful GC: SQLiteConnection: ".encode_utf16().collect();
+    units.extend_from_slice(&crate::strings::contents(e, path)?);
+    units.extend(format!(" ({id})").encode_utf16());
+    emit(e, "e", &units, Some(object))
+}
+fn emit(e: &mut Engine, level: &str, units: &[u16], exception: Option<u64>) -> Result<(), Error> {
+    let message = e.new_utf16_string(units)?;
+    let tag = e.intern_utf16_string(&"SQLiteConnectionPool".encode_utf16().collect::<Vec<_>>())?;
+    classes::initialize_engine(e, log::OWNER, e.current_tid)?;
+    log::invoke(e, level, tag, message, exception)?;
     Ok(())
 }
 fn pending(e: &mut Engine, pool: u64) -> Result<(), Error> {
@@ -65,11 +98,7 @@ fn pending(e: &mut Engine, pool: u64) -> Result<(), Error> {
         let mut units: Vec<_> = "The connection pool for ".encode_utf16().collect();
         units.extend_from_slice(&crate::strings::contents(e, label)?);
         units.extend(format!(" has been closed but there are still {count} connections in use.  They will be closed as they are released back to the pool.").encode_utf16());
-        let message = e.new_utf16_string(&units)?;
-        let tag =
-            e.intern_utf16_string(&"SQLiteConnectionPool".encode_utf16().collect::<Vec<_>>())?;
-        classes::initialize_engine(e, log::OWNER, e.current_tid)?;
-        log::invoke(e, "i", tag, message, None)?;
+        emit(e, "i", &units, None)?;
     }
     if get(
         e,
@@ -126,4 +155,33 @@ pub(in crate::java::bootstrap) fn close(e: &mut Engine, pool: u64) -> Result<(),
         }
         pending(e, pool)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn closing_logs_the_connection_and_java_exception_but_keeps_vm_errors() {
+        let (mut e, config) = super::super::tests::setup();
+        let owner = "android/database/sqlite/SQLiteConnection";
+        let id = crate::java::instances::allocate(&mut e, owner, CONNECTION).unwrap();
+        assign(
+            &mut e,
+            id,
+            owner,
+            "mConfiguration",
+            CONFIG,
+            Value::Reference(config),
+        )
+        .unwrap();
+        assign(&mut e, id, owner, "mConnectionId", "I", Value::Int(42)).unwrap();
+        let message = e.new_string("failed").unwrap();
+        let object = throwable::from_reference(&mut e, throwable::ILLEGAL_STATE, message).unwrap();
+        close_error(&mut e, id, Error::UncaughtJavaException { object }).unwrap();
+        assert_eq!(e.main_log.records().back().unwrap(),b"\x06SQLiteConnectionPool\0Failed to close connection, its fate is now in the hands of the merciful GC: SQLiteConnection: :memory: (42)\njava.lang.IllegalStateException: failed\n\0");
+        assert!(
+            matches!(close_error(&mut e,id,Error::Elf("busy".into())),Err(Error::Elf(message)) if message=="busy")
+        );
+        assert_eq!(e.main_log.records().len(), 1);
+    }
 }

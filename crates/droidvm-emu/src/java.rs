@@ -14,6 +14,7 @@ mod atomic;
 mod bootstrap;
 mod dex_file;
 mod dex_path;
+mod json_array;
 mod sparse_strings;
 pub(crate) use bootstrap::log::MainLog;
 mod boxed;

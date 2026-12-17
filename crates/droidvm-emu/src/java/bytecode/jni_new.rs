@@ -112,8 +112,10 @@ fn uses_string_argument(e: &Engine, key: &crate::java::Key) -> Result<bool, Erro
     }
     Ok(key.descriptor == "(Ljava/lang/String;)V"
         && (crate::java::file::declared(e, &key.class, &key.name, &key.descriptor)?
-            || (key.class == crate::java::builder::OWNER
-                && crate::java::constructors::declared(e, key)?)))
+            || (matches!(
+                key.class.as_str(),
+                crate::java::builder::OWNER | crate::java::json_array::OWNER
+            ) && crate::java::constructors::declared(e, key)?)))
 }
 fn string_argument_constructor(
     e: &mut Engine,

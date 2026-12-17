@@ -776,8 +776,10 @@ impl<'a> Frame<'a> {
                 super::constructors::invoke_argument(engine, target, receiver, arg)?
             }
             "(Ljava/lang/String;)V"
-                if matches!(owner, super::builder::OWNER | "java/io/FileInputStream")
-                    || super::file::declared(engine, owner, &target.name, &target.descriptor)? =>
+                if matches!(
+                    owner,
+                    super::builder::OWNER | super::json_array::OWNER | "java/io/FileInputStream"
+                ) || super::file::declared(engine, owner, &target.name, &target.descriptor)? =>
             {
                 let input = match self.get(registers[1])? {
                     Register::Reference(id) => id,

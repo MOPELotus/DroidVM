@@ -355,6 +355,7 @@ fn apply_body(
             "I",
             Value::Int(0),
         )?,
+        super::json_array::OWNER => super::json_array::initialize(engine, object, argument.as_ref())?,
         "java/util/ArrayList" => {
             array_list_storage(engine, object, declaration, argument.as_ref())?;
         }
@@ -994,8 +995,10 @@ pub(super) fn string_argument(
         name: "<init>".into(),
         descriptor: "(Ljava/lang/String;)V".into(),
     };
-    if !matches!(owner, super::builder::OWNER | "java/io/FileInputStream")
-        || !invoke_argument(e, &target, receiver, Some(Value::Reference(input)))?
+    if !matches!(
+        owner,
+        super::builder::OWNER | super::json_array::OWNER | "java/io/FileInputStream"
+    ) || !invoke_argument(e, &target, receiver, Some(Value::Reference(input)))?
     {
         return Err(invalid("unknown String constructor target"));
     }

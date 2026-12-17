@@ -3,6 +3,18 @@
   "coverage": "Selected source-backed DEX constructor bodies, including both AtomicBoolean overloads and the Integer(int) superclass chain. Active class initialization remains a prerequisite. JNI NewObject is separate.",
   "constructors": [
     {
+      "class": "org/json/JSONArray",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/json/src/main/java/org/json/JSONArray.java",
+      "source_sha256": "24f10dbe57a9228b8aec8a891355c26285e7fc4e070a2f826a080300e3ca4180",
+      "effects": [
+        "JSONArray.java:89-110. Parse the next array and retain its ArrayList of values.",
+        "JSONTokener.java:82-173, 203-284, 424-461. Quoted strings and missing elements only. SHA-256 744c9ffb50c2472d7269c8d64a7d8331ea1a1691fb6536619ac9590e9ebbbd4b."
+      ]
+    },
+    {
       "class": "android/os/Handler",
       "descriptor": "(Landroid/os/Looper;)V",
       "access_flags": 1,

@@ -81,6 +81,11 @@ fn storage(e: &Engine, id: u64) -> Result<Storage, Error> {
     })
 }
 
+pub(super) fn indexed_storage(e: &Engine, id: u64) -> Result<(u64, i32), Error> {
+    let list = storage(e, id)?;
+    Ok((list.data, list.size))
+}
+
 // ArraysSupport.java:695,738–762, minimum growth and preferred half-capacity growth.
 fn next_capacity(old: i32, growth: i32) -> Result<i32, Error> {
     const SOFT_MAX: i32 = i32::MAX - 8;

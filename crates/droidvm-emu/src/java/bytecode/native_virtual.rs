@@ -348,6 +348,14 @@ impl<'a> Frame<'a> {
         if receiver == 0 {
             check_null_virtual(engine, &target)?;
         }
+        if target.owner == "Lorg/json/JSONArray;" {
+            if let Some(result) =
+                crate::java::json_array::invoke(engine, &self.class, &target, receiver, &args[1..])?
+            {
+                self.pending_result = Some(result);
+                return Ok(None);
+            }
+        }
         if let Some(result) = super::jni_virtual::invoke(engine, &target, receiver, &args[1..])? {
             self.pending_result = Some(result);
             return Ok(None);

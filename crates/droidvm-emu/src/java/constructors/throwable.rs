@@ -151,6 +151,22 @@ pub(in crate::java) fn invocation_target(e: &mut Engine, cause: u64) -> Result<u
     Ok(object)
 }
 
+// JSONArray.get catches the ArrayList bounds exception and keeps its cause.
+pub(in crate::java) fn json_bounds(e: &mut Engine, index: i32, size: i32) -> Result<u64, Error> {
+    let cause = construct(
+        e,
+        "java/lang/IndexOutOfBoundsException",
+        Message::Text(&format!("Index {index} out of bounds for length {size}")),
+    )?;
+    let object = construct(
+        e,
+        "org/json/JSONException",
+        Message::Text(&format!("Index {index} out of range [0..{size})")),
+    )?;
+    store(e, object, "cause", "Ljava/lang/Throwable;", cause)?;
+    Ok(object)
+}
+
 pub(in crate::java) fn incompatible_class_change(
     e: &mut Engine,
     message: &str,
@@ -225,6 +241,8 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     Some(match leaf {
         THROWABLE => &[OBJECT, THROWABLE],
         IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
+        INDEX => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX],
+        "org/json/JSONException" => &[OBJECT, THROWABLE, EXCEPTION, "org/json/JSONException"],
         NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, IO, NOT_FOUND],
         ERRNO => &[OBJECT, THROWABLE, EXCEPTION, ERRNO],
         INITIALIZER_ERROR => &[OBJECT, THROWABLE, ERROR, LINKAGE, INITIALIZER_ERROR],
@@ -306,8 +324,10 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
 }
 
 pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bool, Error> {
-    if matches!(key.class.as_str(), INITIALIZER_ERROR | ERRNO)
-        || key.is_static
+    if matches!(
+        key.class.as_str(),
+        INITIALIZER_ERROR | ERRNO | "org/json/JSONException"
+    ) || key.is_static
         || key.name != "<init>"
         || !matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
     {

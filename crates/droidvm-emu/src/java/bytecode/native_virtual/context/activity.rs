@@ -61,6 +61,9 @@ fn call(e: &mut Engine, name: &str, desc: &str, args: &[Register]) -> Result<u64
         name: name.into(),
         descriptor: desc.into(),
     };
+    if let Some(result) = crate::java::bootstrap::local_activity::invoke(e, &target, args)? {
+        return Ok(result);
+    }
     let frame = super::super::managed(e, IMPL, &target, args, Dispatch::Interface)?;
     match super::super::super::execute_entry(frame, Some(e))? {
         Returned::Reference(value) => Ok(value),

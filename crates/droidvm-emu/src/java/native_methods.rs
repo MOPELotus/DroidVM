@@ -170,11 +170,11 @@ pub(super) fn activity_service_methods(owner: &str) -> impl Iterator<Item = Meth
         ("registerReceiverWithFeature", REGISTER_WITH_FEATURE),
     ]
     .into_iter()
-    .filter(move |_| owner == ACTIVITY_MANAGER)
-    .map(|(name, descriptor)| Method {
+    .filter(move |_| owner == ACTIVITY_MANAGER || owner == super::bootstrap::local_activity::OWNER)
+    .map(move |(name, descriptor)| Method {
         name: name.into(),
         descriptor: descriptor.into(),
-        access_flags: 0x401,
+        access_flags: if owner == ACTIVITY_MANAGER { 0x401 } else { 1 },
         code: None,
     })
 }

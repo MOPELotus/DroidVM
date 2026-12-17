@@ -56,6 +56,7 @@ mod integer;
 mod intent;
 pub(super) mod intent_filter;
 pub(crate) mod ipc_cache;
+pub(super) mod local_activity;
 mod locale;
 pub(super) mod locale_list;
 pub(crate) mod log;

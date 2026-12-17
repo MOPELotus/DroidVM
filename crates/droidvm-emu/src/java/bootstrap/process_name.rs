@@ -62,7 +62,7 @@ fn reference(e: &mut Engine, id: u64, owner: &str, name: &str, ty: &str) -> Resu
         _ => Err(Error::InvalidJavaField(name.into())),
     }
 }
-fn thread(e: &mut Engine) -> Result<u64, Error> {
+pub(super) fn thread(e: &mut Engine) -> Result<u64, Error> {
     match fields::read(
         e,
         THREAD,

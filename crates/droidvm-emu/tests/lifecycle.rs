@@ -660,6 +660,127 @@ fn dispatcher_validation_uses_the_guest_receiver_text_and_keeps_the_original_han
     Ok(())
 }
 
+fn explicit_stickies() -> droidvm_emu::broadcast::registry::StickyActions {
+    droidvm_emu::broadcast::registry::StickyActions {
+        all_users: std::collections::HashSet::new(),
+        current_user: std::collections::HashSet::new(),
+    }
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn local_service_resolves_the_binder_and_keeps_filter_snapshots() -> Result<()> {
+    use droidvm_emu::NativeArgument::Reference;
+    let (mut e, app) = attached("default.apk")?;
+    e.configure_ipc_cache_flags(droidvm_emu::IpcCacheFlags {
+        application_shared_memory_enabled: Some(true),
+        pic_uses_shared_memory: Some(true),
+        pic_isolate_cache_by_uid: Some(true),
+        pic_isolated_cache_statistics: Some(true),
+    })?;
+    assert!(e.local_broadcast_registry().is_none());
+    let mut sticky = explicit_stickies();
+    sticky.current_user.insert(
+        "android.intent.action.BATTERY_CHANGED"
+            .encode_utf16()
+            .collect(),
+    );
+    let binder = e.install_local_broadcast_service(true, sticky)?;
+    assert!(e
+        .install_local_broadcast_service(true, explicit_stickies())
+        .is_err());
+    let key = e.new_string("activity")?;
+    assert_eq!(e.service_manager_get_service(key)?, binder);
+    assert_eq!(e.activity_manager_service()?, binder);
+    let mut register = |action: &str| {
+        let name = e.new_string(action).unwrap();
+        e.call_static_java(
+            MANAGER,
+            "registerLocal",
+            "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+            &[Reference(app), Reference(name)],
+        )
+    };
+    for (action, why) in [
+        (
+            "android.intent.action.BATTERY_CHANGED",
+            "StickyMatchRequired",
+        ),
+        ("custom", "MissingProtection"),
+    ] {
+        let result = register(action);
+        assert!(
+            matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains(why)),
+            "{result:?}"
+        );
+    }
+    let action = "android.intent.action.CONFIGURATION_CHANGED";
+    assert!(matches!(register(action)?, NativeReturn::Reference(0)));
+    let registry = e.local_broadcast_registry().unwrap();
+    assert_eq!(registry.receiver_count(), 1);
+    let entries: Vec<_> = registry
+        .filters(&action.encode_utf16().collect::<Vec<_>>())
+        .collect();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].1.actions.len(), 1);
+    assert_eq!(
+        entries[0].1.flags,
+        droidvm_emu::broadcast::RECEIVER_EXPORTED
+    );
+    assert_eq!(
+        registry
+            .filters(
+                &"android.intent.action.LOCALE_CHANGED"
+                    .encode_utf16()
+                    .collect::<Vec<_>>()
+            )
+            .count(),
+        0
+    );
+    let result = e.call_static_java(
+        MANAGER,
+        "request",
+        "(Landroid/content/Context;)I",
+        &[Reference(app)],
+    );
+    assert!(
+        matches!(&result,Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("does not implement startService")),
+        "{result:?}"
+    );
+    e.call_static_java(
+        MANAGER,
+        "clearOwner",
+        "(Landroid/os/IBinder;)V",
+        &[Reference(binder)],
+    )?;
+    let action = e.new_string("android.intent.action.LOCALE_CHANGED")?;
+    let result = e.call_static_java(
+        MANAGER,
+        "registerLocal",
+        "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+        &[Reference(app), Reference(action)],
+    );
+    assert!(
+        matches!(result, Err(droidvm_emu::Error::InvalidJavaObject(_))),
+        "{result:?}"
+    );
+    assert_eq!(e.local_broadcast_registry().unwrap().receiver_count(), 1);
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn installing_a_local_registry_cannot_displace_a_dex_activity_service() -> Result<()> {
+    let (mut e, _) = with_local_activity_manager("default.apk")?;
+    let original = e.activity_manager_service()?;
+    assert!(e
+        .install_local_broadcast_service(true, explicit_stickies())
+        .is_err());
+    assert!(e.local_broadcast_registry().is_none());
+    assert_eq!(e.activity_manager_service()?, original);
+    Ok(())
+}
+
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result<()> {

@@ -119,6 +119,18 @@ public final class ProbeActivityManager implements IActivityManager {
         return registrations == 2 ? 0 : 3;
     }
 
+    public static void clearOwner(IBinder binder) {
+        ((Binder) binder).attachInterface(null, "android.app.IActivityManager");
+    }
+
+    public static Intent registerLocal(Context context, String action) {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(action);
+        Intent result = context.registerReceiver(new ProbeReceiver(), filter);
+        filter.addAction(Intent.ACTION_LOCALE_CHANGED);
+        return result;
+    }
+
     public static int schemes(Context context, String equivalent) {
         IntentFilter filter = new IntentFilter();
         if (filter.hasDataScheme("package") || filter.countDataSchemes() != 0) return 1;

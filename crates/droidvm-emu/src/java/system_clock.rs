@@ -1,4 +1,4 @@
-//! Android 16 `SystemClock`, backed by the same host clocks as guest libc.
+//! Android 16 `SystemClock`, with guest clock snapshots shared by libc.
 use super::{bootstrap::shapes::Initializer, classes::State, fields};
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
@@ -114,13 +114,27 @@ pub(super) fn invoke(e: &Engine, owner: &str, method: &Method) -> Result<u64, Er
 }
 
 pub(super) fn sample_engine(e: &Engine, name: &str) -> Result<u64, Error> {
-    // A configured guest clock answers both clocks the JDK reads through this
-    // entry. Leaving `currentTimeMillis` on the host would make any derived
-    // date depend on the machine running the emulation.
+    // android_os_SystemClock.cpp:80–83, SystemClock.cpp:40–68. Uptime
+    // uses CLOCK_MONOTONIC, elapsed time CLOCK_BOOTTIME. The guest libc
+    // uses one elapsed duration for both, with no separate suspend input.
+    // Both millisecond APIs convert the signed nanosecond result.
     match (name, e.guest_clock) {
-        ("nanoTime", Some((_, mono))) => i64::try_from(mono.as_nanos())
-            .map(|v| v as u64)
-            .map_err(|_| Error::Clock("guest nanoTime exceeds jlong".into())),
+        (
+            "nanoTime"
+            | "uptimeNanos"
+            | "elapsedRealtimeNanos"
+            | "uptimeMillis"
+            | "elapsedRealtime",
+            Some((_, mono)),
+        ) => {
+            let nanos = i64::try_from(mono.as_nanos())
+                .map_err(|_| Error::Clock("guest monotonic time exceeds jlong".into()))?;
+            Ok(if matches!(name, "uptimeMillis" | "elapsedRealtime") {
+                nanos / 1_000_000
+            } else {
+                nanos
+            } as u64)
+        }
         ("currentTimeMillis", Some((real, _))) => i64::try_from(real.as_millis())
             .map(|v| v as u64)
             .map_err(|_| Error::Clock("guest currentTimeMillis exceeds jlong".into())),
@@ -190,6 +204,39 @@ mod tests {
                 matches!(classes::initialize_engine(&mut e,SYSTEM,1),Err(Error::JavaClassInitializationUnavailable(c)) if c==SYSTEM)
             );
             assert_ne!(e.java_methods.classes[SYSTEM].state, State::Initialized);
+        }
+    }
+
+    #[test]
+    fn configured_uptime_and_elapsed_follow_guest_advances_even_across_wall_clock_reversal() {
+        use std::time::Duration;
+        let mut e = Engine::new().unwrap();
+        let class = e.intern_class(OWNER).unwrap();
+        let first = 9_876_543_210;
+        for (wall, nanos) in [(500, first), (300, first + 1_000_000)] {
+            e.configure_clock(Duration::from_millis(wall), Duration::from_nanos(nanos))
+                .unwrap();
+            assert_eq!(sample_engine(&e, "currentTimeMillis").unwrap(), wall);
+            assert_eq!(sample_engine(&e, "nanoTime").unwrap(), nanos);
+            for name in METHODS {
+                let target = lookup(&mut e, class, name);
+                let expected = if name.ends_with("Nanos") {
+                    nanos
+                } else {
+                    nanos / 1_000_000
+                };
+                assert_eq!(call(&mut e, 132, class, target, 0).unwrap(), expected);
+            }
+            assert_eq!(
+                e.java_methods.classes[OWNER].fields
+                    [&("sAnchorNanoTime$ravenwood".into(), "J".into())],
+                Value::Long(first as i64)
+            );
+        }
+        e.configure_clock(Duration::ZERO, Duration::from_nanos(i64::MAX as u64 + 1))
+            .unwrap();
+        for name in METHODS {
+            assert!(matches!(sample_engine(&e, name), Err(Error::Clock(_))));
         }
     }
 

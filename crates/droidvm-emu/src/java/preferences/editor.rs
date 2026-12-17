@@ -1,5 +1,6 @@
 //! Android 16 SharedPreferencesImpl.java:367–381,413–481,551–568.
-//! Each editor stages its own changes. Nothing here publishes them.
+//! Each editor stages its own changes until publication.
+mod publish;
 use super::{
     construct, reference, strings, unsupported, Construction, Engine, Error, Preference, Register,
     Returned,
@@ -22,6 +23,7 @@ pub(super) const METHODS: &[(&str, &str)] = &[
         "(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;",
     ),
     ("clear", "()Landroid/content/SharedPreferences$Editor;"),
+    ("commit", "()Z"),
 ];
 
 #[derive(Debug, Clone)]
@@ -32,14 +34,16 @@ pub(super) struct Editor {
 }
 
 pub(super) fn create(e: &mut Engine, owner: u64) -> Result<Returned, Error> {
-    super::loaded(e, owner)?;
-    let path = e
-        .java_methods
-        .preferences
-        .cache
+    let path = &super::loaded(e, owner)?.path;
+    let backup = format!("{path}.bak");
+    if e.absent_paths
         .iter()
-        .find_map(|((_, path), &id)| (id == owner).then_some(path))
-        .ok_or_else(|| unsupported("missing preferences file"))?;
+        .any(|absent| absent == path.as_bytes() || absent == backup.as_bytes())
+    {
+        return Err(unsupported(
+            "preference storage conflicts with declared absence",
+        ));
+    }
     let (directory, _) = path
         .rsplit_once('/')
         .ok_or_else(|| unsupported("missing preferences directory"))?;
@@ -78,6 +82,7 @@ pub(super) fn stage(
         return Err(unsupported("invalid editor receiver"));
     }
     let change = match (method, args) {
+        ("commit", []) => return publish::commit(e, id),
         ("clear", []) => None,
         ("remove", [key]) => Some((key, None)),
         ("putBoolean", [key, Register::Word(value @ 0..=1)]) => {
@@ -176,9 +181,7 @@ mod tests {
         invoke(&mut e, first, "remove", &[Word(0)]).unwrap();
         let changes = &e.java_methods.preferences.editors[&first];
         assert!(changes.modified[&key].is_none() && changes.modified[&None].is_none());
-        for op in ["commit", "apply"] {
-            assert!(invoke(&mut e, first, op, &[]).is_err());
-        }
+        assert!(invoke(&mut e, first, "apply", &[]).is_err());
         assert_eq!(e.writable_file_bytes(&path).unwrap(), xml);
     }
 

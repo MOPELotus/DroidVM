@@ -185,3 +185,29 @@ fn editors_are_independent_and_staged_preferences_are_private() -> Result<()> {
     assert!(matches!(value, NativeReturn::Int(0)));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_commit_updates_the_loaded_preferences_and_the_xml_file() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.configure_guest_user_unlocking_or_unlocked(true)?;
+    let dir = format!("{DATA}/shared_prefs");
+    e.mount_writable(dir.as_bytes())?;
+    let value = e.call_instance_java(CLASS, "commitPreferences", "()I", app, &[])?;
+    assert!(matches!(value, NativeReturn::Int(0)));
+    let path = format!("{dir}/probe.xml");
+    let bytes = e.writable_file_bytes(&path).expect("guest preference file");
+    let document = roxmltree::Document::parse(std::str::from_utf8(&bytes)?)?;
+    let root = document.root_element();
+    assert!(root.has_tag_name("map"));
+    let elements: Vec<_> = root
+        .children()
+        .filter(roxmltree::Node::is_element)
+        .collect();
+    assert_eq!(elements.len(), 1);
+    assert!(elements[0].has_tag_name("string"));
+    assert_eq!(elements[0].attribute("name"), Some("name"));
+    assert_eq!(elements[0].text(), Some(PACKAGE));
+    assert_eq!(e.writable_file_bytes(&format!("{path}.bak")), None);
+    Ok(())
+}

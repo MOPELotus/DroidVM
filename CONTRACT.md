@@ -376,9 +376,11 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `default_process_providers` 用于单 APK、独占 UID、用户已解锁且无组件覆盖的默认进程。它展开类名并筛选启用的同进程组件，按 initOrder 降序排列。同优先级遵循 Android 16 组件表的逆序遍历，包括哈希碰撞时的顺序。多进程标志不改变启动进程筛选。
 
-`Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的只读字符串和布尔快照。getString、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，未建模路径、待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
+`Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串和布尔快照。getString、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
 显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。
+
+`commit()` 先更新同文件共享的内存值，再通过备份替换写入客体 XML。写入失败返回 false，内存变更仍可见。客体可写文件仅在该虚拟机内存中保留。
 
 `android.preference.PreferenceManager` 通过客体上下文取得包名并拼接 `_preferences`。默认偏好文件按 MODE_PRIVATE 打开，两个上下文方法都允许 DEX 覆写。
 

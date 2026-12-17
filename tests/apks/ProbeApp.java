@@ -104,6 +104,20 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return 0;
     }
 
+    public int commitPreferences() {
+        SharedPreferences prefs = getSharedPreferences("probe", MODE_PRIVATE);
+        if (!prefs.edit().putBoolean("enabled", true).putString("name", attached).commit()) {
+            return 1;
+        }
+        if (!prefs.getBoolean("enabled", false) || prefs.getString("name", null) != attached) {
+            return 2;
+        }
+        if (!prefs.edit().remove("enabled").commit()) {
+            return 3;
+        }
+        return prefs.getBoolean("enabled", false) ? 4 : 0;
+    }
+
     public static String readGuestLines() throws IOException {
         BufferedReader reader = new BufferedReader(
                 new InputStreamReader(new FileInputStream("/guest/text")));

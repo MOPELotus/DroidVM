@@ -115,17 +115,21 @@ fn invalid_inputs_and_locked_storage_do_not_publish_objects() {
 }
 
 #[test]
-fn backup_recovery_and_unimplemented_xml_are_not_silent_cache_misses() {
+fn read_only_backups_and_unimplemented_xml_are_not_silent_cache_misses() {
     let (mut e, ctx, pkg) = fixture();
     e.configure_guest_user_unlocking_or_unlocked(true).unwrap();
-    e.mount_writable(DIR.as_bytes()).unwrap();
-    e.seed_writable_file(&format!("{DIR}/user.xml.bak"), b"<map/>")
-        .unwrap();
-    e.seed_writable_file(&format!("{DIR}/user.xml"), b"<map/>")
-        .unwrap();
+    e.mount_read_only(
+        DIR.as_bytes(),
+        [(b"user.xml.bak".to_vec(), Arc::from(b"<map/>".as_slice()))],
+    )
+    .unwrap();
     assert!(
         matches!(prefs(&mut e, ctx, pkg, "user"), Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("backup"))
     );
+    assert!(e.java_methods.preferences.entries.is_empty());
+    let (mut e, ctx, pkg) = fixture();
+    e.configure_guest_user_unlocking_or_unlocked(true).unwrap();
+    e.mount_writable(DIR.as_bytes()).unwrap();
     for (i, xml) in [
         "<map>",
         "<map><int name='n' value='1'/></map>",

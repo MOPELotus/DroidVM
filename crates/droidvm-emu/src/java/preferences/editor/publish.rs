@@ -1,0 +1,124 @@
+//! Android 16 SharedPreferencesImpl.java:523–627,672–705,731–885.
+//! Single-process guest VFS publication. No host filesystem or fake fsync.
+use super::super::{loaded, unsupported, Engine, Entries, Error, Preference, Returned, Snapshot};
+use crate::strings;
+
+mod xml;
+
+#[derive(Clone, Debug)]
+struct Write {
+    owner: u64,
+    generation: u64,
+    bytes: Vec<u8>,
+}
+
+fn same(e: &Engine, left: Preference<u64>, right: Preference<u64>) -> Result<bool, Error> {
+    Ok(match (left, right) {
+        (Preference::Boolean(x), Preference::Boolean(y)) => x == y,
+        (Preference::String(x), Preference::String(y)) => {
+            x == y || strings::contents(e, x)? == strings::contents(e, y)?
+        }
+        _ => false,
+    })
+}
+
+fn memory(e: &mut Engine, id: u64) -> Result<Write, Error> {
+    let editor = e
+        .java_methods
+        .preferences
+        .editors
+        .get(&id)
+        .ok_or_else(|| unsupported("missing editor"))?;
+    let owner = editor.owner;
+    let old = loaded(e, owner)?;
+    let mut changed = editor.clear && !old.values.is_empty();
+    let mut next = if editor.clear {
+        Entries::new()
+    } else {
+        old.values.clone()
+    };
+    for (key, value) in &editor.modified {
+        if let Some(value) = value {
+            if let Some(previous) = next.get(key) {
+                if same(e, *previous, *value)? {
+                    continue;
+                }
+            }
+            next.insert(key.clone(), *value);
+            changed = true;
+        } else {
+            changed |= next.remove(key).is_some();
+        }
+    }
+    // Reject unsupported XML before consuming a single staged change.
+    let bytes = xml::encode(e, &next)?;
+    let generation = old
+        .memory
+        .checked_add(u64::from(changed))
+        .ok_or_else(|| unsupported("generation overflow"))?;
+    let store = &mut e.java_methods.preferences;
+    let snapshot = store.entries.get_mut(&owner).unwrap();
+    snapshot.values = next;
+    snapshot.memory = generation;
+    let editor = store.editors.get_mut(&id).unwrap();
+    editor.clear = false;
+    editor.modified.clear();
+    Ok(Write {
+        owner,
+        generation,
+        bytes,
+    })
+}
+
+fn replace(root: &droidvm_fs::Writable, path: &str, bytes: Vec<u8>) -> Result<(), u32> {
+    let backup = format!("{path}.bak");
+    let file = path.as_bytes();
+    let bak = backup.as_bytes();
+    if root.has_file(file) {
+        if root.has_file(bak) {
+            root.unlink(file)?;
+        } else {
+            root.rename(file, bak)?;
+        }
+    }
+    // create publishes complete bytes or fails without leaving a partial file.
+    root.create(file, bytes)?;
+    if root.has_file(bak) {
+        root.unlink(bak)?;
+    }
+    Ok(())
+}
+
+fn write(e: &mut Engine, job: Write) -> Result<bool, Error> {
+    let Snapshot { path, disk, .. } = loaded(e, job.owner)?;
+    let root = e
+        .writable_root(path.as_bytes())
+        .ok_or_else(|| unsupported("missing writable preferences directory"))?;
+    if root.has_file(path.as_bytes()) && *disk >= job.generation {
+        return Ok(true);
+    }
+    if replace(root, path, job.bytes).is_err() {
+        return Ok(false);
+    }
+    e.java_methods
+        .preferences
+        .entries
+        .get_mut(&job.owner)
+        .unwrap()
+        .disk = job.generation;
+    Ok(true)
+}
+
+pub(super) fn commit(e: &mut Engine, id: u64) -> Result<Returned, Error> {
+    if !crate::jni::is_attached(e) {
+        return Err(unsupported("commit requires an attached thread"));
+    }
+    let job = memory(e, id)?;
+    let success = write(e, job)?;
+    // CountDownLatch.await() observes and clears an existing interruption.
+    let interrupted = crate::jni::take_interrupt(e)?;
+    Ok(Returned::Word(u32::from(success && !interrupted)))
+}
+
+#[cfg(test)]
+mod tests;

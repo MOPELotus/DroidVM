@@ -1,5 +1,5 @@
 //! Android 16, single-process, string and boolean preferences with staged edits. The VM performs
-//! loading synchronously and retains an immutable snapshot per package/file.
+//! loading synchronously and maintains a shared view per package/file.
 use super::{
     bytecode::{Register, Returned},
     constructors::{class_value::construct, throwable},
@@ -43,11 +43,19 @@ enum Preference<T> {
 }
 type Entries<T> = HashMap<Option<Vec<u16>>, Preference<T>>;
 
+#[derive(Clone, Debug)]
+struct Snapshot {
+    path: String,
+    values: Entries<u64>,
+    memory: u64,
+    disk: u64,
+}
+
 #[derive(Clone, Default, Debug)]
 pub(super) struct Store {
     unlocked: Option<bool>,
     cache: HashMap<(String, String), u64>,
-    entries: HashMap<u64, Entries<u64>>,
+    entries: HashMap<u64, Snapshot>,
     editors: HashMap<u64, editor::Editor>,
 }
 
@@ -204,16 +212,29 @@ pub(super) fn open(
     let entries = load(e, &key.1)?;
     let id = construct(e, &[IMPL], |_, _, _| Ok(()))?;
     let store = &mut e.java_methods.preferences;
-    store.entries.insert(id, entries);
+    store.entries.insert(
+        id,
+        Snapshot {
+            path: key.1.clone(),
+            values: entries,
+            memory: 0,
+            disk: 0,
+        },
+    );
     store.cache.insert(key, id);
     Ok(id)
 }
 
-// SharedPreferencesImpl.java:153–182,198–222. Refuse to consume stale
-// primary data when recovery would need a guest rename.
+// SharedPreferencesImpl.java:153–182,198–222. Restore the last complete file.
 fn load(e: &mut Engine, path: &str) -> Result<Entries<u64>, Error> {
-    if snapshot(e, &format!("{path}.bak"))?.is_some() {
-        return Err(unsupported("pending backup recovery"));
+    let backup = format!("{path}.bak");
+    if snapshot(e, &backup)?.is_some() {
+        // The VFS replaces a regular destination in the same rename.
+        let root = e
+            .writable_root(path.as_bytes())
+            .ok_or_else(|| unsupported("read-only backup recovery"))?;
+        root.rename(backup.as_bytes(), path.as_bytes())
+            .map_err(|_| unsupported("backup recovery failed"))?;
     }
     let Some(bytes) = snapshot(e, path)? else {
         return Ok(Entries::new());
@@ -307,7 +328,7 @@ fn parse(bytes: &[u8]) -> Result<Entries<String>, Error> {
     Ok(values)
 }
 
-fn loaded(e: &Engine, id: u64) -> Result<&Entries<u64>, Error> {
+fn loaded(e: &Engine, id: u64) -> Result<&Snapshot, Error> {
     if !e
         .java_instances
         .values
@@ -344,7 +365,7 @@ pub(super) fn invoke(
     let [name, default] = args else {
         return Err(Error::InvalidJavaMethod("expected key and default".into()));
     };
-    let entry = loaded(e, id)?.get(&key(e, name)?).copied();
+    let entry = loaded(e, id)?.values.get(&key(e, name)?).copied();
     let message = match (method, default) {
         ("getString", default) => {
             let default = reference(default)?;

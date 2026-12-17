@@ -459,3 +459,51 @@ fn check_failed_database(e: &Engine) {
     }
     assert!(found);
 }
+
+#[test]
+fn failed_file_open_does_not_reset_permissions_or_publish_a_handle() {
+    use crate::java::bytecode::tests::database_path;
+    let (mut e, _, _, app) = database_path::fixture(16);
+    e.properties = crate::properties::Store::device_fixture();
+    e.configure_concurrent_open_helper(true).unwrap();
+    e.configure_java_format_locale("US").unwrap();
+    e.configure_clock(
+        std::time::Duration::from_secs(1_700_000_000),
+        std::time::Duration::from_secs(1),
+    )
+    .unwrap();
+    e.configure_android_log("example", Some(4)).unwrap();
+    e.configure_database_trace_enabled(false).unwrap();
+    e.configure_build_debuggable(false).unwrap();
+    e.mount_writable(b"/guest/app").unwrap();
+    e.seed_writable_directory("/guest/app/databases").unwrap();
+    let path = "/guest/app/databases/named.db";
+    e.seed_writable_file(path, b"old").unwrap();
+    install(&mut e, CHILD, OWNER, Some(0x10001));
+    let id = allocate(&mut e);
+    let name = e.new_string("named.db").unwrap();
+    run_with_context(&mut e, id, app, name, 1, None).unwrap();
+    // This context has no user.language property. The file path resolves,
+    // but building the database configuration must fail before chmod.
+    let error = writable(&mut e, id, false).unwrap_err();
+    assert!(
+        matches!(&error,Error::JavaLinkingUnavailable(reason) if reason.contains("default locale")),
+        "{error:?}"
+    );
+    let root = e.writable_root(path.as_bytes()).unwrap();
+    assert_eq!(root.file_metadata(path.as_bytes()), Some((3, 0o600)));
+    assert_eq!(
+        field(
+            &e,
+            id,
+            OWNER,
+            "mDatabase",
+            "Landroid/database/sqlite/SQLiteDatabase;"
+        ),
+        Value::Reference(0)
+    );
+    assert_eq!(
+        field(&e, id, OWNER, "mIsInitializing", "Z"),
+        Value::Boolean(false)
+    );
+}

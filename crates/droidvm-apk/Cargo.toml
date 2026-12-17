@@ -9,7 +9,6 @@ repository.workspace = true
 
 [dependencies]
 adler2 = "=2.0.1"
-tempfile = "=3.15.0"
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true

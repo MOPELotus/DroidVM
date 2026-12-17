@@ -7,10 +7,5 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
-[dependencies]
-anyhow.workspace = true
-parking_lot.workspace = true
-serde.workspace = true
-
 [lints]
 workspace = true

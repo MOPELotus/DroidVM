@@ -1,5 +1,8 @@
 //! Android 二进制 XML 的最小只读解析器。
 use crate::{ApkError, ApkMeta, ApplicationEntry};
+mod component;
+#[cfg(test)]
+mod component_fixture;
 pub(crate) mod providers;
 pub(crate) mod resource_xml;
 pub(crate) mod resources;

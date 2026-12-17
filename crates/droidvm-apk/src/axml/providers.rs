@@ -1,117 +1,15 @@
 //! Android 16 ParsedProviderUtils.java:68–160,173–211,
 //! ParsedMainComponentUtils.java:64–99 and ParsingPackageUtils.java:3184–3209.
 mod startup;
-use super::{invalid, string, u16_at, u32_at, walk, ApkError, Attributes};
+use super::{
+    component::{check_identity, Fields},
+    invalid, walk, ApkError,
+};
 use crate::{ProviderEntry, ProviderPresentation, ProviderValue};
 pub(crate) use startup::select as startup;
 use std::collections::{BTreeMap, BTreeSet};
 
-const ANDROID: &str = "http://schemas.android.com/apk/res/android";
-// frameworks/base/core/res/res/values/public-final.xml
-const IDS: &[(&str, u32)] = &[
-    ("name", 0x0101_0003),
-    ("enabled", 0x0101_000e),
-    ("exported", 0x0101_0010),
-    ("process", 0x0101_0011),
-    ("multiprocess", 0x0101_0013),
-    ("authorities", 0x0101_0018),
-    ("initOrder", 0x0101_001a),
-    ("value", 0x0101_0024),
-    ("resource", 0x0101_0025),
-    ("singleUser", 0x0101_03bf),
-    ("directBootAware", 0x0101_0505),
-    ("splitName", 0x0101_0549),
-    ("cantSaveState", 0x0101_056e),
-    ("featureFlag", 0x0101_068c),
-    ("systemUserOnly", 0x0101_068d),
-    ("permission", 0x0101_0006),
-    ("readPermission", 0x0101_0007),
-    ("writePermission", 0x0101_0008),
-    ("grantUriPermissions", 0x0101_001b),
-    ("forceUriPermissions", 0x0101_059f),
-    ("syncable", 0x0101_0019),
-    ("visibleToInstantApps", 0x0101_0531),
-    ("minSdkVersion", 0x0101_020c),
-    ("targetSdkVersion", 0x0101_0270),
-    ("label", 0x0101_0001),
-    ("icon", 0x0101_0002),
-    ("description", 0x0101_0020),
-    ("logo", 0x0101_02be),
-    ("banner", 0x0101_03f2),
-    ("roundIcon", 0x0101_052c),
-    ("attributionTags", 0x0101_0642),
-];
-
-struct Fields<'a> {
-    pool: &'a [String],
-    values: BTreeMap<&'static str, (u8, u32, u32)>,
-}
-
-impl<'a> Fields<'a> {
-    fn read(attrs: &Attributes<'a>) -> Result<Self, ApkError> {
-        if attrs.namespace != u32::MAX {
-            return Err(invalid("namespaced provider manifest element"));
-        }
-        let mut values = BTreeMap::new();
-        attrs.each(|name, id, a| {
-            let Some(&(key, resource)) = IDS.iter().find(|&&(k, r)| name == k || id == Some(r))
-            else {
-                return Ok(());
-            };
-            let raw = u32_at(a, 8)?;
-            if key != name
-                || id != Some(resource)
-                || string(attrs.pool, u32_at(a, 0)?)? != ANDROID
-                || u16_at(a, 12)? != 8
-                || a[14] != 0
-                || values.insert(key, (a[15], u32_at(a, 16)?, raw)).is_some()
-            {
-                return Err(invalid(&format!("invalid or duplicate android:{key}")));
-            }
-            if raw != u32::MAX {
-                string(attrs.pool, raw)?;
-            }
-            if key == "featureFlag" {
-                return Err(invalid("unsupported provider featureFlag"));
-            }
-            Ok(())
-        })?;
-        Ok(Self {
-            pool: attrs.pool,
-            values,
-        })
-    }
-    fn boolean(&self, key: &str, default: bool) -> Result<bool, ApkError> {
-        match self.values.get(key) {
-            None => Ok(default),
-            Some(&(0x12, value, _)) => Ok(value != 0),
-            _ => Err(invalid(&format!("expected literal boolean android:{key}"))),
-        }
-    }
-    fn text(&self, key: &str, budget: &mut usize) -> Result<String, ApkError> {
-        let Some(&(3, index, raw)) = self.values.get(key) else {
-            return Err(invalid(&format!("expected literal string android:{key}")));
-        };
-        let value = string(self.pool, index)?;
-        if (!matches!(
-            key,
-            "value"
-                | "permission"
-                | "readPermission"
-                | "writePermission"
-                | "label"
-                | "attributionTags"
-        ) && value.is_empty())
-            || value.contains('\0')
-            || (raw != u32::MAX && string(self.pool, raw)? != value)
-        {
-            return Err(invalid(&format!("invalid provider android:{key}")));
-        }
-        *budget = budget
-            .checked_sub(value.len())
-            .ok_or_else(|| invalid("provider strings exceed limit"))?;
-        Ok(value.to_owned())
-    }
+impl Fields<'_> {
     // Android 16 ParsingPackageUtils.java:3197–3217. A resource takes
     // precedence over android:value. Resolving android:value references
     // would require the guest resource configuration, so reject them here.
@@ -129,42 +27,6 @@ impl<'a> Fields<'a> {
             Some(&(0x10..=0x1f, value, _)) => Ok(ProviderValue::Integer(value as i32)),
             _ => Err(invalid("missing or unsupported provider metadata value")),
         }
-    }
-
-    // ParsingPackageUtils.java:1657–1690. The absent target falls back
-    // to the minimum (default 1), not the build or device SDK.
-    fn target_sdk(&self) -> Result<u32, ApkError> {
-        let level = |name: &str| match self.values.get(name) {
-            None => Ok(None),
-            Some(&(0x10 | 0x11, value, _)) if (1..=i32::MAX as u32).contains(&value) => {
-                Ok(Some(value))
-            }
-            _ => Err(invalid(&format!("unsupported android:{name}"))),
-        };
-        Ok(level("targetSdkVersion")?
-            .or(level("minSdkVersion")?)
-            .unwrap_or(1))
-    }
-
-    // ParsedProviderUtils.java:96–117 and ParsedProviderImpl.java:82–93.
-    // An explicit empty string clears the permission *after* inheritance.
-    fn permission(
-        &self,
-        key: &str,
-        fallback: Option<&str>,
-        budget: &mut usize,
-    ) -> Result<Option<String>, ApkError> {
-        let permission = if self.values.contains_key(key) {
-            self.text(key, budget)?
-        } else if let Some(inherited) = fallback {
-            *budget = budget
-                .checked_sub(inherited.len())
-                .ok_or_else(|| invalid("provider strings exceed limit"))?;
-            inherited.to_owned()
-        } else {
-            return Ok(None);
-        };
-        Ok((!permission.is_empty()).then_some(permission))
     }
 
     // Android 16 ParsedComponentUtils.java:46–96, ParsedMainComponentUtils.java:106–111.
@@ -214,34 +76,8 @@ impl<'a> Fields<'a> {
             Some(&(0x10 | 0x11, v, _)) => v as i32,
             _ => return Err(invalid("expected integer provider initOrder")),
         };
-        let process = self
-            .values
-            .contains_key("process")
-            .then(|| self.text("process", budget))
-            .transpose()?;
-        if let Some(p) = &process {
-            // ComponentParseUtils.java:119–145.
-            let part = p.strip_prefix(':').unwrap_or(p);
-            if (!p.starts_with(':') && !p.contains('.') && p != "system")
-                || part.split('.').any(|s| {
-                    !s.starts_with(|c: char| c.is_ascii_alphabetic())
-                        || !s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-                })
-            {
-                return Err(invalid("invalid provider process name"));
-            }
-        }
-        let name = self.text("name", budget)?;
-        if name
-            .strip_prefix('.')
-            .unwrap_or(&name)
-            .split('.')
-            .any(str::is_empty)
-            || name.contains(['/', ';', '['])
-            || name.contains(char::is_whitespace)
-        {
-            return Err(invalid("invalid provider class name"));
-        }
+        let process = self.process(budget)?;
+        let name = self.class_name(budget)?;
         let permission = self.permission("permission", app_permission, budget)?;
         Ok(ProviderEntry {
             name,
@@ -294,7 +130,7 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
         match depth {
             0 => {
                 if let Some(package) = package {
-                    startup::check_identity(&attrs, package)?;
+                    check_identity(&attrs, package)?;
                 } else {
                     attrs.each(|_, _, _| Ok(()))?;
                 }
@@ -380,134 +216,7 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::axml::pool_tests::pool;
-
-    const NONE: u32 = u32::MAX;
-    const STR: u32 = 0x0300_0008;
-    const BOOL: u32 = 0x1200_0008;
-    const INT: u32 = 0x1000_0008;
-    type Attr = [u32; 5];
-    const NAME: Attr = [15, 0, NONE, STR, 20];
-    const AUTH: Attr = [15, 5, NONE, STR, 21];
-    const KEY: Attr = [15, 0, NONE, STR, 22];
-    const VALUE: Attr = [15, 7, NONE, STR, 23];
-
-    const ORIGINAL_IDS: usize = 15;
-    const WORDS: &[&str] = &[
-        ANDROID,
-        "manifest",
-        "application",
-        "provider",
-        "meta-data",
-        ".P",
-        "a;b",
-        "example.Key",
-        "example.Value",
-        ":worker",
-        "c",
-        "Other",
-        "activity",
-        "intent-filter",
-        "package",
-        "example.app",
-        "sharedUserId",
-        "Aa",
-        ".BB",
-        "example.app.P",
-        "d",
-        "e",
-        "f",
-        "g",
-        "h",
-        "i",
-        "j",
-        "A",
-        "Z",
-        "uses-sdk",
-        "",
-        "grant-uri-permission",
-        "path-permission",
-    ];
-
-    fn start(xml: &mut Vec<u32>, tag: u32, attrs: &[Attr]) {
-        let n = attrs.len() as u32;
-        xml.extend([
-            0x0010_0102,
-            36 + 20 * n,
-            1,
-            NONE,
-            NONE,
-            tag,
-            0x0014_0014,
-            n,
-            0,
-        ]);
-        xml.extend(attrs.iter().flatten());
-    }
-    fn end(xml: &mut Vec<u32>, tag: u32) {
-        xml.extend([0x0010_0103, 24, 1, NONE, NONE, tag]);
-    }
-    fn manifest(body: impl FnOnce(&mut Vec<u32>)) -> Vec<u8> {
-        with_headers(&[[NONE, 29, NONE, STR, 30]], &[], body)
-    }
-    fn with_headers(root: &[Attr], app: &[Attr], body: impl FnOnce(&mut Vec<u32>)) -> Vec<u8> {
-        with_sdk(root, app, None, body)
-    }
-    fn with_sdk(
-        root: &[Attr],
-        app: &[Attr],
-        sdk: Option<&[Attr]>,
-        body: impl FnOnce(&mut Vec<u32>),
-    ) -> Vec<u8> {
-        let mut offsets = Vec::new();
-        let mut data = Vec::new();
-        // Keep the original string indexes stable for the malformed AXML fixtures.
-        let (base, extra) = IDS.split_at(ORIGINAL_IDS);
-        for s in base
-            .iter()
-            .map(|&(s, _)| s)
-            .chain(WORDS.iter().copied())
-            .chain(extra.iter().map(|&(s, _)| s))
-        {
-            offsets.push(data.len() as u32);
-            data.extend([s.len() as u8; 2]);
-            data.extend(s.as_bytes());
-            data.push(0);
-        }
-        data.resize(data.len().next_multiple_of(4), 0);
-        let mut out = vec![3, 0, 8, 0, 0, 0, 0, 0];
-        out.extend(pool(0x100, &offsets, &data, false));
-        let mut xml = vec![0x0008_0180, 8 + 4 * (IDS.len() + WORDS.len()) as u32];
-        xml.extend(base.iter().map(|&(_, id)| id));
-        xml.resize(xml.len() + WORDS.len(), 0);
-        xml.extend(extra.iter().map(|&(_, id)| id));
-        start(&mut xml, 16, root);
-        if let Some(sdk) = sdk {
-            start(&mut xml, 44, sdk);
-            end(&mut xml, 44);
-        }
-        start(&mut xml, 17, app);
-        body(&mut xml);
-        end(&mut xml, 17);
-        end(&mut xml, 16);
-        out.extend(xml.into_iter().flat_map(u32::to_le_bytes));
-        let n = out.len() as u32;
-        out[4..8].copy_from_slice(&n.to_le_bytes());
-        out
-    }
-    fn archive(manifest: &[u8]) -> zip::ZipArchive<std::io::Cursor<Vec<u8>>> {
-        use std::io::{Cursor, Write};
-        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-        writer
-            .start_file(
-                "AndroidManifest.xml",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-        writer.write_all(manifest).unwrap();
-        crate::open_unique(writer.finish().unwrap()).unwrap()
-    }
-
+    use crate::axml::component_fixture::*;
     #[test]
     fn startup_uses_component_map_order_for_ties_and_signed_priorities() {
         let xml = manifest(|xml| {
@@ -772,21 +481,6 @@ mod tests {
             });
             assert!(parse(&bytes).is_err());
         }
-    }
-
-    fn attr(key: &str, ty: u32, value: u32) -> Attr {
-        let i = IDS.iter().position(|&(k, _)| k == key).unwrap() as u32;
-        [
-            15,
-            if i < ORIGINAL_IDS as u32 {
-                i
-            } else {
-                i + WORDS.len() as u32
-            },
-            NONE,
-            ty,
-            value,
-        ]
     }
 
     fn single(

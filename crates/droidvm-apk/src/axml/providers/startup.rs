@@ -1,53 +1,8 @@
 //! Android 16 ContentProviderHelper.java:1246–1316 queries providers before
 //! binding an ordinary installed application. The caller supplies the package
 //! of the only APK under its UID, with no user component overrides.
-use super::{
-    declarations, invalid, string, u16_at, u32_at, ApkError, Attributes, BTreeSet, ProviderEntry,
-};
+use super::{declarations, ApkError, BTreeSet, ProviderEntry};
 use std::cmp::Reverse;
-
-pub(super) fn check_identity(attrs: &Attributes<'_>, package: &str) -> Result<(), ApkError> {
-    // FrameworkParsingPackageUtils.java:58–102. Limit this API to regular APKs.
-    if package.len() > 223
-        || !package.contains('.')
-        || package.split('.').any(|part| {
-            !part.starts_with(|c: char| c.is_ascii_alphabetic())
-                || !part.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        })
-    {
-        return Err(invalid("invalid provider package"));
-    }
-    let mut seen = false;
-    attrs.each(|name, id, a| {
-        if name == "sharedUserId" || id == Some(0x0101_000b) {
-            return Err(invalid(
-                "shared UID provider startup requires other packages",
-            ));
-        }
-        if name == "split" {
-            return Err(invalid("split provider startup unsupported"));
-        }
-        if name == "package" {
-            if seen
-                || u32_at(a, 0)? != u32::MAX
-                || id.unwrap_or_default() != 0
-                || u16_at(a, 12)? != 8
-                || a[14] != 0
-                || a[15] != 3
-                || string(attrs.pool, u32_at(a, 16)?)? != package
-                || super::super::text_value(a, attrs.pool)? != package
-            {
-                return Err(invalid("duplicate or mismatched provider package"));
-            }
-            seen = true;
-        }
-        Ok(())
-    })?;
-    if !seen {
-        return Err(invalid("missing provider package"));
-    }
-    Ok(())
-}
 
 fn hash(name: &str) -> i32 {
     name.encode_utf16()

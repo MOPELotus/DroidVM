@@ -341,6 +341,12 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
             "pending local service {} startId={} deliveryCount={}",
             start.service, start.item.id, start.item.delivery_count
         );
+        if let Some(stats) = &start.stats {
+            println!(
+                "local service procstats memoryFactor={} foregroundCount={} runCount={}",
+                stats.foreground.memory_factor, stats.foreground.count, stats.running.count
+            );
+        }
     }
     result.context("call_application_on_create")?;
     Ok(e)
@@ -589,6 +595,23 @@ fn local_service_start_requires_explicit_process_and_policy_inputs() -> Result<(
             assert!(serde_json::from_value::<Guest>(missing).is_err(), "{field}");
         }
     }
+    let memory = "process_memory";
+    for invalid in [
+        serde_json::json!({"state":"measured","pressure":"normal"}),
+        serde_json::json!({"state":"measured","screen_on":true}),
+        serde_json::json!({"state":"measured","screen_on":false,"pressure":"unknown"}),
+        serde_json::json!({"state":"unset","screen_on":true}),
+    ] {
+        config[key][memory] = invalid;
+        assert!(serde_json::from_value::<Guest>(config.clone()).is_err());
+    }
+    config[key][memory] =
+        serde_json::json!({"state":"measured","pressure":"normal","screen_on":true});
+    assert!(serde_json::from_value::<Guest>(config.clone())?
+        .local_service_start
+        .unwrap()
+        .process_memory
+        .is_some());
     config[key]["start_foreground_op"] = "unbound".into();
     assert!(serde_json::from_value::<Guest>(config).is_err());
     Ok(())

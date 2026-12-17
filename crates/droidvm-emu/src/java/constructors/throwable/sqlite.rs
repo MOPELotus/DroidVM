@@ -1,6 +1,8 @@
 //! Android 16 `android_database_SQLiteCommon.cpp`:159–221 and the matching
 //! framework exception classes in the pinned profile.
+mod result;
 use super::{EXCEPTION, OBJECT, RUNTIME, SQL, SQLITE, SQLITE_BIND, SQLITE_CANT_OPEN, THROWABLE};
+pub(crate) use result::sqlite_exception;
 pub(super) const CANCELED: &str = "android/os/OperationCanceledException";
 
 const fn child(leaf: &'static str) -> [&'static str; 7] {

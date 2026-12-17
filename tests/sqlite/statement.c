@@ -2,6 +2,7 @@
 // The result occupies three little-endian words in the emulated address space.
 #include <stdint.h>
 #include <stddef.h>
+#include <string.h>
 #include "sqlite3.h"
 
 enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING, BIND_FIRST_TEXT, COLUMN_NAME, CHANGES, COLUMN_COUNT };
@@ -18,8 +19,7 @@ static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
     return SQLITE_OK;
 }
 
-__attribute__((visibility("default")))
-int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
+static int run_statement(sqlite3 *db, int action, sqlite3_stmt *stmt,
                                 uint64_t *out, const void *sql, int bytes, int index) {
     if (action == PREPARE) return prepare(db, sql, bytes, out);
     if (!stmt) return SQLITE_MISUSE;
@@ -72,4 +72,22 @@ int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
         out[1] = sqlite3_column_bytes16(stmt, 0);
     }
     return SQLITE_OK;
+}
+
+// Android 16 android_database_SQLiteCommon.cpp:136–147. Collect diagnostic
+// text while the error is still current, before a reset or another step.
+__attribute__((visibility("default")))
+int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
+                                uint64_t *out, const void *sql, int bytes, int index) {
+    int rc = run_statement(db, action, stmt, out, sql, bytes, index);
+    if (rc != SQLITE_OK && rc != SQLITE_ROW) {
+        int error = sqlite3_extended_errcode(db);
+        if ((error & 255) == (rc & 255)) {
+            const char *message = sqlite3_errmsg(db);
+            out[0] = (uint32_t)error;
+            out[1] = (uintptr_t)message;
+            out[2] = message ? strlen(message) : 0;
+        }
+    }
+    return rc;
 }

@@ -35,6 +35,7 @@ mod classes;
 mod constructors;
 use constructors::thread_peer;
 pub(crate) use constructors::throwable::describe_uncaught;
+pub(crate) use constructors::throwable::sqlite_exception;
 pub(crate) use thread_peer::PendingPeer;
 mod thread_attach;
 pub(crate) use thread_attach::{attach_group, attach_peer, terminate_peer, Attachment};

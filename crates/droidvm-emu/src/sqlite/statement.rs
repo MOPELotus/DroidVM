@@ -78,9 +78,7 @@ impl Engine {
                 ],
             )?;
             if rc != 0 {
-                return Err(Error::JavaLinkingUnavailable(format!(
-                    "SQLite {action:?} returned {rc}"
-                )));
+                return Err(self.statement_error(out, action, rc, sql)?);
             }
             Ok([
                 self.read_u64(out)?,
@@ -90,6 +88,53 @@ impl Engine {
         })();
         heap::release(self, out)?;
         result
+    }
+
+    // Android 16 android_database_SQLiteConnection.cpp:407–421,586–599.
+    fn statement_error(
+        &mut self,
+        out: u64,
+        action: Action,
+        rc: i32,
+        sql: &[u16],
+    ) -> Result<Error, Error> {
+        const ROW: i32 = 100;
+        const DONE: i32 = 101;
+        let object = if rc == ROW {
+            crate::java::sqlite_exception(
+                self,
+                0,
+                "unknown error",
+                Some(
+                    "Queries can be performed using SQLiteDatabase query or rawQuery methods only.",
+                ),
+            )?
+        } else if rc == DONE {
+            crate::java::sqlite_exception(self, DONE, "", None)?
+        } else {
+            let code = self.read_u64(out)? as i32;
+            let addr = self.read_u64(out + 8)?;
+            let size = self.read_u64(out + 16)?;
+            if code == 0 || addr == 0 || size > crate::strings::MAX_UNITS as u64 {
+                return Ok(Error::JavaLinkingUnavailable(format!(
+                    "SQLite {action:?} returned {rc}"
+                )));
+            }
+            let message = String::from_utf8(self.read(addr, size as usize)?)
+                .map_err(|_| Error::InvalidJavaString("SQLite diagnostic".into()))?;
+            if message.starts_with("unsupported guest ") {
+                return Ok(Error::JavaLinkingUnavailable(message));
+            }
+            let context = if matches!(action, Action::Prepare) {
+                let query = String::from_utf16(sql)
+                    .map_err(|_| Error::InvalidJavaString("SQLite query".into()))?;
+                Some(format!(", while compiling: {query}"))
+            } else {
+                None
+            };
+            crate::java::sqlite_exception(self, code, &message, context.as_deref())?
+        };
+        Ok(Error::UncaughtJavaException { object })
     }
 
     pub(crate) fn sqlite_prepare(&mut self, db: u64, sql: &[u16]) -> Result<Statement, Error> {

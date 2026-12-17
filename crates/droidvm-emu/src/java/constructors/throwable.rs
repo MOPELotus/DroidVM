@@ -10,6 +10,7 @@ use crate::java::{
 };
 use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
+pub(crate) use sqlite::sqlite_exception;
 
 const OBJECT: &str = "java/lang/Object";
 const ERROR: &str = "java/lang/Error";

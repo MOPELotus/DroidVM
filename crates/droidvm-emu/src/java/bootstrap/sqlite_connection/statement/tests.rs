@@ -148,3 +148,60 @@ fn guest_execute_binds_metadata_and_releases_after_arity_exception() {
     }
     e.close_sqlite_file(db).unwrap();
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn statement_failures_preserve_extended_codes_and_release_cached_statements() {
+    let (mut e, conn, _) = super::super::pragma::tests::opened(":memory:", 0x1000_0000);
+    let [create, insert, bad, empty, query] = [
+        "CREATE TABLE t(a TEXT UNIQUE)",
+        "INSERT INTO t VALUES('a')",
+        "SELECT * FROM missing",
+        "SELECT a FROM t WHERE 0",
+        "SELECT a FROM t",
+    ]
+    .map(|sql| e.new_string(sql).unwrap());
+    execute(&mut e, conn, create).unwrap();
+    execute(&mut e, conn, insert).unwrap();
+    for (sql, class, part) in [
+        (
+            insert,
+            "SQLiteConstraintException",
+            "2067 SQLITE_CONSTRAINT_UNIQUE",
+        ),
+        (
+            bad,
+            "SQLiteException",
+            ", while compiling: SELECT * FROM missing",
+        ),
+        (empty, "SQLiteDoneException", ""),
+        (query, "SQLiteException", "rawQuery methods only."),
+    ] {
+        let err = if sql == empty {
+            execute_for_string(&mut e, conn, sql).unwrap_err()
+        } else {
+            execute(&mut e, conn, sql).unwrap_err()
+        };
+        let Error::UncaughtJavaException { object } = err else {
+            panic!("{err:?}")
+        };
+        let obj = &e.java_instances.values[&object];
+        assert_eq!(obj.class, format!("android/database/sqlite/{class}"));
+        let Value::Reference(msg) = obj.fields[&(
+            "java/lang/Throwable".into(),
+            "detailMessage".into(),
+            STRING.into(),
+        )] else {
+            panic!()
+        };
+        if part.is_empty() {
+            assert_eq!(msg, 0);
+        } else {
+            let text = String::from_utf16(&crate::strings::contents(&e, msg).unwrap()).unwrap();
+            assert!(text.contains(part), "{text}");
+        }
+    }
+    let count = e.new_string("SELECT count(*) FROM t").unwrap();
+    assert_eq!(execute_for_long(&mut e, conn, count).unwrap(), 1);
+    super::super::close(&mut e, conn).unwrap();
+}

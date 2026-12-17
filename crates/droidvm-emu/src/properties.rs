@@ -34,6 +34,8 @@ struct BuildFields {
     memory: Option<Memory>,
     config_low_ram: Option<bool>,
     debug_force_low_ram: Option<bool>,
+    db_log_detailed: Option<bool>,
+    debug_sqlite_no_double_quoted_strs: Option<bool>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -430,6 +432,11 @@ impl Store {
         for (key, value) in [
             ("ro.config.low_ram", d.config_low_ram),
             ("debug.force_low_ram", d.debug_force_low_ram),
+            ("db.log.detailed", d.db_log_detailed),
+            (
+                "debug.sqlite.no_double_quoted_strs",
+                d.debug_sqlite_no_double_quoted_strs,
+            ),
         ] {
             if let Some(value) = value {
                 store.insert(key, value.to_string())?;

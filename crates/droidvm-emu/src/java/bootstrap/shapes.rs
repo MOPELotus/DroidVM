@@ -145,6 +145,7 @@ pub(in crate::java) enum ApplicationInit {
     Bundle,
     SqliteConnection,
     SqliteDatabase,
+    SqliteDebug,
     Intent,
     IntentFilter,
     IpcCache,
@@ -170,6 +171,7 @@ fn application_dispatch(
         ApplicationInit::Bundle => super::bundle::initialize(engine),
         ApplicationInit::SqliteConnection => super::sqlite_connection::initialize(engine),
         ApplicationInit::SqliteDatabase => super::sqlite_database::initialize(engine),
+        ApplicationInit::SqliteDebug => super::sqlite_debug::initialize(engine),
         ApplicationInit::Intent => super::intent::initialize(engine),
         ApplicationInit::SqliteConfiguration => super::sqlite_configuration::initialize(engine),
         ApplicationInit::IpcCache => super::ipc_cache::initialize(engine),
@@ -377,6 +379,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/date-format.json"),
     include_str!("../../../../../profiles/android-36/sqlite-connection.json"),
     include_str!("../../../../../profiles/android-36/sqlite-database.json"),
+    include_str!("../../../../../profiles/android-36/sqlite-debug.json"),
     include_str!("../../../../../profiles/android-36/sqlite-open-helper.json"),
     include_str!("../../../../../profiles/android-36/sqlite-configuration.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
@@ -2274,7 +2277,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 546);
+        assert_eq!(count, 547);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

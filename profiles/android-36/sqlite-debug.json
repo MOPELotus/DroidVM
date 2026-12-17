@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteDebug.java:43–94. NoPreloadHolder samples the guest log level, UID, debuggable bit and properties once.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteDebug$NoPreloadHolder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteDebug.java",
+      "source_sha256": "32445276122606c7c35dac419add68a6de595cd9de5b56ccc9e2368dfe4197f6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "DEBUG_SQL_LOG", "descriptor": "Z", "flags": 25 },
+        { "name": "DEBUG_SQL_STATEMENTS", "descriptor": "Z", "flags": 25 },
+        { "name": "DEBUG_SQL_TIME", "descriptor": "Z", "flags": 25 },
+        { "name": "DEBUG_LOG_SLOW_QUERIES", "descriptor": "Z", "flags": 25 },
+        { "name": "SLOW_QUERY_THRESHOLD_PROP", "descriptor": "Ljava/lang/String;", "flags": 26, "constant": "db.log.slow_query_threshold" },
+        { "name": "SLOW_QUERY_THRESHOLD_UID_PROP", "descriptor": "Ljava/lang/String;", "flags": 26 },
+        { "name": "DEBUG_LOG_DETAILED", "descriptor": "Z", "flags": 25 },
+        { "name": "NO_DOUBLE_QUOTED_STRS", "descriptor": "Z", "flags": 25 }
+      ],
+      "initializer": "sqlite_debug"
+    }
+  ]
+}

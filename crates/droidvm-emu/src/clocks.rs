@@ -1,5 +1,5 @@
 //! Android LP64 timespec and per-guest-thread errno; explicit libc time and host CPU accounting.
-use crate::{Engine, Error};
+use crate::{syscall::Abi, Engine, Error};
 use std::{collections::HashMap, time::Duration};
 
 /// Host thread CPU consumed during native guest invocations (including JNI dispatch).
@@ -192,22 +192,29 @@ pub fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
         }
         let (seconds, nanos) = engine.libc_time(0)?;
         if name == "gettimeofday" {
-            return store_pair(engine, p, seconds, nanos / 1000);
+            return store_pair(engine, p, seconds, nanos / 1000, Abi::Libc);
         }
         if p == 0 {
             return engine.set_ret(seconds as u64);
         }
-        return store(engine, p, &seconds.to_le_bytes(), seconds as u64);
+        return store(engine, p, &seconds.to_le_bytes(), seconds as u64, Abi::Libc);
     }
-    let id = engine.reg(0)? as i32;
-    let address = engine.reg(1)?;
+    query(engine, name, 0, Abi::Libc)
+}
+
+// Android common 6.12 kernel/time/posix-timers.c:1155–1170,1275–1290.
+// Only clock_getres permits a null result. A raw SVC returns a negative
+// errno in x0, while the syscall wrapper and direct libc import set TLS.
+pub(crate) fn query(engine: &mut Engine, name: &str, base: u32, abi: Abi) -> Result<(), Error> {
+    let id = engine.reg(base)? as i32;
+    let address = engine.reg(base + 1)?;
     if !matches!(id, 0..=7) {
         // Dynamic/alarm/TAI clocks require their own guest resource model.
         // Linux UAPI reserves 10 (CLOCK_SGI_CYCLE) after driver removal.
         if id < 0 || matches!(id, 8 | 9 | 11) {
             return Err(Error::UnsupportedImport(format!("{name}(clockid={id})")));
         }
-        return failure(engine, 22);
+        return abi.failure(engine, 22);
     }
     let resolution = name == "clock_getres";
     let value = if matches!(id, 2 | 3) && !resolution {
@@ -233,7 +240,7 @@ pub fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
         Ok(value) => value,
         Err(Error::Io(error)) => {
             if let Some(errno) = error.raw_os_error() {
-                return failure(engine, errno as u32);
+                return abi.failure(engine, errno as u32);
             }
             return Err(Error::Io(error));
         }
@@ -242,25 +249,37 @@ pub fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
     if resolution && address == 0 {
         return engine.set_ret(0);
     }
-    store_pair(engine, address, seconds, nanos)
+    store_pair(engine, address, seconds, nanos, abi)
 }
-fn store_pair(engine: &mut Engine, address: u64, seconds: i64, fraction: i64) -> Result<(), Error> {
+fn store_pair(
+    engine: &mut Engine,
+    address: u64,
+    seconds: i64,
+    fraction: i64,
+    abi: Abi,
+) -> Result<(), Error> {
     let mut bytes = [0_u8; 16];
     bytes[..8].copy_from_slice(&seconds.to_le_bytes());
     bytes[8..].copy_from_slice(&fraction.to_le_bytes());
-    store(engine, address, &bytes, 0)
+    store(engine, address, &bytes, 0, abi)
 }
-fn store(engine: &mut Engine, address: u64, bytes: &[u8], result: u64) -> Result<(), Error> {
+fn store(
+    engine: &mut Engine,
+    address: u64,
+    bytes: &[u8],
+    result: u64,
+    abi: Abi,
+) -> Result<(), Error> {
     // Validate write permissions across the whole range before the host copy. Host
     // Unicorn reads/writes bypass page permissions; a writable page need not be readable.
     if address == 0 || address.checked_add(bytes.len() as u64).is_none() {
-        return failure(engine, 14);
+        return abi.failure(engine, 14);
     }
     match crate::libc_memory::write(engine, address, bytes) {
         Ok(()) => {}
         Err(Error::Unicorn(
             unicorn_engine::uc_error::WRITE_UNMAPPED | unicorn_engine::uc_error::WRITE_PROT,
-        )) => return failure(engine, 14),
+        )) => return abi.failure(engine, 14),
         Err(error) => return Err(error),
     }
     // Successful libc calls preserve the guest thread's existing errno.

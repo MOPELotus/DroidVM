@@ -209,3 +209,98 @@ fn futex_timeout_replays_svc_or_libc_import_and_preserves_their_distinct_errno_a
         assert_unhooked(&mut e);
     }
 }
+
+fn invoke_clock(
+    e: &mut Engine,
+    raw: bool,
+    number: u64,
+    id: u64,
+    address: u64,
+) -> Result<i64, Error> {
+    use crate::RegisterARM64;
+    e.uc.reg_write(RegisterARM64::X20, number).unwrap();
+    e.uc.reg_write(RegisterARM64::X21, id).unwrap();
+    e.uc.reg_write(RegisterARM64::X22, address).unwrap();
+    let module = if raw {
+        program(
+            e,
+            &[
+                0xaa14_03e8, // mov x8,x20
+                0xaa15_03e0, // mov x0,x21
+                0xaa16_03e1, // mov x1,x22
+                SVC,
+                0xaa00_03f3,
+            ],
+        )
+    } else {
+        let wrapper = e.import_stub("syscall").unwrap();
+        e.uc.reg_write(RegisterARM64::X23, wrapper).unwrap();
+        program(
+            e,
+            &[
+                0xa9bf_7bfd,
+                0xaa14_03e0, // mov x0,x20
+                0xaa15_03e1, // mov x1,x21
+                0xaa16_03e2, // mov x2,x22
+                0xd63f_02e0, // blr x23
+                0xaa00_03f3,
+                0xa8c1_7bfd,
+            ],
+        )
+    };
+    e.run_onload(&module)?;
+    Ok(e.reg(19)? as i64)
+}
+
+#[test]
+fn clock_syscalls_bind_to_guest_time_and_keep_abi_specific_errno() {
+    use std::time::Duration;
+    for raw in [true, false] {
+        let mut e = Engine::new().unwrap();
+        let ts = e.alloc_data(24, 8).unwrap();
+        let cell = clocks::errno_cell(&e).unwrap();
+        clocks::set_errno(&mut e, 71).unwrap();
+        e.write(ts, &[0xa5; 24]).unwrap();
+        assert!(matches!(
+            invoke_clock(&mut e, raw, 113, 1, ts),
+            Err(Error::Clock(_))
+        ));
+        assert_eq!(e.read(ts, 24).unwrap(), [0xa5; 24]);
+        let wall = Duration::new(1_650_000_001, 999_999_999);
+        let mono = Duration::new(42, 123);
+        e.configure_clock(wall, mono).unwrap();
+        for (id, time) in [
+            (0, wall),
+            (5, wall),
+            (0xffff_ffff_0000_0001, mono),
+            (4, mono),
+            (6, mono),
+            (7, mono),
+        ] {
+            assert_eq!(invoke_clock(&mut e, raw, 113, id, ts).unwrap(), 0);
+            assert_eq!(e.read_u64(ts).unwrap(), time.as_secs());
+            assert_eq!(e.read_u64(ts + 8).unwrap(), u64::from(time.subsec_nanos()));
+        }
+        assert_eq!(invoke_clock(&mut e, raw, 114, 1, 0).unwrap(), 0);
+        assert_eq!(invoke_clock(&mut e, raw, 114, 1, ts).unwrap(), 0);
+        assert!(e.read_u64(ts).unwrap() != 0 || e.read_u64(ts + 8).unwrap() != 0);
+        assert_eq!(e.read(cell, 4).unwrap(), 71_u32.to_le_bytes());
+        let before = e.read(ts, 24).unwrap();
+        assert_eq!(&before[16..], &[0xa5; 8]);
+        for (number, id, pointer, errno) in [
+            (113, 0, 0, 14_u32),
+            (114, 1, u64::MAX, 14),
+            (113, 10, ts, 22),
+            (114, 10, 0, 22),
+        ] {
+            let value = invoke_clock(&mut e, raw, number, id, pointer).unwrap();
+            assert_eq!(value, if raw { -i64::from(errno) } else { -1 });
+            assert_eq!(
+                e.read(cell, 4).unwrap(),
+                if raw { 71_u32 } else { errno }.to_le_bytes()
+            );
+            assert_eq!(e.read(ts, 24).unwrap(), before);
+        }
+        assert_unhooked(&mut e);
+    }
+}

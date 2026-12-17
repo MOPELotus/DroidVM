@@ -153,6 +153,9 @@ fn dispatch(engine: &mut Engine, number: u64, base: u32, abi: Abi, site: u64) ->
                 }),
             };
         }
+        // Android common 6.12 asm-generic/unistd.h:318–321.
+        113 => return crate::clocks::query(engine, "clock_gettime", base, abi),
+        114 => return crate::clocks::query(engine, "clock_getres", base, abi),
         141 => return getpriority(engine, base, abi, site),
         172 => engine.process_id,
         // No parent or primary group is bound. Leave 173, 176 and 177

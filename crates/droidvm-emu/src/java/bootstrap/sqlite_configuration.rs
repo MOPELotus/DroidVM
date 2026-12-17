@@ -1,5 +1,6 @@
 //! Android 16 SQLiteDatabaseConfiguration.java:43–165,218–220,231–236.
 mod copy;
+pub(super) mod journal;
 use super::{class_value::store, locale_list, new_default};
 use crate::java::{
     constructors::{assign, class_value::construct, throwable},

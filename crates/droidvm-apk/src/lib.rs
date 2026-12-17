@@ -64,7 +64,7 @@ pub fn application_services<R: Read + std::io::Seek>(
 /// Typed manifest values. Floats retain their exact IEEE 754 bits and
 /// resource IDs remain distinct from integer literals.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProviderValue {
+pub enum ComponentValue {
     Text(String),
     Integer(i32),
     Boolean(bool),
@@ -72,11 +72,14 @@ pub enum ProviderValue {
     Resource(u32),
 }
 
-/// Provider-specific fields inherited from `PackageItemInfo` and `ComponentInfo`.
+pub use ComponentPresentation as ProviderPresentation;
+pub use ComponentValue as ProviderValue;
+
+/// Fields inherited from `PackageItemInfo` and `ComponentInfo`.
 /// Resource IDs are unresolved. `attribution_tags` retains the literal until
 /// the caller applies the framework's pipe-separated list rules.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct ProviderPresentation {
+pub struct ComponentPresentation {
     pub label: u32,
     pub non_localized_label: Option<String>,
     pub icon: u32,

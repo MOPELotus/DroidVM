@@ -1,5 +1,6 @@
 //! Android 16 literal attributes shared by manifest components.
 use super::{invalid, string, u16_at, u32_at, ApkError, Attributes};
+use crate::{ComponentPresentation, ComponentValue};
 use std::collections::BTreeMap;
 pub(super) const ANDROID: &str = "http://schemas.android.com/apk/res/android";
 // frameworks/base/core/res/res/values/public-final.xml
@@ -229,4 +230,74 @@ pub(super) fn check_identity(attrs: &Attributes<'_>, package: &str) -> Result<()
         return Err(invalid("missing component package"));
     }
     Ok(())
+}
+
+impl Fields<'_> {
+    // Android 16 ParsingPackageUtils.java:3197–3217. A resource takes
+    // precedence over android:value. Resolving android:value references
+    // would require the guest resource configuration, so reject them here.
+    fn metadata_value(&self, budget: &mut usize) -> Result<ComponentValue, ApkError> {
+        if let Some(&(ty, id, _)) = self.values.get("resource") {
+            if ty != 1 || id >> 24 == 0 || id & 0x00ff_0000 == 0 {
+                return Err(invalid("invalid component metadata resource ID"));
+            }
+            return Ok(ComponentValue::Resource(id));
+        }
+        match self.values.get("value") {
+            Some(&(3, _, _)) => self.text("value", budget).map(ComponentValue::Text),
+            Some(&(4, bits, _)) => Ok(ComponentValue::FloatBits(bits)),
+            Some(&(0x12, value, _)) => Ok(ComponentValue::Boolean(value != 0)),
+            Some(&(0x10..=0x1f, value, _)) => Ok(ComponentValue::Integer(value as i32)),
+            _ => Err(invalid("missing or unsupported component metadata value")),
+        }
+    }
+
+    // Android 16 ParsedComponentUtils.java:46–96, ParsedMainComponentUtils.java:106–111.
+    pub(super) fn presentation(
+        &self,
+        budget: &mut usize,
+    ) -> Result<ComponentPresentation, ApkError> {
+        let reference = |key: &str| match self.values.get(key) {
+            None | Some(&(1, 0, _)) => Ok(0),
+            Some(&(1, id, _)) if id >> 24 != 0 && id & 0x00ff_0000 != 0 => Ok(id),
+            _ => Err(invalid(&format!("expected resource android:{key}"))),
+        };
+        let (label, non_localized_label) = if matches!(self.values.get("label"), Some((3, _, _))) {
+            (0, Some(self.text("label", budget)?))
+        } else {
+            (reference("label")?, None)
+        };
+        Ok(ComponentPresentation {
+            label,
+            non_localized_label,
+            icon: reference("icon")?,
+            round_icon: reference("roundIcon")?,
+            logo: reference("logo")?,
+            banner: reference("banner")?,
+            description: reference("description")?,
+            attribution_tags: self
+                .values
+                .contains_key("attributionTags")
+                .then(|| self.text("attributionTags", budget))
+                .transpose()?,
+        })
+    }
+
+    pub(super) fn insert_metadata(
+        &self,
+        entries: &mut BTreeMap<String, ComponentValue>,
+        order: &mut Vec<String>,
+        budget: &mut usize,
+    ) -> Result<(), ApkError> {
+        let name = self.text("name", budget)?;
+        let value = self.metadata_value(budget)?;
+        *budget = budget
+            .checked_sub(name.len())
+            .ok_or_else(|| invalid("component metadata key order exceeds limit"))?;
+        order.push(name.clone());
+        if entries.insert(name, value).is_some() {
+            return Err(invalid("duplicate component meta-data key"));
+        }
+        Ok(())
+    }
 }

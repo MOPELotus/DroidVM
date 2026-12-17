@@ -159,3 +159,42 @@ fn invalid_or_unresolved_launch_attributes_do_not_become_defaults() {
     assert!(one(&[], &heavy, &[], false).is_err());
     assert!(one(&[], &heavy, &[text("process", ":worker")], false).is_ok());
 }
+
+#[test]
+fn service_metadata_and_labels_do_not_leak_between_siblings() {
+    let xml = manifest(|xml| {
+        let service = word("service");
+        let meta = word("meta-data");
+        start(xml, service, &[NAME, text("label", "example.Value")]);
+        start(
+            xml,
+            meta,
+            &[KEY, attr("resource", 0x0100_0008, 0x7f01_0001)],
+        );
+        end(xml, meta);
+        start(xml, meta, &[text("name", "Other"), VALUE]);
+        end(xml, meta);
+        end(xml, service);
+        start(xml, service, &[text("name", "Other")]);
+        end(xml, service);
+    });
+    let entries = parse(&xml).unwrap();
+    assert_eq!(
+        entries[0].presentation.non_localized_label.as_deref(),
+        Some("example.Value")
+    );
+    assert_eq!(entries[0].meta_data_order, ["example.Key", "Other"]);
+    assert_eq!(
+        entries[0].meta_data["example.Key"],
+        crate::ComponentValue::Resource(0x7f01_0001)
+    );
+    assert_eq!(
+        entries[0].meta_data["Other"],
+        crate::ComponentValue::Text("example.Value".into())
+    );
+    assert!(entries[1].meta_data.is_empty());
+    assert_eq!(
+        entries[1].presentation,
+        crate::ComponentPresentation::default()
+    );
+}

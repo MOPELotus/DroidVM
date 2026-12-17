@@ -35,6 +35,10 @@ pub struct ServiceEntry {
     /// Declared value before the platform feature flag is applied.
     pub system_user_only: bool,
     pub visible_to_instant_apps: bool,
+    pub presentation: crate::ComponentPresentation,
+    /// Preserve declaration order for keys with identical Java string hashes.
+    pub meta_data_order: Vec<String>,
+    pub meta_data: std::collections::BTreeMap<String, crate::ComponentValue>,
 }
 
 struct Application {
@@ -113,6 +117,9 @@ fn service(
         }
     };
     Ok(ServiceEntry {
+        presentation: fields.presentation(budget)?,
+        meta_data_order: Vec::new(),
+        meta_data: std::collections::BTreeMap::new(),
         name,
         process,
         permission: fields.permission("permission", app.permission.as_deref(), budget)?,
@@ -139,6 +146,7 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<ServiceEntry>, ApkError> {
     let mut app = None;
     let mut in_app = false;
     let mut in_service = false;
+    let mut metadata = false;
     let mut explicit_exported = false;
     let mut entries = Vec::new();
     let mut budget = 16 * 1024 * 1024;
@@ -148,6 +156,9 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<ServiceEntry>, ApkError> {
         }
         if depth <= 2 {
             in_service = depth == 2 && in_app && element == "service";
+        }
+        if depth <= 3 {
+            metadata = depth == 3 && in_service && element == "meta-data";
         }
         match depth {
             0 => package = read_package(&attrs)?,
@@ -175,6 +186,17 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<ServiceEntry>, ApkError> {
                 let application = app.as_ref().ok_or_else(|| invalid("missing application"))?;
                 entries.push(service(&fields, &package, application, &mut budget)?);
             }
+            3 if metadata => {
+                let entry = entries
+                    .last_mut()
+                    .ok_or_else(|| invalid("missing service"))?;
+                Fields::read(&attrs)?.insert_metadata(
+                    &mut entry.meta_data,
+                    &mut entry.meta_data_order,
+                    &mut budget,
+                )?;
+            }
+            _ if metadata => return Err(invalid("unexpected service meta-data child")),
             3 if in_service && element == "intent-filter" => {
                 // ParsedServiceUtils.java:179–193 counts filters even without actions.
                 Fields::read(&attrs)?;

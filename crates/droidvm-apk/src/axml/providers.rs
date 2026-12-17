@@ -5,58 +5,13 @@ use super::{
     component::{check_identity, Fields},
     invalid, walk, ApkError,
 };
-use crate::{ProviderEntry, ProviderPresentation, ProviderValue};
+use crate::ProviderEntry;
+#[cfg(test)]
+use crate::{ProviderPresentation, ProviderValue};
 pub(crate) use startup::select as startup;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Fields<'_> {
-    // Android 16 ParsingPackageUtils.java:3197–3217. A resource takes
-    // precedence over android:value. Resolving android:value references
-    // would require the guest resource configuration, so reject them here.
-    fn metadata_value(&self, budget: &mut usize) -> Result<ProviderValue, ApkError> {
-        if let Some(&(ty, id, _)) = self.values.get("resource") {
-            if ty != 1 || id >> 24 == 0 || id & 0x00ff_0000 == 0 {
-                return Err(invalid("invalid provider metadata resource ID"));
-            }
-            return Ok(ProviderValue::Resource(id));
-        }
-        match self.values.get("value") {
-            Some(&(3, _, _)) => self.text("value", budget).map(ProviderValue::Text),
-            Some(&(4, bits, _)) => Ok(ProviderValue::FloatBits(bits)),
-            Some(&(0x12, value, _)) => Ok(ProviderValue::Boolean(value != 0)),
-            Some(&(0x10..=0x1f, value, _)) => Ok(ProviderValue::Integer(value as i32)),
-            _ => Err(invalid("missing or unsupported provider metadata value")),
-        }
-    }
-
-    // Android 16 ParsedComponentUtils.java:46–96, ParsedMainComponentUtils.java:106–111.
-    fn presentation(&self, budget: &mut usize) -> Result<ProviderPresentation, ApkError> {
-        let reference = |key: &str| match self.values.get(key) {
-            None | Some(&(1, 0, _)) => Ok(0),
-            Some(&(1, id, _)) if id >> 24 != 0 && id & 0x00ff_0000 != 0 => Ok(id),
-            _ => Err(invalid(&format!("expected resource android:{key}"))),
-        };
-        let (label, non_localized_label) = if matches!(self.values.get("label"), Some((3, _, _))) {
-            (0, Some(self.text("label", budget)?))
-        } else {
-            (reference("label")?, None)
-        };
-        Ok(ProviderPresentation {
-            label,
-            non_localized_label,
-            icon: reference("icon")?,
-            round_icon: reference("roundIcon")?,
-            logo: reference("logo")?,
-            banner: reference("banner")?,
-            description: reference("description")?,
-            attribution_tags: self
-                .values
-                .contains_key("attributionTags")
-                .then(|| self.text("attributionTags", budget))
-                .transpose()?,
-        })
-    }
-
     fn provider(
         &self,
         target_sdk: u32,
@@ -181,18 +136,14 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
             }
             3 if metadata => {
                 let fields = Fields::read(&attrs)?;
-                let name = fields.text("name", &mut budget)?;
-                let value = fields.metadata_value(&mut budget)?;
                 let entry = providers
                     .last_mut()
                     .ok_or_else(|| invalid("missing provider"))?;
-                budget = budget
-                    .checked_sub(name.len())
-                    .ok_or_else(|| invalid("provider metadata key order exceeds limit"))?;
-                entry.meta_data_order.push(name.clone());
-                if entry.meta_data.insert(name, value).is_some() {
-                    return Err(invalid("duplicate provider meta-data key"));
-                }
+                fields.insert_metadata(
+                    &mut entry.meta_data,
+                    &mut entry.meta_data_order,
+                    &mut budget,
+                )?;
             }
             // A nested grant can turn grantUriPermissions on even if the
             // attribute says false. Do not discard the path restrictions.

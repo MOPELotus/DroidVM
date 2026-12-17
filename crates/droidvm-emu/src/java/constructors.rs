@@ -359,7 +359,7 @@ fn apply_body(
         "java/util/ArrayList" => {
             array_list_storage(engine, object, declaration, argument.as_ref())?;
         }
-        "android/util/SparseArray" => sparse_array_zero(engine, object)?,
+        "android/util/SparseArray" | "android/util/SparseBooleanArray" => sparse_array_zero(engine, object, &declaration.class)?,
         "java/util/concurrent/atomic/AtomicInteger"
         | "java/util/concurrent/atomic/AtomicBoolean" => {
             atomic_value(engine, object, declaration, argument.as_ref())?;
@@ -558,48 +558,38 @@ fn builder_buffer(
     Ok(())
 }
 
-fn sparse_array_zero(engine: &mut Engine, object: u64) -> Result<(), Error> {
-    // The selected no-arg body delegates this(0). Only the zero-capacity
-    // path is specialized here; VMRuntime's unpadded allocation is not guessed.
-    assign(
-        engine,
-        object,
-        "android/util/SparseArray",
-        "mGarbage",
-        "Z",
-        Value::Int(0),
-    )?;
+// Android 16 SparseBooleanArray.java:52–71,345–349. Both no-arg
+// constructors delegate to zero capacity and share EmptyArray storage.
+fn sparse_array_zero(engine: &mut Engine, object: u64, owner: &str) -> Result<(), Error> {
+    let (values, ty) = if owner == "android/util/SparseArray" {
+        assign(engine, object, owner, "mGarbage", "Z", Value::Int(0))?;
+        ("OBJECT", "[Ljava/lang/Object;")
+    } else {
+        ("BOOLEAN", "[Z")
+    };
     super::classes::initialize_engine(engine, "libcore/util/EmptyArray", engine.current_tid)?;
-    for (field, shared, descriptor) in [
-        ("mKeys", "INT", "[I"),
-        ("mValues", "OBJECT", "[Ljava/lang/Object;"),
-    ] {
-        let value = engine.java_methods.classes["libcore/util/EmptyArray"]
+    for (field, shared, descriptor) in [("mKeys", "INT", "[I"), ("mValues", values, ty)] {
+        let Some(&Value::Reference(id)) = engine.java_methods.classes["libcore/util/EmptyArray"]
             .fields
             .get(&(shared.into(), descriptor.into()))
-            .cloned()
-            .ok_or_else(|| invalid("EmptyArray shared field unavailable"))?;
-        if !matches!(value, Value::Reference(_)) {
-            return Err(invalid("EmptyArray field has wrong type"));
+        else {
+            return Err(invalid("EmptyArray shared field unavailable"));
+        };
+        if super::arrays::descriptor(engine, id) != Some(descriptor)
+            || super::arrays::length(engine, id)? != 0
+        {
+            return Err(invalid("expected typed empty sparse array storage"));
         }
         assign(
             engine,
             object,
-            "android/util/SparseArray",
+            owner,
             field,
             descriptor,
-            value,
+            Value::Reference(id),
         )?;
     }
-    assign(
-        engine,
-        object,
-        "android/util/SparseArray",
-        "mSize",
-        "I",
-        Value::Int(0),
-    )?;
-    Ok(())
+    assign(engine, object, owner, "mSize", "I", Value::Int(0))
 }
 
 /// Internal bootstrap constructors may run recursively during their own
@@ -1451,6 +1441,33 @@ mod tests {
     fn array_list(engine: &mut Engine) -> u64 {
         super::super::instances::allocate(engine, "Caller", "Ljava/util/ArrayList;").unwrap()
     }
+    #[test]
+    fn sparse_boolean_array_shares_only_the_typed_empty_arrays() {
+        let mut e = Engine::new().unwrap();
+        let owner = "android/util/SparseBooleanArray";
+        for _ in 0..2 {
+            let id = super::super::bootstrap::new_default(
+                &mut e,
+                owner,
+                "Landroid/util/SparseBooleanArray;",
+            )
+            .unwrap();
+            let instance = &e.java_instances.values[&id];
+            assert_eq!(instance.construction, Construction::Complete);
+            assert_eq!(
+                instance.fields[&(owner.into(), "mSize".into(), "I".into())],
+                Value::Int(0)
+            );
+            for (key, name, ty) in [("mKeys", "INT", "[I"), ("mValues", "BOOLEAN", "[Z")] {
+                assert_eq!(
+                    instance.fields[&(owner.into(), key.into(), ty.into())],
+                    e.java_methods.classes["libcore/util/EmptyArray"].fields
+                        [&(name.into(), ty.into())]
+                );
+            }
+        }
+    }
+
     #[test]
     fn sparse_array_default_delegates_zero_capacity_and_preserves_shared_array_identity() {
         let mut engine = Engine::new().unwrap();

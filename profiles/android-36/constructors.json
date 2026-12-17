@@ -251,6 +251,17 @@
       ]
     },
     {
+      "class": "android/util/SparseBooleanArray",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/SparseBooleanArray.java",
+      "source_sha256": "916a33ec62cddf3cccf140c7aa1a163b526f25fe5e8afbe0a0d9655156cda333",
+      "effects": [
+        "SparseBooleanArray.java:52\u201371. Delegate to this(0), reuse EmptyArray.INT and EmptyArray.BOOLEAN, then set mSize to zero."
+      ]
+    },
+    {
       "class": "android/util/SparseArray",
       "descriptor": "()V",
       "access_flags": 1,

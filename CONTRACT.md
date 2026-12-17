@@ -169,6 +169,8 @@ pub enum Construction {
 
 `LinkedHashSet` 的无参和容量构造使用按插入顺序链接的 LinkedHashMap。支持 add、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶、访问顺序及迭代器暂不支持。
 
+`SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
+
 `JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。
 
 ### 2.3 值

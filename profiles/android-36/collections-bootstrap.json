@@ -609,6 +609,40 @@
       "type_only": false
     },
     {
+      "name": "android/util/SparseBooleanArray",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/SparseBooleanArray.java",
+      "source_sha256": "916a33ec62cddf3cccf140c7aa1a163b526f25fe5e8afbe0a0d9655156cda333",
+      "source_declaration": "public class SparseBooleanArray implements Cloneable",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mKeys",
+          "descriptor": "[I",
+          "flags": 2,
+          "seed": null
+        },
+        {
+          "name": "mValues",
+          "descriptor": "[Z",
+          "flags": 2,
+          "seed": null
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 2,
+          "seed": null
+        }
+      ],
+      "initializer": "empty",
+      "type_only": false
+    },
+    {
       "name": "android/util/SparseArray",
       "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/SparseArray.java",
       "source_sha256": "70ec0d466bd9832d49caef5ae49633ebd1143bd7ae81862e4016282ba36d74b8",

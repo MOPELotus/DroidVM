@@ -261,7 +261,7 @@ fn failed_open_does_not_publish_a_database_or_leave_locks_held() {
             let error = writable(&mut e, id, range).unwrap_err();
             if key == 0 {
                 assert!(
-                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("createInMemory")),
+                    matches!(error, Error::JavaLinkingUnavailable(ref s) if s.contains("SQLiteDatabase.<init>")),
                     "{error:?}"
                 );
             } else {

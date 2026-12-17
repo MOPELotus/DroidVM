@@ -1,5 +1,6 @@
 //! Android 16 SQLiteOpenHelper.java:59–77,92–118,163–195,277–280.
-//! Only the helper is constructed here. Opening is a later database operation.
+//! Construction is lazy. Opening is requested separately.
+pub(in crate::java) mod open;
 use super::{class_value::store, new_default};
 use crate::java::{
     assignability,
@@ -183,10 +184,21 @@ pub(in crate::java) fn definition(class: &str) -> Option<droidvm_apk::dex::Metho
     })
 }
 
+const OPEN: &str = "android/database/sqlite/SQLiteDatabase$OpenParams";
+const MEMBERS: [(&str, &str); 8] = [
+    ("mOpenFlags", "I"),
+    ("mCursorFactory", FACTORY),
+    ("mErrorHandler", "Landroid/database/DatabaseErrorHandler;"),
+    ("mLookasideSlotSize", "I"),
+    ("mLookasideSlotCount", "I"),
+    ("mIdleConnectionTimeout", "J"),
+    ("mJournalMode", STRING),
+    ("mSyncMode", STRING),
+];
+
 // SQLiteDatabase.java:2974–2995,3293–3296. The immutable copy contains
 // the builder's eight fields, including the original reference identities.
 pub(in crate::java) fn build(e: &mut Engine, builder: u64) -> Result<u64, Error> {
-    const OPEN: &str = "android/database/sqlite/SQLiteDatabase$OpenParams";
     use crate::java::instances::Construction;
     if !e
         .java_instances
@@ -197,16 +209,7 @@ pub(in crate::java) fn build(e: &mut Engine, builder: u64) -> Result<u64, Error>
         return Err(invalid());
     }
     construct(e, &[OPEN], |e, id, owner| {
-        for (field, ty) in [
-            ("mOpenFlags", "I"),
-            ("mCursorFactory", FACTORY),
-            ("mErrorHandler", "Landroid/database/DatabaseErrorHandler;"),
-            ("mLookasideSlotSize", "I"),
-            ("mLookasideSlotCount", "I"),
-            ("mIdleConnectionTimeout", "J"),
-            ("mJournalMode", STRING),
-            ("mSyncMode", STRING),
-        ] {
+        for (field, ty) in MEMBERS {
             let value = e.java_instances.values[&builder]
                 .fields
                 .get(&(BUILDER.into(), field.into(), ty.into()))

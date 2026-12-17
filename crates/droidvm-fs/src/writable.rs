@@ -1,5 +1,5 @@
 //! Explicit guest-writable storage. A caller declares one root directory; the
-//! guest may create, read, extend and truncate regular files beneath it.
+//! guest may create, read, write, truncate, rename and unlink regular files.
 //!
 //! Nothing here touches a host filesystem: bytes live in the VM until the
 //! caller reads them back. Paths outside a declared root stay unmodeled, so a
@@ -16,47 +16,52 @@ pub const MAX_WRITABLE_FILE: usize = 16 * 1024 * 1024;
 /// Host-side ceiling for the whole writable store.
 pub const MAX_WRITABLE_TOTAL: usize = 64 * 1024 * 1024;
 
-#[derive(Debug)]
-struct File {
-    bytes: Vec<u8>,
-}
+mod file;
+use file::File;
+pub(crate) use file::Handle;
 
 #[derive(Debug, Default)]
 struct Store {
-    /// Explicitly declared directories. A name is either a file or a
-    /// directory, never both, so a guest cannot observe two kinds at one path.
     directories: BTreeSet<Vec<u8>>,
-    files: BTreeMap<Vec<u8>, File>,
+    files: BTreeMap<Vec<u8>, u64>,
+    nodes: BTreeMap<u64, File>,
+    next: u64,
     total: usize,
 }
 
 impl Store {
-    fn insert(&mut self, name: Vec<u8>, bytes: Vec<u8>) -> Result<(), u32> {
-        // A declared directory owns this name: a file must never replace it.
-        if self.directories.contains(&name) {
-            return Err(21);
+    fn lookup(&self, name: &[u8]) -> Result<u64, u32> {
+        self.files.get(name).copied().ok_or(2)
+    }
+
+    fn validate_parent(&self, name: &[u8]) -> Result<(), u32> {
+        if name
+            .iter()
+            .enumerate()
+            .any(|(i, &c)| c == b'/' && self.files.contains_key(&name[..i]))
+        {
+            return Err(20);
         }
-        let added = bytes.len();
-        let existing = self.files.get(&name).map_or(0, |file| file.bytes.len());
-        // Replacing a file reclaims its old length.
-        if self.total - existing + added > MAX_WRITABLE_TOTAL {
-            return Err(28);
-        }
-        self.total = self.total - existing + added;
-        self.files.insert(name, File { bytes });
         Ok(())
     }
 
-    fn truncate(&mut self, name: &[u8], length: usize) -> Result<(), u32> {
-        let Some(file) = self.files.get_mut(name) else {
-            return Err(2);
-        };
-        if length > MAX_WRITABLE_FILE {
-            return Err(27);
+    // Nested files may have been seeded without declaring each ancestor.
+    // Never replace such a subtree with a regular file.
+    fn directory(&self, name: &[u8]) -> bool {
+        if self.directories.contains(name) {
+            return true;
         }
-        self.total = self.total - file.bytes.len() + length;
-        file.bytes.resize(length, 0);
-        Ok(())
+        let mut prefix = name.to_vec();
+        prefix.push(b'/');
+        self.files
+            .range(prefix.clone()..)
+            .next()
+            .is_some_and(|(key, _)| key.starts_with(&prefix))
+            || self
+                .directories
+                .range(prefix.clone()..)
+                .next()
+                .is_some_and(|key| key.starts_with(&prefix))
     }
 }
 
@@ -120,7 +125,7 @@ impl Writable {
         self.name(path).is_some()
     }
 
-    /// True when `path` names an existing file directly under the root.
+    /// True when `path` names an existing file beneath the root.
     pub fn has_file(&self, path: &[u8]) -> bool {
         let Some(name) = self.name(path) else {
             return false;
@@ -152,6 +157,7 @@ impl Writable {
     pub fn create_directory(&self, path: &[u8]) -> Result<(), u32> {
         let name = self.name(path).ok_or(2_u32)?;
         let mut store = self.store.lock().map_err(|_| 5_u32)?;
+        store.validate_parent(name)?;
         if store.files.contains_key(name) {
             return Err(17);
         }
@@ -164,13 +170,15 @@ impl Writable {
         path == self.root.as_slice()
     }
 
-    /// Create or replace a file with the given bytes.
+    /// Create a new file or replace the contents of a named regular file.
+    /// Existing descriptors retain their cursor and observe the new contents.
     pub fn create(&self, path: &[u8], bytes: Vec<u8>) -> Result<(), u32> {
         let name = self.name(path).ok_or(2_u32)?;
         if bytes.len() > MAX_WRITABLE_FILE {
             return Err(27);
         }
         let mut store = self.store.lock().map_err(|_| 5_u32)?;
+        store.validate_parent(name)?;
         store.insert(name.to_vec(), bytes)
     }
 
@@ -178,48 +186,78 @@ impl Writable {
     pub fn read(&self, path: &[u8]) -> Option<Vec<u8>> {
         let name = self.name(path)?;
         let store = self.store.lock().ok()?;
-        store.files.get(name).map(|file| file.bytes.clone())
+        let id = store.files.get(name)?;
+        Some(store.nodes.get(id)?.bytes.clone())
     }
 
     /// Overwrite a byte range, extending the file with zeros when needed.
     pub fn write_at(&self, path: &[u8], offset: usize, data: &[u8]) -> Result<(), u32> {
         let name = self.name(path).ok_or(2_u32)?;
         let mut store = self.store.lock().map_err(|_| 5_u32)?;
-        let end = offset.checked_add(data.len()).ok_or(27_u32)?;
-        if end > MAX_WRITABLE_FILE {
-            return Err(27);
-        }
-        // Compute the growth before borrowing the file, so `total` and `files`
-        // are never borrowed at the same time.
-        let current = store.files.get(name).ok_or(2_u32)?.bytes.len();
-        let grow = end.saturating_sub(current);
-        if store.total + grow > MAX_WRITABLE_TOTAL {
-            return Err(28);
-        }
-        let file = store.files.get_mut(name).ok_or(2_u32)?;
-        if grow != 0 {
-            file.bytes.resize(end, 0);
-        }
-        file.bytes[offset..end].copy_from_slice(data);
-        store.total += grow;
-        Ok(())
+        let id = store.lookup(name)?;
+        store.write(id, offset, data)
     }
 
     /// Set the file length, zero-filling an extension.
     pub fn truncate(&self, path: &[u8], length: usize) -> Result<(), u32> {
         let name = self.name(path).ok_or(2_u32)?;
         let mut store = self.store.lock().map_err(|_| 5_u32)?;
-        store.truncate(name, length)
+        let id = store.lookup(name)?;
+        store.resize(id, length)?;
+        Ok(())
     }
 
     /// Current file length, or `None` when the file does not exist.
     pub fn length(&self, path: &[u8]) -> Option<usize> {
         let name = self.name(path)?;
         let store = self.store.lock().ok()?;
-        store.files.get(name).map(|file| file.bytes.len())
+        let id = store.files.get(name)?;
+        Some(store.nodes.get(id)?.bytes.len())
     }
 
-    /// Every file name directly under the root, sorted.
+    /// Atomically rename one regular file, replacing a regular destination.
+    /// Both names must be in the same directory beneath this writable root.
+    /// Open handles to a replaced file retain its data until the last close.
+    pub fn rename(&self, from: &[u8], to: &[u8]) -> Result<(), u32> {
+        let old = self.name(from).ok_or(2_u32)?;
+        let new = self.name(to).ok_or(2_u32)?;
+        let parent = |path: &[u8]| path.iter().rposition(|&b| b == b'/').map_or(0, |p| p + 1);
+        if old[..parent(old)] != new[..parent(new)] {
+            return Err(18);
+        }
+        let mut store = self.store.lock().map_err(|_| 5_u32)?;
+        if store.directory(old) || store.directory(new) {
+            return Err(21);
+        }
+        let id = store.lookup(old)?;
+        if old == new {
+            return Ok(());
+        }
+        // All validation precedes mutation. The lock covers both directory
+        // entries and the display name read through /proc/self/fd.
+        let name = new.to_vec();
+        let key = name.clone();
+        store.nodes.get_mut(&id).ok_or(5_u32)?.name = name;
+        store.files.remove(old);
+        if let Some(replaced) = store.files.insert(key, id) {
+            store.detach(replaced);
+        }
+        Ok(())
+    }
+
+    /// Remove a regular file's directory entry. Existing opens remain usable.
+    pub fn unlink(&self, path: &[u8]) -> Result<(), u32> {
+        let name = self.name(path).ok_or(2_u32)?;
+        let mut store = self.store.lock().map_err(|_| 5_u32)?;
+        if store.directory(name) {
+            return Err(21);
+        }
+        let id = store.files.remove(name).ok_or(2_u32)?;
+        store.detach(id);
+        Ok(())
+    }
+
+    /// Every file name beneath the root, sorted.
     pub fn names(&self) -> Vec<Vec<u8>> {
         let Ok(store) = self.store.lock() else {
             return Vec::new();
@@ -227,6 +265,9 @@ impl Writable {
         store.files.keys().cloned().collect()
     }
 }
+
+#[cfg(test)]
+mod rename_tests;
 
 #[cfg(test)]
 mod tests {

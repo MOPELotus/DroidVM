@@ -7,7 +7,7 @@ pub use writable::{Writable, MAX_WRITABLE_FILE, MAX_WRITABLE_TOTAL};
 
 use std::sync::{
     atomic::{AtomicU32, AtomicU64, Ordering},
-    Arc, Mutex,
+    Arc,
 };
 
 const APPEND: u32 = 0x400;
@@ -79,14 +79,11 @@ enum Contents {
     Regular(Arc<[u8]>),
 }
 
-// A writable file keeps its root and path so a write can commit bytes back.
-// Aliases share one description, so the mirrored bytes need interior
-// mutability; the store stays authoritative for the file contents.
+// A fresh description retains the file identity selected at open time.
+// Duplicates share the description and cursor, independent opens only the data.
 struct WritableFile {
-    bytes: Mutex<Vec<u8>>,
+    file: writable::Handle,
     cursor: AtomicU64,
-    root: crate::Writable,
-    path: Vec<u8>,
 }
 
 // Each open owns a new description. Duplicates share its immutable bytes and
@@ -424,10 +421,20 @@ impl Descriptors {
     ) -> Result<i32, OpenError> {
         self.open_read_only(flags, Contents::Regular(bytes), Some(path.to_vec()))
     }
+    /// Resolve a guest descriptor path, including writable files that moved
+    /// or were unlinked after the open. Linux marks unlinked names as deleted.
+    pub fn link_target_owned(&self, fd: i32) -> Option<Vec<u8>> {
+        if let Some(file) = self.writable(fd) {
+            return file.file.path();
+        }
+        self.link_target(fd).map(<[u8]>::to_vec)
+    }
+
+    /// Borrow stable paths only. Use `link_target_owned` after a rename or unlink.
     pub fn link_target(&self, fd: i32) -> Option<&[u8]> {
         match &self.entry(fd)?.file.node {
             Node::File(file) => file.path.as_deref(),
-            Node::Writable(file) => Some(&file.path),
+            Node::Writable(file) => file.file.original_path(),
             Node::FdDirectory(_) => Some(b"/proc/self/fd"),
             Node::Device(Target::Null) => Some(b"/dev/null"),
             Node::Device(Target::Urandom) => Some(b"/dev/urandom"),
@@ -480,11 +487,13 @@ impl Descriptors {
         }
     }
 
-    /// Open a guest-writable file with its current bytes and a private cursor.
+    /// Open an existing guest-writable file with a private cursor. The path
+    /// lookup is authoritative even if the caller's earlier snapshot predates
+    /// a truncation. Keep the snapshot parameter for existing callers.
     pub fn open_writable(
         &mut self,
         flags: u32,
-        bytes: Vec<u8>,
+        _bytes: Vec<u8>,
         root: crate::Writable,
         path: Vec<u8>,
     ) -> Result<i32, OpenError> {
@@ -495,10 +504,8 @@ impl Descriptors {
         }
         self.insert(Entry::new(
             Node::Writable(WritableFile {
-                bytes: Mutex::new(bytes),
+                file: writable::Handle::open(root, path).map_err(OpenError::from_errno)?,
                 cursor: AtomicU64::new(0),
-                root,
-                path,
             }),
             flags,
         ))
@@ -506,28 +513,20 @@ impl Descriptors {
 
     /// Copy the bytes of a writable file at an absolute offset.
     pub fn writable_at(&self, fd: i32, offset: u64) -> Option<Vec<u8>> {
-        let file = self.writable(fd)?;
-        let bytes = file.bytes.lock().ok()?;
-        let start = offset.min(bytes.len() as u64) as usize;
-        Some(bytes[start..].to_vec())
+        self.writable(fd)?.file.read(offset)
     }
 
     /// Current length of a writable file.
     pub fn writable_length(&self, fd: i32) -> Option<usize> {
-        let file = self.writable(fd)?;
-        Some(file.bytes.lock().ok()?.len())
+        self.writable(fd)?.file.length()
     }
 
     /// Commit a write at an absolute offset and return the bytes written.
-    /// The store stays authoritative; the description mirrors the new bytes.
     pub fn writable_write_at(&mut self, fd: i32, offset: usize, data: &[u8]) -> Result<usize, u32> {
         let Some(file) = self.writable(fd) else {
             return Err(9);
         };
-        file.root.write_at(&file.path, offset, data)?;
-        let refreshed = file.root.read(&file.path).ok_or(2_u32)?;
-        let mut bytes = file.bytes.lock().map_err(|_| 5_u32)?;
-        *bytes = refreshed;
+        file.file.write(offset, data)?;
         Ok(data.len())
     }
 
@@ -569,11 +568,7 @@ impl Descriptors {
         let Some(file) = self.writable(fd) else {
             return Err(9);
         };
-        file.root.truncate(&file.path, length)?;
-        let refreshed = file.root.read(&file.path).ok_or(2_u32)?;
-        let mut bytes = file.bytes.lock().map_err(|_| 5_u32)?;
-        *bytes = refreshed;
-        Ok(())
+        file.file.truncate(length)
     }
 
     /// Borrow bytes at an absolute offset without changing the shared position.

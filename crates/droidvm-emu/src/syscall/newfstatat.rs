@@ -64,10 +64,10 @@ fn descriptor(engine: &Engine, name: &[u8]) -> Option<(i32, droidvm_fs::Target)>
     Some((fd, engine.descriptors.get(fd)?.target))
 }
 
-fn link_text(engine: &Engine, fd: i32) -> Result<&[u8], Error> {
+fn link_text(engine: &Engine, fd: i32) -> Result<Vec<u8>, Error> {
     engine
         .descriptors
-        .link_target(fd)
+        .link_target_owned(fd)
         .ok_or_else(|| Error::UnsupportedImport(format!("no guest path for fd {fd}")))
 }
 
@@ -91,8 +91,8 @@ pub(crate) fn readlink(engine: &mut Engine, base: u32, abi: super::Abi) -> Resul
         return abi.failure(engine, ENOENT);
     };
     let target = link_text(engine, fd)?;
-    let bytes = target[..target.len().min(count as usize)].to_vec();
-    crate::libc_memory::write(engine, buffer, &bytes)?;
+    let bytes = &target[..target.len().min(count as usize)];
+    crate::libc_memory::write(engine, buffer, bytes)?;
     engine.set_ret(bytes.len() as u64)
 }
 
@@ -264,6 +264,58 @@ mod tests {
         engine.write(address, text.as_bytes()).unwrap();
         engine.write_u32(address + text.len() as u64, 0).unwrap();
         address
+    }
+
+    fn check_link(e: &mut Engine, fd: i32, expected: &[u8], size: u64) {
+        use super::super::stat::Node;
+        let name = format!("/proc/self/fd/{fd}");
+        assert_eq!(
+            lookup(e, name.as_bytes(), false).unwrap(),
+            Some(Node::Regular { size })
+        );
+        assert_eq!(
+            lookup(e, name.as_bytes(), true).unwrap(),
+            Some(Node::Link {
+                size: expected.len() as u64
+            })
+        );
+        let pointer = path(e, &name);
+        let buffer = e.alloc_data(128, 8).unwrap();
+        for limit in [3, 128] {
+            e.write(buffer, &[0xff; 128]).unwrap();
+            e.uc.reg_write(RegisterARM64::X0, (-100_i64) as u64)
+                .unwrap();
+            e.uc.reg_write(RegisterARM64::X1, pointer).unwrap();
+            e.uc.reg_write(RegisterARM64::X2, buffer).unwrap();
+            e.uc.reg_write(RegisterARM64::X3, limit).unwrap();
+            super::super::dispatch(e, 78, 0, super::super::Abi::Raw, 0).unwrap();
+            let n = expected.len().min(limit as usize);
+            assert_eq!(e.reg(0).unwrap(), n as u64);
+            assert_eq!(e.read(buffer, n).unwrap(), &expected[..n]);
+            assert_eq!(e.read(buffer + n as u64, 1).unwrap(), [0xff]);
+        }
+    }
+
+    #[test]
+    fn proc_links_track_writable_names_while_following_the_open_file() {
+        let mut e = Engine::new().unwrap();
+        e.mount_writable(b"/data/files").unwrap();
+        let src = b"/data/files/current";
+        let dest = b"/data/files/old";
+        let root = e.writable_root(src).unwrap().clone();
+        root.create(src, b"abcd".to_vec()).unwrap();
+        root.create(dest, b"ab".to_vec()).unwrap();
+        let file = crate::files::open_path(&mut e, src, 0).unwrap().unwrap();
+        let old = crate::files::open_path(&mut e, dest, 0).unwrap().unwrap();
+        check_link(&mut e, file, src, 4);
+        root.rename(src, dest).unwrap();
+        check_link(&mut e, file, dest, 4);
+        check_link(&mut e, old, b"/data/files/old (deleted)", 2);
+        root.unlink(dest).unwrap();
+        root.create(dest, b"replacement".to_vec()).unwrap();
+        check_link(&mut e, file, b"/data/files/old (deleted)", 4);
+        let current = crate::files::open_path(&mut e, dest, 0).unwrap().unwrap();
+        check_link(&mut e, current, dest, 11);
     }
 
     #[test]

@@ -169,7 +169,7 @@ pub enum Construction {
 
 `Arrays.asList` 保留引用数组作为底层存储。无参 toArray 返回独立快照。在无兼容性覆盖的环境，目标 SDK 低于 35 时保留原组件类型，从 35 起返回 Object[]。客体应用子类可直接调用继承的 getApplicationInfo 读取目标 SDK。
 
-`LinkedHashSet` 的无参和容量构造使用按插入顺序链接的 LinkedHashMap。支持 add、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶、访问顺序及迭代器暂不支持。
+`LinkedHashSet` 的无参、容量和集合构造使用按插入顺序链接的 LinkedHashMap。集合构造先按来源长度确定容量，再按迭代顺序去重。支持 add、remove、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶、访问顺序及迭代器暂不支持。普通 HashSet 也支持删除，字符串按 UTF-16 内容比较，其他键使用对象标识。
 
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
 

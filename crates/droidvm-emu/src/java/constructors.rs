@@ -167,7 +167,7 @@ fn super_arguments(
         } else if declaration.class == loader::BOOT {
             (loader::PARENT_CTOR, Some(Value::Reference(0)))
         } else if declaration.class == "java/util/LinkedHashSet" {
-            // Both public overloads supply 0.75f and true. Only capacity varies.
+            // The empty and capacity overloads supply 0.75f and true.
             ("(IFZ)V", Some(argument.cloned().unwrap_or(Value::Int(16))))
         } else if declaration.class == "java/lang/StringBuilder" {
             let length = match argument {
@@ -195,6 +195,7 @@ fn run_owner(
     declaration: &Declaration,
     argument: Option<Value>,
 ) -> Result<(), Error> {
+    use super::bytecode::hash_set::linked;
     let instance = &engine.java_instances.values[&object];
     if instance.construction != Construction::Running(engine.current_tid)
         || instance.constructed_owners.contains(&declaration.class)
@@ -218,15 +219,29 @@ fn run_owner(
     {
         return Err(invalid("constructor hierarchy differs from pinned source"));
     }
+    // LinkedHashSet(Collection) takes its capacity from the source size
+    // before super(), then inserts elements in source order after super().
+    let source = if declaration.class == "java/util/LinkedHashSet"
+        && declaration.descriptor == "(Ljava/util/Collection;)V"
+    {
+        Some(linked::source(engine, object, argument.as_ref())?)
+    } else {
+        None
+    };
     if let Some(parent) = &declaration.parent {
-        let (signature, input) = super_arguments(engine, declaration, argument.as_ref())?;
+        let (signature, input) = match &source {
+            Some(values) => ("(IFZ)V", Some(Value::Int(linked::capacity(values.len())))),
+            None => super_arguments(engine, declaration, argument.as_ref())?,
+        };
         let parent = declarations()
             .iter()
             .find(|d| d.class == *parent && d.descriptor == signature)
             .ok_or_else(|| invalid("super constructor backend unavailable"))?;
         run_owner(engine, object, parent, input)?;
     }
-    if application::handles(&declaration.class) {
+    if let Some(values) = source {
+        linked::populate(engine, object, values)?;
+    } else if application::handles(&declaration.class) {
         application::initialize(engine, object, &declaration.class, argument)?;
     } else if matches!(
         declaration.class.as_str(),

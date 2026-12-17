@@ -50,12 +50,14 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             ("addAll", "(Ljava/util/Collection;)Z", 0x401),
             ("add", "(Ljava/lang/Object;)Z", 0x401),
             ("contains", "(Ljava/lang/Object;)Z", 0x401),
+            ("remove", "(Ljava/lang/Object;)Z", 0x401),
             ("size", "()I", 0x401),
             ("isEmpty", "()Z", 0x401),
         ]
     } else if owner == "java/util/Collection" {
         &[
             ("add", "(Ljava/lang/Object;)Z", 0x401),
+            ("remove", "(Ljava/lang/Object;)Z", 0x401),
             ("size", "()I", 0x401),
             ("isEmpty", "()Z", 0x401),
         ]
@@ -96,22 +98,20 @@ pub(in crate::java) fn declared(
     Ok(true)
 }
 
-/// The element key equality runs on: the UTF-16 contents of a `String`, or the
-/// object identity for anything whose `equals` the engine does not model.
-fn key(e: &Engine, object: u64) -> Result<Vec<u16>, Error> {
+// String payloads can contain every UTF-16 code unit, so they cannot
+// safely share an untagged key space with object handles (including null).
+#[derive(Eq, Hash, PartialEq)]
+enum Key {
+    Text(std::sync::Arc<[u16]>),
+    Identity(u64),
+}
+
+fn key(e: &Engine, object: u64) -> Result<Key, Error> {
     if strings::is_string(e, object) {
-        return Ok(strings::contents(e, object)?.to_vec());
+        Ok(Key::Text(strings::contents(e, object)?))
+    } else {
+        Ok(Key::Identity(object))
     }
-    // A non-String element compares by identity. That is the honest answer for
-    // a type whose `equals` this engine does not execute; it is never widened
-    // into a content comparison.
-    Ok(vec![
-        u16::MAX,
-        (object >> 48) as u16,
-        (object >> 32) as u16,
-        (object >> 16) as u16,
-        object as u16,
-    ])
 }
 
 /// The elements of a modeled collection, in the order it iterates.
@@ -120,11 +120,25 @@ fn order_of_collection(e: &mut Engine, collection: u64) -> Result<Vec<u64>, Erro
         .java_instances
         .values
         .get(&collection)
+        .filter(|instance| instance.construction == Construction::Complete)
         .map(|instance| instance.class.clone())
         .ok_or_else(|| Error::InvalidJavaObject("unknown collection".into()))?;
-    // A modeled set keeps its element order in the engine, not in a field.
-    if class == SET {
-        return Ok(order(e, collection));
+    if e.java_methods
+        .classes
+        .get(&class)
+        .is_none_or(|c| c.source.is_some() || c.bootstrap_shape.is_none())
+    {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "collection iteration on {class}"
+        )));
+    }
+    match class.as_str() {
+        "java/util/Collections$EmptyList" => return Ok(Vec::new()),
+        SET | linked::CLASS | "java/util/Collections$EmptySet" => {
+            return snapshot::elements(e, collection)
+        }
+        "java/util/ArrayList" => return crate::java::array_list::contents(e, collection),
+        _ => {}
     }
     for (name, owner) in [
         ("a", "java/util/Arrays$ArrayList"),
@@ -165,7 +179,7 @@ fn add_all(
     id: u64,
     collection: u64,
     current: &[u64],
-    table: &mut HashMap<Vec<u16>, u64>,
+    table: &mut HashMap<Key, u64>,
 ) -> Result<Returned, Error> {
     if collection == 0 {
         return Err(Error::UncaughtJavaException {
@@ -176,9 +190,6 @@ fn add_all(
     let mut next = current.to_vec();
     let mut changed = false;
     for element in source {
-        if element == 0 {
-            continue;
-        }
         let identity = key(e, element)?;
         if table.contains_key(&identity) {
             continue;
@@ -221,6 +232,7 @@ fn order(e: &Engine, id: u64) -> Vec<u64> {
 /// being `Complete`.
 fn models_receiver(
     e: &mut Engine,
+    caller: &str,
     owner: &str,
     target: &MemberReference,
     id: u64,
@@ -239,7 +251,7 @@ fn models_receiver(
         return Ok(false);
     }
     let class = instance.class.clone();
-    if class == SET {
+    if class == SET && owner == SET {
         return Ok(true);
     }
     if !crate::java::assignability::subtype(e, &class, SET)? {
@@ -250,10 +262,14 @@ fn models_receiver(
     // rather than fall into this model.
     let (declaring, _) = crate::java::linking::virtual_method(
         e,
-        owner,
+        caller,
         target,
         id,
-        crate::java::linking::Dispatch::Virtual,
+        if owner == SET {
+            crate::java::linking::Dispatch::Virtual
+        } else {
+            crate::java::linking::Dispatch::Interface
+        },
     )?;
     Ok(declaring == SET)
 }
@@ -284,22 +300,26 @@ pub(in crate::java) fn invoke_call(
     // An interface call names `java/util/Set`; the receiver still has to be a
     // `HashSet` for the engine to answer it.
     let owner = crate::java::classes::name(&target.owner)?;
-    if !matches!(owner.as_str(), SET | INTERFACE)
+    if !matches!(owner.as_str(), SET | INTERFACE | "java/util/Collection")
         || !declared(e, &owner, &target.name, &target.descriptor)?
     {
         return Ok(None);
     }
-    if !models_receiver(e, &owner, target, id)? {
+    if matches!(owner.as_str(), INTERFACE | "java/util/Collection") != interface {
+        return Ok(None);
+    }
+    if !models_receiver(e, caller, &owner, target, id)? {
         return Ok(None);
     }
     let current = order(e, id);
-    let mut table: HashMap<Vec<u16>, u64> = HashMap::new();
+    let mut table = HashMap::new();
     for element in &current {
         table.insert(key(e, *element)?, *element);
     }
     let argument = match args {
         [] => None,
         [super::Register::Reference(object)] => Some(*object),
+        [super::Register::Word(0)] => Some(0),
         _ => return Err(Error::InvalidJavaMethod("set method arguments".into())),
     };
     let result = match target.name.as_str() {
@@ -322,12 +342,8 @@ pub(in crate::java) fn invoke_call(
         "add" | "contains" | "remove" => {
             let object =
                 argument.ok_or_else(|| Error::InvalidJavaMethod("set element expected".into()))?;
-            if object == 0 {
-                return Err(Error::UncaughtJavaException {
-                    object: throwable::from_reference(e, "java/lang/NullPointerException", 0)?,
-                });
-            }
-            let present = table.contains_key(&key(e, object)?);
+            let found = table.get(&key(e, object)?);
+            let present = found.is_some();
             match target.name.as_str() {
                 "contains" => Returned::Word(u32::from(present)),
                 "add" => {
@@ -344,13 +360,9 @@ pub(in crate::java) fn invoke_call(
                     }
                 }
                 _ => {
-                    if present {
-                        let wanted = key(e, object)?;
-                        let next: Vec<u64> = current
-                            .iter()
-                            .copied()
-                            .filter(|element| key(e, *element).ok().as_ref() != Some(&wanted))
-                            .collect();
+                    if let Some(found) = found {
+                        let mut next = current;
+                        next.retain(|item| item != found);
                         republish(e, id, &next);
                         Returned::Word(1)
                     } else {

@@ -700,7 +700,7 @@ impl<'a> Frame<'a> {
                 | ("java/io/InputStreamReader", "(Ljava/io/InputStream;)V")
                 | ("java/io/BufferedReader", "(Ljava/io/Reader;)V")
                 | (
-                    "java/util/ArrayList" | super::json_array::OWNER,
+                    "java/util/ArrayList" | "java/util/LinkedHashSet" | super::json_array::OWNER,
                     "(Ljava/util/Collection;)V"
                 )
                 | ("java/util/Properties", "(Ljava/util/Properties;)V")

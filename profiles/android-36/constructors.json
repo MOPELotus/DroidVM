@@ -415,6 +415,17 @@
       ]
     },
     {
+      "class": "java/util/LinkedHashSet",
+      "descriptor": "(Ljava/util/Collection;)V",
+      "access_flags": 1,
+      "super": "java/util/HashSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashSet.java",
+      "source_sha256": "eadaa8de8c2e576d39567bcde8d9bc81b2986652c7ceadea2d49e3f0a5f227ba",
+      "effects": [
+        "Size the backing map for at least twelve mappings and add the source elements in iteration order."
+      ]
+    },
+    {
       "class": "java/util/AbstractMap",
       "descriptor": "()V",
       "access_flags": 4,

@@ -40,3 +40,31 @@ pub(super) fn append(
     assign(e, map, MAP, "tail", LINK, Value::Reference(id))?;
     Ok(id)
 }
+
+// LinkedHashMap.afterNodeRemoval (Android 16 lines 326–338). Validate both
+// neighbors before changing any links, including the map's head and tail.
+pub(super) fn unlink(e: &mut Engine, map: u64, id: u64) -> Result<(), Error> {
+    use super::super::{complete, reference};
+    let node = complete(e, id, ENTRY)?;
+    let before = reference(node, "before", LINK)?;
+    let after = reference(node, "after", LINK)?;
+    let prev = if before == 0 {
+        (map, MAP, "head")
+    } else {
+        (before, ENTRY, "after")
+    };
+    let next = if after == 0 {
+        (map, MAP, "tail")
+    } else {
+        (after, ENTRY, "before")
+    };
+    for (object, owner, name) in [prev, next] {
+        if object == id || reference(complete(e, object, owner)?, name, LINK)? != id {
+            return Err(invalid("inconsistent LinkedHashMap order"));
+        }
+    }
+    assign(e, id, ENTRY, "before", LINK, Value::Reference(0))?;
+    assign(e, id, ENTRY, "after", LINK, Value::Reference(0))?;
+    assign(e, prev.0, prev.1, prev.2, LINK, Value::Reference(after))?;
+    assign(e, next.0, next.1, next.2, LINK, Value::Reference(before))
+}

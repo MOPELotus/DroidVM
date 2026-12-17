@@ -1,4 +1,4 @@
-//! Android 16 LinkedHashSet.java:158–168 and HashSet.java:170–171,227–229.
+//! Android 16 LinkedHashSet.java:158–183 and HashSet.java:170–171,227–229,244–246.
 use super::{INTERFACE, SET};
 use crate::java::{
     bootstrap::{self, charset::table::mutation},
@@ -59,6 +59,45 @@ pub(super) fn backing(e: &Engine, id: u64) -> Result<u64, Error> {
         )),
     }
 }
+// Android 16 LinkedHashSet.java:180–183. Only exact modeled collections
+// are snapshotted. None of their size/iterator methods can call guest code.
+pub(in crate::java) fn source(
+    e: &mut Engine,
+    id: u64,
+    argument: Option<&Value>,
+) -> Result<Vec<u64>, Error> {
+    if e.java_instances.values[&id].class != CLASS {
+        return Err(Error::JavaLinkingUnavailable(
+            "LinkedHashSet subclass addAll".into(),
+        ));
+    }
+    match argument {
+        Some(Value::Reference(0)) => Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        }),
+        Some(Value::Reference(collection)) => super::order_of_collection(e, *collection),
+        _ => Err(Error::InvalidJavaMethod(
+            "expected source collection".into(),
+        )),
+    }
+}
+
+// HashMap.calculateHashMapCapacity rounds size / 0.75 up before
+// HashMap.tableSizeFor selects the next power of two.
+pub(in crate::java) fn capacity(len: usize) -> i32 {
+    let n = len.clamp(12, 1 << 30) as u64;
+    (n * 4).div_ceil(3) as i32
+}
+
+pub(in crate::java) fn populate(e: &mut Engine, id: u64, values: Vec<u64>) -> Result<(), Error> {
+    let map = backing(e, id)?;
+    let value = present(e)?;
+    for key in values {
+        mutation::access(e, map, key, Some(value))?;
+    }
+    Ok(())
+}
+
 fn present(e: &Engine) -> Result<u64, Error> {
     match e.java_methods.classes[SET]
         .fields
@@ -96,7 +135,7 @@ pub(super) fn invoke(
     let word = match (target.name.as_str(), args) {
         ("size", []) => mutation::integer(e, map, MAP, "size")? as u32,
         ("isEmpty", []) => u32::from(mutation::integer(e, map, MAP, "size")? == 0),
-        (method @ ("add" | "contains"), [arg]) => {
+        (method @ ("add" | "contains" | "remove"), [arg]) => {
             let key = match arg {
                 Register::Reference(key) => *key,
                 Register::Word(0) => 0,
@@ -106,13 +145,17 @@ pub(super) fn invoke(
                     ))
                 }
             };
-            let put = if method == "add" {
-                Some(present(e)?)
-            } else {
-                None
-            };
-            let old = mutation::access(e, map, key, put)?;
-            u32::from(if method == "add" { old == 0 } else { old != 0 })
+            u32::from(match method {
+                "add" => {
+                    let value = present(e)?;
+                    mutation::access(e, map, key, Some(value))? == 0
+                }
+                "remove" => {
+                    let value = present(e)?;
+                    mutation::remove(e, map, key)? == value
+                }
+                _ => mutation::access(e, map, key, None)? != 0,
+            })
         }
         _ => {
             return Err(Error::JavaLinkingUnavailable(format!(
@@ -260,3 +303,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod collection_tests;

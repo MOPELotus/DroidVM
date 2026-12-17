@@ -1,4 +1,4 @@
-//! Android 16 HashMap.putVal for ordinary linked bins. Includes insertion-ordered `LinkedHashMap`.
+//! Android 16 HashMap.putVal and HashMap.removeNode for ordinary linked bins. Includes insertion-ordered `LinkedHashMap`.
 mod linked;
 use super::{invalid, LINK, MAP, NODE, OBJECT, TABLE};
 use crate::java::{
@@ -180,6 +180,29 @@ pub(in crate::java) fn access(
     key: u64,
     put: Option<u64>,
 ) -> Result<u64, Error> {
+    operate(e, map, key, put.map_or(Operation::Get, Operation::Put))
+}
+
+pub(in crate::java) fn remove(e: &mut Engine, map: u64, key: u64) -> Result<u64, Error> {
+    operate(e, map, key, Operation::Remove)
+}
+
+#[derive(Clone, Copy)]
+enum Operation {
+    Get,
+    Put(u64),
+    Remove,
+}
+
+struct Layout {
+    table: u64,
+    cap: i32,
+    size: i32,
+    mods: i32,
+    linked: bool,
+}
+
+fn layout(e: &Engine, map: u64) -> Result<Layout, Error> {
     let obj = complete(e, map, MAP)?;
     if field(obj, "loadFactor", "F")? != Value::FloatBits(0.75_f32.to_bits()) {
         return Err(invalid("unsupported HashMap load factor"));
@@ -191,11 +214,11 @@ pub(in crate::java) fn access(
     {
         return Err(invalid("unsupported LinkedHashMap ordering"));
     }
-    let mut table = reference(obj, "table", TABLE)?;
+    let table = reference(obj, "table", TABLE)?;
     let size = integer(e, map, MAP, "size")?;
     let mods = integer(e, map, MAP, "modCount")?;
     let limit = integer(e, map, MAP, "threshold")?;
-    let mut cap = if table == 0 {
+    let cap = if table == 0 {
         0
     } else {
         i32::try_from(arrays::length(e, table)?).map_err(|_| invalid("map too large"))?
@@ -209,6 +232,28 @@ pub(in crate::java) fn access(
     {
         return Err(invalid("unsupported HashMap layout"));
     }
+    Ok(Layout {
+        table,
+        cap,
+        size,
+        mods,
+        linked,
+    })
+}
+
+fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Error> {
+    let Layout {
+        mut table,
+        mut cap,
+        size,
+        mods,
+        linked,
+    } = layout(e, map)?;
+    let put = if let Operation::Put(value) = op {
+        Some(value)
+    } else {
+        None
+    };
     if let Some(value) = put {
         if !assignability::reference(e, value, OBJECT)? {
             return Err(invalid("invalid map value"));
@@ -239,7 +284,21 @@ pub(in crate::java) fn access(
                     && strings::contents(e, key)? == strings::contents(e, other)?))
         {
             let old = reference(n, "value", OBJECT)?;
-            if let Some(value) = put {
+            if matches!(op, Operation::Remove) {
+                let successor = next(e, cur)?;
+                if size <= 0 || successor == cur {
+                    return Err(invalid("inconsistent removal bin"));
+                }
+                if linked {
+                    linked::unlink(e, map, cur)?;
+                }
+                if tail == 0 {
+                    arrays::put_reference(e, table, index, successor)?;
+                } else {
+                    assign(e, tail, NODE, "next", LINK, Value::Reference(successor))?;
+                }
+                changed(e, map, mods, size - 1)?;
+            } else if let Some(value) = put {
                 assign(e, cur, NODE, "value", OBJECT, Value::Reference(value))?;
             }
             return Ok(old);
@@ -264,6 +323,14 @@ pub(in crate::java) fn access(
     } else {
         assign(e, tail, NODE, "next", LINK, Value::Reference(id))?;
     }
+    changed(e, map, mods, size + 1)?;
+    if size + 1 > threshold(cap) {
+        resize(e, map, table, cap)?;
+    }
+    Ok(0)
+}
+
+fn changed(e: &mut Engine, map: u64, mods: i32, size: i32) -> Result<(), Error> {
     assign(
         e,
         map,
@@ -272,11 +339,7 @@ pub(in crate::java) fn access(
         "I",
         Value::Int(mods.wrapping_add(1)),
     )?;
-    assign(e, map, MAP, "size", "I", Value::Int(size + 1))?;
-    if size + 1 > threshold(cap) {
-        resize(e, map, table, cap)?;
-    }
-    Ok(0)
+    assign(e, map, MAP, "size", "I", Value::Int(size))
 }
 
 #[cfg(test)]

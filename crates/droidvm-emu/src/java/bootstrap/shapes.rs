@@ -938,12 +938,16 @@ mod tests {
         assert!(engine.java_methods.classes["java/util/List"].declares_defaults());
         for (owner, flags) in [("java/util/List", 0x401), ("java/util/ArrayList", 1)] {
             let methods = &engine.java_methods.classes[owner].definition.methods;
-            assert_eq!(methods.len(), 5);
-            let method = methods.iter().find(|m| m.name == "add").unwrap();
-            assert_eq!(method.name, "add");
-            assert_eq!(method.descriptor, "(Ljava/lang/Object;)Z");
-            assert_eq!(method.access_flags, flags);
-            assert!(method.code.is_none());
+            assert_eq!(methods.len(), 6);
+            for (name, descriptor) in [
+                ("add", "(Ljava/lang/Object;)Z"),
+                ("addAll", "(Ljava/util/Collection;)Z"),
+            ] {
+                let method = methods.iter().find(|m| m.name == name).unwrap();
+                assert_eq!(method.descriptor, descriptor);
+                assert_eq!(method.access_flags, flags);
+                assert!(method.code.is_none());
+            }
         }
     }
     #[test]

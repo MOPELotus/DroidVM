@@ -152,6 +152,8 @@ pub enum Construction {
 
 `Arrays.copyOf` 的两个引用数组重载保留原数组类型或使用指定的数组类。复制时只检查目标长度内的元素，扩展部分填 null。空引用、负长度和类型冲突按求值顺序抛出客体异常。
 
+`LinkedHashSet` 的无参和容量构造使用按插入顺序链接的 LinkedHashMap。支持 add、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶、访问顺序及迭代器暂不支持。
+
 ### 2.3 值
 
 ```rust

@@ -119,6 +119,53 @@
       "initializer": "empty"
     },
     {
+      "name": "java/util/LinkedHashMap$Entry",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashMap.java",
+      "source_sha256": "0a579f75944f8fdcf15c0ed8716d2509892e8783ed516e824080d5c234b8239e",
+      "source_declaration": "static class Entry<K,V> extends HashMap.Node<K,V>",
+      "parent": "java/util/HashMap$Node",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "before",
+          "descriptor": "Ljava/util/LinkedHashMap$Entry;",
+          "flags": 0
+        },
+        {
+          "name": "after",
+          "descriptor": "Ljava/util/LinkedHashMap$Entry;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/LinkedHashSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashSet.java",
+      "source_sha256": "eadaa8de8c2e576d39567bcde8d9bc81b2986652c7ceadea2d49e3f0a5f227ba",
+      "source_declaration": "public class LinkedHashSet<E> extends HashSet<E> implements SequencedSet<E>, Set<E>, Cloneable, java.io.Serializable",
+      "parent": "java/util/HashSet",
+      "interfaces": [
+        "java/util/SequencedSet",
+        "java/util/Set",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -2851667679971038690
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
       "name": "java/util/SequencedMap",
       "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SequencedMap.java",
       "source_sha256": "9662c6adfe1520f008b80feb3140706f5c35e9a151496d87f460f8d2a0bb5a69",

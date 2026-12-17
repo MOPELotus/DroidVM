@@ -325,6 +325,39 @@
       ]
     },
     {
+      "class": "java/util/HashSet",
+      "descriptor": "(IFZ)V",
+      "access_flags": 0,
+      "super": "java/util/AbstractSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/HashSet.java",
+      "source_sha256": "b3fe31cbf8b68eeb1ed15bff4403a75b8014e716ca7c79fc30e1bceaed592956",
+      "effects": [
+        "Internal LinkedHashSet super call with a 0.75 load factor and true dummy flag. Allocate a fresh LinkedHashMap."
+      ]
+    },
+    {
+      "class": "java/util/LinkedHashSet",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/util/HashSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashSet.java",
+      "source_sha256": "eadaa8de8c2e576d39567bcde8d9bc81b2986652c7ceadea2d49e3f0a5f227ba",
+      "effects": [
+        "Delegate to HashSet(int, float, boolean) with capacity 16."
+      ]
+    },
+    {
+      "class": "java/util/LinkedHashSet",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/util/HashSet",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedHashSet.java",
+      "source_sha256": "eadaa8de8c2e576d39567bcde8d9bc81b2986652c7ceadea2d49e3f0a5f227ba",
+      "effects": [
+        "Delegate to HashSet(int, float, boolean) with the supplied capacity."
+      ]
+    },
+    {
       "class": "java/util/AbstractMap",
       "descriptor": "()V",
       "access_flags": 4,

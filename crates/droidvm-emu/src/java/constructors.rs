@@ -185,6 +185,9 @@ fn run_owner(
             (application::WRAPPER_CTOR, Some(Value::Reference(0)))
         } else if declaration.class == loader::BOOT {
             (loader::PARENT_CTOR, Some(Value::Reference(0)))
+        } else if declaration.class == "java/util/LinkedHashSet" {
+            // Both public overloads supply 0.75f and true. Only capacity varies.
+            ("(IFZ)V", Some(argument.clone().unwrap_or(Value::Int(16))))
         } else if declaration.class == "java/lang/StringBuilder" {
             let length = match &argument {
                 None => 0,
@@ -272,6 +275,7 @@ fn apply_body(
         | "java/lang/Number"
         | "java/util/AbstractCollection"
         | "java/util/AbstractSet"
+        | "java/util/LinkedHashSet"
         | "java/util/concurrent/atomic/AtomicReferenceFieldUpdater"
         | loader::BOOT
         | "android/app/AppComponentFactory"
@@ -297,6 +301,9 @@ fn apply_body(
             builder_buffer(engine, object, declaration, argument.as_ref())?;
         }
         "java/util/concurrent/CopyOnWriteArrayList" => copy_on_write_list(engine, object)?,
+        "java/util/HashSet" if declaration.descriptor == "(IFZ)V" => {
+            super::bytecode::hash_set::linked::initialize(engine, object, argument.as_ref())?;
+        }
         "java/util/HashSet" => hash_set(engine, object, &declaration.class)?,
         "java/util/WeakHashMap" | "android/util/ArraySet" => {
             super::bootstrap::resource_collections::empty(engine, object, &declaration.class)?;

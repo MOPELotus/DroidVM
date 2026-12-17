@@ -557,7 +557,9 @@ pub(super) fn modeled_collection_call(
     if let Some(value) = super::network_interface::invoke(engine, target, receiver, &args[1..])? {
         return Ok(Some(value));
     }
-    if let Some(value) = super::hash_set::invoke(engine, target, receiver, &args[1..])? {
+    if let Some(value) =
+        super::hash_set::invoke_call(engine, class, target, receiver, &args[1..], interface)?
+    {
         return Ok(Some(value));
     }
     if let Some(value) =

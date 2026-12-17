@@ -1,8 +1,10 @@
-//! Android 16 HashMap.putVal for ordinary linked bins. No tree nodes or subclass hooks.
-use super::{complete, field, invalid, reference, LINK, MAP, NODE, OBJECT, TABLE};
+//! Android 16 HashMap.putVal for ordinary linked bins. Includes insertion-ordered `LinkedHashMap`.
+mod linked;
+use super::{invalid, LINK, MAP, NODE, OBJECT, TABLE};
 use crate::java::{
     arrays, assignability,
     constructors::{assign, charset::node},
+    instances::Instance,
     values::Value,
 };
 use crate::{strings, Engine, Error};
@@ -63,7 +65,42 @@ fn spread(e: &mut Engine, key: u64) -> Result<i32, Error> {
     Ok((h ^ (h >> 16)) as i32)
 }
 
-fn integer(e: &Engine, id: u64, owner: &str, name: &str) -> Result<i32, Error> {
+// Keep inherited field ownership explicit. Subclasses with arbitrary
+// newNode or afterNodeAccess overrides are outside this backend.
+fn complete<'a>(e: &'a Engine, id: u64, owner: &str) -> Result<&'a Instance, Error> {
+    let class = match e.java_instances.values.get(&id).map(|v| v.class.as_str()) {
+        Some(linked::MAP) if owner == MAP => linked::MAP,
+        Some(linked::ENTRY) if owner == NODE => linked::ENTRY,
+        _ => owner,
+    };
+    super::complete(e, id, class)
+}
+fn field(obj: &Instance, name: &str, ty: &str) -> Result<Value, Error> {
+    let owner = match obj.class.as_str() {
+        linked::MAP => MAP,
+        linked::ENTRY => NODE,
+        _ => return super::field(obj, name, ty),
+    };
+    obj.fields
+        .get(&(owner.into(), name.into(), ty.into()))
+        .cloned()
+        .ok_or_else(|| invalid("missing inherited map field"))
+}
+fn reference(obj: &Instance, name: &str, ty: &str) -> Result<u64, Error> {
+    match field(obj, name, ty)? {
+        Value::Reference(id) => Ok(id),
+        _ => Err(invalid("invalid map reference")),
+    }
+}
+fn threshold(cap: i32) -> i32 {
+    if cap == 1 << 30 {
+        i32::MAX
+    } else {
+        cap / 2 + cap / 4
+    }
+}
+
+pub(in crate::java) fn integer(e: &Engine, id: u64, owner: &str, name: &str) -> Result<i32, Error> {
     match field(complete(e, id, owner)?, name, "I")? {
         Value::Int(n) => Ok(n),
         _ => Err(invalid("expected integer map field")),
@@ -96,7 +133,10 @@ fn validate_bins(e: &Engine, table: u64, cap: i32, size: i32) -> Result<(), Erro
 
 fn resize(e: &mut Engine, map: u64, table: u64, cap: i32) -> Result<(u64, i32), Error> {
     let capacity = if cap == 0 {
-        16
+        match integer(e, map, MAP, "threshold")? {
+            0 => 16,
+            initial => initial,
+        }
     } else {
         cap.checked_mul(2)
             .ok_or_else(|| invalid("HashMap capacity overflow"))?
@@ -123,7 +163,14 @@ fn resize(e: &mut Engine, map: u64, table: u64, cap: i32) -> Result<(u64, i32), 
         arrays::put_reference(e, table, i, 0)?;
     }
     assign(e, map, MAP, "table", TABLE, Value::Reference(new))?;
-    assign(e, map, MAP, "threshold", "I", Value::Int(capacity / 4 * 3))?;
+    assign(
+        e,
+        map,
+        MAP,
+        "threshold",
+        "I",
+        Value::Int(threshold(capacity)),
+    )?;
     Ok((new, capacity))
 }
 
@@ -137,19 +184,28 @@ pub(in crate::java) fn access(
     if field(obj, "loadFactor", "F")? != Value::FloatBits(0.75_f32.to_bits()) {
         return Err(invalid("unsupported HashMap load factor"));
     }
+    let linked = obj.class == linked::MAP;
+    if linked
+        && (super::field(obj, "accessOrder", "Z")? != Value::Boolean(false)
+            || super::field(obj, "putMode", "I")? != Value::Int(0))
+    {
+        return Err(invalid("unsupported LinkedHashMap ordering"));
+    }
     let mut table = reference(obj, "table", TABLE)?;
     let size = integer(e, map, MAP, "size")?;
     let mods = integer(e, map, MAP, "modCount")?;
-    let threshold = integer(e, map, MAP, "threshold")?;
+    let limit = integer(e, map, MAP, "threshold")?;
     let mut cap = if table == 0 {
         0
     } else {
         i32::try_from(arrays::length(e, table)?).map_err(|_| invalid("map too large"))?
     };
     if (table != 0
-        && (arrays::descriptor(e, table) != Some(TABLE) || cap < 4 || cap.count_ones() != 1))
-        || threshold != cap / 4 * 3
-        || !(0..=threshold).contains(&size)
+        && (arrays::descriptor(e, table) != Some(TABLE)
+            || cap.count_ones() != 1
+            || limit != threshold(cap)))
+        || (table == 0 && (size != 0 || limit < 0 || limit.count_ones() > 1))
+        || !(0..=limit).contains(&size)
     {
         return Err(invalid("unsupported HashMap layout"));
     }
@@ -195,10 +251,14 @@ pub(in crate::java) fn access(
     if count >= 8 {
         return Err(Error::JavaLinkingUnavailable("HashMap treeifyBin".into()));
     }
-    if size + 1 > cap / 4 * 3 {
+    if size + 1 > threshold(cap) {
         validate_bins(e, table, cap, size)?;
     }
-    let id = node(e, hash, key, value, 0)?;
+    let id = if linked {
+        linked::append(e, map, hash, key, value)?
+    } else {
+        node(e, hash, key, value, 0)?
+    };
     if tail == 0 {
         arrays::put_reference(e, table, index, id)?;
     } else {
@@ -213,7 +273,7 @@ pub(in crate::java) fn access(
         Value::Int(mods.wrapping_add(1)),
     )?;
     assign(e, map, MAP, "size", "I", Value::Int(size + 1))?;
-    if size + 1 > cap / 4 * 3 {
+    if size + 1 > threshold(cap) {
         resize(e, map, table, cap)?;
     }
     Ok(0)

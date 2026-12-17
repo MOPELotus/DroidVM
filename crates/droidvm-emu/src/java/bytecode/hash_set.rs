@@ -7,6 +7,7 @@
 //! order, which is a legal order for `HashSet` and keeps runs reproducible.
 //!
 //! Source: Android 16 libcore `HashSet.java`, `HashMap.java`.
+pub(in crate::java) mod linked;
 use super::Returned;
 use crate::java::{
     arrays,
@@ -44,7 +45,19 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
         ]
     } else if owner == INTERFACE {
         // public abstract, the shape an interface declaration carries.
-        &[("addAll", "(Ljava/util/Collection;)Z", 0x401)]
+        &[
+            ("addAll", "(Ljava/util/Collection;)Z", 0x401),
+            ("add", "(Ljava/lang/Object;)Z", 0x401),
+            ("contains", "(Ljava/lang/Object;)Z", 0x401),
+            ("size", "()I", 0x401),
+            ("isEmpty", "()Z", 0x401),
+        ]
+    } else if owner == "java/util/Collection" {
+        &[
+            ("add", "(Ljava/lang/Object;)Z", 0x401),
+            ("size", "()I", 0x401),
+            ("isEmpty", "()Z", 0x401),
+        ]
     } else {
         &[]
     };
@@ -249,7 +262,24 @@ pub(in crate::java) fn invoke(
     id: u64,
     args: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
-    // The declaring class is the method's owner, not the calling frame's class.
+    invoke_call(e, SET, target, id, args, false)
+}
+
+pub(in crate::java) fn invoke_call(
+    e: &mut Engine,
+    caller: &str,
+    target: &MemberReference,
+    id: u64,
+    args: &[super::Register],
+    interface: bool,
+) -> Result<Option<Returned>, Error> {
+    if e.java_instances
+        .values
+        .get(&id)
+        .is_some_and(|v| v.class == linked::CLASS)
+    {
+        return linked::invoke(e, caller, target, id, args, interface);
+    }
     // An interface call names `java/util/Set`; the receiver still has to be a
     // `HashSet` for the engine to answer it.
     let owner = crate::java::classes::name(&target.owner)?;

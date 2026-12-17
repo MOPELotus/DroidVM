@@ -1714,6 +1714,13 @@ mod tests {
         } else {
             1
         };
+        let start = find("startForegroundService");
+        assert_eq!(
+            start.descriptor,
+            "(Landroid/content/Intent;)Landroid/content/ComponentName;"
+        );
+        assert_eq!(start.access_flags, expected_flags);
+        assert!(start.code.is_none());
         let service = find("getSystemService");
         assert_eq!(service.descriptor, "(Ljava/lang/String;)Ljava/lang/Object;");
         assert_eq!(service.access_flags, expected_flags);
@@ -1765,6 +1772,7 @@ mod tests {
         }
         // No other declaration may ride along with the pinned ones.
         let pinned = [
+            "startForegroundService",
             "getSystemService",
             "getApplicationInfo",
             "getApplicationContext",

@@ -155,6 +155,11 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
+    if target.name == "startForegroundService"
+        && target.descriptor == crate::java::native_methods::START_FOREGROUND
+    {
+        return true;
+    }
     if theme::matches_query(target) {
         return true;
     }
@@ -526,6 +531,9 @@ fn impl_query(
             "ContextImpl without a package".into(),
         ));
     }
+    if target.name == "startForegroundService" {
+        return foreground::start(e, package, args);
+    }
     if target.name == "getPackageName" {
         return read_ref(e, package, PKG, "mPackageName", "Ljava/lang/String;")
             .map(Returned::Reference);
@@ -550,4 +558,5 @@ fn impl_query(
 }
 
 mod cache_dir;
+mod foreground;
 mod services;

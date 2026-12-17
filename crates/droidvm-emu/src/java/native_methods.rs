@@ -128,6 +128,8 @@ fn package_method(class: &str) -> impl Iterator<Item = Method> {
             code: None,
         })
 }
+pub(super) const START_FOREGROUND: &str =
+    "(Landroid/content/Intent;)Landroid/content/ComponentName;";
 const CONTEXT_METHODS: &[(&str, &str)] = &[
     (
         "getApplicationInfo",
@@ -147,6 +149,8 @@ const CONTEXT_METHODS: &[(&str, &str)] = &[
     ("getApplicationContext", "()Landroid/content/Context;"),
     ("getPackageName", "()Ljava/lang/String;"),
     ("getContentResolver", "()Landroid/content/ContentResolver;"),
+    // Context.java:3866, ContextWrapper.java:859–860, ContextImpl.java:2007–2009.
+    ("startForegroundService", START_FOREGROUND),
 ];
 
 fn context_flags(class: &str) -> u32 {

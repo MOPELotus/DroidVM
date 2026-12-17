@@ -3,6 +3,67 @@
   "coverage": "Android 16 libcore input stream hierarchy, standard input construction and finalization dependencies.",
   "classes": [
     {
+      "name": "java/io/IOException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/IOException.java",
+      "source_sha256": "fb71c9ba5a93145c3e2ae8ee769be30790ce8dbc51e8233d8e71a5fd78ff3a51",
+      "source_declaration": "public class IOException extends Exception",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 7818375828146090155
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/io/FileNotFoundException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileNotFoundException.java",
+      "source_sha256": "0969b1fbb13636b27147f6bd7c7e775dcd3348fd3398c208bc8931ed0bde95c6",
+      "source_declaration": "public class FileNotFoundException extends IOException",
+      "parent": "java/io/IOException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -897856973823710492
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/system/ErrnoException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/android/system/ErrnoException.java",
+      "source_sha256": "05ca762b6dd861965d98a55e1a994049e617ecf5656353cc8b405e2bbf25dfac",
+      "source_declaration": "public final class ErrnoException extends Exception",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "functionName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "errno",
+          "descriptor": "I",
+          "flags": 17
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
       "name": "java/lang/AutoCloseable",
       "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/AutoCloseable.java",
       "source_sha256": "c3b4b865234a0dfb3c974c0001f706d6e05a4d4987063a795a610c9886147b81",

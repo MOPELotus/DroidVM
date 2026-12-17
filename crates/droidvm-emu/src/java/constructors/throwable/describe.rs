@@ -83,7 +83,10 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
     let class = &e.java_instances.values[&object].class;
     if !matches!(
         class.as_str(),
-        FIELD_ERROR
+        THROWABLE
+            | super::IO
+            | super::NOT_FOUND
+            | FIELD_ERROR
             | METHOD_ERROR
             | CHANGE
             | CLASS_DEF_ERROR

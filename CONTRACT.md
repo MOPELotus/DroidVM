@@ -51,6 +51,8 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 
 客体文件描述符的 fdsan 所有权标签属于描述符槽。交换时必须匹配原标签，关闭或被 dup2 替换后不沿用旧标签。dup 共享文件偏移量，拥有独立的标签。
 
+文件读取使用客体 IOException 和 FileNotFoundException 的受检异常继承链。ErrnoException 保留系统调用名与 errno 的字段声明，不提供无参或仅字符串的构造器。
+
 已确立的显式输入（现有 API 签名不得变更语义）：
 
 | API | 语义 |

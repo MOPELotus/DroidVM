@@ -10,6 +10,9 @@ use crate::java::{
 use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
 
+const IO: &str = "java/io/IOException";
+const NOT_FOUND: &str = "java/io/FileNotFoundException";
+const ERRNO: &str = "android/system/ErrnoException";
 const INITIALIZER_ERROR: &str = "java/lang/ExceptionInInitializerError";
 const CHANGE: &str = "java/lang/IncompatibleClassChangeError";
 const THROWABLE: &str = "java/lang/Throwable";
@@ -209,7 +212,8 @@ pub(in crate::java) enum Message<'a> {
     Reference(u64),
 }
 
-// Both ()V and (String)V are declared on each of these exact libcore leaves.
+// Internal constructors also use this chain. declared() excludes leaves
+// without the corresponding public ()V and (String)V overloads.
 // ClassNotFoundException disables initCause in both constructors.
 fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     const OBJECT: &str = "java/lang/Object";
@@ -219,6 +223,10 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     const RUNTIME: &str = "java/lang/RuntimeException";
     const INDEX: &str = "java/lang/IndexOutOfBoundsException";
     Some(match leaf {
+        THROWABLE => &[OBJECT, THROWABLE],
+        IO => &[OBJECT, THROWABLE, EXCEPTION, IO],
+        NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, IO, NOT_FOUND],
+        ERRNO => &[OBJECT, THROWABLE, EXCEPTION, ERRNO],
         INITIALIZER_ERROR => &[OBJECT, THROWABLE, ERROR, LINKAGE, INITIALIZER_ERROR],
         CLASS_DEF_ERROR => &[OBJECT, THROWABLE, ERROR, LINKAGE, CLASS_DEF_ERROR],
         UNSATISFIED => &[OBJECT, THROWABLE, ERROR, LINKAGE, UNSATISFIED],
@@ -298,7 +306,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
 }
 
 pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bool, Error> {
-    if key.class == INITIALIZER_ERROR
+    if matches!(key.class.as_str(), INITIALIZER_ERROR | ERRNO)
         || key.is_static
         || key.name != "<init>"
         || !matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
@@ -584,4 +592,40 @@ mod tests;
 
 pub(in crate::java) fn missing_field(e: &mut Engine, message: &str) -> Result<u64, Error> {
     construct_native(e, FIELD_EXCEPTION, Message::Text(message))
+}
+
+#[cfg(test)]
+mod io_tests {
+    use super::*;
+
+    #[test]
+    fn io_failures_have_checked_exception_parents_and_messages() {
+        let mut e = Engine::new().unwrap();
+        for leaf in [IO, NOT_FOUND] {
+            let id = construct_native(&mut e, leaf, Message::Text("detail")).unwrap();
+            assert!(
+                crate::java::assignability::reference(&mut e, id, "Ljava/io/IOException;").unwrap()
+            );
+            assert!(
+                crate::java::assignability::reference(&mut e, id, "Ljava/lang/Exception;").unwrap()
+            );
+            assert!(!crate::java::assignability::reference(
+                &mut e,
+                id,
+                "Ljava/lang/RuntimeException;"
+            )
+            .unwrap());
+            let text = message(&mut e, id).unwrap();
+            assert_eq!(
+                crate::strings::contents(&e, text).unwrap().as_ref(),
+                "detail".encode_utf16().collect::<Vec<_>>()
+            );
+        }
+        let cause = construct_native(&mut e, ERRNO, Message::Reference(0)).unwrap();
+        assert!(
+            crate::java::assignability::reference(&mut e, cause, "Ljava/lang/Exception;").unwrap()
+        );
+        let allocation = construct_native(&mut e, THROWABLE, Message::Text("allocation")).unwrap();
+        assert_ne!(message(&mut e, allocation).unwrap(), 0);
+    }
 }

@@ -177,6 +177,8 @@ pub enum Construction {
 
 `JSONArray(Collection)` 可复制精确 ArrayList 中的字符串，空集合引用生成空数组。集合中的空引用需要 JSONObject.NULL，遇到时显式失败。toString 按 JSONStringer 的紧凑格式输出，解析产生的省略项输出 null。
 
+`JSONObject()` 为每个实例新建 LinkedHashMap。类初始化创建装箱的负零与共享的 JSONObject.NULL 对象。该哨兵对象的方法尚未实现。
+
 ### 2.3 值
 
 ```rust

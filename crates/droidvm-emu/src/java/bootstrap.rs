@@ -9,6 +9,7 @@ pub(super) mod charset;
 pub(super) use charset::table::mutation as hash_map;
 mod class_not_found;
 mod class_value;
+pub(in crate::java) mod json_object;
 pub(super) use class_value::new_default;
 mod activity_thread;
 mod asset_manager;

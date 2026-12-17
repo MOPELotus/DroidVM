@@ -38,6 +38,7 @@ pub(in crate::java) enum Initializer {
     Charset,
     StandardCharsets,
     HashSet,
+    JsonObject,
     ThreadLocal,
     ClassValueEntry,
     Enum,
@@ -262,6 +263,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("settings.json"),
     include_str!("../../../../../profiles/android-36/shared-preferences.json"),
     include_str!("../../../../../profiles/android-36/json-array.json"),
+    include_str!("../../../../../profiles/android-36/json-object.json"),
     include_str!("../../../../../profiles/android-36/preference-manager.json"),
     include_str!("../../../../../profiles/android-36/broadcast-receiver.json"),
     include_str!("../../../../../profiles/android-36/provider-bootstrap.json"),
@@ -490,6 +492,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Enum => super::class_value::initialize_enum(engine),
         Initializer::PathStatus => initialize_enum_constants(engine, name, ["INVALID", "CHECKED"]),
         Initializer::ClassValueEntry => super::class_value::initialize_entry(engine),
+        Initializer::JsonObject => super::json_object::initialize(engine),
         Initializer::HashSet => super::charset::initialize_hash_set(engine),
         Initializer::Charset => super::charset::initialize(engine),
         Initializer::StandardCharsets => super::charset::initialize_standard_charsets(engine),
@@ -2075,7 +2078,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 418);
+        assert_eq!(count, 420);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

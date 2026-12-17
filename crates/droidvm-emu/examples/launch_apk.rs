@@ -50,6 +50,7 @@ struct BroadcastInputs {
 #[serde(deny_unknown_fields)]
 struct Guest {
     uncached_broadcast_registry: Option<BroadcastInputs>,
+    local_service_start: Option<droidvm_emu::service_start::StartPolicy>,
     choreographer: Option<ChoreographerInputs>,
     message_queue_tail_tracking: Option<bool>,
     apk_path: String,
@@ -318,6 +319,10 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
         )
         .context("install_local_broadcast_service")?;
     }
+    if let Some(ref policy) = g.local_service_start {
+        e.configure_local_service_start(policy.clone())
+            .context("configure_local_service_start")?;
+    }
     if g.provider_callbacks {
         let callbacks = e
             .call_primary_provider_callbacks(pkg)
@@ -329,6 +334,12 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
         println!(
             "{} local broadcast receivers registered",
             registry.receiver_count()
+        );
+    }
+    if let Some(start) = e.pending_service_start() {
+        println!(
+            "pending local service {} startId={} deliveryCount={}",
+            start.service, start.item.id, start.item.delivery_count
         );
     }
     result.context("call_application_on_create")?;
@@ -542,5 +553,43 @@ fn uncached_broadcast_registry_requires_a_complete_snapshot_when_supplied() -> R
         incomplete[key].as_object_mut().unwrap().remove(field);
         assert!(serde_json::from_value::<Guest>(incomplete).is_err());
     }
+    Ok(())
+}
+
+#[test]
+fn local_service_start_requires_explicit_process_and_policy_inputs() -> Result<()> {
+    let mut config: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    assert!(serde_json::from_value::<Guest>(config.clone())?
+        .local_service_start
+        .is_none());
+    let key = "local_service_start";
+    config[key] = serde_json::json!({
+        "caller":{"package":"example.app","uid":10000,"uid_state":2,"process_state":2,
+        "background_sched_group":false,"uid_active":true,"user_exists":true},
+        "service":"example.app.Upload","alias_count":0,"intent_firewall_service_rules":0,
+        "start_foreground_op":"default","package_frozen":false,"permissions_review_required":false
+    });
+    assert!(serde_json::from_value::<Guest>(config.clone())?
+        .local_service_start
+        .is_some());
+    for caller in [false, true] {
+        let input = if caller {
+            &config[key]["caller"]
+        } else {
+            &config[key]
+        };
+        for field in input.as_object().unwrap().keys() {
+            let mut missing = config.clone();
+            let target = if caller {
+                &mut missing[key]["caller"]
+            } else {
+                &mut missing[key]
+            };
+            target.as_object_mut().unwrap().remove(field);
+            assert!(serde_json::from_value::<Guest>(missing).is_err(), "{field}");
+        }
+    }
+    config[key]["start_foreground_op"] = "unbound".into();
+    assert!(serde_json::from_value::<Guest>(config).is_err());
     Ok(())
 }

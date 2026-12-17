@@ -177,10 +177,15 @@ impl Attributes {
 }
 
 impl Child {
-    fn prepare(&self, e: &mut Engine, attr: &Attributes, record: u64) -> Result<Context, Error> {
+    fn prepare(
+        &self,
+        e: &mut Engine,
+        attr: &Attributes,
+        record: u64,
+        routine: u64,
+        argument: u64,
+    ) -> Result<Context, Error> {
         let m = &self.primary;
-        let routine = e.reg(2)?;
-        let argument = e.reg(3)?;
         // A caller-provided stack can contain arbitrary prior data.
         e.write(record, &[0; RECORD_BYTES as usize])?;
         e.write_u32(record + 16, self.tid)?;
@@ -211,7 +216,31 @@ impl Child {
 
 pub(crate) fn create(e: &mut Engine) -> Result<(), Error> {
     let out = e.reg(0)?;
-    let mut attr = Attributes::load(e, e.reg(1)?)?;
+    let attr = Attributes::load(e, e.reg(1)?)?;
+    let created = spawn(
+        e,
+        attr,
+        Some(out),
+        e.reg(2)?,
+        e.reg(3)?,
+        |e, tid, record, context| {
+            e.scheduler.enqueue(e.current_tid, tid, context)?;
+            e.write_u64(out, record)
+        },
+    )?;
+    e.set_ret(if created.is_some() { 0 } else { EAGAIN })
+}
+
+// Publish the prepared CPU context only after linking the bionic record.
+// The caller decides where the new thread can first be scheduled.
+fn spawn<T>(
+    e: &mut Engine,
+    mut attr: Attributes,
+    out: Option<u64>,
+    routine: u64,
+    argument: u64,
+    publish: impl FnOnce(&mut Engine, u32, u64, Context) -> Result<T, Error>,
+) -> Result<Option<T>, Error> {
     let Some(slot) = (0..MAX_CHILDREN)
         .map(|i| BASE + i as u64 * STRIDE)
         .find(|&base| {
@@ -221,17 +250,19 @@ pub(crate) fn create(e: &mut Engine) -> Result<(), Error> {
                 .any(|child| child.primary.base == base)
         })
     else {
-        return e.set_ret(EAGAIN);
+        return Ok(None);
     };
     let tid = e.pthreads.last_tid.max(e.process_id) + 1;
     if tid >= 1 << 22 || e.pthreads.children.try_reserve(1).is_err() {
-        return e.set_ret(EAGAIN);
+        return Ok(None);
     }
-    libc_memory::access(e, out, 8, true)?;
+    if let Some(out) = out {
+        libc_memory::access(e, out, 8, true)?;
+    }
     let inherited_nice = nice(e, e.current_tid)
         .ok_or_else(|| Error::Scheduler("missing pthread creator priority".into()))?;
     let Some((primary, record)) = attr.allocate(e, slot)? else {
-        return e.set_ret(EAGAIN);
+        return Ok(None);
     };
     let child = Child {
         tid,
@@ -243,39 +274,35 @@ pub(crate) fn create(e: &mut Engine) -> Result<(), Error> {
     };
     let result = (|| {
         if thread_list::overlaps(e, record, RECORD_BYTES)
-            || (out < record + RECORD_BYTES && out + 8 > record)
+            || out.is_some_and(|out| out < record + RECORD_BYTES && out + 8 > record)
         {
             return Err(Error::Scheduler(
                 "pthread record aliases live thread or output".into(),
             ));
         }
-        let context = child.prepare(e, &attr, record)?;
-        e.scheduler.enqueue(e.current_tid, tid, context)?;
-        if let Err(err) = thread_list::add(e, record) {
-            e.scheduler.cancel(tid);
-            return Err(err);
-        }
-        // Both stores were preflighted. No guest instructions or hook
-        // dispatch can occur until this host import has returned.
-        if let Err(err) = e
-            .write_u64(out, record)
-            .and_then(|()| e.write_u32(record + 156, 0))
-        {
+        let context = child.prepare(e, &attr, record, routine, argument)?;
+        thread_list::add(e, record)?;
+        let publication = e
+            .write_u32(record + 156, 0)
+            .and_then(|()| publish(e, tid, record, context));
+        if publication.is_err() {
             e.scheduler.cancel(tid);
             thread_list::remove(e, record)?;
+        }
+        publication
+    })();
+    let value = match result {
+        Ok(value) => value,
+        Err(err) => {
+            e.uc.mem_unmap(child.primary.base, child.primary.size)?;
             return Err(err);
         }
-        Ok(())
-    })();
-    if let Err(err) = result {
-        e.uc.mem_unmap(child.primary.base, child.primary.size)?;
-        return Err(err);
-    }
+    };
     e.signal_masks.set(tid, u64::MAX);
     e.thread_names.inherit(e.current_tid, tid);
     e.pthreads.last_tid = tid;
     e.pthreads.children.insert(record, child);
-    e.set_ret(0)
+    Ok(Some(value))
 }
 
 pub(crate) fn start(e: &mut Engine) -> Result<u64, Error> {

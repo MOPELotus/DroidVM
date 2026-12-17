@@ -228,6 +228,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
         )
         .chain(super::bytecode::activity_callbacks::definitions(class))
         .chain(super::bootstrap::text_utils::interface_methods(class))
+        .chain(super::bootstrap::widget_listeners::definitions(class))
         .chain((class == "java/lang/Class").then(|| Method {
             name: "forName".into(),
             descriptor: "(Ljava/lang/String;)Ljava/lang/Class;".into(),

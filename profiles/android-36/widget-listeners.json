@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 widget listener declarations. AbsListView.java lines 828\u2013871 declare three integer constants and two abstract methods. No view construction or event delivery.",
+  "classes": [
+    {
+      "name": "android/widget/AbsListView$OnScrollListener",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/widget/AbsListView.java",
+      "source_sha256": "8c1ecbae03991e17bb5ce53f486e324cb548017c5c52d653ae305dccff7c65b4",
+      "source_declaration": "public interface OnScrollListener",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "SCROLL_STATE_IDLE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "SCROLL_STATE_TOUCH_SCROLL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "SCROLL_STATE_FLING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

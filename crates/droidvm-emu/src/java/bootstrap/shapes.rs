@@ -269,6 +269,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/file-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/file-enums.json"),
     include_str!("../../../../../profiles/android-36/text-utils.json"),
+    include_str!("../../../../../profiles/android-36/widget-listeners.json"),
     include_str!("../../../../../profiles/android-36/environment.json"),
     include_str!("../../../../../profiles/android-36/log-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/application-bootstrap.json"),
@@ -1982,7 +1983,15 @@ mod tests {
     }
 
     fn check_interface_or_empty(name: &str, class: &RuntimeClass) {
-        if matches!(name, "android/text/InputFilter" | "android/text/Spanned") {
+        if name == "android/widget/AbsListView$OnScrollListener" {
+            assert_eq!(class.definition.methods.len(), 2);
+            assert!(class
+                .definition
+                .methods
+                .iter()
+                .all(|m| m.access_flags == 0x401 && m.code.is_none()));
+            assert!(!class.declares_defaults());
+        } else if matches!(name, "android/text/InputFilter" | "android/text/Spanned") {
             let methods = &class.definition.methods;
             assert_eq!(
                 methods.len(),
@@ -2166,7 +2175,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 464);
+        assert_eq!(count, 465);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

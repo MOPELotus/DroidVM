@@ -97,6 +97,7 @@ mod thread_group_tests;
 mod thread_tests;
 mod unsafe_singleton;
 mod vm;
+pub(super) mod widget_listeners;
 use super::classes::{RuntimeClass, State};
 use droidvm_apk::dex::{Class, Field};
 use std::{collections::HashMap, sync::Arc};

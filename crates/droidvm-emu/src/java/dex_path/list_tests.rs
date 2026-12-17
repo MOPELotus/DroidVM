@@ -123,7 +123,7 @@ fn installed_path_list_requires_a_loader_and_keeps_system_paths_without_an_app_s
         .open_installed_dex_path_list_without_oat(loader, APK, None)
         .unwrap();
     let app = reference(&e, list, "nativeLibraryDirectories", LIST);
-    assert!(array_list::contents(&e, app).unwrap().is_empty());
+    assert_eq!(array_list::contents(&e, app).unwrap(), Vec::<u64>::new());
     let native = reference(&e, list, "nativeLibraryPathElements", NATIVE_ARRAY);
     assert_eq!(arrays::length(&e, native).unwrap(), 1);
     let sys = arrays::get_reference(&e, native, 0).unwrap();

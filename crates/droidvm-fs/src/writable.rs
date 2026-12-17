@@ -302,7 +302,7 @@ mod tests {
         // A missing file cannot be written or truncated in place.
         assert_eq!(writable.write_at(b"/data/files/absent", 0, b"x"), Err(2));
         assert_eq!(writable.truncate(b"/data/files/absent", 0), Err(2));
-        assert!(writable.names().is_empty());
+        assert_eq!(writable.names(), Vec::<Vec<u8>>::new());
     }
 
     #[test]

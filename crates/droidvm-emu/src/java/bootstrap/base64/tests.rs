@@ -73,7 +73,7 @@ fn line_boundaries() {
         let out = encode(&input, 0);
         let lines = out.split(|&b| b == b'\n').collect::<Vec<_>>();
         assert_eq!(lines.len() - 1, n.div_ceil(57));
-        assert!(lines.last().unwrap().is_empty());
+        assert_eq!(*lines.last().unwrap(), b"");
         for line in &lines[..lines.len() - 2] {
             assert_eq!(line.len(), 76);
         }
@@ -247,7 +247,7 @@ fn negative_lengths_preserve_allocation_order() {
             ],
         )
         .unwrap();
-        assert!(arrays::primitive_bytes(&e, out).unwrap().is_empty());
+        assert_eq!(arrays::primitive_bytes(&e, out).unwrap(), b"");
     }
 }
 

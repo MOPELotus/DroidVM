@@ -35,7 +35,7 @@ fn new_array_uses_w1_and_shares_the_fill_reference_across_slots() {
     );
     invoke(&mut e, 174, array, 1, 0).unwrap();
     assert_eq!(get_reference(&e, array, 1).unwrap(), 0);
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn invalid_lengths_component_handles_and_initial_values_are_rejected_even_when_e
         assert!(invoke(&mut e, 172, length, component, value).is_err());
         assert_eq!(jni::pending(&e), None);
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

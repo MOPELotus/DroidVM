@@ -28,7 +28,7 @@ fn null_has_invalid_reference_type_and_copies_remain_null() {
         unary(&mut e, slot, 0);
     }
     assert_eq!(jni::pending(&e), None);
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -100,7 +100,7 @@ fn frame_owns_jni_string_class_and_array_results() {
     for (slot, handle) in [(164, string), (10, requested), (10, actual), (171, array)] {
         assert!(invoke(&mut e, slot, handle, 0).is_err());
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

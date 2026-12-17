@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn bad_pointers_offsets_and_overflows_are_errors_only_when_used() {
         let mut e = Engine::new().unwrap();
-        assert!(read(&e, 0, "()V").unwrap().is_empty());
+        assert_eq!(read(&e, 0, "()V").unwrap(), Vec::new());
         for list in [0, 1, u64::MAX - 7, 0x7777_0000] {
             assert!(read(&e, list, "(I)V").is_err());
         }

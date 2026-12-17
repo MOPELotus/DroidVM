@@ -86,7 +86,7 @@ fn check_dispatch(e: &mut Engine, expected: Option<u32>) {
             assert_eq!(e.java_methods.execution_steps, 1);
         }
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(crate::jni::pending(e), None);
     }
 }
@@ -214,7 +214,7 @@ fn check_interface_super(e: &mut Engine, expected: Option<u32>) {
             assert_eq!(e.java_methods.execution_steps, 1);
         }
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(crate::jni::pending(e), None);
     }
 }
@@ -283,7 +283,7 @@ fn jni_interface_method_id_selects_virtual_and_nonvirtual_bodies_in_all_argument
             jni::call(&mut e, slot).unwrap();
             assert_eq!(e.reg(0).unwrap(), expected);
             assert_eq!(jni::pending(&e), None);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
             e.uc.reg_write(RegisterARM64::X1, object).unwrap();
             e.uc.reg_write(RegisterARM64::X2, mirror).unwrap();
             e.uc.reg_write(RegisterARM64::X3, id).unwrap();
@@ -291,7 +291,7 @@ fn jni_interface_method_id_selects_virtual_and_nonvirtual_bodies_in_all_argument
             jni::call(&mut e, slot + 30).unwrap();
             assert_eq!(e.reg(0).unwrap(), 41);
             assert_eq!(jni::pending(&e), None);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
     }
 }
@@ -379,7 +379,7 @@ fn text_utils_invokes_the_actual_char_sequence_length_or_propagates_its_exceptio
                 );
             }
             assert_eq!(e.java_methods.execution_depth, 0);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
     }
 }

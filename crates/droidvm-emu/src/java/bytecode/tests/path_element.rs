@@ -89,7 +89,7 @@ fn construct(
         &[Register::Reference(file)],
         Some(e),
     );
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(crate::jni::pending(e), None);
     let Returned::Reference(id) = result? else {
         panic!("expected a path element");
@@ -282,7 +282,7 @@ fn native_zip_element_keeps_empty_directory_but_rejects_null_without_a_message()
                 &[Register::Reference(file), Register::Reference(dir)],
                 Some(&mut e),
             );
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
             assert_eq!(crate::jni::pending(&e), None);
             if dir == 0 {
                 let Err(Error::UncaughtJavaException { object }) = result else {
@@ -415,7 +415,7 @@ fn invoke_dex_element(
         &args[..usize::from(incoming)],
         Some(e),
     );
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(crate::jni::pending(e), None);
     let Returned::Reference(id) = result? else {
         panic!("expected a DexPathList element");

@@ -66,7 +66,7 @@ fn new_integer_all_abis_truncate_jint_and_allocate_fresh_objects() {
             }
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn narrower_results_sign_extend_to_w0_and_long_widens_to_x0() {
             }
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn float_rounds_ties_to_even_and_double_preserves_all_integer_bits() {
             }
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -155,5 +155,5 @@ fn invalid_receivers_method_kinds_and_result_families_do_not_publish_values() {
     }
     assert_eq!(e.objects.next, cursor);
     assert_eq!(dispatch(&mut e, 49, object, read, 0).unwrap(), 42);
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }

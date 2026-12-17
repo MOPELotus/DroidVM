@@ -42,7 +42,7 @@ fn file_exists_distinguishes_mounted_entries_from_missing_and_unmodeled_paths() 
                 }
                 assert_eq!(crate::jni::pending(&e), None);
                 assert_eq!(e.java_methods.execution_depth, 0);
-                assert!(e.java_methods.frames.is_empty());
+                assert_eq!(e.java_methods.frames, Vec::new());
             }
         }
     }

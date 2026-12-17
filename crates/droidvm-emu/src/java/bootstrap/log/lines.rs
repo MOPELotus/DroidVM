@@ -84,6 +84,6 @@ mod tests {
             e.main_log.records[0],
             b"\x06T\0null\njava.lang.IllegalStateException: oops\n\0"
         );
-        assert!(crate::stdio::captured_stderr(&e).is_empty());
+        assert_eq!(crate::stdio::captured_stderr(&e), b"");
     }
 }

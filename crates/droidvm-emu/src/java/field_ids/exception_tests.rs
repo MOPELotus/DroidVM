@@ -29,7 +29,7 @@ fn both_field_lookups_return_null_and_describe_the_exact_art_error() {
         );
         assert_eq!(e.java_methods.classes[HOLDER].state, State::Initialized);
         assert!(e.java_methods.field_ids.is_empty());
-        assert!(e.java_methods.field_keys.is_empty());
+        assert_eq!(e.java_methods.field_keys, Vec::new());
 
         jni::call(&mut e, 228).unwrap();
         assert_eq!(e.reg(0).unwrap(), 1);
@@ -53,7 +53,7 @@ fn both_field_lookups_return_null_and_describe_the_exact_art_error() {
             String::from_utf16(&strings::contents(&e, text).unwrap()).unwrap(),
             expected
         );
-        assert!(stdio::captured_stderr(&e).is_empty());
+        assert_eq!(stdio::captured_stderr(&e), b"");
         jni::call(&mut e, 16).unwrap();
         assert_eq!(jni::pending(&e), Some(pending));
         assert_eq!(
@@ -103,6 +103,6 @@ fn unavailable_metadata_cannot_prove_field_absence() {
         assert!(query(&mut e, owner, name, descriptor, is_static).is_err());
         assert_eq!(jni::pending(&e), None);
         assert!(e.java_methods.field_ids.is_empty());
-        assert!(e.java_methods.field_keys.is_empty());
+        assert_eq!(e.java_methods.field_keys, Vec::new());
     }
 }

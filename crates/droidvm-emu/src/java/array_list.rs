@@ -202,7 +202,7 @@ mod tests {
             previous = list.data;
         }
         assert_eq!(arrays::get_reference(&e, previous, 16).unwrap(), 0);
-        assert!(contents(&e, other).unwrap().is_empty());
+        assert_eq!(contents(&e, other).unwrap(), Vec::<u64>::new());
         assert_eq!(storage(&e, other).unwrap().capacity, 0);
     }
 

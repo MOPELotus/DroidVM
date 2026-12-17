@@ -138,7 +138,7 @@ mod tests {
                 crate::java::arrays::byte_slice_mut(&mut e, id).unwrap(),
                 expected
             );
-            assert!(encoded(&e, cs, &[]).unwrap().is_empty());
+            assert_eq!(encoded(&e, cs, &[]).unwrap(), Vec::<u8>::new());
         }
         assert!(matches!(
             encode(&mut e, 0, &[]),

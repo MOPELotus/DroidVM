@@ -201,7 +201,7 @@ fn named_utf8_and_byte_slices_use_exact_lengths_on_all_three_abis() {
         assert!(strings::contents(&e, empty).unwrap().is_empty());
         assert_eq!(arrays::primitive_bytes(&e, data).unwrap(), input);
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -348,7 +348,7 @@ fn invalid_arguments_and_bad_native_lists_never_create_a_result() {
             assert!(dispatch(&mut e, slot, class, named, pointer).is_err());
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

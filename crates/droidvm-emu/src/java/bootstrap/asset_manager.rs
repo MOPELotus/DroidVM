@@ -93,7 +93,7 @@ fn device_path_and_empty_arrays_precede_system_publication() {
             let Value::Reference(list) = fields[&(BUILDER.into(), key.into(), LIST.into())] else {
                 panic!()
             };
-            assert!(array_list::contents(&e, list).unwrap().is_empty());
+            assert_eq!(array_list::contents(&e, list).unwrap(), Vec::<u64>::new());
             list
         });
         assert_ne!(lists[0], lists[1]);

@@ -69,7 +69,7 @@ fn inherited_static_call_uses_the_base_dex_and_only_initializes_the_declarer() {
         assert_eq!(e.java_methods.classes[BASE].state, State::Initialized);
         assert_eq!(e.java_methods.classes[CHILD].state, State::Uninitialized);
         assert!(!e.java_methods.classes[CHILD].static_values_applied);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }
 
@@ -84,7 +84,7 @@ fn hiding_static_declaration_takes_precedence_and_initializes_the_child() {
         );
         assert_eq!(e.java_methods.classes[BASE].state, State::Initialized);
         assert_eq!(e.java_methods.classes[CHILD].state, State::Initialized);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }
 
@@ -100,7 +100,7 @@ fn matching_child_instance_method_blocks_static_fallback_before_initialization()
         }
         assert_eq!(e.java_methods.execution_steps, 1);
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }
 
@@ -131,7 +131,7 @@ fn interface_static_call_initializes_only_the_declaring_interface_and_is_not_inh
                 e.java_methods.classes["java/lang/Object"].state,
                 State::Uninitialized
             );
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
     }
 }

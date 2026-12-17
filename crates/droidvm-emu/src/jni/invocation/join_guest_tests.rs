@@ -138,7 +138,7 @@ fn timed_self_join_rounds_nanos_and_allows_repeated_waits() {
         assert_eq!(jni::pending(&e), None);
         assert_eq!(call(&mut e, 37, g.target, g.alive, 0), 1);
     }
-    assert!(crate::stdio::captured_stderr(&e).is_empty());
+    assert_eq!(crate::stdio::captured_stderr(&e), b"");
 }
 
 #[test]

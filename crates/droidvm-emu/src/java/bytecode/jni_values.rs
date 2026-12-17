@@ -159,7 +159,7 @@ mod tests {
     fn empty_lists_ignore_the_pointer_and_invalid_nonempty_lists_fail() {
         let engine = Engine::new().unwrap();
         for address in [0, u64::MAX] {
-            assert!(decode(&engine, address, &[]).unwrap().is_empty());
+            assert_eq!(decode(&engine, address, &[]).unwrap(), Vec::new());
             assert!(decode(&engine, address, &[Type::Primitive(b'D')]).is_err());
         }
         assert!(matches!(

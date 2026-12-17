@@ -104,7 +104,7 @@ mod tests {
             coded(&bytes, 0).unwrap()
         );
         assert_eq!(high_bytes(&[0x00], 0xd8).unwrap(), [0xd800]);
-        assert!(high_bytes(&[], -1).unwrap().is_empty());
+        assert_eq!(high_bytes(&[], -1).unwrap(), Vec::<u16>::new());
     }
 
     #[test]
@@ -115,9 +115,9 @@ mod tests {
                 coded(&bytes, coder).unwrap(),
                 [0xfeff, 0xd800, 0x1234, 0xdfff]
             );
-            assert!(coded(&[0x80], coder).unwrap().is_empty());
+            assert_eq!(coded(&[0x80], coder).unwrap(), Vec::<u16>::new());
         }
-        assert!(coded(&[], 0).unwrap().is_empty());
+        assert_eq!(coded(&[], 0).unwrap(), Vec::<u16>::new());
     }
 
     #[test]
@@ -133,7 +133,7 @@ mod tests {
             ]
         );
         assert_eq!(code_points(&points[12..16]).unwrap(), [0x41]);
-        assert!(code_points(&[]).unwrap().is_empty());
+        assert_eq!(code_points(&[]).unwrap(), Vec::<u16>::new());
     }
 
     #[test]
@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(decode_points(&points, 3).unwrap(), [0x41, 0xd800, 0xdc00]);
         assert!(decode_points(&points, 2).is_err());
         assert!(decode_points(&points, 1).is_err());
-        assert!(decode_points(&[], 0).unwrap().is_empty());
+        assert_eq!(decode_points(&[], 0).unwrap(), Vec::<u16>::new());
         assert!(matches!(
             buffer(MAX_UNITS + 1),
             Err(Error::InvalidJavaString(_))

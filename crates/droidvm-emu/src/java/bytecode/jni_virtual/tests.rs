@@ -101,7 +101,7 @@ fn atomic_accessors(owner: &str, ty: &str, get_slot: u32, initial: i32, updates:
         dispatch(&mut e, 61 + variant as u32, object, set, arg).unwrap();
         check(&mut e, value);
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -151,7 +151,7 @@ fn int_methods_count_utf16_units_and_return_wrapped_java_hashes() {
             }
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -360,7 +360,7 @@ fn rejects_bad_lookup_signatures_receivers_ids_and_wrong_return_families() {
             assert_eq!(e.objects.next, cursor);
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -374,7 +374,7 @@ fn nonempty_calls_reject_missing_or_unreadable_argument_storage() {
             assert!(dispatch(&mut e, slot, sample, id, pointer).is_err());
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 fn boolean_arguments(e: &mut Engine, receiver: u64, id: u64, args: &[u64], expected: Option<bool>) {

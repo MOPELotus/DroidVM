@@ -151,7 +151,7 @@ fn null_empty_and_separator_only_search_paths_have_distinct_split_results() {
         for dirs in [false, true] {
             let list = split(&mut e, &ids, 0, input, dirs).unwrap();
             files(&mut e, list, if dirs { &[] } else { expected });
-            assert!(make(&mut e, &ids, 0, list).is_empty());
+            assert_eq!(make(&mut e, &ids, 0, list), Vec::new());
         }
     }
 }

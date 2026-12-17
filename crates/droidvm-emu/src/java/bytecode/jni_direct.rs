@@ -85,7 +85,7 @@ mod tests {
     #[test]
     fn independent_banks_preserve_promotions_references_and_wide_order() {
         let mut engine = Engine::new().unwrap();
-        assert!(call(&engine, "()V").unwrap().is_empty());
+        assert_eq!(call(&engine, "()V").unwrap(), Vec::new());
         for (index, value) in [0x102, 0xffff_ff80, 0xfedc, 0xffff_8000, 0x1234_5678_u64]
             .into_iter()
             .enumerate()

@@ -92,7 +92,7 @@ fn run_detach(custom_handler: bool, closed: bool) {
         e.java_instances.values[&pending].class,
         "java/lang/InterruptedException"
     );
-    assert!(captured_stderr(&e).is_empty());
+    assert_eq!(captured_stderr(&e), b"");
 
     let saved = closed.then(|| {
         let fd = e.descriptors.duplicate(2).unwrap().unwrap();
@@ -113,7 +113,7 @@ fn run_detach(custom_handler: bool, closed: bool) {
             Value::Int(2)
         );
         assert_eq!(arrays::get_reference(&e, members, 1).unwrap(), peer);
-        assert!(captured_stderr(&e).is_empty());
+        assert_eq!(captured_stderr(&e), b"");
         set_handler(&mut e, peer, 0);
         if let Some(fd) = saved {
             assert_eq!(e.descriptors.duplicate_to(fd, 2, false), Ok(Some(2)));

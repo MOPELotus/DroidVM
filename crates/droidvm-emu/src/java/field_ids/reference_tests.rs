@@ -264,5 +264,5 @@ fn wrong_receivers_staticness_primitive_and_unknown_ids_never_mutate_storage() {
         e.java_methods.classes[BASE].fields[&("total".into(), "I".into())],
         Value::Int(17)
     );
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }

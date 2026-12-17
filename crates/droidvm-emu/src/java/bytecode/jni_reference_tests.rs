@@ -143,6 +143,6 @@ fn deleted_handles_fail_in_every_reference_abi_but_remain_valid_long_bits() {
             );
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
     assert_eq!(jni::pending(&e), None);
 }

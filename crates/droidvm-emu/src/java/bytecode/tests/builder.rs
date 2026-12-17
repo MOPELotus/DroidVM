@@ -138,7 +138,7 @@ fn packed_and_range_builder_calls_append_utf16_and_spell_out_null() {
                 strings::contents(&e, id).unwrap().as_ref(),
                 expected.encode_utf16().collect::<Vec<_>>()
             );
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
             assert_eq!(e.java_methods.execution_depth, 0);
             assert_eq!(crate::jni::pending(&e), None);
         }

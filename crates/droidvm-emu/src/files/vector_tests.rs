@@ -126,7 +126,7 @@ fn stderr_writev_keeps_partial_progress_only_after_the_whole_table_is_imported()
     assert_eq!(wrapper(&mut e, "mprotect", &[guard, PAGE, 0]), 0);
     // The first entry is readable but the second entry itself faults.
     check(&mut e, WRITEV, [2, guard - 16, 2], EFAULT);
-    assert!(crate::stdio::captured_stderr(&e).is_empty());
+    assert_eq!(crate::stdio::captured_stderr(&e), b"");
 
     // Here the table is complete and only the second payload faults.
     let vectors = table(&mut e, &[(page, 3), (guard, 1), (page, 3)]);

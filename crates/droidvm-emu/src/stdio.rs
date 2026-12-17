@@ -594,7 +594,7 @@ mod tests {
             5
         );
         assert_eq!(engine.stdio.as_ref().unwrap().output[0], b"hello");
-        assert!(engine.stdio.as_ref().unwrap().output[1].is_empty());
+        assert_eq!(engine.stdio.as_ref().unwrap().output[1], Vec::<u8>::new());
     }
 
     #[test]
@@ -895,7 +895,7 @@ mod tests {
         let errno = clocks::errno_cell(&engine).unwrap();
         clocks::set_errno(&mut engine, 77).unwrap();
         engine.set_ret(0x1234_5678_ffff_0000).unwrap();
-        assert!(captured_stderr(&engine).is_empty());
+        assert_eq!(captured_stderr(&engine), b"");
         write_java_stderr(&mut engine, b"first\0").unwrap();
         assert_eq!(engine.reg(0).unwrap(), 0x1234_5678_ffff_0000);
         let buffer = engine.alloc_data(8, 8).unwrap();
@@ -905,7 +905,7 @@ mod tests {
         assert_eq!(engine.reg(0).unwrap(), 4);
         assert_eq!(engine.read(errno, 4).unwrap(), 77u32.to_le_bytes());
         assert_eq!(captured_stderr(&engine), "first\0next末尾\n".as_bytes());
-        assert!(engine.stdio.as_ref().unwrap().output[0].is_empty());
+        assert_eq!(engine.stdio.as_ref().unwrap().output[0], Vec::<u8>::new());
     }
 
     #[test]

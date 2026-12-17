@@ -157,7 +157,7 @@ mod tests {
     fn describe_is_silent_without_a_pending_exception() {
         let mut e = Engine::new().unwrap();
         jni::call(&mut e, 16).unwrap();
-        assert!(stdio::captured_stderr(&e).is_empty());
+        assert_eq!(stdio::captured_stderr(&e), b"");
         assert!(jni::pending(&e).is_none());
     }
 
@@ -366,7 +366,7 @@ mod tests {
                 field(&mut e, error, "backtrace", "Ljava/lang/Object;").unwrap(),
                 trace
             );
-            assert!(stdio::captured_stderr(&e).is_empty());
+            assert_eq!(stdio::captured_stderr(&e), b"");
         }
     }
 
@@ -405,6 +405,6 @@ mod tests {
             Err(Error::JavaLinkingUnavailable(_))
         ));
         assert_eq!(jni::pending(&e), Some(object));
-        assert!(stdio::captured_stderr(&e).is_empty());
+        assert_eq!(stdio::captured_stderr(&e), b"");
     }
 }

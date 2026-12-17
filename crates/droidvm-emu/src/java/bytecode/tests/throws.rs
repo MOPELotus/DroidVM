@@ -327,7 +327,7 @@ fn throw_null_in_initializer_wraps_a_fresh_null_pointer_exception() {
         throwable_field(&e, cause, "detailMessage", "Ljava/lang/String;"),
         0
     );
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
 }
 
 #[test]
@@ -472,7 +472,7 @@ fn managed_wrappers_preserve_the_access_pc_and_method_across_retries() {
         assert_eq!(e.java_methods.execution_steps, steps);
         assert_eq!(e.java_methods.initialization_depth, 0);
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         cause = error;
     }
 }
@@ -500,7 +500,7 @@ fn jni_field_lookups_propagate_initializer_failure_before_resolving_the_field() 
             jni::call(e, slot).unwrap();
             assert_eq!(e.reg(0).unwrap(), 0);
             assert!(e.java_methods.field_ids.is_empty());
-            assert!(e.java_methods.field_keys.is_empty());
+            assert_eq!(e.java_methods.field_keys, Vec::new());
             jni::pending(e).unwrap()
         };
         assert_eq!(query(&mut e), original);
@@ -547,7 +547,7 @@ fn assert_throw_null_exception(e: &Engine, object: u64, pc: u64) {
         ("[J", pc.to_le_bytes().as_slice())
     );
     assert_eq!(e.java_methods.execution_depth, 0);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(crate::jni::pending(e), None);
 }
 
@@ -627,7 +627,7 @@ fn assert_divide_by_zero(setup: &[u16], instruction: &[u16]) {
         ("[J", pc.to_le_bytes().as_slice())
     );
     assert_eq!(e.java_methods.execution_depth, 0);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(crate::jni::pending(&e), None);
 }
 

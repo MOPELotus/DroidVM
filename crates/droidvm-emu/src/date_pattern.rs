@@ -114,7 +114,7 @@ mod tests {
         assert_eq!(c("yyyy-MM-dd'T'HH:mm:ss").unwrap()[5], 0x6454);
         assert_eq!(c("yyyy''MM").unwrap(), [0x104, 0x6427, 0x202]);
         assert_eq!(c("'a''b'").unwrap(), [0x6503, 97, 39, 98]);
-        assert!(c("").unwrap().is_empty());
+        assert_eq!(c("").unwrap(), Vec::<u16>::new());
         assert_eq!(c("''").unwrap(), [0x6427]);
     }
     #[test]

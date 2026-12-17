@@ -113,7 +113,7 @@ fn static_direct_va_list_and_jvalue_share_the_same_cache_and_ignore_upper_bits()
         let expected = if (-128..=127).contains(&value) { 1 } else { 3 };
         assert_eq!(identities.len(), expected, "value {value}");
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn invalid_method_lookups_and_invocations_do_not_initialize_cache() {
     assert_eq!(e.objects.next, cursor);
     assert_eq!(e.java_methods.classes[CACHE].state, State::Uninitialized);
     assert!(jni::pending(&e).is_none());
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

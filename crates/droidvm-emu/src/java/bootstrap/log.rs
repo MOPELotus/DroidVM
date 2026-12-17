@@ -190,7 +190,7 @@ mod tests {
             );
         }
         assert!(e.main_log.records.is_empty());
-        assert!(crate::stdio::captured_stderr(&e).is_empty());
+        assert_eq!(crate::stdio::captured_stderr(&e), b"");
     }
 
     #[test]

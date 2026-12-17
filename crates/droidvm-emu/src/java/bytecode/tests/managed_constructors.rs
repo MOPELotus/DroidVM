@@ -141,7 +141,7 @@ fn both_direct_forms_run_the_super_constructor_and_store_the_incoming_word() {
             Value::Int(expected)
         );
         assert_eq!(e.java_methods.classes[OWNER].state, State::Initialized);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(e.java_methods.execution_depth, 0);
     }
 }
@@ -189,7 +189,7 @@ fn throwing_constructor_keeps_the_original_exception_and_cannot_be_retried() {
     assert!(jni::call(&mut e, 91).is_err());
     assert_eq!(jni::pending(&e), None);
     assert_eq!(e.java_methods.execution_depth, 0);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
 }
 
 fn new_delegating_object(e: &mut Engine, repeat: bool) -> Result<u64, Error> {
@@ -242,7 +242,7 @@ fn jni_new_object_completes_after_delegation_to_a_sibling_constructor() {
         Value::Int(1234)
     );
     assert_eq!(crate::jni::pending(&e), None);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(e.java_methods.execution_depth, 0);
 }
 
@@ -265,7 +265,7 @@ fn repeated_delegation_fails_before_the_second_field_write() {
         Value::Int(1234)
     );
     assert_eq!(crate::jni::pending(&e), None);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(e.java_methods.execution_depth, 0);
 }
 
@@ -358,7 +358,7 @@ fn host_instance_call_runs_the_declared_body_and_returns_its_value() {
         crate::NativeReturn::Int(42)
     );
     assert!(crate::jni::pending(&e).is_none());
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(e.java_methods.execution_depth, 0);
 }
 

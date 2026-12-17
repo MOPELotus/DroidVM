@@ -22,7 +22,7 @@ fn zero_jint_count_ignores_upper_bits_and_never_reads_the_table() {
         }
     }
     assert_eq!(e.objects.next, cursor);
-    assert!(e.registry.0.is_empty());
+    assert_eq!(e.registry.0, Vec::new());
     assert_eq!(jni::pending(&e), None);
 }
 
@@ -42,7 +42,7 @@ fn negative_jint_count_null_class_or_missing_required_table_abort_the_guest() {
             Err(Error::GuestAbort(_))
         ));
         assert_eq!(jni::pending(&e), None);
-        assert!(e.registry.0.is_empty());
+        assert_eq!(e.registry.0, Vec::new());
     }
 }
 
@@ -64,7 +64,7 @@ fn non_class_references_and_unreadable_tables_report_vm_errors() {
             Error::GuestAbort(_) | Error::UnsupportedJni(_)
         ));
         assert_eq!(jni::pending(&e), None);
-        assert!(e.registry.0.is_empty());
+        assert_eq!(e.registry.0, Vec::new());
     }
 }
 
@@ -123,7 +123,7 @@ fn null_members_return_jni_err_and_keep_the_corresponding_no_such_method_error()
         jni::call(&mut e, 15).unwrap();
         assert_eq!(e.reg(0).unwrap(), exception);
         assert_eq!(jni::pending(&e), Some(exception));
-        assert!(e.registry.0.is_empty());
+        assert_eq!(e.registry.0, Vec::new());
         jni::call(&mut e, 17).unwrap();
         assert_eq!(jni::pending(&e), None);
         assert_eq!(e.pending_registration_failure(), None);

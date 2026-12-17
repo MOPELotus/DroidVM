@@ -383,7 +383,7 @@ fn throw_new_rejects_unverified_classes_and_unreadable_messages() {
         assert_eq!(jni::pending(&e), None);
         assert_eq!(e.java_methods.ids.len(), before);
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

@@ -89,7 +89,7 @@ fn find(e: &mut Engine, source: &Source, list: u64, name: u64, range: bool) -> R
         &[Register::Reference(list), Register::Reference(name)],
         Some(e),
     );
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(jni::pending(e), None);
     assert!(e.descriptors.get(3).is_none());
     let Returned::Reference(id) = result? else {

@@ -181,7 +181,7 @@ mod tests {
             read(text.as_bytes(), "uTf-8"),
             text.encode_utf16().collect::<Vec<_>>()
         );
-        assert!(read(&[], "UTF-8").is_empty());
+        assert_eq!(read(&[], "UTF-8"), Vec::<u16>::new());
     }
 
     #[test]
@@ -230,7 +230,7 @@ mod tests {
         assert_eq!(read(&le, "UTF-16LE"), [0xfeff, 65, 0xfeff]);
         assert_eq!(read(&be, "utf-16be"), [0xfeff, 65, 0xfeff]);
         assert_eq!(read(&le, "UTF-16BE"), [0xfffe, 0x4100, 0xfffe]);
-        assert!(read(&be[..2], "UTF-16").is_empty());
+        assert_eq!(read(&be[..2], "UTF-16"), Vec::<u16>::new());
     }
 
     #[test]

@@ -103,7 +103,7 @@ fn get(
         &args[..usize::from(count)],
         Some(e),
     );
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(crate::jni::pending(e), None);
     let Returned::Reference(value) = result? else {
         panic!("expected a property reference");

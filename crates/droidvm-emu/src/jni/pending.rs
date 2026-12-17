@@ -200,7 +200,7 @@ mod tests {
         check(&mut e, env, None);
         raise(&mut e, object).unwrap();
         check(&mut e, env, Some(object));
-        assert!(e.unknown_slots.is_empty());
+        assert_eq!(e.unknown_slots, Vec::<u32>::new());
     }
 
     #[test]

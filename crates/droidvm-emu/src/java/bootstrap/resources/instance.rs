@@ -193,7 +193,7 @@ fn resource_history_and_optional_manager_list_are_distinct() {
     let Value::Reference(list) = get(&e, manager, "mAllResourceReferences", LIST) else {
         panic!()
     };
-    assert!(array_list::contents(&e, list).unwrap().is_empty());
+    assert_eq!(array_list::contents(&e, list).unwrap(), Vec::<u64>::new());
     let b = create(&mut e, loader, true).unwrap();
     let refs = array_list::contents(&e, list).unwrap();
     assert_eq!(refs.len(), 1);

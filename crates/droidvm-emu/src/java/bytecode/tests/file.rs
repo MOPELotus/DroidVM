@@ -134,7 +134,7 @@ fn packed_and_range_calls_construct_files_and_return_java_paths() {
             e.java_methods.classes["java/io/File"].state,
             State::Initialized
         );
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(crate::jni::pending(&e), None);
     }
 }
@@ -188,6 +188,6 @@ fn null_filename_is_caught_at_the_direct_invoke_and_never_publishes_a_file() {
         assert!(files.next().is_none());
         assert_eq!(crate::jni::pending(&e), None);
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }

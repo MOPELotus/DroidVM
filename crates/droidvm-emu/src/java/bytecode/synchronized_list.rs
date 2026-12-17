@@ -331,9 +331,10 @@ mod tests {
                 .is_err()
         );
         call(&mut e, wrapper, "clear", "()V", &[]);
-        assert!(crate::java::array_list::contents(&e, list)
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            crate::java::array_list::contents(&e, list).unwrap(),
+            Vec::<u64>::new()
+        );
         assert!(
             crate::java::array_list::invoke(&mut e, "java/lang/Object", &next, it, &[], true)
                 .is_err()

@@ -145,7 +145,7 @@ fn package_access_and_private_shadowing_preserve_the_resolved_slot() {
                 execute_static("other/Peer", &call, Some(&source), &args, Some(&mut e)).is_err()
             );
         }
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert!(e.java_methods.ids.is_empty());
     }
 }
@@ -172,7 +172,7 @@ fn invalid_virtual_targets_and_incomplete_receivers_do_not_execute_either_body()
         assert!(execute_static("Example", &call, Some(&source), &args, Some(&mut e)).is_err());
         assert_eq!(e.java_methods.execution_steps, 1);
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(crate::jni::pending(&e), None);
     }
 }
@@ -235,7 +235,7 @@ fn jni_int_calls_use_the_override_for_a_base_method_id_and_preserve_thrown_objec
             }
             assert_eq!(jni::pending(&e), None);
             assert_eq!(e.java_methods.execution_depth, 0);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
         assert_eq!(e.read_u64(list).unwrap(), value);
         assert_eq!(e.read_u64(value).unwrap(), input);
@@ -281,7 +281,7 @@ fn jni_nonvirtual_int_calls_execute_the_declared_body_on_the_same_child_receiver
             }
             assert_eq!(jni::pending(&e), None);
             assert_eq!(e.java_methods.execution_depth, 0);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
     }
     assert_eq!(e.read_u64(list).unwrap(), value);
@@ -316,7 +316,7 @@ fn nonvirtual_handles_preserve_inherited_ids_and_thrown_identity() {
         jni::call(&mut e, 79).unwrap();
         assert_eq!(e.reg(0).unwrap(), if throws { 0 } else { 42 });
         assert_eq!(jni::pending(&e), throws.then_some(object));
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }
 
@@ -376,7 +376,7 @@ fn invoke_super_starts_at_the_callers_parent_even_for_a_grandparent_reference() 
             let result = call_super(&mut e, class, object, ranged).unwrap();
             assert_eq!(result, Returned::Word(expected));
             assert_eq!(e.java_methods.execution_depth, 0);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
     }
 }
@@ -391,7 +391,7 @@ fn invoke_super_rejects_a_non_ancestor_owner_and_a_static_declaration_before_dis
             assert!(call_super(&mut e, class, child, ranged).is_err());
             assert_eq!(e.java_methods.execution_steps, 1);
             assert_eq!(e.java_methods.execution_depth, 0);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
             assert_eq!(crate::jni::pending(&e), None);
         }
     }
@@ -430,7 +430,7 @@ fn nonvirtual_private_method_id_requires_the_declaring_mirror_even_without_a_chi
                 }
                 assert_eq!(jni::pending(&e), None);
                 assert_eq!(e.java_methods.execution_depth, 0);
-                assert!(e.java_methods.frames.is_empty());
+                assert_eq!(e.java_methods.frames, Vec::new());
             }
         }
     }

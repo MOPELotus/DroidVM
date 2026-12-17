@@ -127,7 +127,7 @@ fn exercise(is_static: bool, volatile: bool) {
         }
         assert_eq!(get(&mut e, getter, receiver, id, ty), 0, "{ty}");
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
     assert!(jni::pending(&e).is_none());
 }
 

@@ -175,7 +175,7 @@ mod tests {
             context
         );
         let apps = read(&mut e, at, THREAD, "mAllApplications", LIST).unwrap();
-        assert!(array_list::contents(&e, apps).unwrap().is_empty());
+        assert_eq!(array_list::contents(&e, apps).unwrap(), Vec::<u64>::new());
         e.publish_primary_application(at, pkg, context, app)
             .unwrap();
         assert!(e

@@ -140,7 +140,7 @@ fn invalid_and_unresolved_mirrors_cannot_pass_identity_or_object_checks() {
     }
     assert!(query(&mut e, 32, raw, object).is_err());
     assert_eq!(jni::pending(&e), None);
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
     assert_uninitialized(&e);
 }
 
@@ -154,7 +154,7 @@ fn pending_throwable_is_preserved_when_queries_are_rejected() {
         assert!(query(&mut e, slot, first, second).is_err());
         assert_eq!(jni::pending(&e), Some(exception));
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

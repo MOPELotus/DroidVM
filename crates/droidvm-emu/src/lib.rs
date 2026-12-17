@@ -1461,7 +1461,7 @@ mod execution_tests {
             Err(Error::Allocation(_))
         ));
         e.write(u64::MAX, &[]).unwrap();
-        assert!(e.read(u64::MAX, 0).unwrap().is_empty());
+        assert_eq!(e.read(u64::MAX, 0).unwrap(), Vec::<u8>::new());
     }
 
     fn program(engine: &mut Engine, words: &[u32]) -> Module {

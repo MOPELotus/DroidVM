@@ -60,7 +60,7 @@ fn assert_complete(e: &Engine, object: u64) {
     assert!(instance.constructed_owners.contains("java/lang/Object"));
     assert_eq!(jni::pending(e), None);
     assert_eq!(e.java_methods.execution_depth, 0);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
 }
 
 #[test]
@@ -113,6 +113,6 @@ fn missing_or_repeated_super_calls_cannot_publish_a_constructed_object() {
             );
         }
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }

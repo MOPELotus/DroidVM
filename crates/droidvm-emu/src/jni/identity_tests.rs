@@ -23,7 +23,7 @@ fn check(e: &mut Engine, env: u64, left: u64, right: u64, expected: bool) {
         assert_eq!(invoke(e, env, 24, a, b).unwrap(), u64::from(expected));
     }
     assert_eq!(e.objects.next, cursor);
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
 
 #[test]

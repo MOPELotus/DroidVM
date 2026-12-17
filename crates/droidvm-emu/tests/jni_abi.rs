@@ -27,5 +27,5 @@ fn array_region_slot_cannot_dispatch_native_registration() {
         jni::call(&mut engine, 199),
         Err(Error::JniContext(ref reason)) if reason.contains("invalid primitive array")
     ));
-    assert!(engine.registry.0.is_empty());
+    assert_eq!(engine.registry.0, Vec::new());
 }

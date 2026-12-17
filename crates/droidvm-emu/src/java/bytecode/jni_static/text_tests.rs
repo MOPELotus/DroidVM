@@ -51,5 +51,5 @@ fn text_utils_is_empty_uses_java_length_for_direct_va_list_and_jvalue() {
             assert_eq!(e.read_u64(args).unwrap(), string);
         }
     }
-    assert!(e.unknown_slots.is_empty());
+    assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }

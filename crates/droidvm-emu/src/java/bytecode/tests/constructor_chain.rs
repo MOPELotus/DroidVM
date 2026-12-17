@@ -72,7 +72,7 @@ fn new_object_completes_both_dex_constructors_and_object_on_the_same_receiver() 
         }
         assert_eq!(e.java_methods.execution_steps, 4);
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(jni::pending(&e), None);
     }
 }
@@ -97,7 +97,7 @@ fn skipping_the_immediate_parent_or_calling_its_private_constructor_fails_before
         assert!(failed.constructed_owners.is_empty());
         assert_eq!(e.java_methods.execution_steps, 1);
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
         assert_eq!(jni::pending(&e), None);
     }
 }
@@ -235,7 +235,7 @@ fn unsupported_list_capacity_constructor_cannot_fall_back_to_the_no_arg_body() {
     assert_eq!(failed.construction, Construction::Failed);
     assert!(failed.constructed_owners.is_empty());
     assert_eq!(e.java_methods.execution_depth, 0);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
 }
 
 fn class_loader_call(
@@ -321,7 +321,7 @@ fn dex_get_class_loader_returns_the_bound_loader_for_apk_classes_and_arrays() {
         }
     }
     assert_eq!(e.java_methods.classes[APP].state, State::Uninitialized);
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(jni::pending(&e), None);
     e.close_apk_dex(dex).unwrap();
 }
@@ -447,7 +447,7 @@ fn application_attach_dispatches_override_before_storing_package() {
             crate::java::values::Value::Reference(if fail { 0 } else { pkg })
         );
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }
 
@@ -561,7 +561,7 @@ fn append_object_executes_the_receivers_dex_override() {
         String::from_utf16(&crate::strings::contents(&e, result).unwrap()).unwrap(),
         "override"
     );
-    assert!(e.java_methods.frames.is_empty());
+    assert_eq!(e.java_methods.frames, Vec::new());
     assert_eq!(e.java_methods.execution_depth, 0);
 }
 
@@ -753,7 +753,7 @@ fn application_on_create_dispatches_inherited_dex_override_and_preserves_throw()
             assert_eq!(jni::pending(&e), None);
         }
         assert_eq!(e.java_methods.execution_depth, 0);
-        assert!(e.java_methods.frames.is_empty());
+        assert_eq!(e.java_methods.frames, Vec::new());
     }
 }
 

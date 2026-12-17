@@ -45,7 +45,7 @@ fn detach_retries_only_the_private_lock_after_publishing_thread_death() {
     let class = e.intern_class("java/lang/InterruptedException").unwrap();
     call(&mut e, child_env, 14, class);
     assert!(jni::pending(&e).is_some());
-    assert!(captured_stderr(&e).is_empty());
+    assert_eq!(captured_stderr(&e), b"");
     e.set_ret(e.jvm).unwrap();
 
     let gate = ResumeGate::default();
@@ -142,7 +142,7 @@ fn detach_waits_for_group_before_clearing_native_peer_and_notifying_joiners() {
     let class = e.intern_class("java/lang/InterruptedException").unwrap();
     call(&mut e, child_env, 14, class);
     assert!(jni::pending(&e).is_some());
-    assert!(captured_stderr(&e).is_empty());
+    assert_eq!(captured_stderr(&e), b"");
     e.set_ret(e.jvm).unwrap();
 
     let gate = ResumeGate::default();

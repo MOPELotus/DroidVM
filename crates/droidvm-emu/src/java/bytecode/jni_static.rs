@@ -559,7 +559,7 @@ mod tests {
                 _ => assert_eq!(e.reg(0).unwrap(), 0),
             }
             assert_eq!(e.java_methods.execution_depth, 0);
-            assert!(e.java_methods.frames.is_empty());
+            assert_eq!(e.java_methods.frames, Vec::new());
         }
     }
 
@@ -605,7 +605,7 @@ mod tests {
         let wrong = e.new_string("wrong").unwrap();
         e.write_u64(args + 8, wrong).unwrap();
         assert!(jni::call(&mut e, 116).is_err());
-        assert!(e.unknown_slots.is_empty());
+        assert_eq!(e.unknown_slots, Vec::<u32>::new());
     }
 
     #[test]

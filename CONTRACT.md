@@ -198,6 +198,8 @@ DEX 虚调用数组 `clone()` 保留运行时数组类型和长度。基本类�
 
 `HashMap(int)` 和 `LinkedHashMap(int)` 拒绝负容量，按二的幂计算初始阈值，延迟到首次写入时分配桶数组。 LinkedHashMap 继承的 put 与通过 Map 接口的写入共享同一份有序条目。 containsKey 能区分缺失键与空值，Class 键按客体镜像身份哈希。
 
+对直接继承 Object 或仅经过 APK 类的键，逐层检查 hashCode 与 equals。全部沿用 Object 实现时才按身份散列，覆盖任一方法时保留虚调用边界。
+
 `LinkedHashSet` 的无参、容量和集合构造使用按插入顺序链接的 LinkedHashMap。集合构造先按来源长度确定容量，再按迭代顺序去重。支持 add、remove、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶和访问顺序暂不支持。普通 HashSet 也支持删除，字符串按 UTF-16 内容比较，其他键使用对象标识。
 
 HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记录的插入顺序，后者读取双向链。next 检查结构版本，已修改时抛出 ConcurrentModificationException，正常耗尽时抛出 NoSuchElementException。

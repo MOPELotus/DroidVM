@@ -78,6 +78,54 @@ fn new_object_completes_both_dex_constructors_and_object_on_the_same_receiver() 
 }
 
 #[test]
+fn map_identity_keys_require_unmodified_object_methods_through_both_dex_files() {
+    use crate::java::bootstrap::{hash_map, new_default};
+    let mut e = Engine::new().unwrap();
+    install(&mut e, PARENT, 1);
+    let first = new_child(&mut e).unwrap();
+    let other = new_child(&mut e).unwrap();
+    let map = new_default(&mut e, "java/util/HashMap", "Ljava/util/HashMap;").unwrap();
+    assert_eq!(
+        hash_map::access(&mut e, map, first, Some(other)).unwrap(),
+        0
+    );
+    assert_eq!(hash_map::access(&mut e, map, first, None).unwrap(), other);
+    assert!(!hash_map::contains_key(&mut e, map, other).unwrap());
+    assert_eq!(hash_map::remove(&mut e, map, first).unwrap(), other);
+    assert!(!hash_map::contains_key(&mut e, map, first).unwrap());
+}
+
+#[test]
+fn map_key_overrides_on_the_parent_or_leaf_stop_before_hashing() {
+    use crate::java::bootstrap::{hash_map, new_default};
+    for owner in [CHILD, PARENT] {
+        for (name, sig, inputs) in [
+            ("equals", "(Ljava/lang/Object;)Z", 2),
+            ("hashCode", "()I", 1),
+        ] {
+            let mut e = Engine::new().unwrap();
+            install(&mut e, PARENT, 1);
+            let class = e.java_methods.classes.get_mut(owner).unwrap();
+            let mut method = ordinary(sig, inputs, inputs, &[0x0012, 0x000f]);
+            method.name = name.into();
+            method.access_flags = 1;
+            Arc::make_mut(&mut class.definition).methods.push(method);
+            let key = new_child(&mut e).unwrap();
+            let map = new_default(&mut e, "java/util/HashMap", "Ljava/util/HashMap;").unwrap();
+            assert!(matches!(
+                hash_map::access(&mut e, map, key, Some(key)),
+                Err(Error::JavaLinkingUnavailable(_))
+            ));
+            assert!(e.java_instances.values[&key].identity_hash.is_none());
+            assert_eq!(
+                hash_map::integer(&e, map, "java/util/HashMap", "size").unwrap(),
+                0
+            );
+        }
+    }
+}
+
+#[test]
 fn skipping_a_parent_without_dex_or_calling_a_private_constructor_fails_before_super() {
     for (target, access) in [(OBJECT, 1), (PARENT, 2)] {
         let mut e = Engine::new().unwrap();

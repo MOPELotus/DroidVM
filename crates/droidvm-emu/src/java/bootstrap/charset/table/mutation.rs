@@ -54,6 +54,48 @@ pub(in crate::java) fn declared(
     Ok(true)
 }
 
+// Android 16 Object.java:121–123,205–207 and HashMap.java:335–337,630–660.
+// APK classes include the complete declared method list. Sparse SDK profiles
+// do not, so only accept a chain of DEX classes ending directly at Object.
+fn inherits_identity(e: &Engine, key: u64) -> Result<bool, Error> {
+    use crate::java::{bootstrap, classes, instances::Construction, object_equals};
+    let Some(instance) = e
+        .java_instances
+        .values
+        .get(&key)
+        .filter(|v| v.construction == Construction::Complete)
+    else {
+        return Ok(false);
+    };
+    let mut owner = instance.class.clone();
+    for _ in 0..128 {
+        if owner == "java/lang/Object" {
+            bootstrap::validate_object(e)?;
+            return Ok(true);
+        }
+        let Some(class) = e.java_methods.classes.get(&owner) else {
+            return Ok(false);
+        };
+        if class.source.is_none()
+            || class.bootstrap_shape.is_some()
+            || bootstrap::owns(&owner)
+            || class.definition.methods.iter().any(|m| {
+                matches!(
+                    (m.name.as_str(), m.descriptor.as_str()),
+                    ("equals", object_equals::SIGNATURE) | ("hashCode", "()I")
+                )
+            })
+        {
+            return Ok(false);
+        }
+        let Some(parent) = class.definition.parent.as_deref() else {
+            return Ok(false);
+        };
+        owner = classes::name(parent)?;
+    }
+    Ok(false)
+}
+
 fn spread(e: &mut Engine, key: u64) -> Result<i32, Error> {
     if key == 0 {
         return Ok(0);
@@ -65,6 +107,7 @@ fn spread(e: &mut Engine, key: u64) -> Result<i32, Error> {
     // implementations also use identity, including anonymous enum subclasses.
     if !crate::java::types::is_mirror(e, key)
         && !assignability::reference(e, key, "Ljava/lang/Enum;")?
+        && !inherits_identity(e, key)?
     {
         return Err(Error::JavaLinkingUnavailable(
             "HashMap key needs virtual hashCode and equals".into(),

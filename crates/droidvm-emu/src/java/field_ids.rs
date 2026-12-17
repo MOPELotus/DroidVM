@@ -48,9 +48,46 @@ const PUBLIC_BOOTSTRAP_FIELDS: &[(&str, &str, &str, bool)] = &[
         "J",
         true,
     ),
+    // TimeUnit constants additionally carry core-platform-api.
+    (
+        "java/util/concurrent/TimeUnit",
+        "DAYS",
+        "Ljava/util/concurrent/TimeUnit;",
+        true,
+    ),
+    (
+        "java/util/concurrent/TimeUnit",
+        "HOURS",
+        "Ljava/util/concurrent/TimeUnit;",
+        true,
+    ),
+    (
+        "java/util/concurrent/TimeUnit",
+        "MICROSECONDS",
+        "Ljava/util/concurrent/TimeUnit;",
+        true,
+    ),
     (
         "java/util/concurrent/TimeUnit",
         "MILLISECONDS",
+        "Ljava/util/concurrent/TimeUnit;",
+        true,
+    ),
+    (
+        "java/util/concurrent/TimeUnit",
+        "MINUTES",
+        "Ljava/util/concurrent/TimeUnit;",
+        true,
+    ),
+    (
+        "java/util/concurrent/TimeUnit",
+        "NANOSECONDS",
+        "Ljava/util/concurrent/TimeUnit;",
+        true,
+    ),
+    (
+        "java/util/concurrent/TimeUnit",
+        "SECONDS",
         "Ljava/util/concurrent/TimeUnit;",
         true,
     ),
@@ -754,6 +791,34 @@ mod tests {
             matches!(query(&mut engine,"pkg/A","missing","I",true),Err(Error::InvalidJavaField(reason)) if reason.contains("cyclic"))
         );
         assert!(engine.java_methods.field_ids.is_empty());
+    }
+    #[test]
+    fn jni_exposes_all_seven_units_but_not_the_values_array() {
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let owner = "java/util/concurrent/TimeUnit";
+        for name in [
+            "NANOSECONDS",
+            "MICROSECONDS",
+            "MILLISECONDS",
+            "SECONDS",
+            "MINUTES",
+            "HOURS",
+            "DAYS",
+        ] {
+            assert_ne!(
+                query(&mut e, owner, name, "Ljava/util/concurrent/TimeUnit;", true).unwrap(),
+                0
+            );
+        }
+        assert!(query(
+            &mut e,
+            owner,
+            "$VALUES",
+            "[Ljava/util/concurrent/TimeUnit;",
+            true
+        )
+        .is_err());
     }
     #[test]
     fn only_members_classified_as_public_api_resolve_on_bootstrap_classes() {

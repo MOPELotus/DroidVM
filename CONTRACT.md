@@ -178,6 +178,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `ArrayMap()` 在调用方分配的对象上初始化可变空映射，复用 EmptyArray.INT 和 EmptyArray.OBJECT，与不可变空映射的键数组分开。
 
+`TimeUnit` 的七个时间单位常量可供 JNI 与 DEX 读取。七种 to 系列换算按整数向零截断，溢出时饱和到 long 的边界。
+
 `Executors.defaultThreadFactory()` 根据当前客体线程组创建工厂。工厂共享线程池序号，各自维护线程序号。创建工厂不启动线程。
 
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。

@@ -553,7 +553,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::Random => super::random::initialize(engine),
         Initializer::Message => super::message::initialize(engine),
         Initializer::Looper => super::looper::initialize(engine),
-        Initializer::TimeUnit => super::reentrant_lock::units(engine, name),
+        Initializer::TimeUnit => super::time_unit::initialize(engine, name),
         Initializer::QueuedSynchronizer => super::reentrant_lock::initialize(engine),
         Initializer::CombinedQueue => super::combined_queue::initialize(engine, name),
         Initializer::SkipListMap => super::skip_list::initialize(engine),
@@ -1783,6 +1783,7 @@ mod tests {
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::executors::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))
+            .chain(crate::java::bootstrap::time_unit::definitions(name))
             .chain(crate::java::bootstrap::message::definitions(name))
             .chain(crate::java::bootstrap::hash_map::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))

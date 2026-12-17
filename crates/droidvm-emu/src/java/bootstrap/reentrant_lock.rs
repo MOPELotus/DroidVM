@@ -145,50 +145,6 @@ pub(in crate::java) fn constructor(
     create(e, receiver, false)
 }
 const THREAD: &str = "Ljava/lang/Thread;";
-const UNIT: &str = "java/util/concurrent/TimeUnit";
-pub(super) fn units(e: &mut Engine, name: &str) -> Result<(), Error> {
-    let labels = [
-        "NANOSECONDS",
-        "MICROSECONDS",
-        "MILLISECONDS",
-        "SECONDS",
-        "MINUTES",
-        "HOURS",
-        "DAYS",
-    ];
-    super::class_value::initialize_enum_constants(e, name, labels)?;
-    for (label, scale) in labels.into_iter().zip([
-        1_i64,
-        1000,
-        1_000_000,
-        1_000_000_000,
-        60_000_000_000,
-        3_600_000_000_000,
-        86_400_000_000_000,
-    ]) {
-        let Value::Reference(id) =
-            e.java_methods.classes[name].fields[&(label.into(), format!("L{name};"))]
-        else {
-            return Err(invalid());
-        };
-        assign(e, id, name, "scale", "J", Value::Long(scale))?;
-        for (max, ratio, base) in [
-            ("maxNanos", "", 1),
-            ("maxMicros", "microRatio", 1000),
-            ("maxMillis", "milliRatio", 1_000_000),
-            ("maxSecs", "secRatio", 1_000_000_000),
-        ] {
-            let r = scale.max(base) / scale.min(base);
-            assign(e, id, name, max, "J", Value::Long(i64::MAX / r))?;
-            if base == 1000 {
-                assign(e, id, name, ratio, "J", Value::Long(r))?;
-            } else if base > 1000 {
-                assign(e, id, name, ratio, "I", Value::Int(r as i32))?;
-            }
-        }
-    }
-    Ok(())
-}
 pub(in crate::java) fn invoke(
     e: &mut Engine,
     id: u64,
@@ -202,19 +158,16 @@ pub(in crate::java) fn invoke(
     let ("tryLock", [Word(lo), Word(hi), unit]) = (name, args) else {
         return Err(invalid());
     };
-    match unit {
+    let timeout = (i64::from(*hi) << 32) | i64::from(*lo);
+    let timeout = match unit {
         Word(0) | Reference(0) => {
             return Err(Error::UncaughtJavaException {
                 object: crate::java::constructors::throwable::throw_null(e)?,
             })
         }
-        Reference(u)
-            if e.java_instances
-                .values
-                .get(u)
-                .is_some_and(|v| v.class == UNIT && v.construction == Construction::Complete) => {}
+        Reference(u) => super::time_unit::to_nanos(e, *u, timeout)?,
         _ => return Err(invalid()),
-    }
+    };
     if crate::jni::take_interrupt(e)? {
         return Err(Error::UncaughtJavaException {
             object: crate::java::constructors::throwable::from_reference(
@@ -225,7 +178,6 @@ pub(in crate::java) fn invoke(
         });
     }
     let result = instance(e, id, name)?;
-    let timeout = (i64::from(*hi) << 32) | i64::from(*lo);
     if result == Returned::Word(0) && timeout > 0 {
         return Err(Error::JavaLinkingUnavailable(
             "timed ReentrantLock contention requires resumable DEX invocation".into(),
@@ -308,6 +260,7 @@ mod tests {
     use super::*;
     #[test]
     fn timed_lock_uses_managed_milliseconds() {
+        use super::super::time_unit::UNIT;
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
         crate::java::classes::initialize_engine(&mut e, UNIT, 1).unwrap();

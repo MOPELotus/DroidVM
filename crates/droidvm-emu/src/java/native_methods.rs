@@ -282,6 +282,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::bootstrap::message::definitions(class))
         .chain(super::bootstrap::text_utils::definition(class))
         .chain(super::bootstrap::reentrant_lock::definitions(class))
+        .chain(super::bootstrap::time_unit::definitions(class))
         .chain(super::bootstrap::uuid::definitions(class))
         .chain(super::bootstrap::process::definitions(class))
         .chain(super::bootstrap::settings::definition(class))

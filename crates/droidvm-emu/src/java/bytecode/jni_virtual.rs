@@ -42,6 +42,12 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
                 &key.descriptor,
             )?
             || crate::java::file_descriptor::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::time_unit::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || crate::java::bootstrap::reentrant_lock::declared(
                 e,
                 &key.class,
@@ -531,7 +537,7 @@ fn non_string(
     receiver: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
-    use crate::java::{builder, constructors::throwable};
+    use crate::java::{bootstrap::time_unit, builder, constructors::throwable};
     if super::native_virtual::context::is_query(target)
         && native_methods::check_context_declaration(
             e,
@@ -541,6 +547,11 @@ fn non_string(
         )?
     {
         return super::native_virtual::context::jni_query(e, target, receiver, args).map(Some);
+    }
+    if target.owner == "Ljava/util/concurrent/TimeUnit;"
+        && time_unit::declared(e, time_unit::UNIT, &target.name, &target.descriptor)?
+    {
+        return time_unit::invoke(e, receiver, &target.name, args).map(Some);
     }
     if let Some(result) = platform_method(e, target, receiver, args)? {
         return Ok(Some(result));

@@ -85,3 +85,7 @@ The factory fixture counts calls to `instantiateProvider` separately from
 loader selection. The integration test requests two provider instances
 through each package factory and checks that construction leaves the
 application callback pending.
+
+`ProbeApp.attachProbe()` invokes the provider override twice. Both
+calls delegate to the framework. Only the first runs `onCreate()`.
+This test sets an explicit release build and an absent AppOps service.

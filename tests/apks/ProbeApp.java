@@ -90,6 +90,14 @@ public final class ProbeApp extends Application implements Application.ActivityL
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
     @Override public void onActivityDestroyed(Activity activity) {}
 
+    public boolean attachProbe() {
+        ProbeProvider provider = new ProbeProvider();
+        provider.attachInfo(this, null);
+        provider.attachInfo(null, null);
+        return provider.getContext() == this && provider.creations == 1
+                && provider.attachments == 2 && provider.created;
+    }
+
     public boolean detachedProvider() {
         ProbeProvider provider = new ProbeProvider();
         return provider.getContext() == null && !provider.created;

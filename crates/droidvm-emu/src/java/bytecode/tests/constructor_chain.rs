@@ -869,3 +869,5 @@ fn broadcast_receiver_subclass_runs_the_base_constructor_with_explicit_debug_fla
     new_child(&mut e).unwrap();
     assert!(e.configure_debug_store_enabled(true).is_err());
 }
+
+mod provider;

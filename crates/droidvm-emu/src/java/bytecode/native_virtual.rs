@@ -2,6 +2,7 @@
 pub(super) mod context;
 pub(super) mod explicit_intent;
 mod on_create;
+mod provider;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;
 use crate::{Engine, Error};
@@ -307,6 +308,15 @@ impl<'a> Frame<'a> {
         } else {
             Dispatch::Virtual
         };
+        if target.name == "attachInfo"
+            && target.descriptor == crate::java::bootstrap::provider::ATTACH
+        {
+            let frame = provider::invoke(engine, &self.class, &target, receiver, args, dispatch)?;
+            if frame.is_none() {
+                self.pending_result = Some(super::Returned::Void);
+            }
+            return Ok(frame);
+        }
         if super::factory::matches_target(&target) {
             return self.invoke_factory(engine, &target, args, dispatch);
         }

@@ -14,18 +14,24 @@ const BINDER: &str = "android/os/Binder";
 const NATIVE: &str = "android/content/ContentProviderNative";
 const TRANSPORT: &str = "android/content/ContentProvider$Transport";
 const USERS: &str = "Landroid/util/SparseBooleanArray;";
+pub(in crate::java) const ATTACH: &str =
+    "(Landroid/content/Context;Landroid/content/pm/ProviderInfo;)V";
 pub(in crate::java) const GET: &str = "()Landroid/content/Context;";
 
 pub(in crate::java) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
-    [("getContext", GET, 17), ("onCreate", "()Z", 0x401)]
-        .into_iter()
-        .filter(move |_| class == OWNER)
-        .map(|(name, descriptor, access_flags)| Method {
-            name: name.into(),
-            descriptor: descriptor.into(),
-            access_flags,
-            code: None,
-        })
+    [
+        ("attachInfo", ATTACH, 1),
+        ("getContext", GET, 17),
+        ("onCreate", "()Z", 0x401),
+    ]
+    .into_iter()
+    .filter(move |_| class == OWNER)
+    .map(|(name, descriptor, access_flags)| Method {
+        name: name.into(),
+        descriptor: descriptor.into(),
+        access_flags,
+        code: None,
+    })
 }
 
 pub(in crate::java) fn initialize(e: &mut Engine, provider: u64) -> Result<(), Error> {

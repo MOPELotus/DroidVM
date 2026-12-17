@@ -7,8 +7,17 @@ import android.net.Uri;
 
 public final class ProbeProvider extends ContentProvider {
     boolean created;
+    int attachments;
+    int creations;
+
+    @Override public void attachInfo(android.content.Context context,
+            android.content.pm.ProviderInfo info) {
+        attachments++;
+        super.attachInfo(context, info);
+    }
 
     @Override public boolean onCreate() {
+        creations++;
         created = true;
         return getContext() != null;
     }

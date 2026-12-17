@@ -269,3 +269,15 @@ fn selected_factory_constructs_providers_through_the_package_loader() -> Result<
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_provider_override_delegates_to_framework_once_per_call() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.configure_build_debuggable(false)?;
+    e.bind_cached_service_index("appops", 1)?;
+    e.register_missing_cached_service("appops")?;
+    let result = e.call_instance_java(CLASS, "attachProbe", "()Z", app, &[])?;
+    assert!(matches!(result, NativeReturn::Boolean(true)));
+    Ok(())
+}

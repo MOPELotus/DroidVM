@@ -235,6 +235,26 @@ pub(super) fn query(
     frame: &mut super::Frame<'_>,
     e: &mut Engine,
     target: &MemberReference,
+    id: u64,
+    args: &[Register],
+    dispatch: super::Dispatch,
+) -> Result<Option<super::Frame<'static>>, Error> {
+    resolve_query(
+        &frame.class,
+        &mut frame.pending_result,
+        e,
+        target,
+        id,
+        args,
+        dispatch,
+    )
+}
+
+pub(super) fn resolve_query(
+    caller: &str,
+    pending: &mut Option<Returned>,
+    e: &mut Engine,
+    target: &MemberReference,
     mut id: u64,
     args: &[Register],
     dispatch: super::Dispatch,
@@ -248,7 +268,7 @@ pub(super) fn query(
     let mut seen = std::collections::HashSet::new();
     loop {
         let (caller, method, kind) = if seen.is_empty() {
-            (frame.class.as_ref(), target, dispatch)
+            (caller, target, dispatch)
         } else {
             (WRAPPER, &base, Dispatch::Virtual)
         };
@@ -263,15 +283,15 @@ pub(super) fn query(
         let (owner, index) = virtual_method(e, caller, method, id, kind)?;
         if owner == crate::java::bootstrap::provider::OWNER && target.name == "getContext" {
             let ctx = crate::java::bootstrap::provider::context(e, id)?;
-            frame.pending_result = Some(Returned::Reference(ctx));
+            *pending = Some(Returned::Reference(ctx));
             return Ok(None);
         }
         if owner == packages::MANAGER && target.name == "getPackageInfo" {
-            frame.pending_result = Some(packages::info(e, args)?);
+            *pending = Some(packages::info(e, args)?);
             return Ok(None);
         }
         if owner == "android/content/res/Resources" {
-            frame.pending_result = Some(resources(e, id, target, args)?);
+            *pending = Some(resources(e, id, target, args)?);
             return Ok(None);
         }
         if owner != IMPL && owner != WRAPPER {
@@ -294,7 +314,7 @@ pub(super) fn query(
             id = read_ref(e, id, WRAPPER, "mBase", BASE)?;
             continue;
         }
-        frame.pending_result = Some(impl_query(e, id, target, args)?);
+        *pending = Some(impl_query(e, id, target, args)?);
         return Ok(None);
     }
 }

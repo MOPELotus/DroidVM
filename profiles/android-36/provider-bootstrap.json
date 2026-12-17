@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "ContentProvider.java:123\u2013181,236\u2013240,1112\u20131114,1447. Local construction only. ContentProviderNative.java:46\u201350 and IContentProvider.java:43\u2013205 supply the Binder interface identity. Transaction constants and IPC methods are unavailable.",
+  "coverage": "ContentProvider.java:123\u2013181,236\u2013240,1112\u20131114,1447,2617–2651. Local construction, context lookup and attachInfo on release builds. ContentProviderNative.java:46\u201350 and IContentProvider.java:43\u2013205 supply the Binder interface identity. Transaction constants and IPC methods are unavailable.",
   "classes": [
     {
       "name": "android/content/ContentProvider",

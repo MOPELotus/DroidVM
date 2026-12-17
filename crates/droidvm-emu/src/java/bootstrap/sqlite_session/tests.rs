@@ -284,3 +284,59 @@ fn closing_while_borrowed_defers_native_close_then_rejects_the_cached_session() 
     );
     assert_eq!(count(&e, session).unwrap(), 0);
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn peer_sessions_share_the_pool_but_only_the_main_looper_is_interactive() {
+    use crate::{
+        java::{bootstrap::weak_map, thread_peer_tests::child},
+        jni, QueueBuild, RegisterARM64,
+    };
+    let (mut e, db) = memory_database();
+    e.configure_queue_mode(
+        QueueBuild::Combined {
+            force_legacy: Some(true),
+            force_concurrent: None,
+            robolectric_present: None,
+        },
+        None,
+    )
+    .unwrap();
+    e.prepare_main_looper().unwrap();
+    let (main, flags) = session_flags(&mut e, db, true).unwrap();
+    assert_eq!(flags, 5);
+    assert_eq!(session_flags(&mut e, db, false).unwrap(), (main, 6));
+    let conn = acquire(&mut e, main, flags).unwrap();
+    assert_eq!(
+        weak_map::get(&e, conn, "mOnlyAllowReadOnlyOperations", "Z").unwrap(),
+        Value::Boolean(true)
+    );
+    let out = e.alloc_data(8, 8).unwrap();
+    child(&mut e);
+    e.set_ret(e.jvm).unwrap();
+    e.uc.reg_write(RegisterARM64::X1, out).unwrap();
+    e.uc.reg_write(RegisterARM64::X2, 0).unwrap();
+    jni::jvm_call(&mut e, 4).unwrap();
+    e.prepare_looper().unwrap();
+    let (worker, flags) = session_flags(&mut e, db, false).unwrap();
+    assert_ne!(main, worker);
+    assert_eq!(flags, 2);
+    assert_eq!(
+        reference(&e, main, "mConnectionPool", POOL).unwrap(),
+        reference(&e, worker, "mConnectionPool", POOL).unwrap()
+    );
+    assert!(matches!(
+        acquire(&mut e, worker, flags),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+    assert_eq!(count(&e, worker).unwrap(), 0);
+    e.scheduler.rotate(&e.uc, &mut e.current_tid).unwrap();
+    release(&mut e, main, conn).unwrap();
+    e.scheduler.rotate(&e.uc, &mut e.current_tid).unwrap();
+    assert_eq!(acquire(&mut e, worker, flags).unwrap(), conn);
+    assert_eq!(
+        weak_map::get(&e, conn, "mOnlyAllowReadOnlyOperations", "Z").unwrap(),
+        Value::Boolean(false)
+    );
+    release(&mut e, worker, conn).unwrap();
+}

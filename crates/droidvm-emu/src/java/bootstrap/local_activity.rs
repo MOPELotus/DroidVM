@@ -3,6 +3,7 @@
 mod policy;
 mod registration;
 mod start;
+mod stats;
 use super::{binder, process_name};
 use crate::broadcast::registry::{Process, Registry, StickyActions};
 use crate::java::{

@@ -38,6 +38,7 @@ pub struct StartPolicy {
     pub start_foreground_op: StartOp,
     pub package_frozen: bool,
     pub permissions_review_required: bool,
+    pub process_memory: Option<ProcessMemory>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -50,6 +51,7 @@ pub struct PendingStart {
     pub start_requested: bool,
     pub foreground_required: bool,
     pub delayed_stop: bool,
+    pub stats: Option<ServiceStats>,
     pub item: StartItem,
 }
 
@@ -64,4 +66,44 @@ pub struct StartItem {
     pub delivery_count: i32,
     pub done_executing_count: i32,
     pub delivered_time: u64,
+}
+
+/// Initial procstats state for the first service in this process. An
+/// explicit unset factor has the platform's `getMemFactorLocked` fallback.
+/// Omitting this input leaves the request pending before accounting.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ProcessMemory {
+    Unset {},
+    Measured {
+        pressure: MemoryPressure,
+        screen_on: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemoryPressure {
+    Normal,
+    Moderate,
+    Low,
+    Critical,
+}
+
+/// Procstats ownership and counters. The owning pending start supplies
+/// the service class, the UID, and the shared process/package name.
+/// The counters describe accounting and do not imply callback delivery.
+#[derive(Clone, Debug)]
+pub struct ServiceStats {
+    pub version_code: i64,
+    pub process_active_services: i32,
+    pub foreground: AccountingPeriod,
+    pub running: AccountingPeriod,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct AccountingPeriod {
+    pub count: i32,
+    pub memory_factor: i32,
+    pub since_uptime_ms: u64,
 }

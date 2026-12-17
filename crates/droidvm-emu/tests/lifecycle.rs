@@ -844,6 +844,7 @@ fn start_policy(
         start_foreground_op: op,
         package_frozen: false,
         permissions_review_required: false,
+        process_memory: None,
     }
 }
 
@@ -871,10 +872,11 @@ fn local_service_start_is_pending_without_delivery_or_a_success_reply() -> Resul
         assert!(e.pending_service_start().is_none());
         let result = start_probe(&mut e, app);
         assert!(
-            matches!(&result,Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("after pendingStarts")),
+            matches!(&result,Err(Error::DeviceProfile(reason)) if reason.contains("missing guest process stats memory factor after pendingStarts")),
             "{result:?}"
         );
         let pending = e.pending_service_start().unwrap();
+        assert!(pending.stats.is_none());
         assert!(pending.start_requested && pending.foreground_required && !pending.delayed_stop);
         assert_eq!(pending.service, start_policy(op).service);
         assert_ne!(pending.service_info, 0);
@@ -950,6 +952,51 @@ fn local_service_policy_never_queues_an_unchecked_start() -> Result<()> {
             );
         }
         assert!(e.pending_service_start().is_none());
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn first_service_tracker_accounts_the_foreground_period_before_app_ops() -> Result<()> {
+    use droidvm_emu::{
+        service_start::{MemoryPressure, ProcessMemory, StartOp},
+        Error,
+    };
+    for (memory, factor) in [
+        (ProcessMemory::Unset {}, 0),
+        (
+            ProcessMemory::Measured {
+                pressure: MemoryPressure::Low,
+                screen_on: true,
+            },
+            6,
+        ),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        e.configure_guest_user_unlocking_or_unlocked(true)?;
+        let mut policy = start_policy(StartOp::Allowed);
+        policy.process_memory = Some(memory);
+        e.configure_local_service_start(policy)?;
+        let result = start_probe(&mut e, app);
+        assert!(
+            matches!(&result,Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("AppOps.startOperation after pendingStarts and process stats")),
+            "{result:?}"
+        );
+        let pending = e.pending_service_start().unwrap();
+        let stats = pending.stats.as_ref().unwrap();
+        assert_eq!(stats.version_code, 1);
+        assert_eq!(stats.process_active_services, 1);
+        for period in [stats.foreground, stats.running] {
+            assert_eq!(period.count, 1);
+            assert_eq!(period.memory_factor, factor);
+            assert!(period.since_uptime_ms >= pending.last_activity_uptime_ms);
+        }
+        assert_eq!(
+            stats.running.since_uptime_ms,
+            stats.foreground.since_uptime_ms
+        );
+        assert_eq!(pending.item.delivery_count, 0);
     }
     Ok(())
 }

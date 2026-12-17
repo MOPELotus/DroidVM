@@ -1,4 +1,5 @@
 //! Android 16 ActivityManager.java:154,159,232–281,1270,1343–1344,5779–5796.
+mod service;
 use super::{class_value::store, new_default};
 use crate::java::{
     classes,
@@ -134,13 +135,19 @@ impl Engine {
     /// A cached Binder still requires the AIDL interface before it can serve calls.
     pub fn activity_manager_service(&mut self) -> Result<u64, Error> {
         let id = holder(self)?;
-        get(self, id, |e| {
+        let service = get(self, id, |e| {
             let activity = e.intern_utf16_string(&"activity".encode_utf16().collect::<Vec<_>>())?;
-            let _binder = e.service_manager_get_service(activity)?;
-            Err(Error::JavaLinkingUnavailable(
-                "IActivityManager.Stub.asInterface requires the activity Binder interface".into(),
-            ))
-        })
+            let binder = e.service_manager_get_service(activity)?;
+            service::as_interface(e, binder)
+        })?;
+        // Generic Singleton.get() returns Object. ActivityManager.getService
+        // casts that reference back to IActivityManager on cache hits too.
+        if !crate::java::assignability::reference(self, service, service::TYPE)? {
+            return Err(Error::InvalidJavaObject(
+                "invalid activity manager singleton".into(),
+            ));
+        }
+        Ok(service)
     }
 }
 

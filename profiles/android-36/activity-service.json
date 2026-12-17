@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 IActivityManager.aidl:17,91 and system/tools/aidl generate_java_binder.cpp:114–129,283,326–370,1087–1113,1311–1320 (SHA-256 3611e768dc0e63944675dc43070b4b6f791c22ab9295cf0e96c1f308172d909e). Stub.DESCRIPTOR placement follows the Android 16 member list. Local interface query only. No Stub constructor, proxy, transaction or permission decision.",
+  "classes": [
+    {
+      "name": "android/app/IActivityManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/IActivityManager.aidl",
+      "source_sha256": "458945b089157964f6cce63c00fdfcaeb8bb04ce18d06c515e2a53628cab52a1",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/IActivityManager$Stub",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/IActivityManager.aidl",
+      "source_sha256": "458945b089157964f6cce63c00fdfcaeb8bb04ce18d06c515e2a53628cab52a1",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/app/IActivityManager"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DESCRIPTOR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "constant": "android.app.IActivityManager"
+        },
+        {
+          "name": "mEnforcer",
+          "descriptor": "Landroid/os/PermissionEnforcer;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

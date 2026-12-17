@@ -960,5 +960,6 @@ fn context_get_string_dispatches_overridden_resources_and_dereferences_the_resul
     ));
 }
 
+mod activity_service;
 mod ipc_cache;
 mod receiver;

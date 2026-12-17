@@ -621,6 +621,8 @@ UncaughtJavaException { object: u64 }
 
 AAPT2 生成的零包资源表只有空全局字符串池。清单包名匹配且没有本地资源引用时，可读取应用元数据。需要实际资源目录的调用仍须失败。
 
+内部 WeakHashMap 在首次回收前按非空键的对象身份更新已有条目，替换值保留原链和修改计数。
+
 ResourcesImpl 初始化主题原生分配注册表。小额 malloc 分配只累计通知次数，不增加非 malloc 字节数。第 64 次通知需要 ART 内存压力检查时显式中止。
 
 `Engine::new_resource_theme` 创建 Theme、ThemeImpl 和 ThemeKey，登记清理回调与弱引用，并持有原静态资源管理器。失败时回滚登记。自动回收和主题重新绑定尚未实现。

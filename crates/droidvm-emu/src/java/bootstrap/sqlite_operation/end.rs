@@ -105,14 +105,14 @@ fn write_log(
     op: u64,
     pool: u64,
     elapsed: i64,
-    changed: Option<i32>,
+    extra: Option<&[u16]>,
 ) -> Result<(), Error> {
     for (name, ty) in [("mResultLong", "J"), ("mResultString", STRING)] {
         let value = field(e, log, name, ty)?;
         assign(e, op, OP, name, ty, value)?;
     }
     let config = reference(e, pool, "mConfiguration", CONFIG)?;
-    describe::write(e, op, elapsed, config, changed)
+    describe::write(e, op, elapsed, config, extra)
 }
 
 pub(in crate::java::bootstrap) fn end_open(
@@ -149,6 +149,19 @@ pub(in crate::java::bootstrap) fn end_changed(
     cookie: i32,
     rows: i32,
 ) -> Result<(), Error> {
+    end_deferred(e, connection, cookie, |_| {
+        Ok(format!("changedRows={rows}").encode_utf16().collect())
+    })
+}
+
+// SQLiteConnection.java:1065–1073,1745–1757. Format the optional
+// diagnostic only for a slow operation and outside the operation lock.
+pub(in crate::java::bootstrap) fn end_deferred(
+    e: &mut Engine,
+    connection: u64,
+    cookie: i32,
+    detail: impl FnOnce(&mut Engine) -> Result<Vec<u16>, Error>,
+) -> Result<(), Error> {
     let log = super::recent(e, connection)?;
     let mut pending = None;
     with_operation(e, log, cookie, |e, op| {
@@ -156,8 +169,9 @@ pub(in crate::java::bootstrap) fn end_changed(
         Ok(())
     })?;
     if let Some((pool, elapsed)) = pending {
+        let extra = detail(e)?;
         with_operation(e, log, cookie, |e, op| {
-            write_log(e, log, op, pool, elapsed, Some(rows))
+            write_log(e, log, op, pool, elapsed, Some(&extra))
         })?;
     }
     Ok(())

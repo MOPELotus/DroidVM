@@ -36,7 +36,7 @@ pub(super) fn write(
     op: u64,
     elapsed: i64,
     config: u64,
-    changed: Option<i32>,
+    extra: Option<&[u16]>,
 ) -> Result<(), Error> {
     let kind = reference(e, op, "mKind", STRING)?;
     let mut text = crate::strings::contents(e, kind)?.to_vec();
@@ -79,8 +79,9 @@ pub(super) fn write(
         text.extend_from_slice(&crate::strings::contents(e, string)?);
         text.push(34);
     }
-    if let Some(rows) = changed {
-        text.extend(format!(", changedRows={rows}").encode_utf16());
+    if let Some(detail) = extra {
+        text.extend(", ".encode_utf16());
+        text.extend_from_slice(detail);
     }
     super::emit(e, "d", &text)
 }

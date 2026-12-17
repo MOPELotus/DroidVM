@@ -165,7 +165,7 @@ fn run<T>(
             check(e, conn, stmt, binding)?;
             action(e, db(e, conn)?, ptr(e, stmt)?, pragma)
         },
-        |_| None,
+        |e, conn, cookie, _| log::end(e, conn, cookie),
     )
 }
 
@@ -176,7 +176,7 @@ fn logged<T>(
     kind: &str,
     binding: Option<u64>,
     action: impl FnOnce(&mut Engine, u64, bool) -> Result<T, Error>,
-    changed: fn(&Result<T, Error>) -> Option<i32>,
+    finish: impl FnOnce(&mut Engine, u64, i32, &Result<T, Error>) -> Result<(), Error>,
 ) -> Result<T, Error> {
     if sql == 0 {
         return Err(Error::UncaughtJavaException {
@@ -206,11 +206,7 @@ fn logged<T>(
         Ok(_) => {}
         Err(_) => return result,
     }
-    if let Some(rows) = changed(&result) {
-        log::end_changed(e, conn, cookie, rows)?;
-    } else {
-        log::end(e, conn, cookie)?;
-    }
+    finish(e, conn, cookie, &result)?;
     result
 }
 
@@ -298,7 +294,7 @@ pub(in crate::java::bootstrap) fn prepare(
             }
             Ok(())
         },
-        |_| None,
+        |e, conn, cookie, _| log::end(e, conn, cookie),
     )
 }
 
@@ -318,6 +314,8 @@ pub(in crate::java::bootstrap) fn execute_for_changed_row_count(
             check(e, conn, stmt, None)?;
             e.sqlite_changed_rows(db(e, conn)?, ptr(e, stmt)?)
         },
-        |result| Some(result.as_ref().copied().unwrap_or(0)),
+        |e, conn, cookie, result| {
+            log::end_changed(e, conn, cookie, result.as_ref().copied().unwrap_or(0))
+        },
     )
 }

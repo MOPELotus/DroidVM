@@ -168,14 +168,15 @@ fn a_callee_throw_is_caught_at_the_invoke_instruction_not_its_successor() {
 #[test]
 fn catch_all_cannot_consume_vm_failures_or_enter_move_exception_normally() {
     let mut engine = Engine::new().unwrap();
-    for opcode in [0x007f, 0x0000] {
-        let mut body = ordinary("()V", 1, 0, &[opcode, 0x000d, 0x000e]);
-        protect(&mut body, 1, &[], Some(1));
+    // const-method-type v0, proto@0 or two nops before the handler.
+    for opcode in [0x00ff, 0x0000] {
+        let mut body = ordinary("()V", 1, 0, &[opcode, 0, 0x000d, 0x000e]);
+        protect(&mut body, 2, &[], Some(2));
         let result = execute_static("Example", &body, None, &[], Some(&mut engine));
         if opcode == 0 {
             assert!(matches!(
                 result,
-                Err(Error::InvalidJavaBytecode { pc: 1, .. })
+                Err(Error::InvalidJavaBytecode { pc: 2, .. })
             ));
         } else {
             assert!(matches!(

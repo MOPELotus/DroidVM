@@ -713,11 +713,11 @@ mod tests {
     #[test]
     fn unsupported_class_initializer_prevents_publication_even_without_a_matching_method() {
         let mut engine = Engine::new().unwrap();
-        // Overwrite the Class literal with +0.0f before unsupported neg-float.
-        let clinit = [0x001c, 0, 0x0012, 0x007f, 0x000e];
+        // Resolve a Class literal before unsupported const-method-type v0, proto@0.
+        let clinit = [0x001c, 0, 0x00ff, 0, 0x000e];
         let _dir = anchor(&mut engine, &dex("method", 1, &clinit));
         assert!(
-            matches!(query(&mut engine,"method",false),Err(Error::UnsupportedJavaBytecode{method,opcode:0x7f,..}) if method=="<clinit>")
+            matches!(query(&mut engine,"method",false),Err(Error::UnsupportedJavaBytecode{method,opcode:0xff,..}) if method=="<clinit>")
         );
         assert!(engine.java_methods.ids.is_empty());
         assert_eq!(

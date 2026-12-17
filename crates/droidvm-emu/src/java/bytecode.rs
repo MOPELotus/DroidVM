@@ -15,6 +15,7 @@ pub(super) mod factory;
 #[cfg(test)]
 mod file_jni_tests;
 mod filled;
+mod float_ops;
 mod handler_layout;
 pub(super) mod hash_set;
 mod instance_fields;
@@ -189,6 +190,17 @@ impl<'a> Frame<'a> {
         }
         self.registers[index] = value;
         Ok(())
+    }
+    fn arithmetic(&mut self, instruction: u16) -> Result<Arithmetic, Error> {
+        match instruction as u8 {
+            0x2d..=0x30 | 0x7f..=0x80 | 0x82..=0x83 | 0x85..=0x8c | 0xa6..=0xaf | 0xc6..=0xcf => {
+                self.float_op(instruction).map(Arithmetic::Advance)
+            }
+            0x31 | 0x7d | 0x7e | 0x81 | 0x84 | 0x9b..=0xa5 | 0xbb..=0xc5 => {
+                self.long_op(instruction)
+            }
+            _ => self.int_op(instruction),
+        }
     }
     fn word(&self, index: usize) -> Result<u32, Error> {
         match self.get(index)? {
@@ -1123,13 +1135,8 @@ impl<'a> Frame<'a> {
                     continue;
                 }
                 0x12..=0x19 => self.constant(instruction)?,
-                0x31 | 0x7b..=0x7e | 0x81 | 0x84 | 0x8d..=0xa5 | 0xb0..=0xc5 | 0xd0..=0xe2 => {
-                    let result = match opcode {
-                        0x31 | 0x7d | 0x7e | 0x81 | 0x84 | 0x9b..=0xa5 | 0xbb..=0xc5 => {
-                            self.long_op(instruction)?
-                        }
-                        _ => self.int_op(instruction)?,
-                    };
+                0x2d..=0x31 | 0x7b..=0xe2 => {
+                    let result = self.arithmetic(instruction)?;
                     match result {
                         Arithmetic::Advance(width) => width,
                         Arithmetic::DivideByZero => {

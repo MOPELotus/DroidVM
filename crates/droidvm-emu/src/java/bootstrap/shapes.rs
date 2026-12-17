@@ -1844,6 +1844,25 @@ mod tests {
         let expected = count + usize::from(crate::java::object_equals::definition(name).is_some());
         assert_eq!(class.definition.methods.len(), expected, "{name}");
     }
+    fn check_package_methods(name: &str, class: &RuntimeClass) {
+        let methods = &class.definition.methods;
+        let expected = crate::java::native_methods::PACKAGE_METHODS;
+        assert_eq!(methods.len(), expected.len());
+        for (method, &(key, signature)) in methods.iter().zip(expected) {
+            assert_eq!(method.name, key);
+            assert_eq!(method.descriptor, signature);
+            assert_eq!(
+                method.access_flags,
+                if name == "android/content/pm/PackageManager" {
+                    0x401
+                } else {
+                    1
+                }
+            );
+            assert!(method.code.is_none());
+        }
+    }
+
     fn check_method_shapes(name: &str, class: &RuntimeClass) {
         let count = pinned_method_count(name) + usize::from(name == "android/app/Application");
         if count != 0 {
@@ -1867,17 +1886,7 @@ mod tests {
             name,
             "android/content/pm/PackageManager" | "android/app/ApplicationPackageManager"
         ) {
-            let [package, provider] = class.definition.methods.as_slice() else {
-                panic!("expected package and provider queries")
-            };
-            assert_eq!(package.name, "getPackageInfo");
-            assert_eq!(provider.name, "getProviderInfo");
-            assert_eq!(
-                provider.descriptor,
-                crate::java::native_methods::PROVIDER_INFO_SIG
-            );
-            assert_eq!(provider.access_flags, package.access_flags);
-            assert!(provider.code.is_none());
+            check_package_methods(name, class);
         } else if name == "android/content/res/Resources" {
             let methods = &class.definition.methods;
             assert_eq!(methods.len(), 2);

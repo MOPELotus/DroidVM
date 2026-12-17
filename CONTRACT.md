@@ -410,6 +410,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `PackageManager.getProviderInfo(ComponentName, int)` 通过来源 ContextImpl 找到已安装包的 ApplicationInfo，按类名和标志生成独立结果。跨包查询超出当前单包范围。
 
+按 authority 调用 `resolveContentProvider(String, int)` 时，在当前用户的已安装主包中查询，支持同一 Provider 的多个名称。仅首个名称保留同步能力。未知名称或不匹配的组件返回 null，跨用户请求和未实现的标志显式报错。
+
 `Engine::instantiate_package_provider` 使用当前 LoadedApk 的类加载器与 AppComponentFactory，支持 DEX 重写 instantiateProvider 并委托父类。传入完整二进制类名，返回已构造且类型匹配的实例。
 
 客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。

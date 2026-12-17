@@ -172,16 +172,8 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         target.owner.as_str(),
         "Landroid/content/pm/PackageManager;" | "Landroid/app/ApplicationPackageManager;"
     ) {
-        return matches!(
-            (target.name.as_str(), target.descriptor.as_str()),
-            (
-                "getPackageInfo",
-                crate::java::native_methods::PACKAGE_INFO_SIG
-            ) | (
-                "getProviderInfo",
-                crate::java::native_methods::PROVIDER_INFO_SIG
-            )
-        );
+        return crate::java::native_methods::PACKAGE_METHODS
+            .contains(&(target.name.as_str(), target.descriptor.as_str()));
     }
     if target.owner == "Landroid/content/res/Resources;" {
         return crate::java::native_methods::RESOURCE_METHODS
@@ -387,7 +379,9 @@ pub(in crate::java::bytecode) fn jni_query(
     if target.owner == "Landroid/content/res/Resources;" {
         return resources(e, id, target, args);
     }
-    if matches!(target.name.as_str(), "getPackageInfo" | "getProviderInfo") {
+    if crate::java::native_methods::PACKAGE_METHODS
+        .contains(&(target.name.as_str(), target.descriptor.as_str()))
+    {
         let (owner, _) = virtual_method(e, WRAPPER, target, id, Dispatch::Virtual)?;
         if owner != packages::MANAGER {
             return Err(Error::JavaLinkingUnavailable(

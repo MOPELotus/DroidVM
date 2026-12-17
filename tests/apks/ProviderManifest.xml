@@ -6,6 +6,12 @@
     <application android:label="@string/app_name" android:name=".ProbeApp"
         android:appComponentFactory=".ProbeFactory" android:debuggable="false">
         <provider android:name="org.droidvm.library.LibraryProvider"
-            android:authorities="org.droidvm.lifecycle.probe" android:exported="false" />
+            android:authorities="org.droidvm.lifecycle.probe;org.droidvm.lifecycle.other"
+            android:syncable="true" android:exported="false">
+            <meta-data android:name="example.Start" android:value="androidx.startup" />
+        </provider>
+        <provider android:name=".ProbeProvider"
+            android:authorities="org.droidvm.lifecycle.disabled"
+            android:enabled="false" />
     </application>
 </manifest>

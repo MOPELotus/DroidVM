@@ -53,10 +53,55 @@ pub(super) fn query(
     match target.name.as_str() {
         "getPackageInfo" => info(e, args),
         "getProviderInfo" => provider(e, id, args),
+        "resolveContentProvider" => resolve(e, id, args),
         _ => Err(Error::InvalidJavaMethod(
             "unknown package manager query".into(),
         )),
     }
+}
+
+pub(super) fn application_info(e: &mut Engine, id: u64) -> Result<u64, Error> {
+    let context = read_ref(e, id, MANAGER, "mContext", CONTEXT)?;
+    let loaded = read_ref(e, context, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
+    read_ref(e, loaded, super::PKG, "mApplicationInfo", super::INFO)
+}
+
+// ApplicationPackageManager.java:1745–1767. ComputerEngine.java:4787–4800
+// separates any user prefix before looking up the authority.
+fn resolve(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned, Error> {
+    let [value, Register::Word(flags)] = args else {
+        return Err(Error::InvalidJavaMethod(
+            "resolveContentProvider arguments".into(),
+        ));
+    };
+    let name = match value {
+        Register::Word(0) | Register::Reference(0) => return Ok(Returned::Reference(0)),
+        Register::Reference(name) => String::from_utf16(&crate::strings::contents(e, *name)?)
+            .map_err(|_| Error::InvalidJavaString("invalid provider authority".into()))?,
+        _ => {
+            return Err(Error::InvalidJavaMethod(
+                "expected a provider authority".into(),
+            ))
+        }
+    };
+    // ContentProvider.java:2821–2831,2871–2874. Cross-user resolution
+    // requires permission and grant checks outside this package.
+    let authority = if let Some((prefix, authority)) = name.rsplit_once('@') {
+        let user = prefix
+            .parse::<i32>()
+            .map_err(|_| Error::JavaLinkingUnavailable("invalid provider user".into()))?;
+        if e.application_user_id() != Some(user) {
+            return Err(Error::JavaLinkingUnavailable(
+                "cross-user provider resolution".into(),
+            ));
+        }
+        authority
+    } else {
+        &name
+    };
+    let app = application_info(e, id)?;
+    e.resolve_primary_provider(app, authority, *flags)
+        .map(Returned::Reference)
 }
 
 // ApplicationPackageManager.java:653–674 and ComputerEngine.java:4119–4150.
@@ -83,9 +128,7 @@ fn provider(e: &mut Engine, id: u64, args: &[Register]) -> Result<Returned, Erro
     };
     let package = read_ref(e, component, COMPONENT, "mPackage", STRING)?;
     let class = read_ref(e, component, COMPONENT, "mClass", STRING)?;
-    let context = read_ref(e, id, MANAGER, "mContext", CONTEXT)?;
-    let loaded = read_ref(e, context, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
-    let app = read_ref(e, loaded, super::PKG, "mApplicationInfo", super::INFO)?;
+    let app = application_info(e, id)?;
     let expected = read_ref(
         e,
         app,

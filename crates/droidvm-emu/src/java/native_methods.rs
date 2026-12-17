@@ -89,24 +89,33 @@ pub(super) fn string_flags(name: &str, descriptor: &str) -> Option<u32> {
 pub(super) const PACKAGE_INFO_SIG: &str = "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;";
 pub(super) const PROVIDER_INFO_SIG: &str =
     "(Landroid/content/ComponentName;I)Landroid/content/pm/ProviderInfo;";
-fn package_method(class: &str) -> impl Iterator<Item = Method> {
-    let access_flags = match class {
+pub(super) const PACKAGE_METHODS: &[(&str, &str)] = &[
+    ("getPackageInfo", PACKAGE_INFO_SIG),
+    ("getProviderInfo", PROVIDER_INFO_SIG),
+    (
+        "resolveContentProvider",
+        "(Ljava/lang/String;I)Landroid/content/pm/ProviderInfo;",
+    ),
+];
+fn package_flags(class: &str) -> u32 {
+    match class {
         "android/content/pm/PackageManager" => 0x401,
         "android/app/ApplicationPackageManager" => 1,
         _ => 0,
-    };
-    [
-        ("getPackageInfo", PACKAGE_INFO_SIG),
-        ("getProviderInfo", PROVIDER_INFO_SIG),
-    ]
-    .into_iter()
-    .filter(move |_| access_flags != 0)
-    .map(move |(name, descriptor)| Method {
-        name: name.into(),
-        descriptor: descriptor.into(),
-        access_flags,
-        code: None,
-    })
+    }
+}
+fn package_method(class: &str) -> impl Iterator<Item = Method> {
+    let access_flags = package_flags(class);
+    PACKAGE_METHODS
+        .iter()
+        .copied()
+        .filter(move |_| access_flags != 0)
+        .map(move |(name, descriptor)| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags,
+            code: None,
+        })
 }
 fn context_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
     [
@@ -347,10 +356,9 @@ pub(super) fn check_context_declaration(
     descriptor: &str,
 ) -> Result<bool, Error> {
     let flags = match (class, name, descriptor) {
-        ("android/content/pm/PackageManager", "getProviderInfo", PROVIDER_INFO_SIG)
-        | ("android/content/pm/PackageManager", "getPackageInfo", PACKAGE_INFO_SIG) => 0x401,
-        ("android/app/ApplicationPackageManager", "getProviderInfo", PROVIDER_INFO_SIG)
-        | ("android/app/ApplicationPackageManager", "getPackageInfo", PACKAGE_INFO_SIG) => 1,
+        (_, name, descriptor) if PACKAGE_METHODS.contains(&(name, descriptor)) => {
+            package_flags(class)
+        }
         ("android/content/res/Resources", name, descriptor)
             if RESOURCE_METHODS.contains(&(name, descriptor)) =>
         {
@@ -420,6 +428,9 @@ pub(super) fn check_context_declaration(
         }
         _ => return Ok(false),
     };
+    if flags == 0 {
+        return Ok(false);
+    }
     let owner = e
         .java_methods
         .classes

@@ -155,6 +155,20 @@ fn presentation(
     )
 }
 
+// ComponentResolver.java:298–329. Only the first authority retains
+// syncability. Later keys share a copy with all names and syncability off.
+fn authority_entry(mut entry: ProviderEntry, authority: &str) -> Option<ProviderEntry> {
+    let index = entry
+        .authorities
+        .split(';')
+        .position(|key| key == authority)?;
+    if !entry.enabled {
+        return None;
+    }
+    entry.syncable &= index == 0;
+    Some(entry)
+}
+
 impl Engine {
     /// Providers selected for the installed primary APK's default process,
     /// in startup order with dotted binary names. Does not instantiate them.
@@ -171,6 +185,46 @@ impl Engine {
             .as_ref()
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?
             .default_process_providers(&package)
+    }
+
+    // ComponentResolverBase.java:144–164 returns null for a missing
+    // authority. This guest has one installed application and no overrides.
+    pub(in crate::java) fn resolve_primary_provider(
+        &mut self,
+        app: u64,
+        authority: &str,
+        flags: u32,
+    ) -> Result<u64, Error> {
+        identity(self, app)?;
+        if flags & !(META | URI_PATTERNS) != 0 {
+            return Err(Error::JavaLinkingUnavailable(
+                "unsupported provider query flags".into(),
+            ));
+        }
+        let archive = self
+            .java_methods
+            .archive
+            .as_ref()
+            .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
+        let Some(entry) = archive
+            .providers()?
+            .into_iter()
+            .find_map(|entry| authority_entry(entry, authority))
+        else {
+            return Ok(0);
+        };
+        if !entry.direct_boot_aware {
+            match self.java_methods.preferences.unlocked {
+                Some(true) => {}
+                Some(false) => return Ok(0),
+                None => {
+                    return Err(Error::DeviceProfile(
+                        "missing guest user unlock state".into(),
+                    ))
+                }
+            }
+        }
+        self.new_provider_info(app, &entry, flags)
     }
 
     /// Query one enabled provider by dotted class name in the installed primary
@@ -266,7 +320,13 @@ impl Engine {
         ] {
             assign(self, id, owner, field, "Z", Value::Boolean(value))?;
         }
-        text(self, id, PROVIDER, "authority", &entry.authorities)?;
+        // ComponentResolver.java:298–329 keeps only the first name on
+        // the original syncable provider, also used for component queries.
+        let authority = match entry.authorities.split_once(';') {
+            Some((first, _)) if entry.syncable => first,
+            _ => &entry.authorities,
+        };
+        text(self, id, PROVIDER, "authority", authority)?;
         for (key, permission) in [
             ("readPermission", &entry.read_permission),
             ("writePermission", &entry.write_permission),

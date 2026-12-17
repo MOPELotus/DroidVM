@@ -102,7 +102,7 @@ fn query_flags_control_optional_data_and_each_result_retains_the_application() {
         );
         assert_eq!(
             value(&e, reference(&e, id, PROVIDER, "authority")),
-            entry.authorities
+            "example.app.init"
         );
         assert_eq!(
             value(&e, reference(&e, id, PROVIDER, "readPermission")),
@@ -166,4 +166,41 @@ fn process_and_icon_policies_reject_ambiguous_values_and_missing_inputs() {
         arrays::length(&e, reference(&e, id, COMPONENT, "attributionTags")).unwrap(),
         0
     );
+}
+
+#[test]
+fn authority_index_respects_syncability_and_exact_names() {
+    let (mut e, app, mut entry) = fixture();
+    let first = "example.app.init";
+    let second = "example.app.other";
+    for syncable in [false, true] {
+        entry.syncable = syncable;
+        for authority in [first, second] {
+            let candidate = authority_entry(entry.clone(), authority).unwrap();
+            let id = e.new_provider_info(app, &candidate, 0).unwrap();
+            let retains_sync = syncable && authority == first;
+            assert_eq!(
+                field(&e, id, PROVIDER, "isSyncable"),
+                &Value::Boolean(retains_sync)
+            );
+            assert_eq!(
+                value(&e, reference(&e, id, PROVIDER, "authority")),
+                if retains_sync {
+                    first
+                } else {
+                    &entry.authorities
+                }
+            );
+        }
+    }
+    for missing in [
+        "example.app",
+        "Example.app.init",
+        "example.app.init;example.app.other",
+        "",
+    ] {
+        assert!(authority_entry(entry.clone(), missing).is_none());
+    }
+    entry.enabled = false;
+    assert!(authority_entry(entry, first).is_none());
 }

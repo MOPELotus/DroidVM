@@ -21,8 +21,8 @@
 *.swp
 .DS_Store
 
-# vendored QEMU build output is not source
-vendor/crates/unicorn-engine-sys/qemu/target/
+# QEMU stores CPU sources under target, unlike Cargo build output.
+!/vendor/crates/unicorn-engine-sys/qemu/target/
 
 # secrets / local overrides
 .env

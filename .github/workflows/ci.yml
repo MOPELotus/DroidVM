@@ -43,5 +43,6 @@ jobs:
             "$sdkmanager" "platforms;android-36" "build-tools;36.0.0"
           fi
           tests/apks/check-sdk36.sh
+          cargo test --locked -p droidvm-emu --lib -- --ignored
           tests/apks/build.sh
           cargo test --locked -p droidvm-emu --test lifecycle -- --ignored

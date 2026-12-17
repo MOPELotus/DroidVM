@@ -23,6 +23,7 @@ The string lookup test reads the application label through the guest Context.
 
 ```sh
 tests/apks/check-sdk36.sh
+cargo test --locked -p droidvm-emu --lib -- --ignored
 cargo test --locked -p droidvm-emu --test lifecycle -- --ignored
 ```
 

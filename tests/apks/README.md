@@ -68,3 +68,10 @@ A separate host test mounts UTF-8 text in the guest and calls
 `ProbeApp.readGuestLines()`. A four-byte scalar crosses the decoder buffer
 boundary. The test also exercises CRLF, an empty line, EOF, repeated close
 and an attempted read after close.
+
+The preference probes use the guest writable preferences directory.
+`stagePreferences()` checks that two editors keep their edits private.
+`commitPreferences()` makes two synchronous writes. `applyPreferences()`
+reads its change immediately, before the host advances the guest queue
+with `Engine::drain_guest_preference_writes()`. The integration tests
+inspect the XML and backup paths through the guest filesystem.

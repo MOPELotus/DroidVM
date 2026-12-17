@@ -141,3 +141,99 @@ fn declared_absence_cannot_override_a_writable_result() {
         matches!(invoke(&mut e,store,"edit",&[]),Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("declared absence"))
     );
 }
+
+#[test]
+fn apply_publishes_now_and_writes_immutable_snapshots_at_a_guest_step() {
+    let (mut e, store, id) = setup(None);
+    invoke(&mut e, id, "putBoolean", &[Word(0), Word(1)]).unwrap();
+    assert_eq!(invoke(&mut e, id, "apply", &[]).unwrap(), Returned::Void);
+    assert_eq!(
+        invoke(&mut e, store, "getBoolean", &[Word(0), Word(0)]).unwrap(),
+        Returned::Word(1)
+    );
+    assert!(e.writable_file_bytes(PATH).is_none());
+    invoke(&mut e, id, "putBoolean", &[Word(0), Word(0)]).unwrap();
+    apply(&mut e, id).unwrap();
+    // For a missing file Android first writes the older snapshot.
+    let first = e.java_methods.preferences.pending.pop_front().unwrap();
+    assert!(write(&mut e, first).unwrap());
+    assert!(matches!(
+        load(&mut e, PATH).unwrap()[&None],
+        Preference::Boolean(true)
+    ));
+    assert_eq!(
+        invoke(&mut e, store, "getBoolean", &[Word(0), Word(1)]).unwrap(),
+        Returned::Word(0)
+    );
+    e.drain_guest_preference_writes().unwrap();
+    assert!(matches!(
+        load(&mut e, PATH).unwrap()[&None],
+        Preference::Boolean(false)
+    ));
+    assert_eq!(loaded(&e, store).unwrap().disk, 2);
+    e.drain_guest_preference_writes().unwrap();
+}
+
+#[test]
+fn superseded_writes_skip_existing_files_and_sync_waits_for_older_work() {
+    let (mut e, store, id) = setup(Some(b"<map/>"));
+    for value in [1, 0] {
+        invoke(&mut e, id, "putBoolean", &[Word(0), Word(value)]).unwrap();
+        apply(&mut e, id).unwrap();
+    }
+    let first = e.java_methods.preferences.pending.pop_front().unwrap();
+    assert!(write(&mut e, first).unwrap());
+    assert_eq!(e.writable_file_bytes(PATH).unwrap(), b"<map/>");
+    assert_eq!(loaded(&e, store).unwrap().disk, 0);
+    invoke(&mut e, id, "clear", &[]).unwrap();
+    assert_eq!(commit(&mut e, id).unwrap(), Returned::Word(1));
+    assert_eq!(loaded(&e, store).unwrap().disk, 3);
+    assert!(e.java_methods.preferences.pending.is_empty());
+    assert!(load(&mut e, PATH).unwrap().is_empty());
+}
+
+#[test]
+fn interrupted_queued_commit_does_not_cancel_either_write() {
+    let (mut e, store, id) = setup(None);
+    apply(&mut e, id).unwrap();
+    invoke(&mut e, id, "putBoolean", &[Word(0), Word(1)]).unwrap();
+    let (peer, native) = crate::jni::current_peer(&e).unwrap();
+    crate::jni::interrupt_status(&mut e, peer, native, true).unwrap();
+    assert_eq!(commit(&mut e, id).unwrap(), Returned::Word(0));
+    assert_eq!(e.java_methods.preferences.pending.len(), 2);
+    assert!(!crate::jni::take_interrupt(&mut e).unwrap());
+    assert!(e.writable_file_bytes(PATH).is_none());
+    e.drain_guest_preference_writes().unwrap();
+    assert_eq!(loaded(&e, store).unwrap().disk, 1);
+    assert!(matches!(
+        load(&mut e, PATH).unwrap()[&None],
+        Preference::Boolean(true)
+    ));
+}
+
+#[test]
+fn failed_apply_keeps_memory_and_does_not_block_other_files() {
+    let (mut e, ctx, pkg) = fixture();
+    e.configure_guest_user_unlocking_or_unlocked(true).unwrap();
+    e.mount_writable(DIR.as_bytes()).unwrap();
+    e.seed_writable_file(PATH, b"<map/>").unwrap();
+    let store = prefs(&mut e, ctx, pkg, "user").unwrap();
+    let other = prefs(&mut e, ctx, pkg, "other").unwrap();
+    e.writable_root(PATH.as_bytes())
+        .unwrap()
+        .create_directory(format!("{PATH}.bak").as_bytes())
+        .unwrap();
+    for owner in [store, other] {
+        let id = editor(&mut e, owner);
+        invoke(&mut e, id, "putBoolean", &[Word(0), Word(1)]).unwrap();
+        apply(&mut e, id).unwrap();
+    }
+    assert!(matches!(
+        e.drain_guest_preference_writes(),
+        Err(Error::Io(_))
+    ));
+    assert_eq!(loaded(&e, store).unwrap().memory, 1);
+    assert_eq!(loaded(&e, store).unwrap().disk, 0);
+    assert_eq!(loaded(&e, other).unwrap().disk, 1);
+    assert!(e.java_methods.preferences.pending.is_empty());
+}

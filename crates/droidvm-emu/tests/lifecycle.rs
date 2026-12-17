@@ -211,3 +211,24 @@ fn guest_commit_updates_the_loaded_preferences_and_the_xml_file() -> Result<()> 
     assert_eq!(e.writable_file_bytes(&format!("{path}.bak")), None);
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_apply_is_visible_before_queued_xml_writes_run() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.configure_guest_user_unlocking_or_unlocked(true)?;
+    let dir = format!("{DATA}/shared_prefs");
+    e.mount_writable(dir.as_bytes())?;
+    let value = e.call_instance_java(CLASS, "applyPreferences", "()Z", app, &[])?;
+    assert!(matches!(value, NativeReturn::Boolean(true)));
+    let path = format!("{dir}/delayed.xml");
+    assert_eq!(e.writable_file_bytes(&path), None);
+    e.drain_guest_preference_writes()?;
+    let bytes = e.writable_file_bytes(&path).expect("queued XML");
+    let document = roxmltree::Document::parse(std::str::from_utf8(&bytes)?)?;
+    let node = document.root_element().first_element_child().unwrap();
+    assert!(node.has_tag_name("boolean"));
+    assert_eq!(node.attribute("name"), Some("visible"));
+    assert_eq!(node.attribute("value"), Some("true"));
+    Ok(())
+}

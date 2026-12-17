@@ -189,6 +189,8 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
         .context("publish_primary_application")?;
     e.call_application_on_create(app)
         .context("call_application_on_create")?;
+    e.drain_guest_preference_writes()
+        .context("drain_guest_preference_writes")?;
     Ok(())
 }
 

@@ -1,6 +1,6 @@
 //! Android 16 SharedPreferencesImpl.java:367–381,413–481,551–568.
 //! Each editor stages its own changes until publication.
-mod publish;
+pub(super) mod publish;
 use super::{
     construct, reference, strings, unsupported, Construction, Engine, Error, Preference, Register,
     Returned,
@@ -24,6 +24,7 @@ pub(super) const METHODS: &[(&str, &str)] = &[
     ),
     ("clear", "()Landroid/content/SharedPreferences$Editor;"),
     ("commit", "()Z"),
+    ("apply", "()V"),
 ];
 
 #[derive(Debug, Clone)]
@@ -83,6 +84,7 @@ pub(super) fn stage(
     }
     let change = match (method, args) {
         ("commit", []) => return publish::commit(e, id),
+        ("apply", []) => return publish::apply(e, id),
         ("clear", []) => None,
         ("remove", [key]) => Some((key, None)),
         ("putBoolean", [key, Register::Word(value @ 0..=1)]) => {
@@ -181,7 +183,6 @@ mod tests {
         invoke(&mut e, first, "remove", &[Word(0)]).unwrap();
         let changes = &e.java_methods.preferences.editors[&first];
         assert!(changes.modified[&key].is_none() && changes.modified[&None].is_none());
-        assert!(invoke(&mut e, first, "apply", &[]).is_err());
         assert_eq!(e.writable_file_bytes(&path).unwrap(), xml);
     }
 

@@ -118,6 +118,12 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return prefs.getBoolean("enabled", false) ? 4 : 0;
     }
 
+    public boolean applyPreferences() {
+        SharedPreferences prefs = getSharedPreferences("delayed", MODE_PRIVATE);
+        prefs.edit().putBoolean("visible", true).apply();
+        return prefs.getBoolean("visible", false);
+    }
+
     public static String readGuestLines() throws IOException {
         BufferedReader reader = new BufferedReader(
                 new InputStreamReader(new FileInputStream("/guest/text")));

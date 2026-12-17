@@ -382,6 +382,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `commit()` 先更新同文件共享的内存值，再通过备份替换写入客体 XML。写入失败返回 false，内存变更仍可见。客体可写文件仅在该虚拟机内存中保留。
 
+`apply()` 立即发布内存值，XML 快照按提交顺序排队。调用 `Engine::drain_guest_preference_writes()` 推进客体写入并报告失败。示例启动器在应用回调返回后执行此步。同文件后续的同步提交会等待先前写入。
+
 `android.preference.PreferenceManager` 通过客体上下文取得包名并拼接 `_preferences`。默认偏好文件按 MODE_PRIVATE 打开，两个上下文方法都允许 DEX 覆写。
 
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。

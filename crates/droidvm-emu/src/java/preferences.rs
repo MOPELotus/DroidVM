@@ -57,6 +57,7 @@ pub(super) struct Store {
     cache: HashMap<(String, String), u64>,
     entries: HashMap<u64, Snapshot>,
     editors: HashMap<u64, editor::Editor>,
+    pending: std::collections::VecDeque<editor::publish::Write>,
 }
 
 impl Engine {

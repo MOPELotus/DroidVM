@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Single-process string and boolean preferences with private per-editor changes on declared writable guest directories. Synchronous commit writes guest VFS bytes and recovers backups. No host disk persistence, apply, listeners, executor or private field reflection.",
+  "coverage": "Single-process string and boolean preferences with private per-editor changes on declared writable guest directories. Synchronous commit writes guest VFS bytes and recovers backups. Apply updates memory and queues writes for an explicit VM step. No host disk persistence, listeners, executor or private field reflection.",
   "classes": [
     {
       "name": "android/content/SharedPreferences",

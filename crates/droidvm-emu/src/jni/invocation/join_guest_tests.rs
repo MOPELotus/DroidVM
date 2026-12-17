@@ -111,15 +111,21 @@ impl Guest {
         assert!(!e.scheduler.is_blocked(e.process_id));
         assert!(!e.scheduler.waiting_for_monitor(e.process_id));
         assert_eq!(e.scheduler.object_retry(e.process_id), None);
-        assert_eq!(e.reg(24).unwrap(), u64::from(jni::pending(e).is_some()));
+        if matches!(result, Err(Error::Clock(_))) {
+            assert_eq!(e.reg(24).unwrap(), u64::MAX);
+        } else {
+            assert_eq!(e.reg(24).unwrap(), u64::from(jni::pending(e).is_some()));
+        }
         result
     }
 }
 
 #[cfg(target_os = "linux")]
 #[test]
-fn timed_self_join_rounds_nanos_and_allows_repeated_waits() {
+fn timed_self_join_rounds_nanos_and_releases_after_frozen_clock_error() {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     let g = Guest::new(&mut e);
     for (ms, ns, minimum_ms) in [
         (2, None, 2),
@@ -129,7 +135,9 @@ fn timed_self_join_rounds_nanos_and_allows_repeated_waits() {
         (1, None, 1),
     ] {
         let before = crate::cond_deadline::now().unwrap();
-        g.run(&mut e, ms, ns).unwrap();
+        assert!(
+            matches!(g.run(&mut e, ms, ns),Err(Error::Clock(message)) if message.contains("Thread.join"))
+        );
         let elapsed = crate::cond_deadline::now().unwrap() - before;
         assert!(
             elapsed >= i128::from(minimum_ms) * 1_000_000,
@@ -144,6 +152,8 @@ fn timed_self_join_rounds_nanos_and_allows_repeated_waits() {
 #[test]
 fn invalid_join_arguments_and_rounding_overflow_raise_without_parking() {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
     let g = Guest::new(&mut e);
     let negative = "timeout value is negative";
     let range = "nanosecond timeout value out of range";
@@ -172,5 +182,27 @@ fn invalid_join_arguments_and_rounding_overflow_raise_without_parking() {
         assert_eq!(jni::pending(&e), None);
     }
     #[cfg(target_os = "linux")]
-    g.run(&mut e, 1, None).unwrap();
+    assert!(
+        matches!(g.run(&mut e, 1, None),Err(Error::Clock(message)) if message.contains("Thread.join"))
+    );
+}
+
+#[test]
+fn unconfigured_join_reads_the_clock_after_nanos_validation_before_millis_validation() {
+    let mut e = Engine::new().unwrap();
+    let g = Guest::new(&mut e);
+    for ms in [-1, 0, 1] {
+        assert!(
+            matches!(g.run(&mut e, ms, None), Err(Error::Clock(message)) if message.contains("configure_clock"))
+        );
+        assert_eq!(jni::pending(&e), None);
+    }
+    assert!(matches!(
+        g.run(&mut e, 0, Some(-1)),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+    assert_eq!(
+        e.pending_exception_class(),
+        Some("java/lang/IllegalArgumentException")
+    );
 }

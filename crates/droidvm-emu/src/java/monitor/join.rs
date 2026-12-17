@@ -11,7 +11,12 @@ use crate::{
 #[derive(Clone, Copy)]
 enum Phase {
     Enter(Option<i32>),
-    Wait { base: i64, previous: u32 },
+    Wait {
+        base: i64,
+        previous: u32,
+        last: i64,
+        expired: bool,
+    },
 }
 
 #[derive(Clone, Copy)]
@@ -22,9 +27,8 @@ pub(super) struct Join {
     phase: Phase,
 }
 
-fn time_ms() -> Result<i64, Error> {
-    let (s, ns) = crate::clocks::read_clock(0)?;
-    Ok(s.wrapping_mul(1000).wrapping_add(ns / 1_000_000))
+fn time_ms(e: &Engine) -> Result<i64, Error> {
+    Ok(crate::java::system_clock::sample_engine(e, "currentTimeMillis")? as i64)
 }
 
 pub(in crate::java) fn start(
@@ -96,12 +100,17 @@ fn acquire(e: &mut Engine, id: u32, mut join: Join, nanos: Option<i32>) -> Resul
                 join.millis = join.millis.wrapping_add(1);
             }
         }
-        let base = time_ms()?;
+        let base = time_ms(e)?;
         if join.millis < 0 {
             return invalid(e, "timeout value is negative");
         }
-        join.phase = Phase::Wait { base, previous };
-        wait_if_alive(e, join, 0)
+        join.phase = Phase::Wait {
+            base,
+            previous,
+            last: base,
+            expired: false,
+        };
+        wait_if_alive(e, join, 0, false)
     })();
     settle(e, id, join, previous, result)
 }
@@ -110,13 +119,20 @@ fn invalid(e: &mut Engine, msg: &str) -> Result<(), Error> {
     object::raise(e, "java/lang/IllegalArgumentException", msg)
 }
 
-fn wait_if_alive(e: &mut Engine, join: Join, elapsed: i64) -> Result<(), Error> {
+fn wait_if_alive(e: &mut Engine, join: Join, elapsed: i64, stalled: bool) -> Result<(), Error> {
     if thread_current::native_peer(e, join.target)? == 0 {
         return Ok(());
     }
     let delay = join.millis.wrapping_sub(elapsed);
     if join.millis != 0 && delay <= 0 {
         return Ok(());
+    }
+    // A real scheduler deadline cannot advance the frozen guest wall clock.
+    // Avoid replaying the same wait indefinitely or synthesizing Java time.
+    if stalled {
+        return Err(Error::Clock(
+            "Thread.join timed wait requires advancing the guest wall clock".into(),
+        ));
     }
     object::wait(e, join.lock, delay, 0)
 }
@@ -149,9 +165,9 @@ fn settle(
     result
 }
 
-pub(crate) fn resume(e: &mut Engine, lock: u64) -> Result<(), Error> {
+pub(crate) fn resume(e: &mut Engine, lock: u64, timed_out: bool) -> Result<(), Error> {
     let id = jni::thin_lock_id(e)?;
-    let Some(join) = e.jni_state.monitors.joins.remove(&id) else {
+    let Some(mut join) = e.jni_state.monitors.joins.remove(&id) else {
         return object::resume(e, lock);
     };
     if lock != join.lock {
@@ -159,17 +175,36 @@ pub(crate) fn resume(e: &mut Engine, lock: u64) -> Result<(), Error> {
     }
     match join.phase {
         Phase::Enter(ns) => acquire(e, id, join, ns),
-        Phase::Wait { base, previous } => {
+        Phase::Wait {
+            base,
+            previous,
+            last,
+            expired,
+        } => {
+            // The lock may be contended after the timeout. Keep the outcome
+            // through any additional monitor acquisition retries.
+            let expired = expired || timed_out;
+            join.phase = Phase::Wait {
+                base,
+                previous,
+                last,
+                expired,
+            };
             let result = object::resume(e, lock).and_then(|()| {
                 if jni::pending(e).is_some() {
                     return Ok(());
                 }
-                let elapsed = if join.millis == 0 {
-                    0
-                } else {
-                    time_ms()?.wrapping_sub(base)
+                if join.millis == 0 {
+                    return wait_if_alive(e, join, 0, false);
+                }
+                let now = time_ms(e)?;
+                join.phase = Phase::Wait {
+                    base,
+                    previous,
+                    last: now,
+                    expired: false,
                 };
-                wait_if_alive(e, join, elapsed)
+                wait_if_alive(e, join, now.wrapping_sub(base), expired && now == last)
             });
             settle(e, id, join, previous, result)
         }

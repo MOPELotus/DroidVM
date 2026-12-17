@@ -79,7 +79,16 @@ impl Fixture {
 }
 
 fn parked_join() -> (Engine, Fixture) {
+    park_for(0)
+}
+
+fn park_for(ms: u64) -> (Engine, Fixture) {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(
+        std::time::Duration::from_secs(10),
+        std::time::Duration::ZERO,
+    )
+    .unwrap();
     let main = jni::start_main(&mut e).unwrap();
     let main = call(&mut e, 21, main, 0);
     attach_child(&mut e, 0);
@@ -108,7 +117,12 @@ fn parked_join() -> (Engine, Fixture) {
         interrupted: method(&mut e, "isInterrupted", "()Z"),
     };
     assert_eq!(call(&mut e, 37, target, test.alive), 1);
-    args(&mut e, target, test.join, 0);
+    let entry = if ms == 0 {
+        test.join
+    } else {
+        method(&mut e, "join", "(J)V")
+    };
+    args(&mut e, target, entry, ms);
     test.park(&mut e);
     (e, test)
 }
@@ -193,6 +207,11 @@ fn join_entry_survives_deleted_global_target_and_rechecks_after_lock_contention(
 #[test]
 fn unschedulable_self_join_unwinds_only_its_own_monitor_depth() {
     let mut e = Engine::new().unwrap();
+    e.configure_clock(
+        std::time::Duration::from_secs(10),
+        std::time::Duration::ZERO,
+    )
+    .unwrap();
     let main = jni::start_main(&mut e).unwrap();
     let join = method(&mut e, "join", "()V");
     let key = (
@@ -217,4 +236,50 @@ fn unschedulable_self_join_unwinds_only_its_own_monitor_depth() {
         e.java_instances.values[&jni::pending(&e).unwrap()].class,
         "java/lang/IllegalMonitorStateException"
     );
+}
+
+#[test]
+fn timed_join_compares_guest_wall_to_the_original_base_after_early_wakes() {
+    use std::time::Duration;
+    let (mut e, test) = park_for(60_000);
+    let notify = monitor_method_tests::lookup(&mut e, "notify", "()V");
+    let lock = call(&mut e, 25, test.lock, 0);
+    for wall in [10, 5, 69, 70] {
+        e.configure_clock(Duration::from_secs(wall), Duration::ZERO)
+            .unwrap();
+        assert_eq!(call(&mut e, 217, lock, 0), 0);
+        call(&mut e, 61, lock, notify);
+        assert_eq!(call(&mut e, 218, lock, 0), 0);
+        test.resume(&mut e);
+        if wall < 70 {
+            test.park(&mut e);
+        }
+    }
+    jni::guest_call(&mut e, 61).unwrap();
+    assert_eq!(jni::pending(&e), None);
+    assert!(!e.scheduler.has_timers());
+    assert_eq!(call(&mut e, 37, test.target, test.alive), 1);
+    e.cpu_clock.finish().unwrap();
+}
+
+#[test]
+fn wait_timeout_survives_contended_lock_reacquisition() {
+    let (mut e, test) = park_for(60_000);
+    let lock = call(&mut e, 25, test.lock, 0);
+    assert_eq!(call(&mut e, 217, lock, 0), 0);
+    e.scheduler.arm(e.process_id, 0);
+    e.scheduler.poll_timers().unwrap();
+    test.resume(&mut e);
+    assert!(matches!(jni::guest_call(&mut e,61),Err(Error::MonitorBlocked(o)) if o==test.lock));
+    test.gate
+        .park(&mut e, Wait::Monitor(test.lock), 0x4000)
+        .unwrap();
+    assert_eq!(call(&mut e, 218, lock, 0), 0);
+    test.resume(&mut e);
+    assert!(
+        matches!(jni::guest_call(&mut e, 61),Err(Error::Clock(msg)) if msg.contains("Thread.join"))
+    );
+    assert_eq!(jni::pending(&e), None);
+    assert!(!e.scheduler.has_timers());
+    e.cpu_clock.finish().unwrap();
 }

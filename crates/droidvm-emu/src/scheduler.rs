@@ -190,14 +190,13 @@ impl Ready {
         Some(object)
     }
 
-    pub(crate) fn object_retry(&mut self, tid: u32) -> Option<u64> {
+    pub(crate) fn object_retry(&mut self, tid: u32) -> Option<(u64, bool)> {
         let key = self.retry?;
         let (Wait::Object(object) | Wait::Notified(object) | Wait::Monitor(object)) = key else {
             return None;
         };
         self.retry = None;
-        self.take_timeout(tid, key);
-        Some(object)
+        Some((object, self.take_timeout(tid, key)))
     }
 
     pub(crate) fn has_deadline(&self, tid: u32) -> bool {
@@ -509,12 +508,12 @@ mod tests {
             assert_eq!(id, tid);
             ready.retry = retry;
             assert_eq!(ready.monitor_retry(), None);
-            assert_eq!(ready.object_retry(tid), Some(7));
+            assert_eq!(ready.object_retry(tid), Some((7, tid != 3)));
             assert_eq!(ready.object_retry(tid), None);
         }
         assert!(ready.timed_out.is_empty());
         ready.retry = Some(Wait::Monitor(7));
-        assert_eq!(ready.object_retry(3), Some(7));
+        assert_eq!(ready.object_retry(3), Some((7, false)));
         ready.retry = Some(Wait::Cond(7));
         assert_eq!(ready.object_retry(3), None);
         assert!(ready.take_retry(Wait::Cond(7)));
@@ -528,7 +527,7 @@ mod tests {
         let tid = e.current_tid;
         e.scheduler.arm(tid, 0);
         assert_eq!(gate.park(&mut e, Wait::Object(7), 0x4000).unwrap(), 0x4000);
-        assert_eq!(e.scheduler.object_retry(tid), Some(7));
+        assert_eq!(e.scheduler.object_retry(tid), Some((7, true)));
         assert!(matches!(
             gate.park(&mut e, Wait::Object(7), 0x4000),
             Err(Error::ObjectWaitBlocked(7))

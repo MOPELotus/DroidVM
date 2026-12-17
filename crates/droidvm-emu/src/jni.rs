@@ -312,9 +312,9 @@ pub fn call(engine: &mut Engine, slot: u32) -> Result<(), Error> {
 pub(crate) fn guest_call(engine: &mut Engine, slot: u32) -> Result<(), Error> {
     validate_env(engine)?;
     if matches!(slot, 61..=63) {
-        if let Some(object) = engine.scheduler.object_retry(engine.current_tid) {
+        if let Some((object, timed_out)) = engine.scheduler.object_retry(engine.current_tid) {
             monitor_state(engine, None)?;
-            return crate::java::monitor::join::resume(engine, object);
+            return crate::java::monitor::join::resume(engine, object, timed_out);
         }
     }
     if slot == 217 {

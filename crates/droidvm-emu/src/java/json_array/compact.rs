@@ -1,30 +1,67 @@
 //! Android 16 JSONArray.java:71–78,584–591,612–618.
 //! JSONStringer.java:236–262,312–360 (SHA-256
 //! 8772ac80610cd62e906330152b09864c471a0921f199f4b9d670d98050e3d86c).
-use super::{array_list, arrays, Engine, Error};
+use super::{array_list, arrays, object, Construction, Engine, Error};
+const NULL_TEXT: &[u16] = &[110, 117, 108, 108];
 
-// JSONObject.wrap(String) preserves identity. A null element instead needs
-// JSONObject.NULL, which has its own equals, hashCode and toString methods.
+fn is_object(e: &Engine, id: u64) -> bool {
+    e.java_instances
+        .values
+        .get(&id)
+        .is_some_and(|v| v.class == object::OWNER && v.construction == Construction::Complete)
+}
+
+pub(super) fn validate(e: &Engine, value: u64) -> Result<(), Error> {
+    if value == 0
+        || crate::strings::is_string(e, value)
+        || is_object(e, value)
+        || (e
+            .java_instances
+            .values
+            .get(&value)
+            .is_some_and(|v| v.class == "org/json/JSONObject$1")
+            && value == object::sentinel(e)?)
+    {
+        Ok(())
+    } else {
+        Err(Error::JavaLinkingUnavailable(
+            "unsupported JSONArray element".into(),
+        ))
+    }
+}
+
+pub(super) fn as_string(e: &mut Engine, value: u64) -> Result<u64, Error> {
+    if crate::strings::is_string(e, value) {
+        return Ok(value);
+    }
+    if is_object(e, value) {
+        let mut text = Vec::new();
+        object::write(e, value, &mut text)?;
+        return e.new_utf16_string(&text);
+    }
+    if value == object::sentinel(e)? {
+        return crate::strings::intern_units(e, NULL_TEXT);
+    }
+    Err(Error::JavaLinkingUnavailable(
+        "JSONArray non-string conversion".into(),
+    ))
+}
+
+// JSONObject.java:800–828. wrap preserves Strings and objects, but maps
+// Java null to the unique JSONObject.NULL reference.
 pub(super) fn copy(e: &mut Engine, collection: u64) -> Result<u64, Error> {
-    if collection == 0 {
-        return array_list::new(e);
-    }
-    let values = array_list::contents(e, collection)?;
-    for &value in &values {
-        if value == 0 {
-            return Err(Error::JavaLinkingUnavailable(
-                "JSONObject.wrap(null) requires JSONObject.NULL".into(),
-            ));
-        }
-        if !crate::strings::is_string(e, value) {
-            return Err(Error::JavaLinkingUnavailable(
-                "JSONObject.wrap for a non-string".into(),
-            ));
-        }
-    }
     let list = array_list::new(e)?;
-    for value in values {
-        array_list::append(e, list, value)?;
+    if collection != 0 {
+        for value in array_list::contents(e, collection)? {
+            crate::java::classes::initialize_engine(e, object::OWNER, e.current_tid)?;
+            validate(e, value)?;
+            let item = if value == 0 {
+                object::sentinel(e)?
+            } else {
+                value
+            };
+            array_list::append(e, list, item)?;
+        }
     }
     Ok(list)
 }
@@ -36,11 +73,12 @@ pub(super) fn encode(e: &mut Engine, data: u64, size: i32) -> Result<u64, Error>
             out.push(u16::from(b','));
         }
         let value = arrays::get_reference(e, data, i)?;
-        if value == 0 {
-            // A missing member produced by JSONTokener.readArray is Java null.
+        if value == 0 || (!crate::strings::is_string(e, value) && value == object::sentinel(e)?) {
             out.extend("null".encode_utf16());
-        } else {
+        } else if crate::strings::is_string(e, value) {
             quoted(&mut out, &crate::strings::contents(e, value)?);
+        } else {
+            object::write(e, value, &mut out)?;
         }
     }
     out.push(u16::from(b']'));
@@ -135,6 +173,62 @@ mod tests {
         assert_eq!(encoded(&mut e, a), expected);
     }
     #[test]
+    fn put_retains_object_identity_while_null_is_not_wrapped() {
+        use crate::java::bootstrap::new_default;
+        let mut e = Engine::new().unwrap();
+        let id = new_default(&mut e, super::super::OWNER, "Lorg/json/JSONArray;").unwrap();
+        let item = new_default(&mut e, super::object::OWNER, "Lorg/json/JSONObject;").unwrap();
+        assert_eq!(call(&mut e, id, 3, &[Register::Reference(item)]), id);
+        assert_eq!(
+            encoded(&mut e, id),
+            "[{}]".encode_utf16().collect::<Vec<_>>()
+        );
+        let key = e.new_string("a").unwrap();
+        let value = e.new_string("/").unwrap();
+        super::object::invoke(
+            &mut e,
+            item,
+            "put",
+            &[Register::Reference(key), Register::Reference(value)],
+        )
+        .unwrap();
+        assert_eq!(call(&mut e, id, 3, &[Register::Word(0)]), id);
+        let sentinel = super::object::sentinel(&e).unwrap();
+        call(&mut e, id, 3, &[Register::Reference(sentinel)]);
+        assert_eq!(
+            encoded(&mut e, id),
+            r#"[{"a":"\/"},null,null]"#.encode_utf16().collect::<Vec<_>>()
+        );
+        let repr = call(&mut e, id, 1, &[Register::Word(0)]);
+        assert_eq!(
+            crate::strings::contents(&e, repr).unwrap().as_ref(),
+            r#"{"a":"\/"}"#.encode_utf16().collect::<Vec<_>>()
+        );
+        let Err(Error::UncaughtJavaException { object }) = super::super::invoke(
+            &mut e,
+            "test/Caller",
+            &MemberReference {
+                owner: "Lorg/json/JSONArray;".into(),
+                name: "getString".into(),
+                descriptor: "(I)Ljava/lang/String;".into(),
+            },
+            id,
+            &[Register::Word(1)],
+        ) else {
+            panic!()
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            super::super::EXCEPTION
+        );
+        let repr = call(&mut e, id, 1, &[Register::Word(2)]);
+        assert_eq!(
+            crate::strings::contents(&e, repr).unwrap().as_ref(),
+            super::NULL_TEXT
+        );
+    }
+
+    #[test]
     fn null_collection_omissions_and_wrapped_null_are_different() {
         let mut e = Engine::new().unwrap();
         let empty = collection(&mut e, 0).unwrap();
@@ -149,14 +243,23 @@ mod tests {
             encoded(&mut e, id),
             "[null,null]".encode_utf16().collect::<Vec<_>>()
         );
-        for item in [0, id] {
-            let list = array_list::new(&mut e).unwrap();
-            array_list::append(&mut e, list, item).unwrap();
-            assert!(matches!(
-                collection(&mut e, list),
-                Err(Error::JavaLinkingUnavailable(_))
-            ));
-        }
+        let list = array_list::new(&mut e).unwrap();
+        array_list::append(&mut e, list, 0).unwrap();
+        let wrapped = collection(&mut e, list).unwrap();
+        assert_eq!(
+            encoded(&mut e, wrapped),
+            "[null]".encode_utf16().collect::<Vec<_>>()
+        );
+        let null = call(&mut e, wrapped, 1, &[Register::Word(0)]);
+        assert_eq!(
+            crate::strings::contents(&e, null).unwrap().as_ref(),
+            &[110, 117, 108, 108]
+        );
+        array_list::append(&mut e, list, id).unwrap();
+        assert!(matches!(
+            collection(&mut e, list),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
         assert!(collection(&mut e, text).is_err());
     }
 }

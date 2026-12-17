@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "JSONArray(String) for quoted strings and missing elements, JSONArray(Collection) for null collections or exact ArrayLists of Strings, length(), getString(int) and compact toString(). No general JSON value coercion or mutation.",
+  "coverage": "JSONArray(String) for quoted strings and missing elements, JSONArray(Collection) for null collections or exact ArrayLists, length(), getString(int), put(Object) and compact toString(). Supports strings, Java null, JSONObject.NULL and exact modeled JSONObject values.",
   "classes": [
     {
       "name": "org/json/JSONArray",

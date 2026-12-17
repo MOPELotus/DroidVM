@@ -177,7 +177,7 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。
 
-`JSONArray(Collection)` 可复制精确 ArrayList 中的字符串，空集合引用生成空数组。集合中的空引用需要 JSONObject.NULL，遇到时显式失败。toString 按 JSONStringer 的紧凑格式输出，解析产生的省略项输出 null。
+`JSONArray(Collection)` 复制精确 ArrayList 中已支持的元素。空集合引用生成空数组，集合内的 Java null 包装成 JSONObject.NULL。`put(Object)` 保留字符串、JSONObject、JSONObject.NULL 或 Java null 的原引用，getString 与紧凑输出读取对象的当前内容。解析产生的省略项输出 null。
 
 `JSONObject()` 为每个实例新建 LinkedHashMap。类初始化创建装箱的负零与共享的 JSONObject.NULL 对象。该哨兵对象的方法尚未实现。 put(String, Object) 支持字符串和 NULL，传入 Java null 删除键。按插入顺序输出紧凑 JSON，替换已有值不改变顺序。
 

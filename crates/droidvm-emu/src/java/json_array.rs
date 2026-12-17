@@ -1,5 +1,5 @@
 //! Android 16 JSONArray.java:53–110,130–131,286–296,463–470.
-//! Only quoted strings and omitted entries are modeled. In particular,
+//! The parser accepts quoted strings and omissions. put also accepts objects.
 //! JSONObject.NULL is distinct from the Java null created by a separator.
 use super::{
     array_list, arrays,
@@ -17,10 +17,11 @@ mod object;
 
 pub(super) const OWNER: &str = "org/json/JSONArray";
 const EXCEPTION: &str = "org/json/JSONException";
-const METHODS: [(&str, &str); 3] = [
+const METHODS: [(&str, &str); 4] = [
     ("length", "()I"),
     ("getString", "(I)Ljava/lang/String;"),
     ("toString", "()Ljava/lang/String;"),
+    ("put", "(Ljava/lang/Object;)Lorg/json/JSONArray;"),
 ];
 
 fn methods(class: &str) -> &'static [(&'static str, &'static str)] {
@@ -130,6 +131,22 @@ pub(super) fn invoke(
     let (data, size) = array_list::indexed_storage(e, list)?;
     match (target.name.as_str(), args) {
         ("toString", []) => Ok(Some(Returned::Reference(compact::encode(e, data, size)?))),
+        // JSONArray.java:186–188 appends the original reference, including
+        // Java null. There is no JSONObject.wrap step on this path.
+        ("put", [arg]) => {
+            let value = match arg {
+                Register::Reference(v) => *v,
+                Register::Word(0) => 0,
+                _ => {
+                    return Err(Error::InvalidJavaObject(
+                        "JSONArray.put requires a reference".into(),
+                    ))
+                }
+            };
+            compact::validate(e, value)?;
+            array_list::append(e, list, value)?;
+            Ok(Some(Returned::Reference(id)))
+        }
         ("length", []) => Ok(Some(Returned::Word(size as u32))),
         ("getString", [Register::Word(word)]) => {
             let index = *word as i32;
@@ -149,12 +166,7 @@ pub(super) fn invoke(
                 });
             }
             // JSON.java:86–88 returns the original String reference.
-            if !crate::strings::is_string(e, value) {
-                return Err(Error::JavaLinkingUnavailable(
-                    "JSONArray non-string conversion".into(),
-                ));
-            }
-            Ok(Some(Returned::Reference(value)))
+            Ok(Some(Returned::Reference(compact::as_string(e, value)?)))
         }
         _ => Err(Error::InvalidJavaObject(
             "invalid JSONArray arguments".into(),

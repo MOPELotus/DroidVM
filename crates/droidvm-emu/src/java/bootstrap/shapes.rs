@@ -382,6 +382,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/activity-manager.json"),
     include_str!("../../../../../profiles/android-36/activity-service.json"),
     include_str!("../../../../../profiles/android-36/service-manager.json"),
+    include_str!("../../../../../profiles/android-36/service-manager-native.json"),
     include_str!("../../../../../profiles/android-36/binder-holder.json"),
     include_str!("../../../../../profiles/android-36/paint-holder.json"),
     include_str!("../../../../../profiles/android-36/cleaner.json"),
@@ -454,6 +455,11 @@ fn profile() -> &'static Profile {
             "../../../../../profiles/android-36/atomic-integer.json"
         )).expect("fixed AtomicInteger profile"));
         for record in &profile.classes {
+            if record.name == "android/os/IServiceManager" {
+                assert_eq!(record.source, "https://android.googlesource.com/platform/frameworks/native/+/android-16.0.0_r1/libs/binder/aidl/android/os/IServiceManager.aidl");
+                assert_eq!(record.source_sha256, "9ac0520979c800c1a7d0c05c6a167da9b0ea6c66e160822e0b255c25bda15e02");
+                continue;
+            }
             if matches!(record.name.as_str(),"android/content/AttributionSourceState" | "android/content/AttributionSourceState$1") {
                 assert_eq!(record.source, "https://android.googlesource.com/platform/frameworks/native/+/android-16.0.0_r1/libs/permission/aidl/android/content/AttributionSourceState.aidl");
                 assert_eq!(record.source_sha256, "34b8d4deacde589e86addc79862a2f50ea03a258012ef5f9a17eace333a7c88b");
@@ -2258,7 +2264,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 536);
+        assert_eq!(count, 539);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

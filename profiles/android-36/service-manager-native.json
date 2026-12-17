@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ServiceManagerNative.java:27–55,141–146, IServiceManager.aidl:17,33–55 and system/tools/aidl generate_java_binder.cpp:1087–1113,1311–1320. The guest proxy constructor stops at the native C++ backend before publishing an interface. No transaction or service list.",
+  "classes": [
+    {
+      "name": "android/os/IServiceManager",
+      "source": "https://android.googlesource.com/platform/frameworks/native/+/android-16.0.0_r1/libs/binder/aidl/android/os/IServiceManager.aidl",
+      "source_sha256": "9ac0520979c800c1a7d0c05c6a167da9b0ea6c66e160822e0b255c25bda15e02",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DESCRIPTOR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "constant": "android.os.IServiceManager"
+        },
+        {
+          "name": "DUMP_FLAG_PRIORITY_CRITICAL",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1
+        },
+        {
+          "name": "DUMP_FLAG_PRIORITY_HIGH",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 2
+        },
+        {
+          "name": "DUMP_FLAG_PRIORITY_NORMAL",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 4
+        },
+        {
+          "name": "DUMP_FLAG_PRIORITY_DEFAULT",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 8
+        },
+        {
+          "name": "DUMP_FLAG_PRIORITY_ALL",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 15
+        },
+        {
+          "name": "FLAG_IS_LAZY_SERVICE",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 1073741824
+        },
+        {
+          "name": "DUMP_FLAG_PROTO",
+          "descriptor": "I",
+          "flags": 25,
+          "constant": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/ServiceManagerNative",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/ServiceManagerNative.java",
+      "source_sha256": "9a920665a8faabc674828aa5bcd085b3e1c95cc0496347b643ebb32bd283f72b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/ServiceManagerProxy",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/ServiceManagerNative.java",
+      "source_sha256": "9a920665a8faabc674828aa5bcd085b3e1c95cc0496347b643ebb32bd283f72b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IServiceManager"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mRemote",
+          "descriptor": "Landroid/os/IBinder;",
+          "flags": 2
+        },
+        {
+          "name": "mServiceManager",
+          "descriptor": "Landroid/os/IServiceManager;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

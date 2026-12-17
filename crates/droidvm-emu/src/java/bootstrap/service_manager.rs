@@ -1,5 +1,6 @@
 //! Android 16 ServiceManager.java:43–123 and StatLogger.java:37–87.
 mod cache;
+mod native;
 use super::{array_map, class_value::store, new_default};
 use crate::java::{
     arrays, classes,

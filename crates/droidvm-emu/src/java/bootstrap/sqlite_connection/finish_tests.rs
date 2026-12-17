@@ -150,3 +150,44 @@ fn elapsed_thresholds_use_guest_uptime_and_save_an_independent_long_operation() 
         assert_eq!(e.main_log.records(), &expected);
     }
 }
+
+#[test]
+fn cannot_open_wraps_the_native_exception_before_cleanup() {
+    let (mut e, pool, id, log) = paused(4);
+    e.mount_writable(b"/db").unwrap();
+    let cause = throwable::construct_native(
+        &mut e,
+        throwable::SQLITE_CANT_OPEN,
+        throwable::Message::Text("unable"),
+    )
+    .unwrap();
+    let Err(Error::UncaughtJavaException { object }) = finish_native_open(
+        &mut e,
+        id,
+        log,
+        0,
+        Err(Error::UncaughtJavaException { object: cause }),
+    ) else {
+        panic!()
+    };
+    assert_ne!(object, cause);
+    let ex = &e.java_instances.values[&object];
+    assert_eq!(ex.class, throwable::SQLITE_CANT_OPEN);
+    assert_eq!(
+        ex.fields[&(
+            "java/lang/Throwable".into(),
+            "cause".into(),
+            "Ljava/lang/Throwable;".into()
+        )],
+        Value::Reference(cause)
+    );
+    let msg = throwable::message(&mut e, object).unwrap();
+    assert_eq!(String::from_utf16(&crate::strings::contents(&e,msg).unwrap()).unwrap(),
+        "Cannot open database [unable] '/db/a@host.db' with flags 0x1: File /db/a@host.db doesn't exist");
+    let guard = reference(&e, id, "mCloseGuard");
+    assert_eq!(
+        field(&e, guard, "closerNameOrAllocationInfo"),
+        Value::Reference(0)
+    );
+    assert_eq!(count(&mut e, pool, "mTotalStatementsCount"), 1);
+}

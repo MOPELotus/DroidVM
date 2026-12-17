@@ -1,5 +1,6 @@
 //! Android 16 SQLiteConnection.java:105–110,200–211.
 mod cache;
+mod diagnose;
 use super::{
     shapes::set_array,
     sqlite_operation::{begin_open, end_open, new_log},
@@ -204,6 +205,15 @@ fn finish_native_open(
                     "invalid nativeOpen exception".into(),
                 ));
             }
+            let object = if crate::java::assignability::reference(
+                e,
+                object,
+                "Landroid/database/sqlite/SQLiteCantOpenDatabaseException;",
+            )? {
+                diagnose::wrap(e, connection, object)?
+            } else {
+                object
+            };
             end_open(e, log, cookie)?;
             if crate::java::assignability::reference(
                 e,

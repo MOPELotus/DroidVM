@@ -146,6 +146,21 @@ fn initialize(e: &mut Engine, object: u64, message: u64, leaf: &str) -> Result<(
     Ok(())
 }
 
+// SQLiteCantOpenDatabaseException.java:27–29 delegates to the
+// (String, Throwable) constructors of SQLiteException and SQLException.
+pub(in crate::java) fn sqlite_cant_open(
+    e: &mut Engine,
+    message: u64,
+    cause: u64,
+) -> Result<u64, Error> {
+    if cause == 0 || !crate::java::is_throwable(e, cause)? {
+        return Err(super::invalid("missing SQLite open exception cause"));
+    }
+    let object = from_reference(e, SQLITE_CANT_OPEN, message)?;
+    store(e, object, "cause", "Ljava/lang/Throwable;", cause)?;
+    Ok(object)
+}
+
 // InvocationTargetException(Throwable). The wrapper carries no detail message
 // and its cause is the exception the reflected call threw.
 pub(in crate::java) fn invocation_target(e: &mut Engine, cause: u64) -> Result<u64, Error> {

@@ -81,6 +81,35 @@ pub(in crate::java) fn declared(
     Ok(true)
 }
 
+// Android 16 InputFilter.java:31–52 and Spanned.java:26–27,171–199.
+// Both interfaces have only abstract methods. Spanned.getSpans erases T to Object.
+pub(in crate::java) fn interface_methods(
+    class: &str,
+) -> impl Iterator<Item = droidvm_apk::dex::Method> {
+    let methods: &'static [(&str, &str)] = match class {
+        "android/text/InputFilter" => &[(
+            "filter",
+            "(Ljava/lang/CharSequence;IILandroid/text/Spanned;II)Ljava/lang/CharSequence;",
+        )],
+        "android/text/Spanned" => &[
+            ("getSpans", "(IILjava/lang/Class;)[Ljava/lang/Object;"),
+            ("getSpanStart", "(Ljava/lang/Object;)I"),
+            ("getSpanEnd", "(Ljava/lang/Object;)I"),
+            ("getSpanFlags", "(Ljava/lang/Object;)I"),
+            ("nextSpanTransition", "(IILjava/lang/Class;)I"),
+        ],
+        _ => &[],
+    };
+    methods
+        .iter()
+        .map(|&(name, descriptor)| droidvm_apk::dex::Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags: 0x401,
+            code: None,
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,6 +118,37 @@ mod tests {
         instances::Construction,
         values::Value,
     };
+    #[test]
+    fn filter_metadata_does_not_initialize_span_types() {
+        let mut e = Engine::new().unwrap();
+        classes::initialize_engine(&mut e, "android/text/InputFilter", 1).unwrap();
+        let filter = &e.java_methods.classes["android/text/InputFilter"];
+        assert_eq!(filter.state, State::Initialized);
+        assert!(filter.fields.is_empty());
+        let method = &filter.definition.methods[0];
+        assert_eq!(method.name, "filter");
+        assert_eq!(
+            method.descriptor,
+            "(Ljava/lang/CharSequence;IILandroid/text/Spanned;II)Ljava/lang/CharSequence;"
+        );
+        assert_eq!(
+            e.java_methods.classes["android/text/Spanned"].state,
+            State::Uninitialized
+        );
+        classes::initialize_engine(&mut e, "android/text/Spanned", 1).unwrap();
+        let span = &e.java_methods.classes["android/text/Spanned"];
+        assert_eq!(span.definition.interfaces, ["Ljava/lang/CharSequence;"]);
+        assert_eq!(span.fields.len(), 16);
+        assert_eq!(
+            span.fields[&("SPAN_USER".into(), "I".into())],
+            Value::Int(-16_777_216)
+        );
+        assert_eq!(
+            span.fields[&("SPAN_PRIORITY".into(), "I".into())],
+            Value::Int(0x00ff_0000)
+        );
+    }
+
     #[test]
     fn text_constants_and_distinct_singletons_do_not_initialize_parcelable_creator() {
         let mut e = Engine::new().unwrap();

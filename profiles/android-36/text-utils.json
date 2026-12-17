@@ -1,7 +1,130 @@
 {
   "schema": 1,
-  "coverage": "Android 16 framework class declarations for TextUtils and its parcelable creator. Fields follow source order. The 46 compile-time constants have explicit seeds.",
+  "coverage": "Android 16 framework class declarations for TextUtils, its parcelable creator, InputFilter and Spanned. Fields follow source order. The 46 compile-time constants have explicit seeds.",
   "classes": [
+    {
+      "name": "android/text/Spanned",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/Spanned.java",
+      "source_sha256": "7b4f9d5a7e1bb8ef0725f66ec4fbd5adac97090d8631445d79c324806a87da9c",
+      "source_declaration": "public interface Spanned extends CharSequence",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/CharSequence"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "SPAN_POINT_MARK_MASK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 51
+        },
+        {
+          "name": "SPAN_MARK_MARK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 17
+        },
+        {
+          "name": "SPAN_MARK_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 18
+        },
+        {
+          "name": "SPAN_POINT_MARK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 33
+        },
+        {
+          "name": "SPAN_POINT_POINT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 34
+        },
+        {
+          "name": "SPAN_PARAGRAPH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 51
+        },
+        {
+          "name": "SPAN_INCLUSIVE_EXCLUSIVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 17
+        },
+        {
+          "name": "SPAN_INCLUSIVE_INCLUSIVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 18
+        },
+        {
+          "name": "SPAN_EXCLUSIVE_EXCLUSIVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 33
+        },
+        {
+          "name": "SPAN_EXCLUSIVE_INCLUSIVE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 34
+        },
+        {
+          "name": "SPAN_COMPOSING",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 256
+        },
+        {
+          "name": "SPAN_INTERMEDIATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 512
+        },
+        {
+          "name": "SPAN_USER_SHIFT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 24
+        },
+        {
+          "name": "SPAN_USER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": -16777216
+        },
+        {
+          "name": "SPAN_PRIORITY_SHIFT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "SPAN_PRIORITY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16711680
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/text/InputFilter",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/InputFilter.java",
+      "source_sha256": "082f468f7c12b3d8b2ab1eee9bc388011be747e6909e55f55f722a694f1633b2",
+      "source_declaration": "public interface InputFilter",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
     {
       "name": "android/text/TextUtils",
       "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/text/TextUtils.java",
@@ -358,6 +481,7 @@
     "compiler_assumptions": "The Android 16 member list confirms the names and descriptors of all 49 TextUtils fields and the listed methods. It omits DEX access flags and static values. Flags follow the source declarations and assume package access for the anonymous TextUtils$1 class. They have not been checked against a device boot image."
   },
   "limits": [
+    "InputFilter.java lines 31–52 and Spanned.java lines 26–199 declare abstract methods without default bodies. Spanned constants come from lines 48–163. Concrete filters and span storage are outside this profile.",
     "TextUtils.java lines 858–1023 construct the anonymous CHAR_SEQUENCE_CREATOR. Lines 2617–2619 allocate a distinct Object for sLock and set sTemp to null.",
     "Parcelable.java lines 212–231 declare two abstract methods on Creator with no default methods or static initialization. Constructing TextUtils$1 requires neither Parcel operations nor span creation.",
     "TextUtils.java lines 595–597 check for null before calling CharSequence.length(). The VM handles isEmpty separately. Parcel operations and other TextUtils methods are outside this profile."

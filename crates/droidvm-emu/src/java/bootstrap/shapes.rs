@@ -1855,6 +1855,20 @@ mod tests {
                 .methods
                 .iter()
                 .all(|method| method.code.is_none()));
+        } else if matches!(name, "android/text/InputFilter" | "android/text/Spanned") {
+            let methods = &class.definition.methods;
+            assert_eq!(
+                methods.len(),
+                if name == "android/text/InputFilter" {
+                    1
+                } else {
+                    5
+                }
+            );
+            assert!(methods
+                .iter()
+                .all(|m| m.access_flags == 0x401 && m.code.is_none()));
+            assert!(!class.declares_defaults());
         } else if matches!(
             name,
             "java/lang/CharSequence"
@@ -2014,7 +2028,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 390);
+        assert_eq!(count, 392);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

@@ -138,5 +138,10 @@ setting without opening the database. A separate call checks the path of
 probe.db. The host verifies mode 0771 on a newly created databases
 directory, preservation of mode 0700 on a seeded one and no database file.
 
+The thread probe starts one Java worker. The host checks that a zero budget
+leaves it queued and a budget of one runs it once. The guest checks the
+worker's identity and liveness, the restored parent identity and rejection
+of a second start both before and after the worker exits.
+
 The lock probe obtains the same read and write views through the class and
 its interface. It checks downgrade, failed upgrade, and unmatched unlock.

@@ -659,3 +659,22 @@ fn dispatcher_validation_uses_the_guest_receiver_text_and_keeps_the_original_han
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result<()> {
+    const PROBE: &str = "org/droidvm/lifecycle/ProbeThread";
+    let (mut e, _) = attached("lifecycle.apk")?;
+    assert_eq!(e.pending_java_threads(), 0);
+    let start = e.call_static_java(PROBE, "startWorker", "()I", &[])?;
+    assert!(matches!(start, NativeReturn::Int(0)), "{start:?}");
+    assert_eq!(e.pending_java_threads(), 1);
+    assert_eq!(e.run_pending_java_threads(0)?, 0);
+    assert_eq!(e.pending_java_threads(), 1);
+    assert_eq!(e.run_pending_java_threads(1)?, 1);
+    assert_eq!(e.pending_java_threads(), 0);
+    let exit = e.call_static_java(PROBE, "checkExit", "()I", &[])?;
+    assert!(matches!(exit, NativeReturn::Int(0)), "{exit:?}");
+    assert_eq!(e.run_pending_java_threads(1)?, 0);
+    Ok(())
+}

@@ -477,6 +477,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。
 
+客体可写目录保留创建时的权限，重复声明已有目录不改变权限。普通 mkdir 默认 0700，stat 与 newfstatat 读取相同元数据。
+
 `Context.getCacheDir()` 按客体应用数据目录查找 cache 并复用 File 实例。客体需挂载该目录，缺失时未实现自动创建。
 
 `File.getCanonicalPath()` 和 `getCanonicalFile()` 在客体挂载目录内规范化路径，可包含尚不存在的尾段。无效路径和超长路径抛出 IOException，越出挂载点或启用规范路径缓存时显式报错。

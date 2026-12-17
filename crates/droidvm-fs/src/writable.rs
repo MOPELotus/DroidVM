@@ -5,7 +5,7 @@
 //! caller reads them back. Paths outside a declared root stay unmodeled, so a
 //! guest cannot reach the host by guessing a name.
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     sync::{Arc, Mutex},
 };
 
@@ -22,7 +22,7 @@ pub(crate) use file::Handle;
 
 #[derive(Debug, Default)]
 struct Store {
-    directories: BTreeSet<Vec<u8>>,
+    directories: BTreeMap<Vec<u8>, u32>,
     files: BTreeMap<Vec<u8>, u64>,
     nodes: BTreeMap<u64, File>,
     next: u64,
@@ -48,7 +48,7 @@ impl Store {
     // Nested files may have been seeded without declaring each ancestor.
     // Never replace such a subtree with a regular file.
     fn directory(&self, name: &[u8]) -> bool {
-        if self.directories.contains(name) {
+        if self.directories.contains_key(name) {
             return true;
         }
         let mut prefix = name.to_vec();
@@ -61,7 +61,7 @@ impl Store {
                 .directories
                 .range(prefix.clone()..)
                 .next()
-                .is_some_and(|key| key.starts_with(&prefix))
+                .is_some_and(|(key, _)| key.starts_with(&prefix))
     }
 }
 
@@ -138,30 +138,48 @@ impl Writable {
 
     /// True when `path` is a declared directory, or the root itself.
     pub fn is_directory(&self, path: &[u8]) -> bool {
-        if self.is_root(path) {
-            return true;
-        }
-        let Some(name) = self.name(path) else {
-            return false;
-        };
-        let Ok(store) = self.store.lock() else {
-            return false;
-        };
-        store.directories.contains(name)
+        self.directory_permissions(path).is_some()
     }
+
+    /// Permission bits for a writable directory, including a mount root.
+    pub fn directory_permissions(&self, path: &[u8]) -> Option<u32> {
+        if self.is_root(path) {
+            return Some(Self::DEFAULT_DIRECTORY_PERMISSIONS);
+        }
+        let name = self.name(path)?;
+        self.store.lock().ok()?.directories.get(name).copied()
+    }
+
+    pub const DEFAULT_DIRECTORY_PERMISSIONS: u32 = 0o700;
 
     /// Declare one directory beneath the root.
     ///
     /// A name that already holds a file is rejected, so a path never reports
     /// two kinds at once. The directory stores no bytes of its own.
     pub fn create_directory(&self, path: &[u8]) -> Result<(), u32> {
+        self.create_directory_with_permissions(path, Self::DEFAULT_DIRECTORY_PERMISSIONS)
+    }
+
+    /// Store the final permission bits of a new directory. Declaring an
+    /// existing directory again leaves its metadata intact.
+    pub fn create_directory_with_permissions(
+        &self,
+        path: &[u8],
+        permissions: u32,
+    ) -> Result<(), u32> {
+        if permissions & !0o7777 != 0 {
+            return Err(22);
+        }
         let name = self.name(path).ok_or(2_u32)?;
         let mut store = self.store.lock().map_err(|_| 5_u32)?;
         store.validate_parent(name)?;
         if store.files.contains_key(name) {
             return Err(17);
         }
-        store.directories.insert(name.to_vec());
+        store
+            .directories
+            .entry(name.to_vec())
+            .or_insert(permissions);
         Ok(())
     }
 

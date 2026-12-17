@@ -28,16 +28,22 @@ const S_IFREG: u32 = 0x8000;
 /// Permission bits reported for a modeled node. A guest file in a writable
 /// root is private to its application, so owner read/write only.
 const REGULAR_PERMISSIONS: u32 = 0o600;
-const DIRECTORY_PERMISSIONS: u32 = 0o700;
+const DIRECTORY_PERMISSIONS: u32 = droidvm_fs::Writable::DEFAULT_DIRECTORY_PERMISSIONS;
 
 /// What the VM knows about one resolved path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Node {
-    Directory,
+    Directory { permissions: u32 },
     Character,
     Pipe,
     Link { size: u64 },
     Regular { size: u64 },
+}
+
+impl Node {
+    pub(crate) const DEFAULT_DIRECTORY: Self = Self::Directory {
+        permissions: DIRECTORY_PERMISSIONS,
+    };
 }
 
 /// Write `struct stat` for a resolved path and return 0.
@@ -65,7 +71,7 @@ pub(crate) fn publish(
         Node::Character => (0o020_000, 0),
         Node::Pipe => (0o010_000, 0),
         Node::Link { size } => (0o120_777, size),
-        Node::Directory => (S_IFDIR | DIRECTORY_PERMISSIONS, 0),
+        Node::Directory { permissions } => (S_IFDIR | permissions, 0),
         Node::Regular { size } => (S_IFREG | REGULAR_PERMISSIONS, size),
     };
     // st_mode occupies bytes 16..20 as a u32; the surrounding words stay zero.
@@ -103,9 +109,21 @@ mod tests {
     }
 
     #[test]
+    fn new_directory_permissions_survive_repeated_creation_and_stat() {
+        let mut e = Engine::new().unwrap();
+        e.mount_writable(b"/data").unwrap();
+        let path = b"/data/databases";
+        assert_eq!(crate::files::mkdir_path(&e, path, 0o771).unwrap(), Ok(()));
+        assert_eq!(crate::files::mkdir_path(&e, path, 0o700).unwrap(), Err(17));
+        let node = super::super::newfstatat::node(&e, path).unwrap();
+        let buffer = invoke(&mut e, node).unwrap();
+        assert_eq!(word(&e, buffer, 0x10), u64::from(S_IFDIR | 0o771));
+    }
+
+    #[test]
     fn a_directory_reports_its_type_without_an_invented_size() {
         let mut e = Engine::new().unwrap();
-        let buffer = invoke(&mut e, Some(Node::Directory)).unwrap();
+        let buffer = invoke(&mut e, Some(Node::DEFAULT_DIRECTORY)).unwrap();
         assert_eq!(e.reg(0).unwrap(), 0);
         let mode = u32::from_le_bytes(e.read(buffer + 0x10, 4).unwrap().try_into().unwrap());
         assert_eq!(mode & S_IFMT, S_IFDIR);
@@ -157,7 +175,7 @@ mod tests {
         .unwrap();
         assert!(publish(
             &mut e,
-            Some(Node::Directory),
+            Some(Node::DEFAULT_DIRECTORY),
             buffer,
             super::super::Abi::Raw
         )

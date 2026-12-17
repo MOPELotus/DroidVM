@@ -61,7 +61,10 @@ pub(super) fn get(e: &mut Engine, ctx: u64, pkg: u64) -> Result<u64, Error> {
         if file::access::is_invalid(e, id, &path)? || !path.starts_with(&[u16::from(b'/')]) {
             return Err(Error::InvalidJavaObject("invalid cache path".into()));
         }
-        if newfstatat::node(e, &crate::strings::encode_art_utf8(&path))? != Some(Node::Directory) {
+        if !matches!(
+            newfstatat::node(e, &crate::strings::encode_art_utf8(&path))?,
+            Some(Node::Directory { .. })
+        ) {
             return Err(Error::JavaLinkingUnavailable(
                 "expected existing guest cache directory".into(),
             ));

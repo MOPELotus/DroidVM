@@ -1031,21 +1031,29 @@ fn open_at(engine: &mut Engine, dir: i32, pointer: u64, flags: u32, abi: Abi) ->
 }
 
 fn mkdir_at(engine: &mut Engine, dir: i32, pointer: u64) -> Result<(), Error> {
-    // stat::publish reports fixed directory permissions (0700), so there
-    // are no creation-mode bits to store in the guest filesystem.
+    // Native mkdir retains the VM's private directory default. Framework
+    // operations that also chmod can supply the final mode directly.
     with_path(engine, dir, pointer, Abi::Libc, |engine, path| {
         let end = path
             .iter()
             .rposition(|&byte| byte != b'/')
             .map_or(1, |last| last + 1);
-        match mkdir_path(engine, &path[..end])? {
+        match mkdir_path(
+            engine,
+            &path[..end],
+            droidvm_fs::Writable::DEFAULT_DIRECTORY_PERMISSIONS,
+        )? {
             Ok(()) => engine.set_ret(0),
             Err(errno) => Abi::Libc.failure(engine, errno),
         }
     })
 }
 
-fn mkdir_path(engine: &Engine, path: &[u8]) -> Result<Result<(), u32>, Error> {
+pub(crate) fn mkdir_path(
+    engine: &Engine,
+    path: &[u8],
+    permissions: u32,
+) -> Result<Result<(), u32>, Error> {
     const ENOENT: u32 = 2;
     const EEXIST: u32 = 17;
     const ENOTDIR: u32 = 20;
@@ -1089,7 +1097,7 @@ fn mkdir_path(engine: &Engine, path: &[u8]) -> Result<Result<(), u32>, Error> {
                 }));
             }
         }
-        return Ok(writable.create_directory(path));
+        return Ok(writable.create_directory_with_permissions(path, permissions));
     }
     if engine
         .writable

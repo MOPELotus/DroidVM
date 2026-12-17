@@ -120,7 +120,7 @@ pub(crate) fn lookup(
         let node = match target {
             Target::Standard(_) => Node::Pipe,
             Target::Null | Target::Urandom => Node::Character,
-            Target::ProcSelfFd => Node::Directory,
+            Target::ProcSelfFd => Node::DEFAULT_DIRECTORY,
             Target::Regular | Target::Snapshot | Target::Writable => {
                 let size = engine
                     .descriptors
@@ -144,7 +144,7 @@ pub(crate) fn lookup(
                 size: crate::files::procfs::mounts(engine).len() as u64,
             }));
         }
-        b"/proc/self/fd" => return Ok(Some(Node::Directory)),
+        b"/proc/self/fd" => return Ok(Some(Node::DEFAULT_DIRECTORY)),
         b"/dev/null" | b"/dev/urandom" => return Ok(Some(Node::Character)),
         _ => (),
     }
@@ -156,15 +156,15 @@ pub(crate) fn lookup(
         .iter()
         .find(|writable| writable.contains(path))
     {
-        if writable.is_directory(path) {
-            return Ok(Some(super::stat::Node::Directory));
+        if let Some(permissions) = writable.directory_permissions(path) {
+            return Ok(Some(super::stat::Node::Directory { permissions }));
         }
         return Ok(writable
             .length(path)
             .map(|size| super::stat::Node::Regular { size: size as u64 }));
     }
     match engine.mounts.lookup(path) {
-        Some(Ok(droidvm_fs::Mounted::Directory)) => Ok(Some(super::stat::Node::Directory)),
+        Some(Ok(droidvm_fs::Mounted::Directory)) => Ok(Some(super::stat::Node::DEFAULT_DIRECTORY)),
         Some(Ok(droidvm_fs::Mounted::File(bytes))) => Ok(Some(super::stat::Node::Regular {
             size: bytes.len() as u64,
         })),
@@ -382,7 +382,7 @@ mod tests {
             e.mount_read_only(root.as_bytes(), []).unwrap();
             assert_eq!(
                 node(&e, root.as_bytes()).unwrap(),
-                Some(super::super::stat::Node::Directory)
+                Some(super::super::stat::Node::DEFAULT_DIRECTORY)
             );
             let file = format!("{root}/shared_prefs/star_est.xml");
             assert_eq!(
@@ -407,7 +407,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             node(&e, b"/data/user/0/app/files/mmkv").unwrap(),
-            Some(super::super::stat::Node::Directory)
+            Some(super::super::stat::Node::DEFAULT_DIRECTORY)
         );
         assert_eq!(
             node(&e, b"/data/user/0/app/files/state").unwrap(),
@@ -418,7 +418,7 @@ mod tests {
         // The root itself is a directory.
         assert_eq!(
             node(&e, b"/data/user/0/app/files").unwrap(),
-            Some(super::super::stat::Node::Directory)
+            Some(super::super::stat::Node::DEFAULT_DIRECTORY)
         );
     }
 

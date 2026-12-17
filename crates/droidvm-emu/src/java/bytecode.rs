@@ -1572,6 +1572,7 @@ mod tests {
     mod builder;
     mod character;
     mod constructor_chain;
+    mod database_path;
     mod dex_file_calls;
     mod enum_access;
     mod file;
@@ -3526,7 +3527,9 @@ mod tests {
                     "LLL" if name == "instantiateClassLoader" => {
                         "Landroid/content/pm/ApplicationInfo;"
                     }
-                    "LL" if name == "getSystemService" => "Ljava/lang/String;",
+                    "LL" if matches!(name, "getSystemService" | "getDatabasePath") => {
+                        "Ljava/lang/String;"
+                    }
                     "VL" if owner == "Landroid/os/Handler;" => "Landroid/os/Looper;",
                     "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
                     "VZ" => "Z",
@@ -3581,7 +3584,13 @@ mod tests {
                     {
                         2
                     }
-                    b'L' if matches!(name, "add" | "contains" | "getSystemService") => 1,
+                    b'L' if matches!(
+                        name,
+                        "add" | "contains" | "getSystemService" | "getDatabasePath"
+                    ) =>
+                    {
+                        1
+                    }
                     b'L' if owner == "Landroid/os/Handler;" => 1,
                     b'L' if name == "attachBaseContext" => 1,
                     b'L' if owner == "Landroid/text/TextUtils;" && shorty == "ZL" => 1_u16,

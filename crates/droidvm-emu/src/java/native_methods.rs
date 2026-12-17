@@ -153,6 +153,8 @@ const CONTEXT_METHODS: &[(&str, &str)] = &[
     ("getFilesDir", "()Ljava/io/File;"),
     // Context.java:1805, ContextWrapper.java:327–329, ContextImpl.java:920–927.
     ("getCacheDir", "()Ljava/io/File;"),
+    // Context.java:2133, ContextWrapper.java:385–386, ContextImpl.java:1041–1061.
+    ("getDatabasePath", "(Ljava/lang/String;)Ljava/io/File;"),
     ("getResources", "()Landroid/content/res/Resources;"),
     ("getTheme", "()Landroid/content/res/Resources$Theme;"),
     ("getPackageManager", "()Landroid/content/pm/PackageManager;"),

@@ -13,7 +13,7 @@ fn slot(name: &str, ty: &str) -> MemberReference {
     }
 }
 
-fn create(e: &mut Engine, ctx: u64, pkg: u64) -> Result<u64, Error> {
+pub(super) fn data_dir(e: &mut Engine, ctx: u64, pkg: u64) -> Result<u64, Error> {
     let Operand::Word(flags) = fields::read_instance(e, IMPL, &slot("mFlags", "I"), 0, ctx)? else {
         return Err(Error::InvalidJavaField("mFlags".into()));
     };
@@ -24,7 +24,11 @@ fn create(e: &mut Engine, ctx: u64, pkg: u64) -> Result<u64, Error> {
     } else {
         "mDataDirFile"
     };
-    let data = read_ref(e, pkg, PKG, key, FILE)?;
+    read_ref(e, pkg, PKG, key, FILE)
+}
+
+fn create(e: &mut Engine, ctx: u64, pkg: u64) -> Result<u64, Error> {
+    let data = data_dir(e, ctx, pkg)?;
     if data == 0 {
         return Err(Error::JavaLinkingUnavailable(
             "missing cache data directory".into(),

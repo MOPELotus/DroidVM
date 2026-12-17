@@ -481,6 +481,8 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 
 `Context.getCacheDir()` 按客体应用数据目录查找 cache 并复用 File 实例。客体需挂载该目录，缺失时未实现自动创建。
 
+`Context.getDatabasePath` 按当前 Context 的存储标志取得数据库目录并缓存 File，支持绝对路径和相对名称。在可写挂载范围内按需创建目录，保留已有权限。非法名称、缺失输入和只读挂载分别处理。
+
 `File.getCanonicalPath()` 和 `getCanonicalFile()` 在客体挂载目录内规范化路径，可包含尚不存在的尾段。无效路径和超长路径抛出 IOException，越出挂载点或启用规范路径缓存时显式报错。
 
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。

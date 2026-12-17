@@ -174,6 +174,10 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     {
         return true;
     }
+    if target.name == "getDatabasePath" && target.descriptor == "(Ljava/lang/String;)Ljava/io/File;"
+    {
+        return true;
+    }
     if target.name == "getCacheDir" && target.descriptor == "()Ljava/io/File;" {
         return true;
     }
@@ -535,6 +539,9 @@ fn impl_query(
         return content_resolver(e, id);
     }
     let package = read_ref(e, id, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
+    if target.name == "getDatabasePath" {
+        return database_path::get(e, id, package, args).map(Returned::Reference);
+    }
     if target.name == "getSharedPreferences" {
         return crate::java::preferences::open(e, id, package, args).map(Returned::Reference);
     }
@@ -588,5 +595,6 @@ fn impl_query(
 }
 
 mod cache_dir;
+mod database_path;
 mod foreground;
 mod services;

@@ -4,6 +4,7 @@
   "empty_directories": ["/system/lib64"],
   "writable_directories": [
     "/data/user/0/{package}/shared_prefs",
+    "/data/user/0/{package}/databases",
     "/data/user/0/{package}/cache"
   ],
   "user_unlocking_or_unlocked": true,

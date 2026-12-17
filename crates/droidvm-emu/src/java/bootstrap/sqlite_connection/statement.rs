@@ -9,11 +9,18 @@ const POOL_OWNER: &str = "android/database/sqlite/SQLiteConnectionPool";
 fn cache_id(e: &Engine, conn: u64) -> Result<u64, Error> {
     reference(e, conn, OWNER, "mPreparedStatementCache", CACHE)
 }
-fn db(e: &Engine, conn: u64) -> Result<u64, Error> {
+pub(super) fn guard(e: &Engine, conn: u64) -> Result<u64, Error> {
+    reference(e, conn, OWNER, "mCloseGuard", super::GUARD)
+}
+pub(super) fn db(e: &Engine, conn: u64) -> Result<u64, Error> {
     Ok(long(e, conn, OWNER, "mConnectionPtr")? as u64)
 }
 fn ptr(e: &Engine, stmt: u64) -> Result<u64, Error> {
     Ok(long(e, stmt, PREPARED, "mStatementPtr")? as u64)
+}
+
+pub(super) fn evict_all(e: &mut Engine, conn: u64) -> Result<(), Error> {
+    lru::trim(e, conn, cache_id(e, conn)?, -1)
 }
 
 fn acquire(e: &mut Engine, conn: u64, sql: u64) -> Result<u64, Error> {

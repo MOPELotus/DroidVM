@@ -48,8 +48,12 @@ pub(super) fn remove(e: &mut Engine, conn: u64, id: u64, sql: u64) -> Result<(),
     })?;
     removed(e, conn, old)
 }
-fn evict(e: &mut Engine, id: u64) -> Result<u64, Error> {
-    if int(e, id, LRU, "size")? <= int(e, id, LRU, "maxSize")? {
+fn evict(e: &mut Engine, id: u64, limit: i32) -> Result<u64, Error> {
+    let size = int(e, id, LRU, "size")?;
+    if size < 0 {
+        return Err(Error::InvalidJavaField("LruCache.size".into()));
+    }
+    if size <= limit || size == 0 {
         return Ok(0);
     }
     let map = map(e, id)?;
@@ -86,12 +90,18 @@ pub(super) fn put(e: &mut Engine, conn: u64, id: u64, sql: u64, stmt: u64) -> Re
         Ok(old)
     })?;
     removed(e, conn, old)?;
+    trim(e, conn, id, int(e, id, LRU, "maxSize")?)?;
+    mark(e, stmt, "mInCache", true)
+}
+
+// Android 16 LruCache.java:198–224,315–317. This cache has unit-sized
+// entries. Removing the last entry leaves the access-ordered map empty.
+pub(super) fn trim(e: &mut Engine, conn: u64, id: u64, limit: i32) -> Result<(), Error> {
     loop {
-        let old = synchronized(e, id, |e| evict(e, id))?;
+        let old = synchronized(e, id, |e| evict(e, id, limit))?;
         if old == 0 {
-            break;
+            return Ok(());
         }
         removed(e, conn, old)?;
     }
-    mark(e, stmt, "mInCache", true)
 }

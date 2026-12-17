@@ -189,13 +189,47 @@ pub(in crate::java) fn open(
     let handle = result.as_ref().ok().copied();
     let opened = finish_native_open(e, connection, log, cookie, result)
         .and_then(|()| configure(e, connection));
-    if opened.is_err() {
-        if let Some(ptr) = handle {
-            e.close_sqlite_file(ptr)?;
-            assign(e, connection, OWNER, "mConnectionPtr", "J", Value::Long(0))?;
+    if let (Err(error), Some(ptr)) = (&opened, handle) {
+        if let Error::UncaughtJavaException { object } = error {
+            if crate::java::assignability::reference(
+                e,
+                *object,
+                "Landroid/database/sqlite/SQLiteException;",
+            )? {
+                close(e, connection)?;
+            }
+        } else {
+            // A VM interruption is not a Java return. Reclaim the unpublished
+            // handle without calling Java finally blocks or masking that error.
+            let _ = dispose_handle(e, connection, ptr);
         }
     }
     opened
+}
+
+// Android 16 SQLiteConnection.java:231–233,291–308, dispose(false).
+pub(super) fn close(e: &mut Engine, connection: u64) -> Result<(), Error> {
+    use super::sqlite_operation;
+    let guard = statement::guard(e, connection)?;
+    if guard != 0 {
+        close_guard::close(e, guard)?;
+    }
+    let ptr = statement::db(e, connection)?;
+    if ptr == 0 {
+        return Ok(());
+    }
+    let cookie = sqlite_operation::begin(e, connection, "close", 0)?;
+    let result = dispose_handle(e, connection, ptr);
+    if matches!(result, Ok(()) | Err(Error::UncaughtJavaException { .. })) {
+        sqlite_operation::end(e, connection, cookie)?;
+    }
+    result
+}
+
+fn dispose_handle(e: &mut Engine, connection: u64, ptr: u64) -> Result<(), Error> {
+    statement::evict_all(e, connection)?;
+    e.close_sqlite_file(ptr)?;
+    assign(e, connection, OWNER, "mConnectionPtr", "J", Value::Long(0))
 }
 
 fn configure(e: &mut Engine, connection: u64) -> Result<u64, Error> {

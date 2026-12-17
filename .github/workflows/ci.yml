@@ -38,6 +38,9 @@ jobs:
 
       - name: Build and run the application lifecycle APK
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
+            "$sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          fi
           tests/apks/build.sh
           cargo test --locked -p droidvm-emu --test lifecycle -- --ignored

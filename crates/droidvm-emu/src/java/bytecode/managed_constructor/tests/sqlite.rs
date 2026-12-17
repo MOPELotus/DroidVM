@@ -460,6 +460,8 @@ fn check_failed_database(e: &Engine) {
     assert!(found);
 }
 
+mod callback;
+
 #[test]
 fn failed_file_open_does_not_reset_permissions_or_publish_a_handle() {
     use crate::java::bytecode::tests::database_path;

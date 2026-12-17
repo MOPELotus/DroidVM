@@ -1,4 +1,5 @@
 //! Android 16 SQLiteConnectionPool.java:84–194,1077–1087.
+mod dispose;
 use super::{new_default, sqlite_configuration as config, streams::close_guard};
 use crate::java::{
     constructors::{assign, class_value::construct},
@@ -6,6 +7,7 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
+pub(super) use dispose::close;
 use droidvm_apk::dex::MemberReference;
 
 const OWNER: &str = "android/database/sqlite/SQLiteConnectionPool";

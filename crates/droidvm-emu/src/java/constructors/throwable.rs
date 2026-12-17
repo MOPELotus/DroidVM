@@ -165,6 +165,15 @@ pub(in crate::java) fn sqlite_cant_open(
     sqlite_with_cause(e, SQLITE_CANT_OPEN, message, cause)
 }
 
+// SQLiteClosable.java:119–127 and SQLiteConnectionPool.java:274 call
+// fillInStackTrace again after constructing the diagnostic Exception.
+pub(in crate::java) fn closure_trace(e: &mut Engine, message: u64) -> Result<u64, Error> {
+    let id = from_reference(e, EXCEPTION, message)?;
+    let trace = trace::capture(e)?;
+    store(e, id, "backtrace", "Ljava/lang/Object;", trace)?;
+    Ok(id)
+}
+
 pub(in crate::java) fn sqlite_with_cause(
     e: &mut Engine,
     leaf: &str,
@@ -280,6 +289,7 @@ pub(in crate::java) enum Message<'a> {
 fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
     Some(match leaf {
         THROWABLE => &[OBJECT, THROWABLE],
+        EXCEPTION => &[OBJECT, THROWABLE, EXCEPTION],
         ERROR => &[OBJECT, THROWABLE, ERROR],
         RUNTIME => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME],
         SQL => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, SQL],

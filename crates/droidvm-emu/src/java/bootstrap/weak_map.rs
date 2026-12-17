@@ -1,4 +1,4 @@
-//! Android 16 WeakHashMap.java:289–323,459–480,712–727. For non-null identity keys
+//! Android 16 WeakHashMap.java:289–323,459–480,600–624,712–727. For non-null identity keys
 //! only, before the first collection. Caller holds the owner lock.
 use crate::java::{
     arrays,
@@ -40,10 +40,23 @@ fn referent(e: &Engine, entry: u64) -> Result<u64, Error> {
     }
 }
 
-fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Error> {
+pub(super) fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Error> {
+    mutate(e, map, id, Some(value))
+}
+
+pub(super) fn remove_identity(e: &mut Engine, map: u64, id: u64) -> Result<u64, Error> {
+    mutate(e, map, id, None)
+}
+
+fn identity_hash(e: &mut Engine, id: u64) -> Result<u32, Error> {
     if id == 0 {
         return Err(invalid());
     }
+    let mut h = e.managed_identity_hash(id)?;
+    h ^= (h >> 20) ^ (h >> 12);
+    Ok(h ^ (h >> 7) ^ (h >> 4))
+}
+fn mutate(e: &mut Engine, map: u64, id: u64, value: Option<u64>) -> Result<u64, Error> {
     let (
         Value::Reference(table),
         Value::Reference(queue),
@@ -68,17 +81,15 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
             || (capacity == 1 << 30 && threshold == i32::MAX))
         || size > threshold
         || size == i32::MAX
-        || size != mods
         || size < 0
         || get(e, queue, "head", "Ljava/lang/ref/Reference;")? != Value::Reference(0)
     {
         return Err(invalid());
     }
-    let mut h = e.managed_identity_hash(id)?;
-    h ^= (h >> 20) ^ (h >> 12);
-    h ^= (h >> 7) ^ (h >> 4);
+    let h = identity_hash(e, id)?;
     let bucket = (h & (capacity as u32 - 1)) as i32;
     let next = arrays::get_reference(e, table, bucket)?;
+    let mut previous = 0;
     let mut node = next;
     let mut remaining = size;
     while node != 0 {
@@ -86,9 +97,29 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
             return Err(invalid());
         }
         remaining -= 1;
+        let Value::Reference(link) = get(e, node, "next", NEXT)? else {
+            return Err(invalid());
+        };
         if get(e, node, "hash", "I")? == Value::Int(h as i32) && referent(e, node)? == id {
             let Value::Reference(old) = get(e, node, "value", "Ljava/lang/Object;")? else {
                 return Err(invalid());
+            };
+            let Some(value) = value else {
+                assign(
+                    e,
+                    map,
+                    WEAK_MAP,
+                    "modCount",
+                    "I",
+                    Value::Int(mods.wrapping_add(1)),
+                )?;
+                assign(e, map, WEAK_MAP, "size", "I", Value::Int(size - 1))?;
+                if previous == 0 {
+                    arrays::put_reference(e, table, bucket, link)?;
+                } else {
+                    assign(e, previous, ENTRY, "next", NEXT, Value::Reference(link))?;
+                }
+                return Ok(old);
             };
             if old != value {
                 assign(
@@ -102,14 +133,22 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
             }
             return Ok(old);
         }
-        let Value::Reference(link) = get(e, node, "next", NEXT)? else {
-            return Err(invalid());
-        };
+        previous = node;
         node = link;
     }
+    let Some(value) = value else {
+        return Ok(0);
+    };
     let entry = new_entry(e, id, value, queue, h, next)?;
     arrays::put_reference(e, table, bucket, entry)?;
-    assign(e, map, WEAK_MAP, "modCount", "I", Value::Int(mods + 1))?;
+    assign(
+        e,
+        map,
+        WEAK_MAP,
+        "modCount",
+        "I",
+        Value::Int(mods.wrapping_add(1)),
+    )?;
     assign(e, map, WEAK_MAP, "size", "I", Value::Int(size + 1))?;
     if size + 1 > threshold {
         resize(e, map, table, capacity as i32, size + 1)?;
@@ -230,6 +269,26 @@ mod tests {
         assert_eq!(arrays::get_reference(&e, table, 7).unwrap(), head);
         assert_eq!(get(&e, map, "size", "I").unwrap(), Value::Int(12));
         assert_eq!(get(&e, map, "modCount", "I").unwrap(), Value::Int(12));
+    }
+    #[test]
+    fn unlink_preserves_collisions_and_allows_reinsertion() {
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let map = new_default(&mut e, WEAK_MAP, "Ljava/util/WeakHashMap;").unwrap();
+        let [a, b, c] = [0; 3].map(|_| {
+            e.java_methods.next_hash = Some(7);
+            let key = new_default(&mut e, WEAK_MAP, "Ljava/lang/Object;").unwrap();
+            insert_fresh(&mut e, map, key, key).unwrap();
+            key
+        });
+        assert_eq!(remove_identity(&mut e, map, b).unwrap(), b);
+        assert_eq!(remove_identity(&mut e, map, b).unwrap(), 0);
+        assert_eq!(remove_identity(&mut e, map, c).unwrap(), c);
+        insert_fresh(&mut e, map, b, 0).unwrap();
+        assert_eq!(remove_identity(&mut e, map, a).unwrap(), a);
+        assert_eq!(remove_identity(&mut e, map, b).unwrap(), 0);
+        assert_eq!(get(&e, map, "size", "I").unwrap(), Value::Int(0));
+        assert_eq!(get(&e, map, "modCount", "I").unwrap(), Value::Int(8));
     }
     #[test]
     fn two_transfers_preserve_values_across_split_buckets() {

@@ -310,6 +310,22 @@ fn fast_remove(e: &mut Engine, id: u64, list: &Storage, index: i32) -> Result<()
     arrays::put_reference(e, list.data, size, 0)
 }
 
+// Android 16 ArrayList.java:738–743. clear() increments modCount even
+// for an empty list and retains the backing array.
+pub(super) fn clear(e: &mut Engine, id: u64) -> Result<(), Error> {
+    let list = storage(e, id)?;
+    let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+    fields.insert(
+        key(BASE, "modCount", "I"),
+        Value::Int(list.mod_count.wrapping_add(1)),
+    );
+    fields.insert(key(LIST, "size", "I"), Value::Int(0));
+    for index in 0..list.size {
+        arrays::put_reference(e, list.data, index, 0)?;
+    }
+    Ok(())
+}
+
 pub(super) fn contents(e: &Engine, id: u64) -> Result<Vec<u64>, Error> {
     let list = storage(e, id)?;
     let mut items = Vec::new();

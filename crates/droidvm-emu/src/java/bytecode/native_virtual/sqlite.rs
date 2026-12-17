@@ -1,7 +1,7 @@
-//! Android 16 SQLiteOpenHelper.java:334–338,364–394,452–457.
+//! Android 16 SQLiteOpenHelper.java:334–338,364–410,452–457,494.
 use super::{context, Dispatch, Frame, Register};
 use crate::java::{
-    bootstrap::sqlite_open_helper::{build, open, OWNER},
+    bootstrap::sqlite_open_helper::{build, open, CALLBACK, OWNER, WRITABLE},
     bytecode::Returned,
     constructors::{assign, throwable},
     linking::virtual_method,
@@ -20,6 +20,48 @@ fn invalid() -> Error {
     Error::InvalidJavaObject("invalid SQLiteOpenHelper state".into())
 }
 
+pub(super) fn matches(target: &MemberReference) -> bool {
+    matches!(
+        (target.name.as_str(), target.descriptor.as_str()),
+        ("getWritableDatabase", WRITABLE) | ("onConfigure", CALLBACK)
+    )
+}
+
+fn callback(e: &mut Engine, id: u64, db: u64) -> Result<(), Error> {
+    let target = MemberReference {
+        owner: format!("L{OWNER};"),
+        name: "onConfigure".into(),
+        descriptor: CALLBACK.into(),
+    };
+    let (owner, index) = virtual_method(e, OWNER, &target, id, Dispatch::Virtual)?;
+    if owner == OWNER {
+        return framework_method(e, index);
+    }
+    let frame = super::resolved_frame(
+        e,
+        owner,
+        index,
+        &[Register::Reference(id), Register::Reference(db)],
+    )?;
+    match super::super::execute_entry(frame, Some(e))? {
+        Returned::Void => Ok(()),
+        _ => Err(invalid()),
+    }
+}
+
+fn framework_method(e: &Engine, index: usize) -> Result<(), Error> {
+    let class = &e.java_methods.classes[OWNER];
+    let method = &class.definition.methods[index];
+    if class.source.is_some()
+        || class.bootstrap_shape.is_none()
+        || method.access_flags != 1
+        || method.code.is_some()
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
 pub(super) fn invoke(
     frame: &mut Frame<'_>,
     e: &mut Engine,
@@ -31,23 +73,25 @@ pub(super) fn invoke(
     if id == 0 {
         super::check_null_virtual(e, target)?;
     }
-    if args.len() != 1 {
+    let configure = target.descriptor == CALLBACK;
+    if args.len() != 1 + usize::from(configure) {
         return Err(Error::InvalidJavaMethod(
-            "unexpected getWritableDatabase arguments".into(),
+            "unexpected SQLiteOpenHelper arguments".into(),
         ));
     }
     let (owner, index) = virtual_method(e, &frame.class, target, id, dispatch)?;
     if owner != OWNER {
         return super::resolved_frame(e, owner, index, args).map(Some);
     }
-    let class = &e.java_methods.classes[OWNER];
-    let method = &class.definition.methods[index];
-    if class.source.is_some()
-        || class.bootstrap_shape.is_none()
-        || method.access_flags != 1
-        || method.code.is_some()
-    {
-        return Err(invalid());
+    framework_method(e, index)?;
+    if configure {
+        match args[1] {
+            Register::Reference(id) if crate::java::assignability::reference(e, id, DB)? => {}
+            Register::Word(0) => {}
+            _ => return Err(invalid()),
+        }
+        frame.pending_result = Some(Returned::Void);
+        return Ok(None);
     }
     let db = monitor::synchronized(e, id, |e| locked(e, id))?;
     frame.pending_result = Some(Returned::Reference(db));
@@ -94,6 +138,7 @@ fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
         _ => return Err(invalid()),
     }
     let lock = reference(e, id, "mLock", "Ljava/lang/Object;")?;
+    let mut opened = 0;
     let result = monitor::synchronized(e, lock, |e| {
         initializing(e, id, true)?;
         let name = reference(e, id, "mName", STRING)?;
@@ -105,16 +150,20 @@ fn locked(e: &mut Engine, id: u64) -> Result<u64, Error> {
         };
         let builder = reference(e, id, "mOpenParamsBuilder", BUILDER)?;
         let params = build(e, builder)?;
-        open::database(e, file, params)?;
-        // SQLiteOpenHelper.java:394–410. A failed open must not chmod the file.
+        let db = open::database(e, file, params)?;
+        opened = db;
         if let Some(file) = file {
             crate::java::bootstrap::sqlite_open_helper::set_file_permissions_for_db(e, file)?;
         }
+        callback(e, id, db)?;
         Err(Error::JavaLinkingUnavailable(
-            "SQLiteOpenHelper.onConfigure".into(),
+            "SQLiteDatabase.getVersion".into(),
         ))
     });
     initializing(e, id, false)?;
+    if opened != 0 && opened != reference(e, id, "mDatabase", DB)? {
+        crate::java::bootstrap::sqlite_database::close(e, opened)?;
+    }
     result
 }
 

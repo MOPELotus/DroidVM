@@ -3539,6 +3539,7 @@ mod tests {
                         "Ljava/lang/String;"
                     }
                     "VL" if owner == "Landroid/os/Handler;" => "Landroid/os/Looper;",
+                    "VL" if name == "onConfigure" => "Landroid/database/sqlite/SQLiteDatabase;",
                     "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
                     "VZ" => "Z",
                     "ZC" => "C",
@@ -3602,7 +3603,7 @@ mod tests {
                         1
                     }
                     b'L' if owner == "Landroid/os/Handler;" => 1,
-                    b'L' if name == "attachBaseContext" => 1,
+                    b'L' if matches!(name, "attachBaseContext" | "onConfigure") => 1,
                     b'L' if owner == "Landroid/text/TextUtils;" && shorty == "ZL" => 1_u16,
                     b'L' if name == "compareAndSet" => 1,
                     b'L' => 0_u16,

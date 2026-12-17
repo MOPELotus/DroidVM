@@ -1,10 +1,13 @@
 //! Android 16 SQLiteDatabase.java:94–106,210–215,526–531.
 //! Initializing the class creates an empty registry before any database opens.
+mod dispose;
 use super::{class_value::store, new_default};
 use crate::java::{
     arrays, bytecode::system_properties, constructors::assign, fields::Operand, values::Value,
 };
 use crate::{Engine, Error};
+pub(super) use dispose::track_closure;
+pub(in crate::java) use dispose::{close, release_reference};
 
 const OWNER: &str = "android/database/sqlite/SQLiteDatabase";
 pub(in crate::java) const CLOSABLE: &str = "android/database/sqlite/SQLiteClosable";
@@ -64,6 +67,22 @@ pub(in crate::java) fn initialize_closable(e: &mut Engine, id: u64) -> Result<()
         "Ljava/lang/Throwable;",
         Value::Reference(0),
     )
+}
+
+// Android 16 SQLiteClosable.java:86–94. Invoke the virtual callback
+// only after dropping the reference count monitor.
+pub(super) fn release_count(e: &mut Engine, id: u64) -> Result<bool, Error> {
+    crate::java::monitor::synchronized(e, id, |e| {
+        let Some(Value::Int(count)) = e.java_instances.values.get(&id).and_then(|v| {
+            v.fields
+                .get(&(CLOSABLE.into(), "mReferenceCount".into(), "I".into()))
+        }) else {
+            return Err(Error::InvalidJavaField("mReferenceCount".into()));
+        };
+        let next = count.wrapping_sub(1);
+        assign(e, id, CLOSABLE, "mReferenceCount", "I", Value::Int(next))?;
+        Ok(next == 0)
+    })
 }
 
 #[cfg(test)]

@@ -376,9 +376,7 @@ impl<'a> Frame<'a> {
             }
             return Ok(result);
         }
-        if target.name == "getWritableDatabase"
-            && target.descriptor == crate::java::bootstrap::sqlite_open_helper::WRITABLE
-        {
+        if sqlite::matches(&target) {
             return sqlite::invoke(self, engine, &target, receiver, args, dispatch);
         }
         if context::is_query(&target) {

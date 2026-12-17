@@ -219,10 +219,19 @@ fn search(engine: &Engine, haystack: u64, from_the_end: bool) -> Result<u64, Err
     let needle = engine.reg(1)? as u8;
     let count = engine.reg(2)?;
     bounded(count)?;
-    let mut offset = 0;
-    while offset < count {
+    // Android 16 arm-optimized-routines/string/aarch64/memrchr.S:44–110.
+    // Search pages in descending order as well as bytes within a page.
+    let mut visited = 0;
+    while visited < count {
+        let remaining = count - visited;
+        let (offset, size) = if from_the_end {
+            let last = address(haystack, remaining - 1)?;
+            let size = remaining.min((last & (crate::PAGE - 1)) + 1);
+            (remaining - size, size)
+        } else {
+            (visited, window(address(haystack, visited)?, remaining))
+        };
         let at = address(haystack, offset)?;
-        let size = window(at, count - offset);
         let bytes = read(engine, at, size as usize)?;
         let hit = if from_the_end {
             bytes.iter().rposition(|&byte| byte == needle)
@@ -232,7 +241,7 @@ fn search(engine: &Engine, haystack: u64, from_the_end: bool) -> Result<u64, Err
         if let Some(index) = hit {
             return address(haystack, offset + index as u64);
         }
-        offset += size;
+        visited += size;
     }
     Ok(0)
 }
@@ -408,6 +417,25 @@ mod tests {
         assert_eq!(invoke(&mut engine, "strnlen", &[text, 64]).unwrap(), 3);
         // A zero window never reads the source.
         assert_eq!(invoke(&mut engine, "strnlen", &[u64::MAX, 0]).unwrap(), 0);
+    }
+
+    #[test]
+    fn reverse_search_checks_later_pages_first_and_respects_the_end() {
+        let mut e = Engine::new().unwrap();
+        let start = e.alloc_data(crate::PAGE * 3, crate::PAGE).unwrap() + crate::PAGE - 1;
+        for offset in [0, 1, crate::PAGE, crate::PAGE + 1] {
+            e.write(start + offset, b"x").unwrap();
+        }
+        for len in [1, 2, crate::PAGE + 1, crate::PAGE + 2] {
+            assert_eq!(
+                invoke(&mut e, "memrchr", &[start, 120, len]).unwrap(),
+                start + len - 1
+            );
+        }
+        assert_eq!(
+            invoke(&mut e, "memchr", &[start, 120, crate::PAGE + 2]).unwrap(),
+            start
+        );
     }
 
     #[test]

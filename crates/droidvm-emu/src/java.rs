@@ -30,6 +30,7 @@ pub use bytecode::dex_static_field_accesses;
 pub(crate) use bytecode::jni_new::call as new_object;
 pub(crate) use bytecode::jni_static::call as call_static;
 pub(crate) use bytecode::jni_virtual::call as call_virtual;
+pub(crate) use bytecode::thread_run::run_thread;
 pub(crate) mod class_queries;
 mod classes;
 mod constructors;

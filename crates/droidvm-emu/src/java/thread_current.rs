@@ -4,7 +4,8 @@ use crate::{Engine, Error};
 use droidvm_apk::dex::Method;
 
 const OWNER: &str = "java/lang/Thread";
-const METHODS: [(&str, &str, u32); 11] = [
+const METHODS: [(&str, &str, u32); 12] = [
+    ("run", "()V", 1),
     ("currentThread", "()Ljava/lang/Thread;", 0x109),
     ("interrupted", "()Z", 0x109),
     ("isInterrupted", "()Z", 0x101),

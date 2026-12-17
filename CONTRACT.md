@@ -228,6 +228,8 @@ HashSet 和 LinkedHashSet 支持独立的键迭代器。前者沿用虚拟机记
 
 `Executors.defaultThreadFactory()` 根据当前客体线程组创建工厂。工厂共享线程池序号，各自维护线程序号。创建工厂不启动线程。
 
+直接调用 Thread.run 在当前线程执行，支持 DEX 虚调用、接口与父类分派以及 JNI 虚调用和非虚调用。
+
 Thread(Runnable) 使用当前客体线程的组、类加载器、优先级和守护状态。需要调用继承线程变量回调时明确停止。
 
 clock_getres 使用单独配置的客体时钟分辨率。宿主调度时间仅用于模拟器内部等待。

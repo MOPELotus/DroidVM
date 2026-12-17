@@ -102,7 +102,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     let thread =
         crate::java::thread_current::declared(e, &key.class, &key.name, &key.descriptor, false)?;
     let managed = managed_declaration(e, &key);
-    let pinned = pinned_method(e, &key, mirror)?;
+    let pinned = (thread && key.name == "run") || pinned_method(e, &key, mirror)?;
     if (mirror.is_some() && !managed && !pinned)
         || key.is_static
         || key.name.starts_with('<')
@@ -153,6 +153,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     if thread {
         use crate::java::thread_current;
         let result = match key.name.as_str() {
+            "run" => super::thread_run::jni_invoke(e, receiver, mirror)?,
             "interrupt" => {
                 thread_current::status(e, receiver, true)?;
                 Returned::Void

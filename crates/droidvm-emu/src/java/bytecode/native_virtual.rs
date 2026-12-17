@@ -106,6 +106,9 @@ impl<'a> Frame<'a> {
         const MAP: &str = "java/util/Map";
         const SEQUENCE: &str = "java/lang/CharSequence";
         use crate::java::{bootstrap::hash_map, constructors::throwable, linking, types};
+        if target.name == "run" && target.descriptor == "()V" {
+            return self.invoke_run(e, Dispatch::Interface, target, receiver);
+        }
         if let Some(result) =
             crate::java::bootstrap::read_write_lock::interface(e, target, receiver, &args[1..])?
         {
@@ -316,6 +319,20 @@ impl<'a> Frame<'a> {
         self.invoke_class_method(engine, instruction, target, receiver, &args)
     }
 
+    fn invoke_run(
+        &mut self,
+        engine: &mut Engine,
+        dispatch: Dispatch,
+        target: &droidvm_apk::dex::MemberReference,
+        receiver: u64,
+    ) -> Result<Option<Frame<'a>>, Error> {
+        let frame = super::thread_run::frame(engine, &self.class, target, receiver, dispatch)?;
+        if frame.is_none() {
+            self.pending_result = Some(super::Returned::Void);
+        }
+        Ok(frame)
+    }
+
     fn invoke_class_method(
         &mut self,
         engine: &mut Engine,
@@ -333,6 +350,9 @@ impl<'a> Frame<'a> {
         } else {
             Dispatch::Virtual
         };
+        if target.name == "run" && target.descriptor == "()V" {
+            return self.invoke_run(engine, dispatch, &target, receiver);
+        }
         if target.name == "attachInfo"
             && target.descriptor == crate::java::bootstrap::provider::ATTACH
         {

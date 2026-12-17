@@ -41,6 +41,7 @@ mod native_virtual;
 mod primitive_elements;
 mod returns;
 pub(super) mod system_properties;
+pub(super) mod thread_run;
 mod type_checks;
 pub(in crate::java) use returns::Returned;
 use std::{borrow::Cow, ops::Deref, sync::Arc};

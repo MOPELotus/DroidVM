@@ -1742,6 +1742,7 @@ mod tests {
         assert_eq!(
             methods,
             [
+                ("run", "()V", 1),
                 ("currentThread", "()Ljava/lang/Thread;", 0x109),
                 ("interrupted", "()Z", 0x109),
                 ("isInterrupted", "()Z", 0x101),

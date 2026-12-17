@@ -312,6 +312,7 @@ Engine::instantiate_manifest_factory() -> Result<u64, Error>
 Engine::instantiate_manifest_application(factory: u64, loader: u64) -> Result<u64, Error>
 Engine::instantiate_package_application(pkg: u64) -> Result<u64, Error>
 Engine::attach_application_context(app: u64, context: u64) -> Result<(), Error>
+Engine::call_application_on_create(app: u64) -> Result<(), Error>
 
 Engine::open_installed_path_class_loader_without_oat(apk, lib_dir, data_dir) -> Result<(u64, u64), Error>
 Engine::bind_apk_class_loader(loader: u64, dex: u64) -> Result<(), Error>
@@ -327,6 +328,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 要求该线程和已绑定的单 APK 加载器，返回主包 `LoadedApk`。在工厂运行前先发布
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
 此入口只处理默认进程，不连接系统的 ActivityManager。
+n完成上下文挂接后，宿主可调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
 **需要补完的真实启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 

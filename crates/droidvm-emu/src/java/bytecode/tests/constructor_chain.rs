@@ -680,3 +680,79 @@ fn public_method_search_and_invoke() {
     )
     .unwrap());
 }
+
+#[test]
+fn application_on_create_allows_empty_framework_body_only_for_valid_receivers() {
+    let mut e = Engine::new().unwrap();
+    install_boot_parent(&mut e, "android/app/Application", "V", 0);
+    let app = new_child(&mut e).unwrap();
+    e.call_application_on_create(app).unwrap();
+    let unrelated =
+        crate::java::bootstrap::new_default(&mut e, OBJECT, "Ljava/lang/Object;").unwrap();
+    for id in [0, unrelated, u64::MAX] {
+        assert!(e.call_application_on_create(id).is_err());
+    }
+    for state in [
+        Construction::Allocated,
+        Construction::Running(e.current_tid),
+        Construction::Failed,
+    ] {
+        e.java_instances.values.get_mut(&app).unwrap().construction = state;
+        assert!(matches!(
+            e.call_application_on_create(app),
+            Err(Error::InvalidJavaObject(_))
+        ));
+    }
+}
+
+#[test]
+fn application_on_create_dispatches_inherited_dex_override_and_preserves_throw() {
+    const APP: &str = "Landroid/app/Application;";
+    for fail in [false, true] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, PARENT, 1);
+        let parent = e.java_methods.classes.get_mut(PARENT).unwrap();
+        Arc::get_mut(&mut parent.definition).unwrap().parent = Some(APP.into());
+        parent.source = Some(Arc::new(bootstrap_method_source(APP, "<init>", "V", "V")));
+        // invoke-super {v0}, Application.onCreate; throw null or return-void.
+        let mut units = vec![0x106f, 0, 0];
+        if fail {
+            units.extend_from_slice(&[0x0012, 0x0027]);
+        } else {
+            units.push(0x000e);
+        }
+        let mut method = ordinary("()V", 1, 1, &units);
+        method.access_flags = 1;
+        method.name = "onCreate".into();
+        method.code.as_mut().unwrap().outgoing = 1;
+        Arc::get_mut(&mut parent.definition)
+            .unwrap()
+            .methods
+            .push(method);
+        let app = new_child(&mut e).unwrap();
+        e.java_methods.classes.get_mut(PARENT).unwrap().source =
+            Some(Arc::new(bootstrap_method_source(APP, "onCreate", "V", "V")));
+        let result = e.call_application_on_create(app);
+        if fail {
+            let Err(Error::UncaughtJavaException { object }) = result else {
+                panic!("{result:?}")
+            };
+            assert_eq!(
+                e.java_instances.values[&object].class,
+                "java/lang/NullPointerException"
+            );
+            assert_eq!(jni::pending(&e), Some(object));
+            assert!(matches!(
+                e.call_application_on_create(app),
+                Err(Error::JniContext(_))
+            ));
+            assert_eq!(jni::pending(&e), Some(object));
+        } else {
+            result.unwrap();
+            assert_eq!(e.java_methods.execution_steps, 2);
+            assert_eq!(jni::pending(&e), None);
+        }
+        assert_eq!(e.java_methods.execution_depth, 0);
+        assert!(e.java_methods.frames.is_empty());
+    }
+}

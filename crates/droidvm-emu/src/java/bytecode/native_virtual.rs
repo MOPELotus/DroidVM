@@ -1,5 +1,6 @@
 //! Virtual entry for selected bootstrap methods and ordinary DEX classes.
 pub(super) mod context;
+mod on_create;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;
 use crate::{Engine, Error};
@@ -217,15 +218,22 @@ impl<'a> Frame<'a> {
         if is_super && self.method.access_flags & 8 != 0 {
             return Err(self.invalid("invoke-super from static caller"));
         }
+        let dispatch = if is_super {
+            Dispatch::Super
+        } else {
+            Dispatch::Virtual
+        };
+        if on_create::matches_target(&target) {
+            let result = on_create::frame(engine, &self.class, &target, receiver, dispatch)?;
+            if result.is_none() {
+                self.pending_result = Some(super::Returned::Void);
+            }
+            return Ok(result);
+        }
         if target.owner == "Landroid/os/Handler;"
             && target.name == "handleMessage"
             && target.descriptor == crate::java::bootstrap::handler::HANDLE
         {
-            let dispatch = if is_super {
-                Dispatch::Super
-            } else {
-                Dispatch::Virtual
-            };
             let result = handler_frame(engine, &self.class, &target, &args, dispatch)?;
             if result.is_none() {
                 self.pending_result = Some(super::Returned::Void);
@@ -233,11 +241,6 @@ impl<'a> Frame<'a> {
             return Ok(result);
         }
         if context::is_query(&target) {
-            let dispatch = if is_super {
-                Dispatch::Super
-            } else {
-                Dispatch::Virtual
-            };
             return context::query(self, engine, &target, receiver, &args[1..], dispatch);
         }
         if is_super {

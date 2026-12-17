@@ -185,6 +185,13 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
             access_flags: 9,
             code: None,
         }))
+        // Android 16 Application.java:264–265.
+        .chain((class == "android/app/Application").then(|| Method {
+            name: "onCreate".into(),
+            descriptor: "()V".into(),
+            access_flags: 1,
+            code: None,
+        }))
         // ContextWrapper.java:106. Protected Java body, inherited by Application.
         .chain((class == "android/content/ContextWrapper").then(|| Method {
             name: "attachBaseContext".into(),

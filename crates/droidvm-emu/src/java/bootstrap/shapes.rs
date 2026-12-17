@@ -1770,7 +1770,7 @@ mod tests {
         assert_eq!(class.definition.methods.len(), expected, "{name}");
     }
     fn check_method_shapes(name: &str, class: &RuntimeClass) {
-        let count = pinned_method_count(name);
+        let count = pinned_method_count(name) + usize::from(name == "android/app/Application");
         if count != 0 {
             check_pinned_count(name, class, count);
         } else if name == "java/lang/String" {

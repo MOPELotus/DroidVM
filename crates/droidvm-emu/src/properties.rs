@@ -55,6 +55,7 @@ struct Cpu {
 pub(crate) struct Store {
     frequencies: Option<(u32, u32)>,
     memory: Option<Memory>,
+    proc_version: Option<Vec<u8>>,
     density_bound: bool,
     timeout_multiplier: Option<i32>,
     cores: Option<std::num::NonZeroU16>,
@@ -115,6 +116,28 @@ impl Engine {
     /// Set the cpufreq limits in kHz for subsequent sysfs opens.
     pub fn configure_cpu_frequencies(&mut self, min_khz: u32, max_khz: u32) -> Result<(), Error> {
         self.properties.bind_frequencies(min_khz, max_khz)
+    }
+
+    /// Bind the complete guest /proc/version banner without its final newline.
+    /// Android common android16-6.12 fs/proc/version.c:10–15,19–24.
+    pub fn configure_proc_version(&mut self, line: &str) -> Result<(), Error> {
+        if line.is_empty() || line.contains(['\0', '\r', '\n']) {
+            return Err(invalid("expected one kernel version line"));
+        }
+        if self.properties.proc_version.is_some()
+            || self.absent_paths.iter().any(|p| p == b"/proc/version")
+        {
+            return Err(invalid("conflicting guest /proc/version configuration"));
+        }
+        self.properties.proc_version = Some(format!("{line}\n").into_bytes());
+        Ok(())
+    }
+
+    pub(crate) fn proc_version(&self) -> Result<&[u8], Error> {
+        self.properties
+            .proc_version
+            .as_deref()
+            .ok_or_else(|| Error::UnsupportedImport("unbound guest /proc/version".into()))
     }
 
     /// Update guest RAM statistics in KiB for subsequent opens of /proc/meminfo.

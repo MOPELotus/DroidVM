@@ -92,3 +92,39 @@ fn separate_opens_have_independent_offsets_and_failed_reads_do_not_consume_data(
         assert_eq!(call(&mut e, "close", &[fd]), 0);
     }
 }
+
+#[test]
+fn version_is_an_explicit_immutable_line_with_independent_open_cursors() {
+    use super::{access_path, open_path};
+    let (mut e, path, buf) = fixture();
+    let name = b"/proc/version";
+    assert!(open_path(&mut e, name, 0).is_err());
+    assert!(access_path(&e, name, 4).is_err());
+    for bad in ["", "first\nsecond", "line\r", "embedded\0nul"] {
+        assert!(e.configure_proc_version(bad).is_err());
+    }
+    e.configure_proc_version("Linux version guest").unwrap();
+    assert!(e.configure_proc_version("changed").is_err());
+    assert!(e.declare_absent_paths([name.to_vec()]).is_err());
+    assert_eq!(access_path(&e, name, 4).unwrap(), Ok(()));
+    assert_eq!(access_path(&e, name, 2).unwrap(), Err(13));
+    assert_eq!(open_path(&mut e, name, 1).unwrap(), Err(13));
+    e.write(path, b"/proc/version\0").unwrap();
+    let fd = call(&mut e, "open", &[path, 0]);
+    assert_eq!(call(&mut e, "read", &[fd, buf, 6]), 6);
+    let other = open_path(&mut e, name, 0).unwrap().unwrap();
+    assert_eq!(e.descriptors.link_target(other), Some(name.as_slice()));
+    assert_eq!(rest(&mut e, other as u64, buf, 3), b"Linux version guest\n");
+    assert_eq!(rest(&mut e, fd, buf, 2), b"version guest\n");
+    assert!(open_path(&mut e, b"/proc/version_extra", 0).is_err());
+}
+
+#[test]
+fn version_can_be_explicitly_absent() {
+    let mut e = Engine::new().unwrap();
+    let name = b"/proc/version";
+    e.declare_absent_paths([name.to_vec()]).unwrap();
+    assert!(e.configure_proc_version("changed").is_err());
+    assert_eq!(super::open_path(&mut e, name, 0).unwrap(), Err(2));
+    assert_eq!(super::access_path(&e, name, 4).unwrap(), Err(2));
+}

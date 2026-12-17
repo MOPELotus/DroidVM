@@ -600,6 +600,11 @@ impl Engine {
             if !path.starts_with(b"/") || path.len() >= PATH_MAX {
                 return Err(Error::DeviceProfile("invalid absent guest path".into()));
             }
+            if path == b"/proc/version" && self.proc_version().is_ok() {
+                return Err(Error::DeviceProfile(
+                    "guest /proc/version is already bound".into(),
+                ));
+            }
             if !self.absent_paths.contains(&path) {
                 self.absent_paths
                     .try_reserve(1)
@@ -775,6 +780,10 @@ pub(crate) fn path_kind(engine: &Engine, path: &[u8]) -> Result<Result<PathKind,
         | b"/proc/mounts"
         | b"/proc/self/mounts"
         | b"/proc/self/cmdline" => PathKind::Regular,
+        b"/proc/version" => {
+            engine.proc_version()?;
+            PathKind::Regular
+        }
         crate::properties::IF_INET6 => {
             // An unbound interface table stays unmodeled rather than
             // reporting an empty or invented one.
@@ -878,6 +887,8 @@ pub(crate) fn open_path(
     } else if matches!(path, b"/proc/mounts" | b"/proc/self/mounts") {
         let bytes = procfs::mounts(engine);
         engine.descriptors.open_named_snapshot(flags, bytes, path)
+    } else if path == b"/proc/version" {
+        return open_proc_version(engine, path, flags);
     } else if path == b"/proc/meminfo" {
         let bytes = procfs::meminfo(engine)?;
         engine.descriptors.open_named_snapshot(flags, bytes, path)
@@ -942,6 +953,22 @@ pub(crate) fn open_path(
         return Err(Error::UnsupportedImport(format!("open {target}")));
     };
     open_error(result)
+}
+
+fn open_proc_version(
+    engine: &mut Engine,
+    path: &[u8],
+    flags: u32,
+) -> Result<Result<i32, u32>, Error> {
+    if engine.absent_paths.iter().any(|p| p == path) {
+        return Ok(Err(2));
+    }
+    let bytes = engine.proc_version()?;
+    if matches!(flags & 3, 1 | 2) || flags & 0x200 != 0 {
+        return Ok(Err(13));
+    }
+    let bytes = bytes.to_vec();
+    open_error(engine.descriptors.open_named_snapshot(flags, bytes, path))
 }
 
 // Map a descriptor-open failure onto the guest errno it represents. An

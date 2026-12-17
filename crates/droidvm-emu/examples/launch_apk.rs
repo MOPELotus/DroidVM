@@ -20,6 +20,7 @@ struct Guest {
     data_dir: String,
     empty_directories: Vec<String>,
     application_uid: u32,
+    proc_version: Option<String>,
     debug_store_enabled: bool,
     use_round_icon: Option<bool>,
     user_unlocking_or_unlocked: Option<bool>,
@@ -111,6 +112,9 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
     let data = expand(&g.data_dir);
     for path in &mut g.java.class_path {
         *path = expand(path);
+    }
+    if let Some(line) = &g.proc_version {
+        e.configure_proc_version(line)?;
     }
     e.configure_application_uid(g.application_uid)
         .context("configure_application_uid")?;

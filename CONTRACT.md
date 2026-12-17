@@ -65,6 +65,7 @@ fn read_static_field(&self, class: &str, name: &str) -> Result<u64, Error> {
 | `configure_android_id(id)` | `Settings.System` 的 android_id |
 | `configure_primary_storage(pkg, user, path)` | 主卷路径 |
 | `configure_memory(total_kb, available_kb)` | `/proc/meminfo` |
+| `configure_proc_version(line)` | 客体 `/proc/version` 的完整单行文本，不带末尾换行。只绑定一次，打开时附加换行，各描述符独立读取 |
 | `configure_cpu_frequencies(min, max)` | CPU 频率 |
 | `configure_soc_node(name, value)` | `/sys/devices/soc0/*` |
 | `configure_ipv6_interfaces(list)` | `/proc/net/if_inet6` |

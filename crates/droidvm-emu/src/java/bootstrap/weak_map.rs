@@ -1,5 +1,5 @@
 //! Android 16 WeakHashMap.java:289–323,459–480,712–727. For non-null identity keys
-//! only, before the first collection or resize. Caller holds the owner lock.
+//! only, before the first collection. Caller holds the owner lock.
 use crate::java::{
     arrays,
     constructors::{assign, class_value::construct},
@@ -8,6 +8,7 @@ use crate::java::{
 use crate::{Engine, Error};
 const WEAK_MAP: &str = "java/util/WeakHashMap";
 const ENTRY: &str = "java/util/WeakHashMap$Entry";
+const TABLE: &str = "[Ljava/util/WeakHashMap$Entry;";
 const NEXT: &str = "Ljava/util/WeakHashMap$Entry;";
 pub(super) const REF: &str = "java/lang/ref/Reference";
 pub(super) const QUEUE: &str = "Ljava/lang/ref/ReferenceQueue;";
@@ -50,7 +51,7 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
         Value::Int(threshold),
         Value::Int(mods),
     ) = (
-        get(e, map, "table", "[Ljava/util/WeakHashMap$Entry;")?,
+        get(e, map, "table", TABLE)?,
         get(e, map, "queue", QUEUE)?,
         get(e, map, "size", "I")?,
         get(e, map, "threshold", "I")?,
@@ -59,8 +60,14 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
     else {
         return Err(invalid());
     };
-    if arrays::length(e, table)? != 16
-        || threshold != 12
+    let capacity = arrays::length(e, table)?;
+    if !(16..=1 << 30).contains(&capacity)
+        || !capacity.is_power_of_two()
+        || get(e, map, "loadFactor", "F")? != Value::FloatBits(0.75_f32.to_bits())
+        || !(threshold == (capacity - capacity / 4) as i32
+            || (capacity == 1 << 30 && threshold == i32::MAX))
+        || size > threshold
+        || size == i32::MAX
         || size != mods
         || size < 0
         || get(e, queue, "head", "Ljava/lang/ref/Reference;")? != Value::Reference(0)
@@ -70,7 +77,7 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
     let mut h = e.managed_identity_hash(id)?;
     h ^= (h >> 20) ^ (h >> 12);
     h ^= (h >> 7) ^ (h >> 4);
-    let bucket = (h & 15) as i32;
+    let bucket = (h & (capacity as u32 - 1)) as i32;
     let next = arrays::get_reference(e, table, bucket)?;
     let mut node = next;
     let mut remaining = size;
@@ -100,16 +107,56 @@ fn put_identity(e: &mut Engine, map: u64, id: u64, value: u64) -> Result<u64, Er
         };
         node = link;
     }
-    if size >= threshold {
-        return Err(Error::JavaLinkingUnavailable(
-            "initial WeakHashMap resize".into(),
-        ));
-    }
     let entry = new_entry(e, id, value, queue, h, next)?;
     arrays::put_reference(e, table, bucket, entry)?;
     assign(e, map, WEAK_MAP, "modCount", "I", Value::Int(mods + 1))?;
     assign(e, map, WEAK_MAP, "size", "I", Value::Int(size + 1))?;
+    if size + 1 > threshold {
+        resize(e, map, table, capacity as i32, size + 1)?;
+    }
     Ok(0)
+}
+
+// WeakHashMap.java:193–195,477–478,496–541. With no cleared references,
+// transfer keeps every entry, so the shrink-back branch is unreachable.
+fn resize(
+    e: &mut Engine,
+    map: u64,
+    table: u64,
+    capacity: i32,
+    mut remaining: i32,
+) -> Result<(), Error> {
+    if capacity == 1 << 30 {
+        return assign(e, map, WEAK_MAP, "threshold", "I", Value::Int(i32::MAX));
+    }
+    let n = capacity * 2;
+    let dest = arrays::allocate(e, WEAK_MAP, TABLE, n)?;
+    for i in 0..capacity {
+        let mut entry = arrays::get_reference(e, table, i)?;
+        arrays::put_reference(e, table, i, 0)?;
+        while entry != 0 {
+            if remaining == 0 {
+                return Err(invalid());
+            }
+            remaining -= 1;
+            referent(e, entry)?;
+            let (Value::Int(h), Value::Reference(next)) =
+                (get(e, entry, "hash", "I")?, get(e, entry, "next", NEXT)?)
+            else {
+                return Err(invalid());
+            };
+            let bucket = h & (n - 1);
+            let head = arrays::get_reference(e, dest, bucket)?;
+            assign(e, entry, ENTRY, "next", NEXT, Value::Reference(head))?;
+            arrays::put_reference(e, dest, bucket, entry)?;
+            entry = next;
+        }
+    }
+    if remaining != 0 {
+        return Err(invalid());
+    }
+    assign(e, map, WEAK_MAP, "table", TABLE, Value::Reference(dest))?;
+    assign(e, map, WEAK_MAP, "threshold", "I", Value::Int(n - n / 4))
 }
 
 fn new_entry(
@@ -183,5 +230,28 @@ mod tests {
         assert_eq!(arrays::get_reference(&e, table, 7).unwrap(), head);
         assert_eq!(get(&e, map, "size", "I").unwrap(), Value::Int(12));
         assert_eq!(get(&e, map, "modCount", "I").unwrap(), Value::Int(12));
+    }
+    #[test]
+    fn two_transfers_preserve_values_across_split_buckets() {
+        let mut e = Engine::new().unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        let map = new_default(&mut e, WEAK_MAP, "Ljava/util/WeakHashMap;").unwrap();
+        let mut keys = Vec::new();
+        for seed in 1..=25 {
+            e.java_methods.next_hash = Some(seed * 16);
+            let key = new_default(&mut e, WEAK_MAP, "Ljava/lang/Object;").unwrap();
+            keys.push(key);
+            assert_eq!(put_identity(&mut e, map, key, key).unwrap(), 0);
+        }
+        let Value::Reference(table) = get(&e, map, "table", TABLE).unwrap() else {
+            panic!()
+        };
+        assert_eq!(arrays::length(&e, table).unwrap(), 64);
+        assert_eq!(get(&e, map, "threshold", "I").unwrap(), Value::Int(48));
+        for key in keys {
+            assert_eq!(put_identity(&mut e, map, key, 0).unwrap(), key);
+        }
+        assert_eq!(get(&e, map, "size", "I").unwrap(), Value::Int(25));
+        assert_eq!(get(&e, map, "modCount", "I").unwrap(), Value::Int(25));
     }
 }

@@ -1,5 +1,5 @@
 //! NativeAllocationRegistry.java:294–307,335–338 and WeakHashMap.java:308–323,459–480.
-//! Only fresh boot registries with a null map value, before GC and resize.
+//! Only fresh boot registries with a null map value, before GC.
 use super::{MAP, OWNER};
 use crate::java::{
     classes,
@@ -89,7 +89,7 @@ mod tests {
         bootstrap::weak_map::{get, QUEUE, REF},
     };
     #[test]
-    fn boot_registry_tracks_collisions_and_rejects_resize_before_publication() {
+    fn boot_registry_reverses_collision_chain_on_thirteenth_registration() {
         let mut e = Engine::new().unwrap();
         crate::jni::start_main(&mut e).unwrap();
         assert!(e.new_boot_native_registry(123, -1).is_err());
@@ -105,6 +105,7 @@ mod tests {
         };
         let queue = get(&e, map, "queue", QUEUE).unwrap();
         let mut previous = 0;
+        let mut entries = Vec::new();
         for i in 0..12 {
             e.java_methods.next_hash = Some(7);
             let id = e.new_boot_native_registry(123, i).unwrap();
@@ -124,14 +125,39 @@ mod tests {
                 fields[&(REF.into(), "referent".into(), "Ljava/lang/Object;".into())],
                 Value::Reference(id)
             );
+            entries.push(entry);
             previous = entry;
         }
-        assert!(matches!(
-            e.new_boot_native_registry(123, 500),
-            Err(Error::JavaLinkingUnavailable(_))
-        ));
-        assert_eq!(get(&e, map, "size", "I").unwrap(), Value::Int(12));
-        assert_eq!(get(&e, map, "modCount", "I").unwrap(), Value::Int(12));
-        assert_eq!(arrays::get_reference(&e, table, 7).unwrap(), previous);
+        e.java_methods.next_hash = Some(7);
+        let last = e.new_boot_native_registry(123, 500).unwrap();
+        assert_eq!(get(&e, map, "size", "I").unwrap(), Value::Int(13));
+        assert_eq!(get(&e, map, "modCount", "I").unwrap(), Value::Int(13));
+        assert_eq!(get(&e, map, "threshold", "I").unwrap(), Value::Int(24));
+        assert_eq!(arrays::get_reference(&e, table, 7).unwrap(), 0);
+        let Value::Reference(grown) =
+            get(&e, map, "table", "[Ljava/util/WeakHashMap$Entry;").unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(arrays::length(&e, grown).unwrap(), 32);
+        let mut entry = arrays::get_reference(&e, grown, 7).unwrap();
+        for expected in entries {
+            assert_eq!(entry, expected);
+            let Value::Reference(next) =
+                get(&e, entry, "next", "Ljava/util/WeakHashMap$Entry;").unwrap()
+            else {
+                panic!()
+            };
+            entry = next;
+        }
+        let fields = &e.java_instances.values[&entry].fields;
+        assert_eq!(
+            fields[&(REF.into(), "referent".into(), "Ljava/lang/Object;".into())],
+            Value::Reference(last)
+        );
+        assert_eq!(
+            get(&e, entry, "next", "Ljava/util/WeakHashMap$Entry;").unwrap(),
+            Value::Reference(0)
+        );
     }
 }

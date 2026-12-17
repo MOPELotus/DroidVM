@@ -1,4 +1,4 @@
-//! Android 16 SQLiteGlobal.java:39–55,87–90,104–127,143–157.
+//! Android 16 SQLiteGlobal.java:39–55,87–175.
 use super::{class_value::store, new_default};
 use crate::java::{
     classes,
@@ -118,6 +118,34 @@ impl Engine {
         )
         .map(|n| n.max(2))
     }
+    pub fn sqlite_journal_size_limit(&mut self) -> Result<i32, Error> {
+        self.sqlite_integer(
+            0x010e_016b,
+            "db_journal_size_limit",
+            "debug.sqlite.journalsizelimit",
+        )
+    }
+    pub fn sqlite_wal_auto_checkpoint(&mut self) -> Result<i32, Error> {
+        self.sqlite_integer(
+            0x010e_016c,
+            "db_wal_autocheckpoint",
+            "debug.sqlite.wal.autocheckpoint",
+        )
+        .map(|n| n.max(1))
+    }
+    pub fn sqlite_wal_truncate_size(&mut self) -> Result<i64, Error> {
+        classes::initialize_engine(self, OWNER, self.current_tid)?;
+        let setting = self.sqlite_compatibility_wal_truncate_size()?;
+        if setting >= 0 {
+            return Ok(setting);
+        }
+        self.sqlite_integer(
+            0x010e_016d,
+            "db_wal_truncate_size",
+            "debug.sqlite.wal.truncatesize",
+        )
+        .map(i64::from)
+    }
     pub fn sqlite_idle_connection_timeout(&mut self) -> Result<i32, Error> {
         self.sqlite_integer(
             0x010e_016a,
@@ -130,6 +158,31 @@ impl Engine {
 mod tests {
     use super::*;
     use crate::java::{dex_file, values::Value};
+    #[test]
+    fn truncate_setting_including_zero_bypasses_resources_and_properties() {
+        for expected in [0, 12] {
+            let (mut e, at, _, pkg, ctx, app) =
+                crate::java::bootstrap::process_name::bound_context();
+            e.attach_application_context(app, ctx).unwrap();
+            e.publish_primary_application(at, pkg, ctx, app).unwrap();
+            assert!(e.sqlite_wal_truncate_size().is_err());
+            let value = e.new_string("FULL").unwrap();
+            store(
+                &mut e,
+                OWNER,
+                "sDefaultSyncMode",
+                STRING,
+                Operand::Reference(value),
+            )
+            .unwrap();
+            e.configure_sqlite_compatibility_wal_flags(Some(&format!("truncate_size={expected}")))
+                .unwrap();
+            e.properties
+                .test_property("debug.sqlite.wal.truncatesize", "99")
+                .unwrap();
+            assert_eq!(e.sqlite_wal_truncate_size().unwrap(), expected);
+        }
+    }
     #[test]
     fn sync_override_skips_resources_without_affecting_journal() {
         let mut e = Engine::new().unwrap();
@@ -165,6 +218,8 @@ mod tests {
     #[ignore = "requires Android 36 resources.arsc"]
     fn framework_defaults_and_properties() {
         let mut e = dex_file::loader_fixture();
+        e.configure_debug_store_enabled(false).unwrap();
+        e.configure_hardware_timeout(None).unwrap();
         let (loader, dex) = e
             .open_installed_path_class_loader_without_oat("/guest/base.apk", None, "/guest/data")
             .unwrap();
@@ -192,6 +247,21 @@ mod tests {
         let normal = e.sqlite_wal_sync_mode().unwrap();
         assert_eq!(e.sqlite_wal_sync_mode().unwrap(), normal);
         assert_eq!(e.sqlite_idle_connection_timeout().unwrap(), 30000);
+        assert_eq!(e.sqlite_journal_size_limit().unwrap(), 524_288);
+        assert_eq!(e.sqlite_wal_auto_checkpoint().unwrap(), 100);
+        assert_eq!(e.sqlite_wal_truncate_size().unwrap(), 1_048_576);
+        e.properties
+            .test_property("debug.sqlite.journalsizelimit", "-1")
+            .unwrap();
+        e.properties
+            .test_property("debug.sqlite.wal.autocheckpoint", "0")
+            .unwrap();
+        e.properties
+            .test_property("debug.sqlite.wal.truncatesize", "-3")
+            .unwrap();
+        assert_eq!(e.sqlite_journal_size_limit().unwrap(), -1);
+        assert_eq!(e.sqlite_wal_auto_checkpoint().unwrap(), 1);
+        assert_eq!(e.sqlite_wal_truncate_size().unwrap(), -3);
         for (v, n) in [("bad", 4), ("1", 2), ("-7", 2), ("6", 6), ("0x10", 16)] {
             e.properties
                 .test_property("debug.sqlite.wal.poolsize", v)

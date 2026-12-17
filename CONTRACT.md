@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 `SQLiteDatabase` 类初始化建立活动数据库弱键表和冲突子句数组，读取客体关闭空闲连接属性。SQLiteClosable 基类构造设置引用计数为 1。 默认数据库错误处理器可独立构造，尚未实现损坏回调。
 
+SQLiteGlobal 读取日志大小、WAL 自动检查点和截断阈值，按各自优先级处理全局设置、资源及系统属性。
+
 无法打开数据库时，SQLiteCantOpenDatabaseException 保存原始原因并通过客体挂载区分目录、缺失路径和已有文件。
 
 nativeOpen 返回或抛出 Java 异常后，按客体时钟结束操作，更新池统计并处理 SQLite 异常清理。虚拟机遇到缺失实现时保留暂停位置。

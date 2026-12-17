@@ -252,6 +252,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::arrays::copy_of::definitions(class))
         .chain(super::bootstrap::readers::definitions(class))
         .chain(super::bootstrap::provider::definitions(class))
+        .chain(super::bootstrap::bundle::definitions(class))
         .chain(super::bytecode::cow::definitions(class))
         .chain(super::bytecode::synchronized_list::definitions(class))
         .chain(super::bytecode::hash_set::definitions(class))

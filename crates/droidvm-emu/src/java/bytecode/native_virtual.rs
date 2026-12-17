@@ -227,6 +227,17 @@ impl<'a> Frame<'a> {
             .map(|&i| self.get(i))
             .collect::<Result<Vec<_>, _>>()?;
         let interface = matches!(instruction as u8, 0x72 | 0x78);
+        if let Some(value) = crate::java::bootstrap::bundle::invoke(
+            engine,
+            &self.class,
+            &target,
+            receiver,
+            &args[1..],
+            instruction as u8,
+        )? {
+            self.pending_result = Some(value);
+            return Ok(None);
+        }
         if !interface {
             if let Some(value) = crate::java::bootstrap::streams::input::invoke(
                 engine,

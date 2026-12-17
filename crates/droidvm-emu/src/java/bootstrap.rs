@@ -20,7 +20,7 @@ pub(in crate::java) mod binder_holder;
 pub(super) mod boolean;
 pub(super) mod build;
 mod build_version;
-mod bundle;
+pub(super) mod bundle;
 mod cleaner;
 mod combined_queue;
 mod compatibility;

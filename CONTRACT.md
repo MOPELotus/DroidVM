@@ -378,6 +378,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 清单解析接口 `droidvm_apk::application_providers` 按声明顺序返回 provider、进程、启用状态、初始化顺序和带类型的元数据。字符串、布尔值、整数、浮点位模式与资源 ID 分开存储。另存元数据键的声明顺序，供哈希相同的键在客体 ArrayMap 中排序。它只读取声明，不执行组件。
 
+Provider 的字符串、布尔值、整数和资源 ID 可装入客体 Bundle，浮点值显式报错。BaseBundle.getString 支持带默认参数与不带默认参数的查询。keySet 缓存同一个视图，迭代器分别按 ArrayMap 有符号哈希顺序访问键。
+
 导出状态按目标 SDK 17 的分界处理。读写权限分别继承 provider 和应用的声明，显式空字符串清除继承值。保留直接启动、同步、即时应用可见性和 URI 授权标志。遇到路径权限或嵌套 URI 授权规则时明确报错。
 
 `default_process_providers` 用于单 APK、独占 UID、用户已解锁且无组件覆盖的默认进程。它展开类名并筛选启用的同进程组件，按 initOrder 降序排列。同优先级遵循 Android 16 组件表的逆序遍历，包括哈希碰撞时的顺序。多进程标志不改变启动进程筛选。

@@ -1,4 +1,6 @@
 // Android 16 BaseBundle.java:95–166, Bundle.java:51–68,136–152,1524.
+mod keys;
+mod methods;
 use super::{array_map, class_value::store, integer, parcelling};
 use crate::java::{
     constructors::{assign, class_value::construct},
@@ -6,6 +8,7 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
+pub(in crate::java) use methods::{definitions, invoke};
 
 const BASE: &str = "android/os/BaseBundle";
 const OWNER: &str = "android/os/Bundle";
@@ -65,7 +68,52 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 impl Engine {
     /// A fresh in-memory Android Bundle with a mutable map and boot loader.
     pub fn new_empty_bundle(&mut self) -> Result<u64, Error> {
-        create(self)
+        self.new_metadata_bundle(None)
+    }
+}
+
+impl Engine {
+    // Android 16 PackageInfoUtils.java:709–713 returns null for empty
+    // provider metadata. A regular Bundle() always constructs an empty map.
+    pub(in crate::java) fn new_metadata_bundle(
+        &mut self,
+        provider: Option<&droidvm_apk::ProviderEntry>,
+    ) -> Result<u64, Error> {
+        use droidvm_apk::ProviderValue;
+        let Some(provider) = provider else {
+            return create(self);
+        };
+        let invalid = || Error::InvalidJavaObject("inconsistent provider metadata order".into());
+        if provider.meta_data_order.len() != provider.meta_data.len() {
+            return Err(invalid());
+        }
+        if provider.meta_data.is_empty() {
+            return Ok(0);
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut entries = Vec::with_capacity(provider.meta_data.len());
+        let id = create(self)?;
+        for name in &provider.meta_data_order {
+            if !seen.insert(name) {
+                return Err(invalid());
+            }
+            let key = self.intern_utf16_string(&name.encode_utf16().collect::<Vec<_>>())?;
+            let hash = crate::strings::hash_code(self, key)?;
+            let value = match provider.meta_data.get(name).ok_or_else(invalid)? {
+                ProviderValue::Text(v) => self.new_string(v)?,
+                ProviderValue::Boolean(v) => super::boolean::value_of(self, *v)?,
+                ProviderValue::Integer(v) => integer::cache::value_of(self, *v)?,
+                ProviderValue::Resource(v) => integer::cache::value_of(self, *v as i32)?,
+                ProviderValue::FloatBits(_) => {
+                    return Err(Error::JavaLinkingUnavailable(
+                        "Float.valueOf for provider metadata".into(),
+                    ))
+                }
+            };
+            entries.push((hash as i32, key, value));
+        }
+        array_map::string_entries(self, backing(self, id)?, entries)?;
+        Ok(id)
     }
 }
 
@@ -126,3 +174,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod metadata_tests;

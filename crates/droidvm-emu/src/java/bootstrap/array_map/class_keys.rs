@@ -17,6 +17,10 @@ struct Table {
 
 impl Table {
     fn read(e: &Engine, id: u64) -> Result<Self, Error> {
+        Self::storage(e, id, true)
+    }
+
+    fn storage(e: &Engine, id: u64, mutable: bool) -> Result<Self, Error> {
         let m = e
             .java_instances
             .values
@@ -42,7 +46,7 @@ impl Table {
             || !(0..=capacity).contains(&size)
             || capacity.checked_mul(2).ok_or_else(invalid)?
                 != i32::try_from(arrays::length(e, entries)?).map_err(|_| invalid())?
-            || hashes == reference(e, MAP, "EMPTY_IMMUTABLE_INTS", "[I")?
+            || (mutable && hashes == reference(e, MAP, "EMPTY_IMMUTABLE_INTS", "[I")?)
         {
             return Err(invalid());
         }
@@ -142,4 +146,83 @@ pub(in crate::java::bootstrap) fn get_or_insert(
     t.write(e, at, hash, key, value)?;
     assign(e, id, MAP, "mSize", "I", Value::Int(t.size + 1))?;
     Ok(value)
+}
+
+// ArrayMap.java:150–217, 606–682. Java uses *signed* String hashes and puts
+// a new key after the existing keys with an equal hash. A stable sort gives
+// the same layout when loading an entire map of distinct manifest entries.
+pub(in crate::java::bootstrap) fn string_entries(
+    e: &mut Engine,
+    id: u64,
+    mut entries: Vec<(i32, u64, u64)>,
+) -> Result<(), Error> {
+    let mut table = Table::read(e, id)?;
+    if table.size != 0 || table.capacity != 0 {
+        return Err(invalid());
+    }
+    if entries.is_empty() {
+        return Ok(());
+    }
+    let size = i32::try_from(entries.len()).map_err(|_| invalid())?;
+    entries.sort_by_key(|entry| entry.0);
+    (table.hashes, table.entries) = allocate_storage(e, size)?;
+    for (i, (hash, key, value)) in entries.into_iter().enumerate() {
+        table.write(e, i as i32, hash as u32, key, value)?;
+    }
+    assign(e, id, MAP, "mHashes", "[I", Value::Reference(table.hashes))?;
+    assign(
+        e,
+        id,
+        MAP,
+        "mArray",
+        OBJECTS,
+        Value::Reference(table.entries),
+    )?;
+    assign(e, id, MAP, "mSize", "I", Value::Int(size))
+}
+
+pub(in crate::java::bootstrap) fn size(e: &Engine, id: u64) -> Result<i32, Error> {
+    Ok(Table::storage(e, id, false)?.size)
+}
+
+pub(in crate::java::bootstrap) fn key_at(e: &Engine, id: u64, index: i32) -> Result<u64, Error> {
+    let table = Table::storage(e, id, false)?;
+    if !(0..table.size).contains(&index) {
+        return Err(invalid());
+    }
+    arrays::get_reference(e, table.entries, index * 2)
+}
+
+pub(in crate::java::bootstrap) fn lookup_string(
+    e: &mut Engine,
+    id: u64,
+    key: u64,
+) -> Result<u64, Error> {
+    let table = Table::storage(e, id, false)?;
+    let hash = if key == 0 {
+        0
+    } else {
+        crate::strings::hash_code(e, key)? as i32
+    };
+    let (mut low, mut high) = (0, table.size);
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if (table.hash(e, mid)? as i32) < hash {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    while low < table.size && table.hash(e, low)? as i32 == hash {
+        let candidate = arrays::get_reference(e, table.entries, low * 2)?;
+        if candidate == key
+            || (candidate != 0
+                && key != 0
+                && crate::strings::contents(e, candidate)? == crate::strings::contents(e, key)?)
+        {
+            return arrays::get_reference(e, table.entries, low * 2 + 1);
+        }
+        low += 1;
+    }
+    Ok(0)
 }

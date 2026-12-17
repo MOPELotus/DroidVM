@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "coverage": "ArrayMap key views and forward-only key iteration for in-memory Bundles.",
+  "classes": [
+    {
+      "name": "android/util/MapCollections",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/MapCollections.java",
+      "source_sha256": "ba5f4bbe42f0a9cc5741b552ac32996f82744bb274a09f79ce1dece35a7f6a0a",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "initializer": "empty",
+      "fields": [
+        {
+          "name": "mEntrySet",
+          "descriptor": "Landroid/util/MapCollections$EntrySet;",
+          "flags": 0
+        },
+        {
+          "name": "mKeySet",
+          "descriptor": "Landroid/util/MapCollections$KeySet;",
+          "flags": 0
+        },
+        {
+          "name": "mValues",
+          "descriptor": "Landroid/util/MapCollections$ValuesCollection;",
+          "flags": 0
+        }
+      ]
+    },
+    {
+      "name": "android/util/ArrayMap$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/ArrayMap.java",
+      "source_sha256": "22dd6e76e92414b4e11961f97d47c833ced7d5dde8afdcfb33803e4c7eabbfeb",
+      "parent": "android/util/MapCollections",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "initializer": "empty",
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 4112
+        }
+      ]
+    },
+    {
+      "name": "android/util/MapCollections$KeySet",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/MapCollections.java",
+      "source_sha256": "ba5f4bbe42f0a9cc5741b552ac32996f82744bb274a09f79ce1dece35a7f6a0a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Set"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "initializer": "empty",
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/util/MapCollections;",
+          "flags": 4112
+        }
+      ]
+    },
+    {
+      "name": "android/util/MapCollections$ArrayIterator",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/util/MapCollections.java",
+      "source_sha256": "ba5f4bbe42f0a9cc5741b552ac32996f82744bb274a09f79ce1dece35a7f6a0a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/util/Iterator"
+      ],
+      "flags": 16,
+      "default_method_headers": [],
+      "initializer": "empty",
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/util/MapCollections;",
+          "flags": 4112
+        },
+        {
+          "name": "mOffset",
+          "descriptor": "I",
+          "flags": 16
+        },
+        {
+          "name": "mSize",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mIndex",
+          "descriptor": "I",
+          "flags": 0
+        },
+        {
+          "name": "mCanRemove",
+          "descriptor": "Z",
+          "flags": 0
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "member_list": "https://dl.google.com/developers/android/baklava/non-sdk/hiddenapi-flags.csv",
+    "sha256": "9102af02fe6ab68b92464bdff5e5b09f3bd62c65d1130aaf85d3296f17d38074",
+    "compiler_assumptions": "The API 36 member list confirms ArrayMap$1, the enclosing instances in this$0 and all field names and descriptors. Access flags follow the source and javac synthetic final references."
+  }
+}

@@ -173,7 +173,7 @@ pub enum Construction {
 
 `SparseBooleanArray()` 以零容量构造，初始大小为 0，键和值分别复用 EmptyArray.INT 与 EmptyArray.BOOLEAN。正容量的非填充内存分配尚未实现。
 
-`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。
+`JSONArray()` 为每个实例创建独立的空列表。`JSONArray(String)` 支持空数组、引号字符串及省略项。引号、注释、转义与 UTF-16 偏移采用 Android JSONTokener 规则。length 和 getString 读取真实列表，越界保留底层异常，尚未支持的元素类型显式失败。
 
 `JSONArray(Collection)` 可复制精确 ArrayList 中的字符串，空集合引用生成空数组。集合中的空引用需要 JSONObject.NULL，遇到时显式失败。toString 按 JSONStringer 的紧凑格式输出，解析产生的省略项输出 null。
 

@@ -40,14 +40,10 @@ pub(super) fn initialize(
     descriptor: &str,
     argument: Option<&Value>,
 ) -> Result<(), Error> {
-    let Some(Value::Reference(input)) = argument else {
-        return Err(Error::InvalidJavaObject(
-            "JSONArray requires a reference".into(),
-        ));
-    };
-    let list = match descriptor {
-        "(Ljava/lang/String;)V" => parse(e, *input)?,
-        "(Ljava/util/Collection;)V" => compact::copy(e, *input)?,
+    let list = match (descriptor, argument) {
+        ("()V", None) => array_list::new(e)?,
+        ("(Ljava/lang/String;)V", Some(Value::Reference(input))) => parse(e, *input)?,
+        ("(Ljava/util/Collection;)V", Some(Value::Reference(input))) => compact::copy(e, *input)?,
         _ => {
             return Err(Error::InvalidJavaObject(
                 "invalid JSONArray constructor".into(),
@@ -308,6 +304,20 @@ mod tests {
             descriptor: descriptor.into(),
         };
         invoke(e, OWNER, &target, id, &args).map(Option::unwrap)
+    }
+
+    #[test]
+    fn default_constructor_allocates_independent_empty_lists() {
+        let mut e = Engine::new().unwrap();
+        let mut allocate = || {
+            let id =
+                crate::java::bootstrap::new_default(&mut e, OWNER, "Lorg/json/JSONArray;").unwrap();
+            assert_eq!(call(&mut e, id, None).unwrap(), Returned::Word(0));
+            e.java_instances.values[&id].fields
+                [&(OWNER.into(), "values".into(), "Ljava/util/List;".into())]
+                .clone()
+        };
+        assert_ne!(allocate(), allocate());
     }
 
     #[test]

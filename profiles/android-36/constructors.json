@@ -4,6 +4,17 @@
   "constructors": [
     {
       "class": "org/json/JSONArray",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/json/src/main/java/org/json/JSONArray.java",
+      "source_sha256": "24f10dbe57a9228b8aec8a891355c26285e7fc4e070a2f826a080300e3ca4180",
+      "effects": [
+        "JSONArray.java:57-59. Allocate a new ArrayList for the empty array."
+      ]
+    },
+    {
+      "class": "org/json/JSONArray",
       "descriptor": "(Ljava/util/Collection;)V",
       "access_flags": 1,
       "super": "java/lang/Object",

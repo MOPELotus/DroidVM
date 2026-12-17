@@ -155,8 +155,9 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
-    if (target.name == "getApplicationContext"
-        && target.descriptor == "()Landroid/content/Context;")
+    if (target.name == "getContext" && target.descriptor == crate::java::bootstrap::provider::GET)
+        || (target.name == "getApplicationContext"
+            && target.descriptor == "()Landroid/content/Context;")
         || (target.name == "getApplicationInfo"
             && target.descriptor == "()Landroid/content/pm/ApplicationInfo;")
         || (target.name == "getSharedPreferences"
@@ -260,6 +261,11 @@ pub(super) fn query(
             ));
         }
         let (owner, index) = virtual_method(e, caller, method, id, kind)?;
+        if owner == crate::java::bootstrap::provider::OWNER && target.name == "getContext" {
+            let ctx = crate::java::bootstrap::provider::context(e, id)?;
+            frame.pending_result = Some(Returned::Reference(ctx));
+            return Ok(None);
+        }
         if owner == packages::MANAGER && target.name == "getPackageInfo" {
             frame.pending_result = Some(packages::info(e, args)?);
             return Ok(None);

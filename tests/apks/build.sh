@@ -11,9 +11,9 @@ mkdir -p "$out"
 tmp=$(mktemp -d "$out/build.XXXXXXXX")
 trap 'rm -r "$tmp"' EXIT
 
-javac --release 11 -g:none -classpath "$android" -d "$tmp" "$src/ProbeApp.java" "$src/ProbeFactory.java"
+javac --release 11 -g:none -classpath "$android" -d "$tmp" "$src/ProbeApp.java" "$src/ProbeFactory.java" "$src/ProbeProvider.java"
 "$tools/d8" --release --min-api 28 --lib "$android" --output "$tmp" \
-    "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeFactory.class"
+    "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeFactory.class" "$tmp/org/droidvm/lifecycle/ProbeProvider.class"
 "$tools/aapt2" compile --dir "$src/res" -o "$tmp/resources.zip"
 # Keep the DEX entry independent of the wall clock and umask.
 chmod 644 "$tmp/classes.dex"

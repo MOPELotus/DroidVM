@@ -65,6 +65,27 @@ pub(super) fn init_holder(e: &mut Engine, id: u64, descriptor: u64) -> Result<u6
     Ok(token)
 }
 
+// Binder.java:753–756. Both local stubs attach themselves as the owner.
+pub(super) fn attach_local(e: &mut Engine, id: u64, descriptor: &str) -> Result<(), Error> {
+    let name = e.intern_utf16_string(&descriptor.encode_utf16().collect::<Vec<_>>())?;
+    assign(
+        e,
+        id,
+        OWNER,
+        "mOwner",
+        "Landroid/os/IInterface;",
+        Value::Reference(id),
+    )?;
+    assign(
+        e,
+        id,
+        OWNER,
+        "mDescriptor",
+        "Ljava/lang/String;",
+        Value::Reference(name),
+    )
+}
+
 impl Engine {
     /// Construct an unexported local Binder with a nullable descriptor.
     /// Its holder is a checked VM identifier, never a host pointer.

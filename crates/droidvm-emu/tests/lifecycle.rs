@@ -232,3 +232,14 @@ fn guest_apply_is_visible_before_queued_xml_writes_run() -> Result<()> {
     assert_eq!(node.attribute("value"), Some("true"));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn detached_provider_has_one_local_transport_and_no_context() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let before = e.registered_native_bytes();
+    let result = e.call_instance_java(CLASS, "detachedProvider", "()Z", app, &[])?;
+    assert!(matches!(result, NativeReturn::Boolean(true)));
+    assert_eq!(e.registered_native_bytes(), before + 500);
+    Ok(())
+}

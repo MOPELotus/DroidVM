@@ -75,3 +75,8 @@ The preference probes use the guest writable preferences directory.
 reads its change immediately, before the host advances the guest queue
 with `Engine::drain_guest_preference_writes()`. The integration tests
 inspect the XML and backup paths through the guest filesystem.
+
+`ProbeApp.detachedProvider()` constructs a provider directly and checks
+that it has no context and has not received `onCreate()`. The test checks
+the native allocation for its local Binder. The manifest does not register
+this provider.

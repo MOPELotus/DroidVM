@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "coverage": "ContentProvider.java:123\u2013181,236\u2013240,1112\u20131114,1447. Local construction only. ContentProviderNative.java:46\u201350 and IContentProvider.java:43\u2013205 supply the Binder interface identity. Transaction constants and IPC methods are unavailable.",
+  "classes": [
+    {
+      "name": "android/content/ContentProvider",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContentProvider.java",
+      "source_sha256": "31f47e1f8a0eafed09295e236d3ef19f2b94cfaf6909b1647057537fd99108ca",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/content/ContentInterface",
+        "android/content/ComponentCallbacks2"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "ContentProvider"
+        },
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 2
+        },
+        {
+          "name": "mMyUid",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mAuthority",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mAuthorities",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mReadPermission",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mWritePermission",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "mPathPermissions",
+          "descriptor": "[Landroid/content/pm/PathPermission;",
+          "flags": 2
+        },
+        {
+          "name": "mExported",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mNoPerms",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mSingleUser",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mSystemUserOnly",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mUsersRedirectedToOwnerForMedia",
+          "descriptor": "Landroid/util/SparseBooleanArray;",
+          "flags": 2
+        },
+        {
+          "name": "mCallingAttributionSource",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 2
+        },
+        {
+          "name": "mTransport",
+          "descriptor": "Landroid/content/ContentProvider$Transport;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/IContentProvider",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/IContentProvider.java",
+      "source_sha256": "cc70ef1e7f86fc5aa70aeae9c11ee221f5125a26c350333da40b1ae4389f3ecd",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [
+        "default String getType(Uri url) throws RemoteException",
+        "default void getTypeAsync(Uri uri, RemoteCallback callback) throws RemoteException",
+        "default Uri insert(String callingPkg, Uri url, ContentValues initialValues) throws RemoteException",
+        "default int bulkInsert(String callingPkg, Uri url, ContentValues[] initialValues) throws RemoteException",
+        "default int delete(String callingPkg, Uri url, String selection, String[] selectionArgs) throws RemoteException",
+        "default int update(String callingPkg, Uri url, ContentValues values, String selection, String[] selectionArgs) throws RemoteException",
+        "default Bundle call(String callingPkg, String method, @Nullable String arg, @Nullable Bundle extras) throws RemoteException",
+        "default String[] getStreamTypes(Uri url, String mimeTypeFilter) throws RemoteException"
+      ],
+      "fields": [
+        {
+          "name": "descriptor",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "seed": "android.content.IContentProvider"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ContentProviderNative",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContentProviderNative.java",
+      "source_sha256": "64c211d6fd43dd66f813db3ae36c3fbee9292cbaf94a5584e9f30af3e228a6c0",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/content/IContentProvider"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/ContentProvider$Transport",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContentProvider.java",
+      "source_sha256": "31f47e1f8a0eafed09295e236d3ef19f2b94cfaf6909b1647057537fd99108ca",
+      "parent": "android/content/ContentProviderNative",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/content/ContentProvider;",
+          "flags": 4112
+        },
+        {
+          "name": "mAppOpsManager",
+          "descriptor": "Landroid/app/AppOpsManager;",
+          "flags": 64
+        },
+        {
+          "name": "mReadOp",
+          "descriptor": "I",
+          "flags": 64
+        },
+        {
+          "name": "mWriteOp",
+          "descriptor": "I",
+          "flags": 64
+        },
+        {
+          "name": "mInterface",
+          "descriptor": "Landroid/content/ContentInterface;",
+          "flags": 64
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

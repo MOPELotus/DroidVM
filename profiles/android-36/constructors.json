@@ -274,6 +274,17 @@
       ]
     },
     {
+      "class": "android/content/ContentProvider",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/ContentProvider.java",
+      "source_sha256": "31f47e1f8a0eafed09295e236d3ef19f2b94cfaf6909b1647057537fd99108ca",
+      "effects": [
+        "ContentProvider.java:133\u2013181. Initialize the user redirect map and local transport before attachment."
+      ]
+    },
+    {
       "class": "android/util/SparseBooleanArray",
       "descriptor": "()V",
       "access_flags": 1,

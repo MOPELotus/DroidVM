@@ -359,6 +359,7 @@ fn apply_body(
         "java/util/ArrayList" => {
             array_list_storage(engine, object, declaration, argument.as_ref())?;
         }
+        super::bootstrap::provider::OWNER => super::bootstrap::provider::initialize(engine, object)?,
         "android/util/SparseArray" | "android/util/SparseBooleanArray" => sparse_array_zero(engine, object, &declaration.class)?,
         "java/util/concurrent/atomic/AtomicInteger"
         | "java/util/concurrent/atomic/AtomicBoolean" => {

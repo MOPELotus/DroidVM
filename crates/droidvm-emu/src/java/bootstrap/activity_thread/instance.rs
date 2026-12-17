@@ -35,27 +35,7 @@ fn application_thread(
             STUB => {
                 // IApplicationThread.aidl has no permission annotations. The generated
                 // Stub calls attachInterface(this, DESCRIPTOR) after Binder().
-                let name = e.intern_utf16_string(
-                    &"android.app.IApplicationThread"
-                        .encode_utf16()
-                        .collect::<Vec<_>>(),
-                )?;
-                assign(
-                    e,
-                    id,
-                    BINDER,
-                    "mOwner",
-                    "Landroid/os/IInterface;",
-                    Value::Reference(id),
-                )?;
-                assign(
-                    e,
-                    id,
-                    BINDER,
-                    "mDescriptor",
-                    "Ljava/lang/String;",
-                    Value::Reference(name),
-                )
+                binder::attach_local(e, id, "android.app.IApplicationThread")
             }
             _ => outer(e, id, class, thread),
         }

@@ -90,6 +90,11 @@ public final class ProbeApp extends Application implements Application.ActivityL
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
     @Override public void onActivityDestroyed(Activity activity) {}
 
+    public boolean detachedProvider() {
+        ProbeProvider provider = new ProbeProvider();
+        return provider.getContext() == null && !provider.created;
+    }
+
     public int stagePreferences() {
         SharedPreferences prefs = getSharedPreferences("probe", MODE_PRIVATE);
         SharedPreferences.Editor first = prefs.edit();

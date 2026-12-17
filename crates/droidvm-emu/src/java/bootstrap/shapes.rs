@@ -264,6 +264,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/json-array.json"),
     include_str!("../../../../../profiles/android-36/preference-manager.json"),
     include_str!("../../../../../profiles/android-36/broadcast-receiver.json"),
+    include_str!("../../../../../profiles/android-36/provider-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/intent.json"),
     include_str!("../../../../../profiles/android-36/bundle.json"),
     include_str!("../../../../../profiles/android-36/random.json"),
@@ -1759,6 +1760,7 @@ mod tests {
             .chain(crate::java::bootstrap::streams::input::definitions(name))
             .chain(crate::java::arrays::copy_of::definitions(name))
             .chain(crate::java::bootstrap::readers::definitions(name))
+            .chain(crate::java::bootstrap::provider::definitions(name))
             .chain(crate::java::bytecode::synchronized_list::definitions(name))
             .chain(
                 crate::java::bytecode::hash_set::definitions(name)
@@ -2073,7 +2075,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 414);
+        assert_eq!(count, 418);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

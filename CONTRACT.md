@@ -378,6 +378,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `default_process_providers` 用于单 APK、独占 UID、用户已解锁且无组件覆盖的默认进程。它展开类名并筛选启用的同进程组件，按 initOrder 降序排列。同优先级遵循 Android 16 组件表的逆序遍历，包括哈希碰撞时的顺序。多进程标志不改变启动进程筛选。
 
+客体 DEX 可构造 ContentProvider 子类。无参构造初始化用户重定向表、本地 Binder 接口和 Transport，操作码初值为 OP_NONE。附加前 getContext 返回 null，构造过程不发布组件，也不调用 onCreate。
+
 `Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的字符串、字符串集合和布尔快照。getString、getStringSet、getBoolean 只在键缺失时返回默认值，已有键类型不符时抛出客体 ClassCastException。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，可写目录优先恢复 .bak 备份，未建模路径、只读目录的待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
 显式可写的偏好目录支持创建独立的 `SharedPreferences.Editor`。putString、putStringSet、putBoolean、remove、clear 暂存到对应编辑器，返回同一对象。提交前，任何编辑器的改动都不影响已有读取结果。

@@ -433,6 +433,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Handler()` 使用调用线程已准备的 Looper 与消息队列。尚未准备时抛出包含实际线程名、优先级和线程组的 RuntimeException。 Looper.getThread 返回该 Looper 记录的线程镜像，包括跨线程读取。
 
+postFrameCallback 和延迟版本将操作按到期时间加入动画队列，合并即时帧请求。入队不会自动执行回调或生成显示事件。
+
 启动示例读取可选的 perfetto_sdk_tracing_v2 输入。
 
 消息入队使用客体 Perfetto 开关。关闭 v2 跟踪时分配流标识，缺少开关或要求尚未实现的跟踪时返回错误。

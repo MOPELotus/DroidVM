@@ -295,3 +295,119 @@ fn frame_callback_declares_one_abstract_method_without_initializing_choreographe
     assert!(method.code.is_none());
     assert_eq!(e.java_methods.classes[OWNER].state, State::Uninitialized);
 }
+
+fn frame_queue() -> (Engine, u64, u64, u64) {
+    let (mut e, looper) = prepared(Some(false));
+    clock(&mut e);
+    e.configure_choreographer_timing(60.0, 1).unwrap();
+    let Returned::Reference(id) = call(&mut e, "getInstance").unwrap() else {
+        panic!()
+    };
+    let messages = child(&e, looper, "mQueue");
+    let records = arrays::get_reference(&e, child(&e, id, "mCallbackQueues"), 1).unwrap();
+    (e, id, messages, records)
+}
+
+#[test]
+fn animation_queue_orders_actions_and_coalesces_immediate_requests() {
+    for track in [false, true] {
+        let (mut e, id, messages, records) = frame_queue();
+        e.configure_message_queue_tail_tracking(track).unwrap();
+        e.configure_perfetto_sdk_tracing_v2(false).unwrap();
+        let token = reference(&mut e, "FRAME_CALLBACK_TOKEN", "Ljava/lang/Object;");
+        let actions = [0; 5].map(|_| {
+            construct(&mut e, &["android/view/Choreographer$3"], |_, _, _| Ok(())).unwrap()
+        });
+        // postCallbackDelayedInternal accepts Object, after the public type check.
+        for (action, delay) in actions.into_iter().zip([10, 0, 5, 0, 10]) {
+            callback::post_internal(&mut e, id, action, delay).unwrap();
+        }
+        assert_eq!(slot(&e, id, "mFrameScheduled"), Value::Boolean(true));
+        let mut record = child(&e, records, "mHead");
+        for (index, time) in [(1, 42), (3, 42), (2, 47), (0, 52), (4, 52)] {
+            assert_eq!(child(&e, record, "token"), token);
+            assert_eq!(child(&e, record, "action"), actions[index]);
+            assert_eq!(slot(&e, record, "dueTime"), Value::Long(time));
+            record = child(&e, record, "next");
+        }
+        assert_eq!(record, 0);
+        let mut msg = child(&e, messages, "mMessages");
+        let count = child(&e, messages, "mMessageCount");
+        assert_eq!(e.atomic_long_value(count).unwrap(), 4);
+        assert_eq!(slot(&e, messages, "mAsyncMessageCount"), Value::Int(4));
+        for (when, obj, flow) in [
+            (42, 0, 2),
+            (47, actions[2], 3),
+            (52, actions[0], 1),
+            (52, actions[4], 4),
+        ] {
+            assert_eq!(slot(&e, msg, "when"), Value::Long(when));
+            assert_eq!(
+                slot(&e, msg, "what"),
+                Value::Int(if obj == 0 { 0 } else { 2 })
+            );
+            assert_eq!(slot(&e, msg, "arg1"), Value::Int(i32::from(obj != 0)));
+            assert_eq!(slot(&e, msg, "flags"), Value::Int(3));
+            assert_eq!(slot(&e, msg, "workSourceUid"), Value::Int(-1));
+            assert_eq!(
+                child(&e, msg, "mSendingThreadName"),
+                child(&e, messages, "mThreadName")
+            );
+            assert_eq!(child(&e, msg, "target"), child(&e, id, "mHandler"));
+            assert_eq!(child(&e, msg, "obj"), obj);
+            let event = child(&e, msg, "mEventId");
+            assert_eq!(e.atomic_long_value(event).unwrap(), flow);
+            if flow == 4 {
+                assert_eq!(child(&e, messages, "mLast"), if track { msg } else { 0 });
+            }
+            msg = child(&e, msg, "next");
+        }
+        assert_eq!(msg, 0);
+    }
+}
+
+#[test]
+fn failed_scheduling_never_publishes_partial_lists_or_frame_flags() {
+    let (mut e, id, messages, records) = frame_queue();
+    let action = child(&e, id, "mLock");
+    assert!(matches!(
+        callback::post_internal(&mut e, id, action, 0),
+        Err(Error::DeviceProfile(_))
+    ));
+    e.configure_message_queue_tail_tracking(true).unwrap();
+    assert!(e.configure_message_queue_tail_tracking(false).is_err());
+    assert!(
+        matches!(callback::post_internal(&mut e,id,action,0),Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("perfettoSdkTracingV2"))
+    );
+    e.configure_perfetto_sdk_tracing_v2(false).unwrap();
+    for name in ["mUseConcurrent", "mBlocked", "mQuitting"] {
+        for flag in [true, false] {
+            crate::java::constructors::assign(
+                &mut e,
+                messages,
+                "android/os/MessageQueue",
+                name,
+                "Z",
+                Value::Boolean(flag),
+            )
+            .unwrap();
+            if flag {
+                assert!(
+                    matches!(callback::post_internal(&mut e,id,action,0),Err(Error::JavaLinkingUnavailable(reason)) if reason.contains(name))
+                );
+            }
+        }
+    }
+    assert_eq!(slot(&e, id, "mFrameScheduled"), Value::Boolean(false));
+    assert_eq!(child(&e, records, "mHead"), 0);
+    assert_eq!(child(&e, messages, "mMessages"), 0);
+    let count = child(&e, messages, "mMessageCount");
+    assert_eq!(e.atomic_long_value(count).unwrap(), 0);
+    callback::post_internal(&mut e, id, action, i64::MAX).unwrap();
+    let record = child(&e, records, "mHead");
+    assert_eq!(
+        slot(&e, record, "dueTime"),
+        Value::Long(i64::MAX.wrapping_add(42))
+    );
+    assert_eq!(slot(&e, id, "mFrameScheduled"), Value::Boolean(true));
+}

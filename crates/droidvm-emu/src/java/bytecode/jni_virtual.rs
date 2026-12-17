@@ -42,6 +42,7 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         )?
         || crate::java::file_descriptor::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::looper::thread_declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::choreographer::callback::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::paint::instance::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::read_write_lock::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::time_unit::declared(e, class, name, descriptor)?
@@ -566,6 +567,11 @@ fn non_string(
     {
         return crate::java::bootstrap::intent_filter::invoke(e, receiver, &target.name, args)
             .map(Some);
+    }
+    if let Some(result) =
+        crate::java::bootstrap::choreographer::callback::invoke(e, target, receiver, args)?
+    {
+        return Ok(Some(result));
     }
     if let Some(result) =
         crate::java::bootstrap::paint::instance::invoke(e, target, receiver, args)?

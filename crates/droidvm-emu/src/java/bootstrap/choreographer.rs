@@ -1,4 +1,5 @@
 //! Android 16 Choreographer.java:90–170,280–282,334–359,369–380,407–408,465–466.
+pub(in crate::java) mod callback;
 mod timing;
 use super::class_value::store;
 use crate::java::{
@@ -180,6 +181,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             access_flags: 9,
             code: None,
         })
+        .chain(callback::definitions(owner))
         .chain((owner == CALLBACK).then(|| Method {
             name: "doFrame".into(),
             descriptor: "(J)V".into(),

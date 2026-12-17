@@ -157,6 +157,13 @@ pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
         None
     } else if reference::declared(engine, &key.class, &key.name, &key.descriptor)? {
         Some(reference::OWNER)
+    } else if super::bootstrap::choreographer::callback::declared(
+        engine,
+        &key.class,
+        &key.name,
+        &key.descriptor,
+    )? {
+        Some(super::bootstrap::choreographer::OWNER)
     } else if instance::declared(engine, &key.class, &key.name, &key.descriptor)? {
         Some(instance::OWNER)
     } else {

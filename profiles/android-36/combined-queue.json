@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 combined queue construction only. Installed only when this build variant is selected. No dispatch or polling.",
+  "coverage": "Android 16 combined queue construction and unblocked legacy asynchronous enqueue (234-256,1284-1402). Installed only when this build variant is selected. No dispatch or polling.",
   "classes": [
     {
       "name": "android/os/MessageQueue",

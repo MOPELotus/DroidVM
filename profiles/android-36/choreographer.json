@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Choreographer.java:90-380,407-408,465-466,901-905,1253-1274,1280-1290,1339-1347,1384-1393,1475-1479,1585-1586; DisplayEventReceiver.java:156-217; FrameInfo.java:42-102; HardwareRenderer.java:83-190,464,1060-1062. The no-vsync path needs an explicit guest clock, refresh rate and FPS divisor. No display events, frame execution or rendering.",
+  "coverage": "Android 16 Choreographer.java:90-380,407-408,465-466,582-604,672-695,842-872,901-905,1227-1240,1253-1274,1280-1290,1339-1347,1384-1393,1475-1479,1557-1563,1585-1586,1613-1633; DisplayEventReceiver.java:156-217; FrameInfo.java:42-102; HardwareRenderer.java:83-190,464,1060-1062. The no-vsync path needs an explicit guest clock, refresh rate and FPS divisor. No display events, frame execution or rendering.",
   "classes": [
     {
       "name": "android/view/Choreographer",
@@ -747,6 +747,38 @@
       "fields": [],
       "initializer": "empty",
       "source_declaration": "public interface FrameCallback"
+    },
+    {
+      "name": "android/view/Choreographer$CallbackRecord",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "next",
+          "descriptor": "Landroid/view/Choreographer$CallbackRecord;",
+          "flags": 1
+        },
+        {
+          "name": "dueTime",
+          "descriptor": "J",
+          "flags": 1
+        },
+        {
+          "name": "action",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 1
+        },
+        {
+          "name": "token",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
     }
   ]
 }

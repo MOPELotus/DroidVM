@@ -1,0 +1,285 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Choreographer.java:90-332,369-380,407-408,465-466. Static state, thread-local keys and callback tokens. Frame construction and scheduling are unavailable.",
+  "classes": [
+    {
+      "name": "android/view/Choreographer",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "Choreographer"
+        },
+        {
+          "name": "DEBUG_JANK",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEBUG_FRAMES",
+          "descriptor": "Z",
+          "flags": 26,
+          "seed": false
+        },
+        {
+          "name": "DEFAULT_FRAME_DELAY",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 10
+        },
+        {
+          "name": "sFrameDelay",
+          "descriptor": "J",
+          "flags": 74
+        },
+        {
+          "name": "sThreadInstance",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 26
+        },
+        {
+          "name": "mMainInstance",
+          "descriptor": "Landroid/view/Choreographer;",
+          "flags": 74
+        },
+        {
+          "name": "sSfThreadInstance",
+          "descriptor": "Ljava/lang/ThreadLocal;",
+          "flags": 26
+        },
+        {
+          "name": "USE_VSYNC",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "USE_FRAME_TIME",
+          "descriptor": "Z",
+          "flags": 26
+        },
+        {
+          "name": "SKIPPED_FRAME_WARNING_LIMIT",
+          "descriptor": "I",
+          "flags": 26
+        },
+        {
+          "name": "MSG_DO_FRAME",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "MSG_DO_SCHEDULE_VSYNC",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 1
+        },
+        {
+          "name": "MSG_DO_SCHEDULE_CALLBACK",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 2
+        },
+        {
+          "name": "FRAME_CALLBACK_TOKEN",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "VSYNC_CALLBACK_TOKEN",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mLooper",
+          "descriptor": "Landroid/os/Looper;",
+          "flags": 18
+        },
+        {
+          "name": "mHandler",
+          "descriptor": "Landroid/view/Choreographer$FrameHandler;",
+          "flags": 18
+        },
+        {
+          "name": "mDisplayEventReceiver",
+          "descriptor": "Landroid/view/Choreographer$FrameDisplayEventReceiver;",
+          "flags": 18
+        },
+        {
+          "name": "mCallbackPool",
+          "descriptor": "Landroid/view/Choreographer$CallbackRecord;",
+          "flags": 2
+        },
+        {
+          "name": "mCallbackQueues",
+          "descriptor": "[Landroid/view/Choreographer$CallbackQueue;",
+          "flags": 18
+        },
+        {
+          "name": "mFrameScheduled",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mCallbacksRunning",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mLastFrameTimeNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mLastNoOffsetFrameTimeNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mFrameIntervalNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mLastFrameIntervalNanos",
+          "descriptor": "J",
+          "flags": 2
+        },
+        {
+          "name": "mDebugPrintNextFrameTimeDelta",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mFPSDivisor",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mLastVsyncEventData",
+          "descriptor": "Landroid/view/DisplayEventReceiver$VsyncEventData;",
+          "flags": 18
+        },
+        {
+          "name": "mFrameData",
+          "descriptor": "Landroid/view/Choreographer$FrameData;",
+          "flags": 18
+        },
+        {
+          "name": "mInDoFrameCallback",
+          "descriptor": "Z",
+          "flags": 66
+        },
+        {
+          "name": "mBufferStuffingState",
+          "descriptor": "Landroid/view/Choreographer$BufferStuffingState;",
+          "flags": 18
+        },
+        {
+          "name": "mFrameInfo",
+          "descriptor": "Landroid/graphics/FrameInfo;",
+          "flags": 0
+        },
+        {
+          "name": "CALLBACK_TRACE_TITLES",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "CALLBACK_INPUT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "CALLBACK_ANIMATION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "CALLBACK_INSETS_ANIMATION",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "CALLBACK_TRAVERSAL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "CALLBACK_COMMIT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "CALLBACK_LAST",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 4
+        }
+      ],
+      "initializer": "choreographer"
+    },
+    {
+      "name": "android/view/Choreographer$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/ThreadLocal",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$2",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/ThreadLocal",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$3",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/view/Choreographer$4",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/Choreographer.java",
+      "source_sha256": "cce0388dee10e9c2ddb24ff50fc4c2c211d1f7d74d3085dcd4ca38518cbd6545",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

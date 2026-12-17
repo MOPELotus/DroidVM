@@ -13,6 +13,7 @@ pub(super) enum Initial {
     Plain,
     Stack,
     ReadHold,
+    Choreographer,
 }
 pub(super) fn classify(e: &Engine, key: u64) -> Result<Initial, Error> {
     let class = |id| {
@@ -24,6 +25,10 @@ pub(super) fn classify(e: &Engine, key: u64) -> Result<Initial, Error> {
     };
     match class(key) {
         Some(LOCAL) => Ok(Initial::Plain),
+        Some(
+            crate::java::bootstrap::choreographer::APP_KEY
+            | crate::java::bootstrap::choreographer::SF_KEY,
+        ) => Ok(Initial::Choreographer),
         Some(crate::java::bootstrap::read_write_lock::KEY) => Ok(Initial::ReadHold),
         Some(SUPPLIED)
             if class(reference(e, key, SUPPLIED, "supplier", TYPE)?) == Some(SUPPLIER) =>

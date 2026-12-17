@@ -32,6 +32,12 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
                     &key.name,
                     &key.descriptor,
                 )?)
+            || super::bootstrap::choreographer::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || super::bootstrap::trace::declared(e, &key.class, &key.name, &key.descriptor)?
             || log::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bootstrap::unmodifiable_map::declared(

@@ -7,6 +7,7 @@ pub(super) mod base64;
 mod base_locale;
 pub(super) mod character;
 pub(super) mod charset;
+pub(super) mod choreographer;
 pub(super) use charset::table::mutation as hash_map;
 mod class_not_found;
 mod class_value;

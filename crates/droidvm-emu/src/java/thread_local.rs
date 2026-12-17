@@ -227,6 +227,9 @@ impl Engine {
             Action::Get => match lookup {
                 lookup::Initial::Plain => Ok(0),
                 lookup::Initial::Stack => lookup::create(e),
+                lookup::Initial::Choreographer => {
+                    super::bootstrap::choreographer::initial_value(e, key)
+                }
                 lookup::Initial::ReadHold => {
                     super::bootstrap::read_write_lock::new_counter(e, peer)
                 }

@@ -233,6 +233,9 @@ fn collection_or_path(
         return crate::java::bootstrap::executors::invoke(e, &method.name, arguments)
             .map(|id| Some(Returned::Reference(id)));
     }
+    if class == crate::java::bootstrap::choreographer::OWNER {
+        return crate::java::bootstrap::choreographer::invoke(e, method, arguments).map(Some);
+    }
     if class == crate::java::bootstrap::trace::OWNER {
         return crate::java::bootstrap::trace::invoke(e, method, arguments).map(Some);
     }

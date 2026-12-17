@@ -76,6 +76,23 @@ pub(crate) fn contents(engine: &Engine, object: u64) -> Result<Arc<[u16]>, Error
         .ok_or_else(|| invalid("not a live String reference"))
 }
 
+// Android 16 String.java:3363–3381,2535–2549 and ART java_lang_String.cc:70–81.
+// A proper substring is fresh even when all UTF-16 units were removed.
+pub(crate) fn trim(e: &mut Engine, receiver: u64, units: &[u16]) -> Result<u64, Error> {
+    let mut start = 0;
+    let mut end = units.len();
+    while start < end && units[start] <= 0x20 {
+        start += 1;
+    }
+    while start < end && units[end - 1] <= 0x20 {
+        end -= 1;
+    }
+    if start == 0 && end == units.len() {
+        return Ok(receiver);
+    }
+    e.new_utf16_string(&units[start..end])
+}
+
 pub fn create(engine: &mut Engine, units: &[u16]) -> Result<u64, Error> {
     if units.len() > MAX_UNITS {
         return Err(invalid("string exceeds resource limit"));

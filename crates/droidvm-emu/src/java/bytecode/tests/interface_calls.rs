@@ -608,3 +608,59 @@ fn unmodifiable_map_factory_shares_backing_and_reuses_an_exact_view() {
         );
     }
 }
+
+#[test]
+fn dex_trim_only_strips_outer_units_through_space_and_preserves_raw_surrogates() {
+    let mut e = Engine::new().unwrap();
+    let ty = "Ljava/lang/String;";
+    let src = bootstrap_method_source(ty, "trim", ty, "L");
+    let unchanged = e.new_utf16_string(&[0x21, 0x20, 0x2003]).unwrap();
+    let empty = e.new_string("").unwrap();
+    let inner = [0xd800, 0, 0x20, 0xdc00, 0xa0];
+    let mut padded: Vec<u16> = (0..=0x20).collect();
+    padded.extend(inner);
+    padded.extend(0..=0x20);
+    let input = e.new_utf16_string(&padded).unwrap();
+    for opcode in [0x106e, 0x0174] {
+        let mut m = ordinary(
+            &format!("({ty}){ty}"),
+            1,
+            1,
+            &[opcode, 0, 0, 0x000c, 0x0011],
+        );
+        m.code.as_mut().unwrap().outgoing = 1;
+        let run = |e: &mut Engine, id| {
+            execute_static(OBJECT, &m, Some(&src), &[Register::Reference(id)], Some(e)).unwrap()
+        };
+        for id in [unchanged, empty] {
+            assert_eq!(run(&mut e, id), Returned::Reference(id));
+        }
+        let Returned::Reference(output) = run(&mut e, input) else {
+            panic!()
+        };
+        assert_eq!(&*crate::strings::contents(&e, output).unwrap(), &inner);
+        assert_ne!(run(&mut e, input), Returned::Reference(output));
+        assert_eq!(&*crate::strings::contents(&e, input).unwrap(), &padded);
+    }
+}
+
+#[test]
+fn jni_trim_preserves_an_empty_receiver_but_allocates_each_empty_slice() {
+    use crate::java::bytecode::file_jni_tests::{call, method, string};
+    let mut e = Engine::new().unwrap();
+    crate::jni::install_jvm(&mut e).unwrap();
+    let class = e.intern_class("java/lang/String").unwrap();
+    let trim = method(&mut e, class, "trim", "()Ljava/lang/String;");
+    let blank = e.new_string("\0\t\r\n ").unwrap();
+    let empty = e.intern_utf16_string(&[]).unwrap();
+    for slot in 34..=36 {
+        let same = call(&mut e, slot, &[empty, trim, 0]);
+        assert_eq!(call(&mut e, 24, &[same, empty]), 1);
+        let a = call(&mut e, slot, &[blank, trim, 0]);
+        let b = call(&mut e, slot, &[blank, trim, 0]);
+        assert_eq!(string(&mut e, a), "");
+        assert_eq!(call(&mut e, 24, &[a, b]), 0);
+        assert_eq!(call(&mut e, 24, &[a, empty]), 0);
+        assert_eq!(crate::jni::pending(&e), None);
+    }
+}

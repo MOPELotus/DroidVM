@@ -47,10 +47,10 @@ fn declarations() -> &'static [Declaration] {
         })
         .methods
 }
-// Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882 and 3929.
+// Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882, 3363–3381 and 3929.
 // charAt is native. The others have explicit VM implementations for their
 // Java bodies. No inherited method, overloaded name or static call is implied.
-const STRING_METHODS: [(&str, &str, u32); 24] = [
+const STRING_METHODS: [(&str, &str, u32); 25] = [
     ("valueOf", "(I)Ljava/lang/String;", 9),
     ("valueOf", "(J)Ljava/lang/String;", 9),
     ("valueOf", "(Z)Ljava/lang/String;", 9),
@@ -68,6 +68,7 @@ const STRING_METHODS: [(&str, &str, u32); 24] = [
     ("charAt", "(I)C", 0x101),
     ("subSequence", "(II)Ljava/lang/CharSequence;", 1),
     ("substring", "(II)Ljava/lang/String;", 1),
+    ("trim", "()Ljava/lang/String;", 1),
     ("equals", "(Ljava/lang/Object;)Z", 1),
     ("startsWith", "(Ljava/lang/String;)Z", 1),
     ("startsWith", "(Ljava/lang/String;I)Z", 1),

@@ -8,24 +8,6 @@ use super::{
 use crate::{strings, Engine, Error};
 const INFO: &str = "android/content/pm/ApplicationInfo";
 
-// String.trim removes only units up to U+0020. Preserve the input reference
-// when unchanged and do not round-trip through Unicode scalar values.
-fn trim(e: &mut Engine, id: u64) -> Result<u64, Error> {
-    if id == 0 {
-        return Ok(0);
-    }
-    let text = strings::contents(e, id)?;
-    let start = text.iter().position(|&c| c > 32).unwrap_or(text.len());
-    let end = text.iter().rposition(|&c| c > 32).map_or(start, |i| i + 1);
-    if start == 0 && end == text.len() {
-        return Ok(id);
-    }
-    if start == end {
-        return e.intern_utf16_string(&[]);
-    }
-    e.new_utf16_string(&text[start..end])
-}
-
 impl Engine {
     /// Run the Android 16 copy constructor on a completed base
     /// `ApplicationInfo`. A non-string label requires `CharSequence` dispatch.
@@ -43,8 +25,9 @@ impl Engine {
                     continue;
                 }
                 let value = match (owner, name.as_str(), field) {
-                    (ITEM, "name" | "nonLocalizedLabel", Value::Reference(text)) => {
-                        Value::Reference(trim(e, *text)?)
+                    (ITEM, "name" | "nonLocalizedLabel", Value::Reference(text)) if *text != 0 => {
+                        let contents = strings::contents(e, *text)?;
+                        Value::Reference(strings::trim(e, *text, &contents)?)
                     }
                     // These fields do not appear in the r1 copy constructor.
                     (INFO, "minAspectRatio" | "maxAspectRatio" | "mAppClassNamesByProcess", _) => {
@@ -116,6 +99,25 @@ mod tests {
         );
         assert_eq!(field(INFO, "maxAspectRatio", "F"), Value::FloatBits(0));
         assert!(matches!(field(INFO,"createTimestamp","J"),Value::Long(t) if t>=0));
+        let blank = e.new_string("\t ").unwrap();
+        assign(
+            &mut e,
+            original,
+            ITEM,
+            "name",
+            TEXT,
+            Value::Reference(blank),
+        )
+        .unwrap();
+        let empty = e.intern_utf16_string(&[]).unwrap();
+        let copy = e.copy_application_info(original).unwrap();
+        let Value::Reference(trimmed) =
+            e.java_instances.values[&copy].fields[&(ITEM.into(), "name".into(), TEXT.into())]
+        else {
+            panic!()
+        };
+        assert_ne!(trimmed, empty);
+        assert!(strings::contents(&e, trimmed).unwrap().is_empty());
         assert!(e.copy_application_info(name).is_err());
         assert!(e.copy_application_info(0).is_err());
     }

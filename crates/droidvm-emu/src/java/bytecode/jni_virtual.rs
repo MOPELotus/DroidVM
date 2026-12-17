@@ -997,6 +997,7 @@ fn string_call(
     let contents = strings::contents(e, receiver)?;
     let value = match (target.name.as_str(), args) {
         ("length", []) => Returned::Word(contents.len() as u32),
+        ("trim", []) => Returned::Reference(strings::trim(e, receiver, &contents)?),
         ("isEmpty", []) => Returned::Word(u32::from(contents.is_empty())),
         ("hashCode", []) => Returned::Word(strings::hash_code(e, receiver)?),
         ("toString", []) => Returned::Reference(receiver),

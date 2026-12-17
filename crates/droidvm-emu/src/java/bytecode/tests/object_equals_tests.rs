@@ -74,6 +74,26 @@ fn are_equal_identity_and_null_paths() {
     }
 }
 #[test]
+fn class_mirrors_inherit_identity_equality_without_an_instance_slot() {
+    let mut e = Engine::new().unwrap();
+    let array = e.intern_class("[Ljava/lang/String;").unwrap();
+    let same = e.intern_class("[Ljava/lang/String;").unwrap();
+    let other = e.intern_class("[Ljava/lang/Object;").unwrap();
+    let int = crate::java::types::resolve(&mut e, "Example", "I").unwrap();
+    let class = e.intern_class("java/lang/String").unwrap();
+    let text = e.new_string("java/lang/String").unwrap();
+    for (a, b, expected) in [
+        (array, same, 1),
+        (array, other, 0),
+        (int, int, 1),
+        (class, text, 0),
+        (int, class, 0),
+    ] {
+        assert_eq!(run(&mut e, a, b).unwrap(), Returned::Word(expected));
+    }
+}
+
+#[test]
 fn object_owner_dispatches_string_utf16_and_validates_handles() {
     let mut e = Engine::new().unwrap();
     let object_id = object(&mut e, "java/lang/Object");

@@ -50,7 +50,9 @@ impl<'a> Frame<'a> {
             )?;
             return Ok(None);
         }
-        if dynamic.starts_with('[') {
+        // Android 16 Object.java:205–206 and Class.java:191. Class is final
+        // and inherits Object.equals. VM mirrors live outside instance storage.
+        if dynamic.starts_with('[') || crate::java::types::is_mirror(engine, receiver) {
             self.pending_result = Some(super::Returned::Word(u32::from(receiver == other)));
             return Ok(None);
         }

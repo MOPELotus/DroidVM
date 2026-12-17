@@ -341,7 +341,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 完成上下文挂接后，宿主调用 `publish_primary_application` 校验主线程、包、上下文和应用之间的引用。
 首个应用按顺序写入外层上下文、应用列表、包实例、包名缓存和主线程的初始应用字段。重复发布会报错。
 
-清单解析接口 `droidvm_apk::application_providers` 按声明顺序返回 provider、进程、启用状态、初始化顺序和字符串元数据。它只读取声明，不执行组件。
+清单解析接口 `droidvm_apk::application_providers` 按声明顺序返回 provider、进程、启用状态、初始化顺序和带类型的元数据。字符串、布尔值、整数、浮点位模式与资源 ID 分开存储。它只读取声明，不执行组件。
 
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。
 

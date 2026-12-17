@@ -49,6 +49,17 @@ pub fn application_entry<R: Read + std::io::Seek>(
     axml::application_entry(&bytes)
 }
 
+/// Typed manifest values. Floats retain their exact IEEE 754 bits and
+/// resource IDs remain distinct from integer literals.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProviderValue {
+    Text(String),
+    Integer(i32),
+    Boolean(bool),
+    FloatBits(u32),
+    Resource(u32),
+}
+
 /// A provider declared directly inside the application. Class and process names
 /// preserve manifest spelling. Authorities are separated by semicolons.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,12 +69,12 @@ pub struct ProviderEntry {
     pub enabled: bool,
     pub process: Option<String>,
     pub init_order: i32,
-    pub meta_data: std::collections::BTreeMap<String, String>,
+    pub meta_data: std::collections::BTreeMap<String, ProviderValue>,
 }
 
 /// Read providers for a normal, unlocked-user startup in declaration order.
 /// The caller selects enabled providers for its process, then orders by
-/// descending initialization priority. Only literal string metadata is modeled.
+/// descending initialization priority. Resource IDs remain unresolved.
 pub fn application_providers<R: Read + std::io::Seek>(
     archive: &mut ZipArchive<R>,
 ) -> Result<Vec<ProviderEntry>, ApkError> {

@@ -1,7 +1,7 @@
 //! Android 16 ParsedProviderUtils.java:68–160,173–211,
 //! ParsedMainComponentUtils.java:64–99 and ParsingPackageUtils.java:3184–3209.
 use super::{invalid, string, u16_at, u32_at, walk, ApkError, Attributes};
-use crate::ProviderEntry;
+use crate::{ProviderEntry, ProviderValue};
 use std::collections::{BTreeMap, BTreeSet};
 
 const ANDROID: &str = "http://schemas.android.com/apk/res/android";
@@ -86,6 +86,25 @@ impl<'a> Fields<'a> {
             .ok_or_else(|| invalid("provider strings exceed limit"))?;
         Ok(value.to_owned())
     }
+    // Android 16 ParsingPackageUtils.java:3197–3217. A resource takes
+    // precedence over android:value. Resolving android:value references
+    // would require the guest resource configuration, so reject them here.
+    fn metadata_value(&self, budget: &mut usize) -> Result<ProviderValue, ApkError> {
+        if let Some(&(ty, id, _)) = self.values.get("resource") {
+            if ty != 1 || id >> 24 == 0 || id & 0x00ff_0000 == 0 {
+                return Err(invalid("invalid provider metadata resource ID"));
+            }
+            return Ok(ProviderValue::Resource(id));
+        }
+        match self.values.get("value") {
+            Some(&(3, _, _)) => self.text("value", budget).map(ProviderValue::Text),
+            Some(&(4, bits, _)) => Ok(ProviderValue::FloatBits(bits)),
+            Some(&(0x12, value, _)) => Ok(ProviderValue::Boolean(value != 0)),
+            Some(&(0x10..=0x1f, value, _)) => Ok(ProviderValue::Integer(value as i32)),
+            _ => Err(invalid("missing or unsupported provider metadata value")),
+        }
+    }
+
     fn provider(&self, budget: &mut usize) -> Result<ProviderEntry, ApkError> {
         self.boolean("exported", false)?;
         self.boolean("directBootAware", false)?;
@@ -184,11 +203,8 @@ pub(crate) fn parse(data: &[u8]) -> Result<Vec<ProviderEntry>, ApkError> {
             }
             3 if metadata => {
                 let fields = Fields::read(&attrs)?;
-                if fields.values.contains_key("resource") {
-                    return Err(invalid("unsupported provider meta-data resource"));
-                }
                 let name = fields.text("name", &mut budget)?;
-                let value = fields.text("value", &mut budget)?;
+                let value = fields.metadata_value(&mut budget)?;
                 let entry = providers
                     .last_mut()
                     .ok_or_else(|| invalid("missing provider"))?;
@@ -317,7 +333,10 @@ mod tests {
                 enabled: false,
                 process: Some(":worker".into()),
                 init_order: -4,
-                meta_data: BTreeMap::from([("example.Key".into(), "example.Value".into())])
+                meta_data: BTreeMap::from([(
+                    "example.Key".into(),
+                    ProviderValue::Text("example.Value".into())
+                )])
             }
         );
         assert!(entries[1].enabled);
@@ -363,11 +382,44 @@ mod tests {
     }
 
     #[test]
+    fn metadata_preserves_types_and_resource_precedence() {
+        let values = [
+            ([15, 7, NONE, INT, u32::MAX], ProviderValue::Integer(-1)),
+            ([15, 7, NONE, BOOL, 1], ProviderValue::Boolean(true)),
+            (
+                [15, 7, NONE, 0x1c00_0008, 0xff00_0000],
+                ProviderValue::Integer(-16_777_216),
+            ),
+            (
+                [15, 7, NONE, 0x0400_0008, 0x8000_0000],
+                ProviderValue::FloatBits(0x8000_0000),
+            ),
+            (
+                [15, 8, NONE, 0x0100_0008, 0x7f01_0001],
+                ProviderValue::Resource(0x7f01_0001),
+            ),
+        ];
+        for (attr, expected) in values {
+            let bytes = manifest(|xml| {
+                start(xml, 18, &[NAME, AUTH]);
+                let mut attrs = vec![KEY, attr];
+                if attr[1] == 8 {
+                    attrs.push(VALUE);
+                }
+                start(xml, 19, &attrs);
+                end(xml, 19);
+                end(xml, 18);
+            });
+            assert_eq!(parse(&bytes).unwrap()[0].meta_data["example.Key"], expected);
+        }
+    }
+
+    #[test]
     fn rejects_duplicate_authorities_and_unrepresentable_metadata() {
         for metadata in [
             vec![KEY],
             vec![KEY, VALUE, VALUE],
-            vec![KEY, [15, 7, NONE, INT, 1]],
+            vec![KEY, [15, 7, NONE, 0x0100_0008, 0x7f01_0000]],
             vec![KEY, [15, 8, NONE, 0x0100_0008, 1]],
         ] {
             let bytes = manifest(|xml| {

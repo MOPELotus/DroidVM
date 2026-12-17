@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 property and IPC cache class initialization and abstract query handler construction. No service calls.",
+  "coverage": "Android 16 IPC class initialization, query handler construction and the initial current user ID cache with lazy nonce backing. No cache query or service calls.",
   "classes": [
     {
       "name": "android/app/PropertyInvalidatedCache",
@@ -324,6 +324,169 @@
       "flags": 1025,
       "default_method_headers": [],
       "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/PropertyInvalidatedCache$CacheMap",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache;",
+          "flags": 4112
+        },
+        {
+          "name": "mCache",
+          "descriptor": "Landroid/util/SparseArray;",
+          "flags": 18
+        },
+        {
+          "name": "mIsolated",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mStatistics",
+          "descriptor": "Z",
+          "flags": 18
+        },
+        {
+          "name": "mUidSeen",
+          "descriptor": "Landroid/util/SparseBooleanArray;",
+          "flags": 18
+        },
+        {
+          "name": "mShadowCache",
+          "descriptor": "Landroid/util/ArraySet;",
+          "flags": 18
+        },
+        {
+          "name": "mShadowHits",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mShadowMisses",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mShadowSelfHits",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mSelfUid",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mTestMode",
+          "descriptor": "Z",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/PropertyInvalidatedCache$NonceHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 16
+        },
+        {
+          "name": "mLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 20
+        },
+        {
+          "name": "mInvalidated",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mCorkedInvalidates",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mCorks",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "mTestMode",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "mShadowNonce",
+          "descriptor": "J",
+          "flags": 4
+        },
+        {
+          "name": "mWatchers",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/PropertyInvalidatedCache$NonceSysprop",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "android/app/PropertyInvalidatedCache$NonceHandler",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mHandle",
+          "descriptor": "Landroid/os/SystemProperties$Handle;",
+          "flags": 66
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/PropertyInvalidatedCache$NonceSharedMem",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "android/app/PropertyInvalidatedCache$NonceHandler",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mStore",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache$NonceStore;",
+          "flags": 66
+        },
+        {
+          "name": "mHandle",
+          "descriptor": "I",
+          "flags": 66
+        },
+        {
+          "name": "mShortName",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        }
+      ],
       "initializer": "empty"
     }
   ]

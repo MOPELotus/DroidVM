@@ -1,4 +1,5 @@
 //! Android 16 PropertyInvalidatedCache.java:201–225,279–361,1183–1202.
+mod current;
 use super::{class_value::store, new_default};
 use crate::java::{arrays, classes::State, fields::Operand};
 use crate::{Engine, Error};

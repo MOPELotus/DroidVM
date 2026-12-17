@@ -420,7 +420,7 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `ActivityManager.MemoryInfo` 与 `RunningAppProcessInfo` 支持空构造和各自的 CREATOR 初始化。实例只包含构造默认值，不查询系统进程或内存。
 
-`PropertyInvalidatedCache` 按显式客体标志初始化共享内存开关、缓存登记表和处理器表，缺少实际读取的标志时报错。
+`PropertyInvalidatedCache` 按显式客体标志初始化共享内存开关、缓存登记表和处理器表，缺少实际读取的标志时报错。 `Engine::new_current_user_cache` 以给定 QueryHandler 建立当前用户缓存，按标志配置 UID 隔离与统计，登记失效处理器。尚不执行服务查询。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。
 清单工厂的 `instantiateClassLoader` 和 `instantiateApplication` 按虚方法分派，可继承或调用父类实现。单加载器模式拒绝返回空值或未绑定加载器。
 

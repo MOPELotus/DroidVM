@@ -33,3 +33,5 @@ sed 's| android:label="@string/app_name"||' "$src/AndroidManifest.xml" > "$tmp/A
 build_apk nores "$tmp/AndroidManifest.xml"
 sed 's|<application |<application android:appComponentFactory=".ProbeFactory" |' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
 build_apk factory "$tmp/AndroidManifest.xml" "$tmp/resources.zip"
+sed 's| android:name=".ProbeApp"||;s| android:debuggable="false"||' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
+build_apk default "$tmp/AndroidManifest.xml" "$tmp/resources.zip"

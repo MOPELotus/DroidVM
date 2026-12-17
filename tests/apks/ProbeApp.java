@@ -7,9 +7,24 @@ public final class ProbeApp extends Application {
     private String attached;
     private static String published;
 
+    private static int sequence;
+
+    static {
+        sequence = 1;
+    }
+
+    public ProbeApp() {
+        sequence = sequence * 10 + 2;
+    }
+
+    public static int sequence() {
+        return sequence;
+    }
+
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        sequence = sequence * 10 + 3;
         try {
             attached = (String) Class.forName("android.app.ActivityThread")
                     .getDeclaredMethod("currentProcessName").invoke(null);
@@ -22,6 +37,7 @@ public final class ProbeApp extends Application {
     public void onCreate() {
         super.onCreate();
         published = attached;
+        sequence = sequence * 10 + 4;
     }
 
     public static String publishedName() {

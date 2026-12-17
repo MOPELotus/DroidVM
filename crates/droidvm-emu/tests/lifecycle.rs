@@ -91,7 +91,25 @@ fn manifest_factory_selects_loader_once_and_inherits_application_construction() 
     verify_publication("factory.apk", 1)
 }
 
-fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn manifest_without_a_custom_application_uses_the_framework_default() -> Result<()> {
+    let (mut e, app) = attached("default.apk")?;
+    assert_eq!(e.resolve_application_class()?, "android/app/Application");
+    e.call_application_on_create(app)?;
+    // Reading the unused probe initializes it, but cannot have constructed it.
+    assert_sequence(&mut e, 1)
+}
+
+fn assert_sequence(e: &mut Engine, expected: i32) -> Result<()> {
+    let NativeReturn::Int(actual) = e.call_static_java(CLASS, "sequence", "()I", &[])? else {
+        panic!("expected an integer lifecycle sequence");
+    };
+    assert_eq!(actual, expected);
+    Ok(())
+}
+
+fn attached(filename: &str) -> Result<(Engine, u64)> {
     let mut e = engine(filename)?;
     e.prepare_main_looper()?;
     let at = e.new_detached_activity_thread()?;
@@ -103,10 +121,17 @@ fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
     let app = e.instantiate_package_application(pkg)?;
     e.attach_application_context(app, context)?;
     e.publish_primary_application(at, pkg, context, app)?;
+    Ok((e, app))
+}
+
+fn verify_publication(filename: &str, expected_calls: i32) -> Result<()> {
+    let (mut e, app) = attached(filename)?;
+    assert_sequence(&mut e, 123)?;
     let read =
         |e: &mut Engine| e.call_static_java(CLASS, "publishedName", "()Ljava/lang/String;", &[]);
     assert!(matches!(read(&mut e)?, NativeReturn::Reference(0)));
     e.call_application_on_create(app)?;
+    assert_sequence(&mut e, 1234)?;
     let NativeReturn::Reference(name) = read(&mut e)? else {
         panic!("expected Java String")
     };

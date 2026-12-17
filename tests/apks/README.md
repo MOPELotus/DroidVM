@@ -32,3 +32,9 @@ and AAPT2 emits an empty table. Both APKs must publish the same process name.
 `factory.apk` declares `ProbeFactory`, which calls the base loader factory
 and inherits application construction. Its counter must record exactly one
 loader selection. In the other two APKs it must stay at zero.
+
+The probe records class initialization, construction, attachment and
+`onCreate` as decimal digits 1 through 4 in execution order. The tests
+expect 123 before the callback and 1234 after it. In `default.apk` the
+manifest omits both the application class and the debuggable flag. The
+framework application runs and the probe stays unconstructed.

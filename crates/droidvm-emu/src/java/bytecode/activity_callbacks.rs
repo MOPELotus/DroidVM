@@ -1,4 +1,4 @@
-//! Android 16 Application.java:58–59,70–216,300–304.
+//! Android 16 Application.java:58–59,70–216,300–310.
 use super::{native_virtual, Frame, Register};
 use crate::java::{
     array_list, assignability,
@@ -11,17 +11,25 @@ use droidvm_apk::dex::{MemberReference, Method};
 
 const APP: &str = "android/app/Application";
 const CALLBACK: &str = "android/app/Application$ActivityLifecycleCallbacks";
-pub(super) const REGISTER: &str = "registerActivityLifecycleCallbacks";
-pub(super) const SIGNATURE: &str = "(Landroid/app/Application$ActivityLifecycleCallbacks;)V";
+const UNREGISTER: &str = "unregisterActivityLifecycleCallbacks";
+const REGISTER: &str = "registerActivityLifecycleCallbacks";
+const SIGNATURE: &str = "(Landroid/app/Application$ActivityLifecycleCallbacks;)V";
+
+pub(super) fn matches_target(target: &MemberReference) -> bool {
+    matches!(target.name.as_str(), REGISTER | UNREGISTER) && target.descriptor == SIGNATURE
+}
 
 pub(in crate::java) fn definitions(owner: &str) -> Vec<Method> {
     if owner == APP {
-        return vec![Method {
-            name: REGISTER.into(),
-            descriptor: SIGNATURE.into(),
-            access_flags: 1,
-            code: None,
-        }];
+        return [REGISTER, UNREGISTER]
+            .into_iter()
+            .map(|name| Method {
+                name: name.into(),
+                descriptor: SIGNATURE.into(),
+                access_flags: 1,
+                code: None,
+            })
+            .collect();
     }
     if owner != CALLBACK {
         return Vec::new();
@@ -62,7 +70,7 @@ pub(in crate::java) fn definitions(owner: &str) -> Vec<Method> {
     methods
 }
 
-pub(super) fn register(
+pub(super) fn invoke(
     e: &mut Engine,
     caller: &str,
     target: &MemberReference,
@@ -98,7 +106,11 @@ pub(super) fn register(
     let Operand::Reference(list) = fields::read_instance(e, APP, &field, 2, receiver)? else {
         return Err(Error::InvalidJavaField(field.name));
     };
-    monitor::synchronized(e, list, |vm| array_list::append(vm, list, callback))?;
+    monitor::synchronized(e, list, |vm| match target.name.as_str() {
+        REGISTER => array_list::append(vm, list, callback),
+        UNREGISTER => array_list::remove_first(vm, list, callback).map(|_| ()),
+        _ => Err(Error::InvalidJavaMethod(target.name.clone())),
+    })?;
     Ok(None)
 }
 
@@ -126,7 +138,7 @@ mod tests {
             panic!("expected callback list");
         };
         let invoke = |e: &mut Engine, callback| {
-            register(
+            invoke(
                 e,
                 APP,
                 &target,

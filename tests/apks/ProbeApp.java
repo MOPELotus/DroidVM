@@ -6,6 +6,7 @@ import android.content.Context;
 import android.os.Bundle;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks {
+    private int comparisons;
     private String attached;
     private static String published;
 
@@ -45,8 +46,21 @@ public final class ProbeApp extends Application implements Application.ActivityL
             throw new IllegalStateException("wrong application identity");
         }
         registerActivityLifecycleCallbacks(this);
+        registerActivityLifecycleCallbacks(this);
+        unregisterActivityLifecycleCallbacks(this);
+        unregisterActivityLifecycleCallbacks(this);
+        unregisterActivityLifecycleCallbacks(this);
+        if (comparisons != 2) {
+            throw new IllegalStateException("callback removal count");
+        }
         published = attached;
         sequence = sequence * 10 + 4;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        comparisons++;
+        return this == other;
     }
 
     @Override public void onActivityCreated(Activity activity, Bundle state) {}

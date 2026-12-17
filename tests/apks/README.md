@@ -15,8 +15,8 @@ Devices enforcing non-SDK restrictions may reject that reflection.
 Call `ProbeApp.publishedName()` with descriptor `()Ljava/lang/String;`
 after attachment and again after `onCreate()` returns. Expect null on the
 first call and `org.droidvm.lifecycle` on the second. The guest registers
-itself for activity lifecycle callbacks before
-writing the static field in `onCreate()`.
+itself twice, unregisters three times and checks that its own `equals`
+ran exactly twice before publishing the field in `onCreate()`.
 
 Run the host-side assertions after building the APK.
 

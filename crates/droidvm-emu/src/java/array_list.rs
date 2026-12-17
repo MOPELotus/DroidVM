@@ -208,6 +208,43 @@ pub(super) fn append(e: &mut Engine, id: u64, item: u64) -> Result<(), Error> {
     Ok(())
 }
 
+// Android 16 ArrayList.java:702–732. Search using the argument's equals,
+// then shift only the suffix and drop the stale final reference.
+pub(super) fn remove_first(e: &mut Engine, id: u64, item: u64) -> Result<bool, Error> {
+    let list = storage(e, id)?;
+    for index in 0..list.size {
+        let element = arrays::get_reference(e, list.data, index)?;
+        let equal = search_equals(e, item, element)?;
+        if storage(e, id)?.mod_count != list.mod_count {
+            return Err(Error::JavaLinkingUnavailable(
+                "reentrant ArrayList mutation during removal".into(),
+            ));
+        }
+        if !equal {
+            continue;
+        }
+        let size = list.size - 1;
+        let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+        fields.insert(
+            key(BASE, "modCount", "I"),
+            Value::Int(list.mod_count.wrapping_add(1)),
+        );
+        for dst in index..size {
+            let next = arrays::get_reference(e, list.data, dst + 1)?;
+            arrays::put_reference(e, list.data, dst, next)?;
+        }
+        e.java_instances
+            .values
+            .get_mut(&id)
+            .unwrap()
+            .fields
+            .insert(key(LIST, "size", "I"), Value::Int(size));
+        arrays::put_reference(e, list.data, size, 0)?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 pub(super) fn contents(e: &Engine, id: u64) -> Result<Vec<u64>, Error> {
     let list = storage(e, id)?;
     let mut items = Vec::new();
@@ -223,6 +260,27 @@ pub(super) fn contents(e: &Engine, id: u64) -> Result<Vec<u64>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remove_first_compares_by_value_and_clears_one_slot_without_reallocating() {
+        let mut e = Engine::new().unwrap();
+        let id = new(&mut e).unwrap();
+        let a = e.new_string("item").unwrap();
+        let b = e.new_string("item").unwrap();
+        assert_ne!(a, b);
+        for value in [0, a, id, b] {
+            append(&mut e, id, value).unwrap();
+        }
+        let data = storage(&e, id).unwrap().data;
+        assert!(remove_first(&mut e, id, b).unwrap());
+        assert_eq!(contents(&e, id).unwrap(), [0, id, b]);
+        assert_eq!(arrays::get_reference(&e, data, 3).unwrap(), 0);
+        assert!(remove_first(&mut e, id, 0).unwrap());
+        assert!(!remove_first(&mut e, id, 0).unwrap());
+        assert_eq!(contents(&e, id).unwrap(), [id, b]);
+        let list = storage(&e, id).unwrap();
+        assert_eq!((list.data, list.size, list.mod_count), (data, 2, 6));
+    }
 
     #[test]
     fn appends_keep_order_identity_and_only_replace_full_arrays() {
@@ -662,9 +720,12 @@ fn search_equals(e: &mut Engine, item: u64, element: u64) -> Result<bool, Error>
         };
         let (owner, _) = linking::virtual_method(e, LIST, &target, item, Dispatch::Virtual)?;
         if owner != "java/lang/Object" {
-            return Err(Error::JavaLinkingUnavailable(
-                "ArrayList.contains requires unsupported custom equals".into(),
-            ));
+            use super::bytecode::{host_instance_invoke, Register, Returned};
+            let args = [Register::Reference(item), Register::Reference(element)];
+            return match host_instance_invoke(e, LIST, &target, &args)? {
+                Returned::Word(v) => Ok(v != 0),
+                _ => Err(invalid("non-boolean result from equals")),
+            };
         }
         item == element
     })

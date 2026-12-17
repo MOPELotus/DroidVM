@@ -273,10 +273,8 @@ impl<'a> Frame<'a> {
         if super::factory::matches_target(&target) {
             return self.invoke_factory(engine, &target, args, dispatch);
         }
-        if target.name == super::activity_callbacks::REGISTER
-            && target.descriptor == super::activity_callbacks::SIGNATURE
-        {
-            let result = super::activity_callbacks::register(
+        if super::activity_callbacks::matches_target(&target) {
+            let result = super::activity_callbacks::invoke(
                 engine,
                 &self.class,
                 &target,

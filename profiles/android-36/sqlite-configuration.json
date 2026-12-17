@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 SQLiteDatabaseConfiguration.java:43\u2013165,218\u2013220,231\u2013236. Initial configuration, ASCII email redaction and in-memory name check.",
+  "coverage": "Android 16 SQLiteDatabaseConfiguration.java:43\u2013165,218\u2013220,231\u2013236. Initial and copy constructors, ASCII email redaction and in-memory name check.",
   "classes": [
     {
       "name": "android/database/sqlite/SQLiteDatabaseConfiguration",

@@ -1,4 +1,5 @@
 //! Android 16 SQLiteDatabaseConfiguration.java:43–165,218–220,231–236.
+mod copy;
 use super::{class_value::store, locale_list, new_default};
 use crate::java::{
     constructors::{assign, class_value::construct, throwable},
@@ -7,6 +8,7 @@ use crate::java::{
     values::Value,
 };
 use crate::{strings, Engine, Error};
+pub(in crate::java) use copy::copy;
 
 pub(in crate::java) const OWNER: &str = "android/database/sqlite/SQLiteDatabaseConfiguration";
 const STRING: &str = "Ljava/lang/String;";
@@ -108,6 +110,11 @@ impl Engine {
     pub fn new_sqlite_configuration(&mut self, path: u64, flags: i32) -> Result<u64, Error> {
         new(self, path, flags)
     }
+    /// Construct a separate SQLite configuration with the same parameter values.
+    pub fn copy_sqlite_configuration(&mut self, other: u64) -> Result<u64, Error> {
+        copy(self, other)
+    }
+
     /// Test the exact case-insensitive Android in-memory name.
     pub fn sqlite_is_in_memory(&self, configuration: u64) -> Result<bool, Error> {
         is_in_memory(self, configuration)
@@ -117,7 +124,7 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn engine() -> Engine {
+    pub(super) fn engine() -> Engine {
         let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
         crate::jni::start_main(&mut e).unwrap();
         e.configure_java_properties(crate::java_properties::fixture_plan(&[

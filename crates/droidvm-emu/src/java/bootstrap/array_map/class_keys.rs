@@ -289,3 +289,36 @@ pub(in crate::java::bootstrap) fn lookup_string(
     }
     Ok(0)
 }
+
+// ArrayMap.java:405–420,707–716. The destination is a fresh mutable
+// zero-capacity map. The arrays are new but keys and values keep identity.
+pub(in crate::java::bootstrap) fn copy_into_fresh(
+    e: &mut Engine,
+    dest: u64,
+    src: u64,
+) -> Result<(), Error> {
+    let mut out = Table::read(e, dest)?;
+    let input = Table::storage(e, src, false)?;
+    if dest == src || out.size != 0 || out.capacity != 0 {
+        return Err(invalid());
+    }
+    if input.size == 0 {
+        return Ok(());
+    }
+    (out.hashes, out.entries) = allocate_storage(e, input.size)?;
+    for i in 0..input.size {
+        let key = arrays::get_reference(e, input.entries, 2 * i)?;
+        let value = arrays::get_reference(e, input.entries, 2 * i + 1)?;
+        out.write(e, i, input.hash(e, i)?, key, value)?;
+    }
+    assign(e, dest, MAP, "mHashes", "[I", Value::Reference(out.hashes))?;
+    assign(
+        e,
+        dest,
+        MAP,
+        "mArray",
+        OBJECTS,
+        Value::Reference(out.entries),
+    )?;
+    assign(e, dest, MAP, "mSize", "I", Value::Int(input.size))
+}

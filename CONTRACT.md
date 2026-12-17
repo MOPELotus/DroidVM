@@ -527,6 +527,8 @@ PatternNative 将已编译程序与客体原生分配登记关联，句柄只在
 
 SQLiteDatabaseConfiguration 使用客体默认语言，独立分配集合，并按文件名生成去除邮箱信息的标签。含 @ 的非 ASCII 路径尚未支持。
 
+配置复制重建容器并保留元素引用，不复制截断 WAL 的临时状态。
+
 文件数据库复用原始打开参数，内存数据库从参数副本重建并添加创建标志，空闲超时采用 Builder 默认值。
 
 `File.getCanonicalPath()` 和 `getCanonicalFile()` 在客体挂载目录内规范化路径，可包含尚不存在的尾段。无效路径和超长路径抛出 IOException，越出挂载点或启用规范路径缓存时显式报错。

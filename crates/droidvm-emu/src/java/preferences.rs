@@ -1,4 +1,4 @@
-//! Android 16, single-process, string and boolean preferences with staged edits. The VM performs
+//! Android 16, single-process, preferences for strings, booleans and string sets. The VM performs
 //! loading synchronously and maintains a shared view per package/file.
 use super::{
     bytecode::{Register, Returned},
@@ -12,6 +12,7 @@ use droidvm_apk::dex::{MemberReference, Method};
 use std::collections::HashMap;
 
 mod editor;
+use super::bytecode::hash_set::snapshot as sets;
 pub(super) const INTERFACE: &str = "android/content/SharedPreferences";
 const IMPL: &str = "android/app/SharedPreferencesImpl";
 const CONTEXT: &str = "android/app/ContextImpl";
@@ -21,6 +22,10 @@ const GET: &str = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;";
 
 const METHODS: &[(&str, &str)] = &[
     ("getString", GET),
+    (
+        "getStringSet",
+        "(Ljava/lang/String;Ljava/util/Set;)Ljava/util/Set;",
+    ),
     ("getBoolean", "(Ljava/lang/String;Z)Z"),
     ("edit", "()Landroid/content/SharedPreferences$Editor;"),
 ];
@@ -37,11 +42,12 @@ pub(super) fn interface(target: &MemberReference) -> Option<&'static str> {
 }
 
 #[derive(Clone, Copy, Debug)]
-enum Preference<T> {
+enum Preference<T, S = T> {
+    StringSet(S),
     String(T),
     Boolean(bool),
 }
-type Entries<T> = HashMap<Option<Vec<u16>>, Preference<T>>;
+type Entries<T, S = T> = HashMap<Option<Vec<u16>>, Preference<T, S>>;
 
 #[derive(Clone, Debug)]
 struct Snapshot {
@@ -74,7 +80,7 @@ impl Engine {
     }
 }
 
-// SharedPreferences.java:287,362 and SharedPreferencesImpl.java:307–313,350–356.
+// SharedPreferences.java:287,306,362 and SharedPreferencesImpl.java:307–323,350–356.
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> {
     let methods: &[_] = match owner {
         INTERFACE | IMPL => METHODS,
@@ -244,6 +250,13 @@ fn load(e: &mut Engine, path: &str) -> Result<Entries<u64>, Error> {
     for (key, value) in parse(&bytes)? {
         let entry = match value {
             Preference::String(s) => Preference::String(e.new_string(&s)?),
+            Preference::StringSet(values) => {
+                let ids = values
+                    .iter()
+                    .map(|value| e.new_string(value))
+                    .collect::<Result<Vec<_>, _>>()?;
+                Preference::StringSet(sets::copy_strings(e, ids)?)
+            }
             Preference::Boolean(v) => Preference::Boolean(v),
         };
         entries.insert(key, entry);
@@ -283,7 +296,7 @@ fn snapshot(e: &Engine, path: &str) -> Result<Option<std::sync::Arc<[u8]>>, Erro
 
 // XmlUtils.java:967–972,1053–1066,1554–1585. A missing name is a null key.
 // Treat unsupported encodings and value types as gaps, never as missing keys.
-fn parse(bytes: &[u8]) -> Result<Entries<String>, Error> {
+fn parse(bytes: &[u8]) -> Result<Entries<String, Vec<String>>, Error> {
     let input = std::str::from_utf8(bytes).map_err(|_| unsupported("non-UTF8 XML"))?;
     let document =
         roxmltree::Document::parse(input).map_err(|_| unsupported("invalid preferences XML"))?;
@@ -300,12 +313,13 @@ fn parse(bytes: &[u8]) -> Result<Entries<String>, Error> {
         }
         if !child.is_element()
             || child.tag_name().namespace().is_some()
-            || child.children().any(|n| n.is_element())
+            || (!child.has_tag_name("set") && child.children().any(|n| n.is_element()))
         {
             return Err(unsupported("invalid XML value"));
         }
         let name = child.attribute("name").map(|s| s.encode_utf16().collect());
         let value = match child.tag_name().name() {
+            "set" => Preference::StringSet(parse_set(child)?),
             "string" => Preference::String(
                 child
                     .children()
@@ -322,9 +336,39 @@ fn parse(bytes: &[u8]) -> Result<Entries<String>, Error> {
                 };
                 Preference::Boolean(value)
             }
-            _ => return Err(unsupported("expected string or boolean XML value")),
+            _ => {
+                return Err(unsupported(
+                    "expected string, string set or boolean XML value",
+                ))
+            }
         };
         values.insert(name, value);
+    }
+    Ok(values)
+}
+
+// XmlUtils.java:1201–1226,1633–1638. Nested names are ignored.
+fn parse_set(node: roxmltree::Node<'_, '_>) -> Result<Vec<String>, Error> {
+    let mut values = Vec::new();
+    for child in node.children() {
+        if child.is_comment()
+            || child.is_text() && child.text().unwrap_or_default().trim().is_empty()
+        {
+            continue;
+        }
+        if !child.has_tag_name("string")
+            || child.tag_name().namespace().is_some()
+            || child.children().any(|n| n.is_element())
+        {
+            return Err(unsupported("non-string XML set member"));
+        }
+        values.push(
+            child
+                .children()
+                .filter(roxmltree::Node::is_text)
+                .filter_map(|n| n.text())
+                .collect(),
+        );
     }
     Ok(values)
 }
@@ -360,7 +404,7 @@ pub(super) fn invoke(
 ) -> Result<Returned, Error> {
     match method {
         "edit" if args.is_empty() => return editor::create(e, id),
-        "getString" | "getBoolean" => {}
+        "getString" | "getBoolean" | "getStringSet" => {}
         _ => return editor::stage(e, id, method, args),
     }
     let [name, default] = args else {
@@ -368,6 +412,19 @@ pub(super) fn invoke(
     };
     let entry = loaded(e, id)?.values.get(&key(e, name)?).copied();
     let message = match (method, default) {
+        // SharedPreferencesImpl.java:317–323. Return the stored object directly.
+        ("getStringSet", default) => {
+            let default = reference(default)?;
+            if !super::assignability::reference(e, default, "Ljava/util/Set;")? {
+                return Err(Error::InvalidJavaMethod("expected a Set default".into()));
+            }
+            match entry {
+                None => return Ok(Returned::Reference(default)),
+                Some(Preference::StringSet(v)) => return Ok(Returned::Reference(v)),
+                Some(Preference::String(_)) => "java.lang.String cannot be cast to java.util.Set",
+                Some(Preference::Boolean(_)) => "java.lang.Boolean cannot be cast to java.util.Set",
+            }
+        }
         ("getString", default) => {
             let default = reference(default)?;
             if default != 0 {
@@ -376,6 +433,9 @@ pub(super) fn invoke(
             match entry {
                 None => return Ok(Returned::Reference(default)),
                 Some(Preference::String(v)) => return Ok(Returned::Reference(v)),
+                Some(Preference::StringSet(_)) => {
+                    "java.util.HashSet cannot be cast to java.lang.String"
+                }
                 Some(Preference::Boolean(_)) => {
                     "java.lang.Boolean cannot be cast to java.lang.String"
                 }
@@ -384,6 +444,9 @@ pub(super) fn invoke(
         ("getBoolean", Register::Word(default @ 0..=1)) => match entry {
             None => return Ok(Returned::Word(*default)),
             Some(Preference::Boolean(v)) => return Ok(Returned::Word(u32::from(v))),
+            Some(Preference::StringSet(_)) => {
+                "java.util.HashSet cannot be cast to java.lang.Boolean"
+            }
             Some(Preference::String(_)) => "java.lang.String cannot be cast to java.lang.Boolean",
         },
         _ => {

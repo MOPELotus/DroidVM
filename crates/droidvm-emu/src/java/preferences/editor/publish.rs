@@ -16,6 +16,15 @@ pub(in crate::java::preferences) struct Write {
 fn same(e: &Engine, left: Preference<u64>, right: Preference<u64>) -> Result<bool, Error> {
     Ok(match (left, right) {
         (Preference::Boolean(x), Preference::Boolean(y)) => x == y,
+        (Preference::StringSet(first), Preference::StringSet(second)) => {
+            let contents = |id| {
+                super::super::sets::elements(e, id)?
+                    .into_iter()
+                    .map(|v| strings::contents(e, v))
+                    .collect::<Result<std::collections::HashSet<_>, Error>>()
+            };
+            first == second || contents(first)? == contents(second)?
+        }
         (Preference::String(x), Preference::String(y)) => {
             x == y || strings::contents(e, x)? == strings::contents(e, y)?
         }

@@ -8,6 +8,7 @@
 //!
 //! Source: Android 16 libcore `HashSet.java`, `HashMap.java`.
 pub(in crate::java) mod linked;
+pub(in crate::java) mod snapshot;
 use super::Returned;
 use crate::java::{
     arrays,

@@ -22,6 +22,10 @@ pub(super) const METHODS: &[(&str, &str)] = &[
         "remove",
         "(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;",
     ),
+    (
+        "putStringSet",
+        "(Ljava/lang/String;Ljava/util/Set;)Landroid/content/SharedPreferences$Editor;",
+    ),
     ("clear", "()Landroid/content/SharedPreferences$Editor;"),
     ("commit", "()Z"),
     ("apply", "()V"),
@@ -89,6 +93,19 @@ pub(super) fn stage(
         ("remove", [key]) => Some((key, None)),
         ("putBoolean", [key, Register::Word(value @ 0..=1)]) => {
             Some((key, Some(Preference::Boolean(*value != 0))))
+        }
+        // SharedPreferencesImpl.java:430–436. Snapshot at put time, not publication.
+        ("putStringSet", [key, value]) => {
+            let value = reference(value)?;
+            let entry = if value == 0 {
+                None
+            } else {
+                let members = super::sets::elements(e, value)?;
+                Some(Preference::StringSet(super::sets::copy_strings(
+                    e, members,
+                )?))
+            };
+            Some((key, entry))
         }
         ("putString", [key, value]) => {
             let value = reference(value)?;

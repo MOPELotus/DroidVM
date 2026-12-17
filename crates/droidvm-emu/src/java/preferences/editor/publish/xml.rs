@@ -42,6 +42,7 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
         }
         out.push_str(match value {
             Preference::String(_) => "    <string",
+            Preference::StringSet(_) => "    <set",
             Preference::Boolean(_) => "    <boolean",
         });
         if let Some(key) = key {
@@ -50,6 +51,24 @@ pub(super) fn encode(e: &Engine, values: &Entries<u64>) -> Result<Vec<u8>, Error
             out.push('"');
         }
         match value {
+            // XmlUtils.java:559–579,930–931. Set elements have no name.
+            Preference::StringSet(id) => {
+                let members = crate::java::bytecode::hash_set::snapshot::elements(e, *id)?;
+                if members.is_empty() {
+                    out.push_str(" />\n");
+                    continue;
+                }
+                out.push_str(">\n");
+                for member in members {
+                    if out.len() > droidvm_fs::MAX_WRITABLE_FILE {
+                        break;
+                    }
+                    out.push_str("        <string>");
+                    escape(&mut out, &strings::contents(e, member)?)?;
+                    out.push_str("</string>\n");
+                }
+                out.push_str("    </set>\n");
+            }
             Preference::String(id) => {
                 out.push('>');
                 escape(&mut out, &strings::contents(e, *id)?)?;

@@ -215,3 +215,5 @@ fn malformed_booleans_do_not_become_defaults() {
         assert!(parse(format!("<map>{bad}</map>").as_bytes()).is_err());
     }
 }
+
+mod string_sets;

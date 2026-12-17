@@ -41,7 +41,7 @@ pub(in crate::java) fn initialize(
     assign(e, id, SET, "map", MAP_TYPE, Value::Reference(map))
 }
 
-fn backing(e: &Engine, id: u64) -> Result<u64, Error> {
+pub(super) fn backing(e: &Engine, id: u64) -> Result<u64, Error> {
     match e.java_instances.values[&id]
         .fields
         .get(&(SET.into(), "map".into(), MAP_TYPE.into()))

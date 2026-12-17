@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
+import android.util.TypedValue;
 import android.os.Bundle;
 import java.io.BufferedReader;
 import java.io.Closeable;
@@ -117,6 +119,23 @@ public final class ProbeApp extends Application implements Application.ActivityL
             throw new IllegalStateException("long publication");
         }
         return prefs.getLong("key", 0);
+    }
+
+    public int primaryColor() {
+        Resources.Theme theme = getTheme();
+        TypedValue value = new TypedValue();
+        int key = android.R.attr.colorPrimary;
+        if (theme != getTheme() || !theme.resolveAttribute(key, value, false)
+                || value.type != TypedValue.TYPE_REFERENCE) {
+            throw new IllegalStateException("theme reference");
+        }
+        value.string = "stale";
+        if (!theme.resolveAttribute(key, value, true) || value.string != null
+                || value.type < TypedValue.TYPE_FIRST_COLOR_INT
+                || value.type > TypedValue.TYPE_LAST_COLOR_INT) {
+            throw new IllegalStateException("theme color");
+        }
+        return value.data;
     }
 
     public String readAppString(int id) {

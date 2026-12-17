@@ -374,3 +374,22 @@ fn guest_long_preference_round_trips_the_minimum_signed_value() -> Result<()> {
     assert_eq!(entry.attribute("value"), Some("-9223372036854775808"));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh and tests/apks/check-sdk36.sh first"]
+fn guest_theme_follows_primary_color_into_the_sdk_table() -> Result<()> {
+    use droidvm_apk::resources::{framework, DefaultValue};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let table = framework(&fs::read(
+        root.join("target/android36-public-resources.arsc"),
+    )?)?;
+    // Android 16 Theme.DeviceDefault resolves colorPrimary to the dark palette.
+    let entry = table.directory.entry(0x0106_0028).expect("primary color");
+    let Some(DefaultValue::Simple { data, .. }) = entry.default else {
+        panic!("expected SDK color literal")
+    };
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let color = e.call_instance_java(CLASS, "primaryColor", "()I", app, &[])?;
+    assert!(matches!(color, NativeReturn::Int(value) if value == data as i32));
+    Ok(())
+}

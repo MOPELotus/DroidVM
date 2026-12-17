@@ -27,29 +27,28 @@ struct Search<'a> {
     visited: HashSet<String>,
 }
 
-// Android 16 ProviderInfo.java:31–32 implements Parcelable (no such
-// fields). ComponentInfo.java:41–99 declares applicationInfo and exported.
-// PackageItemInfo.java:125–170 declares name, packageName and metaData.
-// Only these exact signatures have a verified absence in the child types.
+// Android 16 ProviderInfo.java:31–32 and ServiceInfo.java:37–38 both
+// implement Parcelable, which declares none of these fields. Allow only
+// verified inherited signatures from ComponentInfo.java:41–99 and
+// PackageItemInfo.java:125–170.
 fn inherited_component_field(owner: &str, target: &MemberReference) -> bool {
+    let leaf = matches!(
+        target.owner.as_str(),
+        "Landroid/content/pm/ProviderInfo;" | "Landroid/content/pm/ServiceInfo;"
+    );
+    let child = matches!(
+        owner,
+        "android/content/pm/ProviderInfo"
+            | "android/content/pm/ServiceInfo"
+            | "android/os/Parcelable"
+    );
     match (target.name.as_str(), target.descriptor.as_str()) {
-        ("applicationInfo", "Landroid/content/pm/ApplicationInfo;") | ("exported", "Z") => {
-            target.owner == "Landroid/content/pm/ProviderInfo;"
-                && matches!(
-                    owner,
-                    "android/content/pm/ProviderInfo" | "android/os/Parcelable"
-                )
-        }
+        ("applicationInfo", "Landroid/content/pm/ApplicationInfo;")
+        | ("exported" | "enabled" | "directBootAware", "Z")
+        | ("processName", "Ljava/lang/String;") => leaf && child,
         ("metaData", "Landroid/os/Bundle;") | ("packageName" | "name", "Ljava/lang/String;") => {
-            matches!(
-                target.owner.as_str(),
-                "Landroid/content/pm/ProviderInfo;" | "Landroid/content/pm/ComponentInfo;"
-            ) && matches!(
-                owner,
-                "android/content/pm/ProviderInfo"
-                    | "android/os/Parcelable"
-                    | "android/content/pm/ComponentInfo"
-            )
+            (leaf || target.owner == "Landroid/content/pm/ComponentInfo;")
+                && (child || owner == "android/content/pm/ComponentInfo")
         }
         _ => false,
     }
@@ -122,13 +121,15 @@ impl Search<'_> {
 }
 
 #[test]
-fn provider_fields_resolve_to_their_original_declarations() {
+fn component_fields_resolve_to_their_original_declarations() {
     let mut e = Engine::new().unwrap();
     crate::jni::start_main(&mut e).unwrap();
     let provider = "android/content/pm/ProviderInfo";
+    let service = "android/content/pm/ServiceInfo";
     let component = "android/content/pm/ComponentInfo";
     let item = "android/content/pm/PackageItemInfo";
     archive::ensure_loaded(&mut e, provider).unwrap();
+    archive::ensure_loaded(&mut e, service).unwrap();
     for (name, descriptor, expected) in [
         (
             "applicationInfo",
@@ -136,11 +137,14 @@ fn provider_fields_resolve_to_their_original_declarations() {
             component,
         ),
         ("exported", "Z", component),
+        ("enabled", "Z", component),
+        ("directBootAware", "Z", component),
+        ("processName", "Ljava/lang/String;", component),
         ("metaData", "Landroid/os/Bundle;", item),
         ("packageName", "Ljava/lang/String;", item),
         ("name", "Ljava/lang/String;", item),
     ] {
-        for owner in [provider, component] {
+        for owner in [provider, service, component] {
             let target = MemberReference {
                 owner: format!("L{owner};"),
                 name: name.into(),

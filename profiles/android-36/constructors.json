@@ -715,6 +715,17 @@
       ]
     },
     {
+      "class": "android/content/pm/ServiceInfo",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/content/pm/ComponentInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ServiceInfo.java",
+      "source_sha256": "15a2d0601d39fff4a77a0cc8366bceabd9c1170bf864fe808fd7f766a735bddf",
+      "effects": [
+        "ServiceInfo.java:640–643. Run the component constructor and initialize the foreground service type to NONE (zero)."
+      ]
+    },
+    {
       "class": "android/content/pm/ProviderInfo",
       "descriptor": "()V",
       "access_flags": 1,

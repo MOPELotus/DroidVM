@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 ServiceInfo and its parcel creator. Static constant fields and parcel I/O are outside this inventory.",
+  "classes": [
+    {
+      "name": "android/content/pm/ServiceInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ServiceInfo.java",
+      "source_sha256": "15a2d0601d39fff4a77a0cc8366bceabd9c1170bf864fe808fd7f766a735bddf",
+      "parent": "android/content/pm/ComponentInfo",
+      "interfaces": [
+        "android/os/Parcelable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "permission",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "flags",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "mForegroundServiceType",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        }
+      ],
+      "initializer": "parcel_creator"
+    },
+    {
+      "name": "android/content/pm/ServiceInfo$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ServiceInfo.java",
+      "source_sha256": "15a2d0601d39fff4a77a0cc8366bceabd9c1170bf864fe808fd7f766a735bddf",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

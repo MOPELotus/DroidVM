@@ -424,7 +424,7 @@ ProviderInfo 可按 DEX 引用从父类解析 applicationInfo、exported、metaD
 `Application.registerActivityLifecycleCallbacks` 经虚分派在回调列表的监视器内追加引用，保留重复项与 null。`unregisterActivityLifecycleCallbacks` 在同一监视器内按参数的 equals 结果移除首个匹配项。支持 DEX 覆写 equals，比较期间重入修改列表会报错。当前不触发 Activity 事件。
 
 `BroadcastReceiver` 支持子类委托基类构造及抽象 `onReceive` 声明，尚未模拟系统广播投递。
-显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。
+显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。 ComponentName 也接受包名或上下文与类名字符串，保留原字符串，空引用按重载的检查顺序抛出异常。
 
 **启动序列**（按 `ActivityThread.handleBindApplication` 的顺序）：
 

@@ -722,7 +722,13 @@ impl<'a> Frame<'a> {
         use super::{bootstrap::reentrant_lock, constructors::path_element};
         if native_virtual::explicit_intent::matches(owner, &target.descriptor) {
             let args = [self.get(registers[1])?, self.get(registers[2])?];
-            native_virtual::explicit_intent::initialize(engine, owner, receiver, &args)?;
+            native_virtual::explicit_intent::initialize(
+                engine,
+                owner,
+                &target.descriptor,
+                receiver,
+                &args,
+            )?;
             return Ok(true);
         }
         if self.random_constructor(engine, target, owner, receiver, registers)? {

@@ -1,5 +1,5 @@
 //! Android 16 Intent.java:7894,8058–8060 and ComponentName.java:41–43,
-//! 132–135,386–395. The profile initializes the parcel creator for `ComponentName`.
+//! 103–135,386–395. The profile initializes the parcel creator for `ComponentName`.
 use super::{Dispatch, Engine, Error, Register};
 use crate::java::{
     class_queries,
@@ -13,10 +13,15 @@ use droidvm_apk::dex::MemberReference;
 const INTENT: &str = "android/content/Intent";
 const COMPONENT: &str = "android/content/ComponentName";
 const STRING: &str = "Ljava/lang/String;";
+const CONTEXT_CLASS: &str = "(Landroid/content/Context;Ljava/lang/Class;)V";
+const CONTEXT_STRING: &str = "(Landroid/content/Context;Ljava/lang/String;)V";
+const STRING_STRING: &str = "(Ljava/lang/String;Ljava/lang/String;)V";
 
 pub(in crate::java::bytecode) fn matches(owner: &str, signature: &str) -> bool {
-    matches!(owner, INTENT | COMPONENT)
-        && signature == "(Landroid/content/Context;Ljava/lang/Class;)V"
+    matches!(
+        (owner, signature),
+        (INTENT | COMPONENT, CONTEXT_CLASS) | (COMPONENT, CONTEXT_STRING | STRING_STRING)
+    )
 }
 
 fn package_name(e: &mut Engine, context: u64) -> Result<u64, Error> {
@@ -71,9 +76,50 @@ fn component(e: &mut Engine, id: Option<u64>, context: u64, mirror: u64) -> Resu
     })
 }
 
+fn required_string(e: &mut Engine, id: u64, message: &str) -> Result<(), Error> {
+    if id == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: crate::java::constructors::throwable::null_with_message(e, message)?,
+        });
+    }
+    crate::strings::contents(e, id).map(|_| ())
+}
+
+fn named(
+    e: &mut Engine,
+    receiver: u64,
+    signature: &str,
+    source: u64,
+    name: u64,
+) -> Result<u64, Error> {
+    construct_on(e, &[COMPONENT], Some(receiver), |e, id, _| {
+        // The String overload checks package first. The Context overload
+        // checks class before invoking an overridable getPackageName().
+        if signature == STRING_STRING {
+            required_string(e, source, "package name is null")?;
+        }
+        required_string(e, name, "class name is null")?;
+        let package = if signature == STRING_STRING {
+            source
+        } else {
+            package_name(e, source)?
+        };
+        assign(
+            e,
+            id,
+            COMPONENT,
+            "mPackage",
+            STRING,
+            Value::Reference(package),
+        )?;
+        assign(e, id, COMPONENT, "mClass", STRING, Value::Reference(name))
+    })
+}
+
 pub(in crate::java::bytecode) fn initialize(
     e: &mut Engine,
     owner: &str,
+    signature: &str,
     receiver: u64,
     args: &[Register; 2],
 ) -> Result<(), Error> {
@@ -84,13 +130,19 @@ pub(in crate::java::bytecode) fn initialize(
             "expected constructor reference".into(),
         )),
     };
+    if !matches(owner, signature) {
+        return Err(Error::InvalidJavaMethod(
+            "unknown intent or component constructor".into(),
+        ));
+    }
     let context = reference(&args[0])?;
-    let mirror = reference(&args[1])?;
+    let target = reference(&args[1])?;
     let result = match owner {
-        COMPONENT => component(e, Some(receiver), context, mirror),
+        COMPONENT if signature != CONTEXT_CLASS => named(e, receiver, signature, context, target),
+        COMPONENT => component(e, Some(receiver), context, target),
         INTENT => construct_on(e, &[INTENT], Some(receiver), |e, id, _| {
             assign(e, id, INTENT, "mContentUserHint", "I", Value::Int(-2))?;
-            let value = component(e, None, context, mirror)?;
+            let value = component(e, None, context, target)?;
             assign(
                 e,
                 id,
@@ -138,8 +190,8 @@ mod tests {
         for owner in [INTENT, COMPONENT] {
             let id = instances::allocate(&mut e, owner, &format!("L{owner};")).unwrap();
             let args = [ctx, mirror].map(Register::Reference);
-            initialize(&mut e, owner, id, &args).unwrap();
-            assert!(initialize(&mut e, owner, id, &args).is_err());
+            initialize(&mut e, owner, CONTEXT_CLASS, id, &args).unwrap();
+            assert!(initialize(&mut e, owner, CONTEXT_CLASS, id, &args).is_err());
             let component = if owner == INTENT {
                 let fields = &e.java_instances.values[&id].fields;
                 assert_eq!(
@@ -178,9 +230,13 @@ mod tests {
         let mirror = e.intern_class("android/app/Application").unwrap();
         for (owner, args) in [(COMPONENT, [ctx, 0]), (INTENT, [0, mirror])] {
             let id = instances::allocate(&mut e, owner, &format!("L{owner};")).unwrap();
-            let Err(Error::UncaughtJavaException { object }) =
-                initialize(&mut e, owner, id, &args.map(Register::Reference))
-            else {
+            let Err(Error::UncaughtJavaException { object }) = initialize(
+                &mut e,
+                owner,
+                CONTEXT_CLASS,
+                id,
+                &args.map(Register::Reference),
+            ) else {
                 panic!("expected null dereference")
             };
             assert_eq!(
@@ -191,9 +247,14 @@ mod tests {
                 e.java_instances.values[&id].construction,
                 Construction::Failed
             );
-            assert!(
-                initialize(&mut e, owner, id, &[ctx, mirror].map(Register::Reference)).is_err()
-            );
+            assert!(initialize(
+                &mut e,
+                owner,
+                CONTEXT_CLASS,
+                id,
+                &[ctx, mirror].map(Register::Reference)
+            )
+            .is_err());
             if owner == COMPONENT {
                 assert_eq!(read(&e, id, "mPackage", STRING), pkg);
                 assert_eq!(read(&e, id, "mClass", STRING), 0);
@@ -203,6 +264,68 @@ mod tests {
                     0
                 );
             }
+        }
+    }
+
+    #[test]
+    fn component_names_retain_exact_strings_without_relative_expansion() {
+        let (mut e, _, _, pkg, _, context) = application::context_fixture();
+        let name = e.new_string(".Init").unwrap();
+        for (sig, source) in [(STRING_STRING, pkg), (CONTEXT_STRING, context)] {
+            let id =
+                instances::allocate(&mut e, COMPONENT, "Landroid/content/ComponentName;").unwrap();
+            initialize(
+                &mut e,
+                COMPONENT,
+                sig,
+                id,
+                &[source, name].map(Register::Reference),
+            )
+            .unwrap();
+            assert_eq!(read(&e, id, "mPackage", STRING), pkg);
+            assert_eq!(read(&e, id, "mClass", STRING), name);
+            assert!(!matches(INTENT, sig));
+        }
+    }
+
+    #[test]
+    fn component_null_checks_follow_the_selected_overload() {
+        let mut e = Engine::new().unwrap();
+        let pkg = e.new_string("example").unwrap();
+        for (sig, source, expected) in [
+            (STRING_STRING, 0, "package name is null"),
+            (STRING_STRING, pkg, "class name is null"),
+            (CONTEXT_STRING, 0, "class name is null"),
+        ] {
+            let id =
+                instances::allocate(&mut e, COMPONENT, "Landroid/content/ComponentName;").unwrap();
+            let Err(Error::UncaughtJavaException { object }) = initialize(
+                &mut e,
+                COMPONENT,
+                sig,
+                id,
+                &[Register::Reference(source), Register::Word(0)],
+            ) else {
+                panic!()
+            };
+            let throwable = &e.java_instances.values[&object];
+            assert_eq!(throwable.class, "java/lang/NullPointerException");
+            let Value::Reference(msg) = throwable.fields[&(
+                "java/lang/Throwable".into(),
+                "detailMessage".into(),
+                STRING.into(),
+            )] else {
+                panic!()
+            };
+            assert_eq!(
+                &*crate::strings::contents(&e, msg).unwrap(),
+                expected.encode_utf16().collect::<Vec<_>>()
+            );
+            assert_eq!(
+                e.java_instances.values[&id].construction,
+                Construction::Failed
+            );
+            assert_eq!(read(&e, id, "mPackage", STRING), 0);
         }
     }
 }

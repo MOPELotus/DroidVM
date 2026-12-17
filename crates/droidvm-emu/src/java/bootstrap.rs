@@ -111,6 +111,7 @@ pub(super) mod sqlite_global;
 pub(super) mod sqlite_open_helper;
 pub(super) mod sqlite_operation;
 pub(super) mod sqlite_session;
+pub(super) mod sqlite_statement;
 mod sqlite_wal;
 mod standard_streams;
 pub(super) mod streams;

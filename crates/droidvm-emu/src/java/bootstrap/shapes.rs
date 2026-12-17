@@ -145,10 +145,12 @@ fn io_dispatch(engine: &mut Engine, name: &str, initializer: IoInit) -> Result<(
 #[serde(rename_all = "snake_case")]
 pub(in crate::java) enum ApplicationInit {
     SqliteWal,
+    SqliteProgram,
     Bundle,
     SqliteConnection,
     SqliteOperation,
     SqliteSession,
+    SqliteConnectionStatus,
     SqliteDatabase,
     SqliteGlobal,
     SqliteDebug,
@@ -175,9 +177,13 @@ fn application_dispatch(
 ) -> Result<(), Error> {
     match initializer {
         ApplicationInit::SqliteWal => super::sqlite_wal::initialize(engine),
+        ApplicationInit::SqliteProgram => super::sqlite_statement::initialize(engine),
         ApplicationInit::Bundle => super::bundle::initialize(engine),
         ApplicationInit::SqliteConnection => super::sqlite_connection::initialize(engine),
         ApplicationInit::SqliteOperation => super::sqlite_operation::initialize(engine),
+        ApplicationInit::SqliteConnectionStatus => {
+            initialize_enum_constants(engine, name, ["NORMAL", "RECONFIGURE", "DISCARD"])
+        }
         ApplicationInit::SqliteSession => super::class_value::store(
             engine,
             name,
@@ -401,11 +407,13 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/sqlite-connection.json"),
     include_str!("../../../../../profiles/android-36/sqlite-operation.json"),
     include_str!("../../../../../profiles/android-36/sqlite-session.json"),
+    include_str!("../../../../../profiles/android-36/sqlite-session-query.json"),
     include_str!("../../../../../profiles/android-36/sqlite-database.json"),
     include_str!("../../../../../profiles/android-36/sqlite-global.json"),
     include_str!("../../../../../profiles/android-36/sqlite-debug.json"),
     include_str!("../../../../../profiles/android-36/sqlite-open-helper.json"),
     include_str!("../../../../../profiles/android-36/sqlite-wal.json"),
+    include_str!("../../../../../profiles/android-36/sqlite-statement.json"),
     include_str!("../../../../../profiles/android-36/sqlite-configuration.json"),
     include_str!("../../../../../profiles/android-36/sqlite-connection-pool.json"),
     include_str!("../../../../../profiles/android-36/wide-number.json"),
@@ -1933,6 +1941,7 @@ mod tests {
             .chain(crate::java::bootstrap::intent_filter::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))
             .chain(crate::java::bootstrap::sqlite_open_helper::definition(name))
+            .chain(crate::java::bootstrap::sqlite_database::version::definitions(name))
             .chain(crate::java::array_list::definition(name))
             .chain(crate::java::bootstrap::enum_access::definitions(name))
             .chain(crate::java::bootstrap::reference::definition(name))
@@ -2307,7 +2316,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 576);
+        assert_eq!(count, 580);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

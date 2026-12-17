@@ -31,7 +31,13 @@ fn nullable(e: &Engine, id: u64, name: &str, ty: &str) -> Result<u64, Error> {
     Ok(v)
 }
 
-pub(super) fn write(e: &mut Engine, op: u64, elapsed: i64, config: u64) -> Result<(), Error> {
+pub(super) fn write(
+    e: &mut Engine,
+    op: u64,
+    elapsed: i64,
+    config: u64,
+    changed: Option<i32>,
+) -> Result<(), Error> {
     let kind = reference(e, op, "mKind", STRING)?;
     let mut text = crate::strings::contents(e, kind)?.to_vec();
     let exception = nullable(e, op, "mException", EXCEPTION)?;
@@ -72,6 +78,9 @@ pub(super) fn write(e: &mut Engine, op: u64, elapsed: i64, config: u64) -> Resul
         text.extend(", result=\"".encode_utf16());
         text.extend_from_slice(&crate::strings::contents(e, string)?);
         text.push(34);
+    }
+    if let Some(rows) = changed {
+        text.extend(format!(", changedRows={rows}").encode_utf16());
     }
     super::emit(e, "d", &text)
 }

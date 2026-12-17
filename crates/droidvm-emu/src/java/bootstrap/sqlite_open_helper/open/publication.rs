@@ -137,3 +137,40 @@ fn guest_primary_publishes_pool_guards_and_active_database() {
         0
     );
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn version_statements_balance_references_and_preserve_all_signed_bits() {
+    use crate::java::bootstrap::sqlite_database::{close, version, CLOSABLE};
+    use sha2::{Digest, Sha256};
+    let (mut e, params) = setup();
+    let bytes = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/sqlite/libdroidvm_sqlite.so"),
+    )
+    .unwrap();
+    e.install_sqlite_library(&bytes, &Sha256::digest(&bytes).into())
+        .unwrap();
+    let db = database(&mut e, None, params).unwrap();
+    assert_eq!(version::get(&mut e, db).unwrap(), 0);
+    let count = (CLOSABLE.into(), "mReferenceCount".into(), "I".into());
+    for v in [5, -7, i32::MAX, i32::MIN] {
+        version::set(&mut e, db, v).unwrap();
+        assert_eq!(version::get(&mut e, db).unwrap(), v);
+        assert_eq!(e.java_instances.values[&db].fields[&count], Value::Int(1));
+    }
+    let statements = e
+        .java_instances
+        .values
+        .values()
+        .filter(|o| o.class == "android/database/sqlite/SQLiteStatement")
+        .collect::<Vec<_>>();
+    assert_eq!(statements.len(), 9);
+    assert!(statements.iter().all(|o| o.fields[&count] == Value::Int(0)));
+    close(&mut e, db).unwrap();
+    assert!(matches!(
+        version::get(&mut e, db),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+    assert_eq!(e.java_instances.values[&db].fields[&count], Value::Int(0));
+}

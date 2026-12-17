@@ -20,6 +20,9 @@ enum Action {
     Long,
     String,
     BindFirstText,
+    ColumnName,
+    Changes,
+    ColumnCount,
 }
 
 impl Engine {
@@ -29,6 +32,17 @@ impl Engine {
         action: Action,
         ptr: u64,
         sql: &[u16],
+    ) -> Result<[u64; 3], Error> {
+        self.statement_call_index(db, action, ptr, sql, 0)
+    }
+
+    fn statement_call_index(
+        &mut self,
+        db: u64,
+        action: Action,
+        ptr: u64,
+        sql: &[u16],
+        index: i32,
     ) -> Result<[u64; 3], Error> {
         let api = self
             .sqlite
@@ -53,7 +67,15 @@ impl Engine {
             }
             let rc = self.sqlite_call(
                 api.statement,
-                &[db, action as u64, ptr, out, out + 24, bytes],
+                &[
+                    db,
+                    action as u64,
+                    ptr,
+                    out,
+                    out + 24,
+                    bytes,
+                    u64::from(index as u32),
+                ],
             )?;
             if rc != 0 {
                 return Err(Error::JavaLinkingUnavailable(format!(
@@ -128,6 +150,30 @@ impl Engine {
     }
     pub(crate) fn sqlite_string(&mut self, db: u64, ptr: u64) -> Result<Option<Vec<u16>>, Error> {
         let [addr, bytes, _] = self.statement_call(db, Action::String, ptr, &[])?;
+        self.sqlite_text(addr, bytes)
+    }
+
+    pub(crate) fn sqlite_column_count(&mut self, db: u64, ptr: u64) -> Result<i32, Error> {
+        Ok(self.statement_call(db, Action::ColumnCount, ptr, &[])?[0] as i32)
+    }
+
+    pub(crate) fn sqlite_changed_rows(&mut self, db: u64, ptr: u64) -> Result<i32, Error> {
+        Ok(self.statement_call(db, Action::Changes, ptr, &[])?[0] as i32)
+    }
+
+    pub(crate) fn sqlite_column_name(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        index: i32,
+    ) -> Result<Vec<u16>, Error> {
+        let [addr, bytes, _] =
+            self.statement_call_index(db, Action::ColumnName, ptr, &[], index)?;
+        self.sqlite_text(addr, bytes)?
+            .ok_or_else(|| Error::Elf("missing SQLite column name".into()))
+    }
+
+    fn sqlite_text(&self, addr: u64, bytes: u64) -> Result<Option<Vec<u16>>, Error> {
         if addr == 0 {
             return Ok(None);
         }
@@ -215,6 +261,29 @@ mod tests {
         e.sqlite_reset(db, stmt.ptr).unwrap();
         e.sqlite_execute(db, stmt.ptr, true).unwrap();
         e.sqlite_finalize(db, stmt.ptr).unwrap();
+        let stmt = prepare(&mut e, "SELECT x AS '中文🎵', 2 AS '' FROM t");
+        assert_eq!(e.sqlite_column_count(db, stmt.ptr).unwrap(), 2);
+        let name = e.sqlite_column_name(db, stmt.ptr, 0).unwrap();
+        assert_eq!(String::from_utf16(&name).unwrap(), "中文🎵");
+        assert_eq!(
+            e.sqlite_column_name(db, stmt.ptr, 1).unwrap(),
+            Vec::<u16>::new()
+        );
+        assert!(e.sqlite_column_name(db, stmt.ptr, -1).is_err());
+        assert!(e.sqlite_column_name(db, stmt.ptr, 2).is_err());
+        assert!(e.sqlite_changed_rows(db, stmt.ptr).is_err());
+        e.sqlite_finalize(db, stmt.ptr).unwrap();
+        assert!(e.sqlite_bind_first_text(db, stmt.ptr, &[]).is_err());
+        for (sql, expected) in [
+            ("INSERT INTO t VALUES(1),(2)", 2),
+            ("UPDATE t SET x=3 WHERE x>0", 2),
+            ("DELETE FROM t WHERE x=9", 0),
+            ("DELETE FROM t", 3),
+        ] {
+            let stmt = prepare(&mut e, sql);
+            assert_eq!(e.sqlite_changed_rows(db, stmt.ptr).unwrap(), expected);
+            e.sqlite_finalize(db, stmt.ptr).unwrap();
+        }
         e.close_sqlite_file(db).unwrap();
     }
 }

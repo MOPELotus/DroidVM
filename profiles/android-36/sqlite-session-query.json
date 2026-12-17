@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteConnectionPool.java:133–142,1035–1042 and SQLiteStatementInfo.java:21–38. Primary connection status and statement metadata.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteConnectionPool$AcquiredConnectionStatus",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteConnectionPool.java",
+      "source_sha256": "31af86d87160cd79adcfda04c40682d131972638cb851dc47db40f485ff0f34d",
+      "parent": "java/lang/Enum",
+      "interfaces": [],
+      "flags": 16400,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "NORMAL",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool$AcquiredConnectionStatus;",
+          "flags": 16409
+        },
+        {
+          "name": "RECONFIGURE",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool$AcquiredConnectionStatus;",
+          "flags": 16409
+        },
+        {
+          "name": "DISCARD",
+          "descriptor": "Landroid/database/sqlite/SQLiteConnectionPool$AcquiredConnectionStatus;",
+          "flags": 16409
+        },
+        {
+          "name": "$VALUES",
+          "descriptor": "[Landroid/database/sqlite/SQLiteConnectionPool$AcquiredConnectionStatus;",
+          "flags": 4122
+        }
+      ],
+      "initializer": "sqlite_connection_status"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteStatementInfo",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteStatementInfo.java",
+      "source_sha256": "134724d9bc4ab6af2950c92c627729c65fcba5b9337492611eac42bc9eebd75c",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "numParameters",
+          "descriptor": "I",
+          "flags": 1
+        },
+        {
+          "name": "columnNames",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 1
+        },
+        {
+          "name": "readOnly",
+          "descriptor": "Z",
+          "flags": 1
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

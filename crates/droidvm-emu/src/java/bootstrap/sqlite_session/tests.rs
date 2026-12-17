@@ -87,3 +87,90 @@ fn supplied_session_is_lazy_reused_and_recreated_after_removal() {
     e.thread_local_remove(key).unwrap();
     assert_ne!(e.thread_local_get(key).unwrap(), session);
 }
+fn memory_database() -> (Engine, u64) {
+    use crate::java::bootstrap::{
+        concurrent_map::tests::fixture,
+        sqlite_open_helper::{build, open},
+    };
+    use sha2::{Digest, Sha256};
+    let mut e = fixture();
+    crate::jni::start_main(&mut e).unwrap();
+    open::configure_test(&mut e);
+    let bytes = std::fs::read(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/sqlite/libdroidvm_sqlite.so"),
+    )
+    .unwrap();
+    e.install_sqlite_library(&bytes, &Sha256::digest(&bytes).into())
+        .unwrap();
+    let builder = construct(
+        &mut e,
+        &["android/database/sqlite/SQLiteDatabase$OpenParams$Builder"],
+        |e, id, owner| {
+            for name in ["mLookasideSlotSize", "mLookasideSlotCount"] {
+                assign(e, id, owner, name, "I", Value::Int(-1))?;
+            }
+            assign(e, id, owner, "mIdleConnectionTimeout", "J", Value::Long(-1))
+        },
+    )
+    .unwrap();
+    let params = build(&mut e, builder).unwrap();
+    let db = open::database(&mut e, None, params).unwrap();
+    (e, db)
+}
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn version_queries_reuse_primary_and_nested_calls_borrow_once() {
+    let (mut e, db) = memory_database();
+    let read = e.new_string("PRAGMA user_version").unwrap();
+    let write = e.new_string("PRAGMA user_version=42").unwrap();
+    let (session, flags) = session_flags(&mut e, db, false).unwrap();
+    assert_eq!(flags, 2);
+    let pool = reference(&e, session, "mConnectionPool", POOL).unwrap();
+    let map = reference(&e, pool, "mAcquiredConnections", "Ljava/util/WeakHashMap;").unwrap();
+    let conn = reference(&e, pool, "mAvailablePrimaryConnection", CONN).unwrap();
+    let get = prepare(&mut e, db, read, false).unwrap();
+    let names = reference(&e, get, "columnNames", "[Ljava/lang/String;").unwrap();
+    let column = arrays::get_reference(&e, names, 0).unwrap();
+    assert_eq!(
+        &*crate::strings::contents(&e, column).unwrap(),
+        "user_version".encode_utf16().collect::<Vec<_>>()
+    );
+    assert_eq!(execute_for_long(&mut e, db, read, true).unwrap(), 0);
+    assert_eq!(acquire(&mut e, session, flags).unwrap(), conn);
+    assert_eq!(
+        reference(&e, pool, "mAvailablePrimaryConnection", CONN).unwrap(),
+        0
+    );
+    let set = prepare(&mut e, db, write, false).unwrap();
+    let empty = reference(&e, set, "columnNames", "[Ljava/lang/String;").unwrap();
+    assert_eq!(arrays::length(&e, empty).unwrap(), 0);
+    execute_for_changed_row_count(&mut e, db, write, false).unwrap();
+    assert_eq!(execute_for_long(&mut e, db, read, true).unwrap(), 42);
+    assert_eq!(count(&e, session).unwrap(), 1);
+    assert_eq!(
+        super::super::weak_map::get(&e, map, "size", "I").unwrap(),
+        Value::Int(1)
+    );
+    release(&mut e, session, conn).unwrap();
+    let bad = e.new_string("SELECT ?").unwrap();
+    assert!(matches!(
+        execute_for_long(&mut e, db, bad, true),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+    assert_eq!(
+        reference(&e, pool, "mAvailablePrimaryConnection", CONN).unwrap(),
+        conn
+    );
+    assert_eq!(count(&e, session).unwrap(), 0);
+    assert_eq!(reference(&e, session, "mConnection", CONN).unwrap(), 0);
+    assert_eq!(
+        super::super::weak_map::get(&e, map, "size", "I").unwrap(),
+        Value::Int(0)
+    );
+    assert!(matches!(
+        pool::release(&mut e, pool, conn),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+}

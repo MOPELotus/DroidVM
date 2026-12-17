@@ -86,3 +86,119 @@ pub(in crate::java) fn create(e: &mut Engine, db: u64) -> Result<u64, Error> {
 
 #[cfg(test)]
 mod tests;
+
+mod pool;
+use super::sqlite_connection::statement;
+const CONN: &str = "Landroid/database/sqlite/SQLiteConnection;";
+
+fn count(e: &Engine, session: u64) -> Result<i32, Error> {
+    match super::weak_map::get(e, session, "mConnectionUseCount", "I")? {
+        Value::Int(v) => Ok(v),
+        _ => Err(Error::InvalidJavaField("mConnectionUseCount".into())),
+    }
+}
+fn acquire(e: &mut Engine, id: u64, flags: i32) -> Result<u64, Error> {
+    let mut conn = reference(e, id, "mConnection", CONN)?;
+    if conn == 0 {
+        conn = pool::acquire(e, reference(e, id, "mConnectionPool", POOL)?, flags)?;
+        assign(e, id, SESSION, "mConnection", CONN, Value::Reference(conn))?;
+        assign(e, id, SESSION, "mConnectionFlags", "I", Value::Int(flags))?;
+    }
+    assign(
+        e,
+        id,
+        SESSION,
+        "mConnectionUseCount",
+        "I",
+        Value::Int(count(e, id)?.wrapping_add(1)),
+    )?;
+    Ok(conn)
+}
+fn release(e: &mut Engine, id: u64, conn: u64) -> Result<(), Error> {
+    let n = count(e, id)?.wrapping_sub(1);
+    assign(e, id, SESSION, "mConnectionUseCount", "I", Value::Int(n))?;
+    if n != 0 {
+        return Ok(());
+    }
+    let result = pool::release(e, reference(e, id, "mConnectionPool", POOL)?, conn);
+    assign(e, id, SESSION, "mConnection", CONN, Value::Reference(0))?;
+    result
+}
+
+// SQLiteDatabase.java:623–656, SQLiteSession.java:613–629,677–693,
+// 779–796,903–944. Preparation does not execute transaction commands.
+fn session_flags(e: &mut Engine, db: u64, read_only: bool) -> Result<(u64, i32), Error> {
+    let key = reference(e, db, "mThreadSession", "Ljava/lang/ThreadLocal;")?;
+    let id = e.thread_local_get(key)?;
+    let looper = e.my_looper()?;
+    let mut flags = if read_only { 1 } else { 2 };
+    if looper != 0 && looper == e.main_looper()? {
+        flags |= 4;
+    }
+    Ok((id, flags))
+}
+fn run<T>(
+    e: &mut Engine,
+    db: u64,
+    sql: u64,
+    read_only: bool,
+    prepare: bool,
+    action: impl FnOnce(&mut Engine, u64, u64) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let (session, flags) = session_flags(e, db, read_only)?;
+    if sql == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::argument_with_message(e, "sql must not be null.")?,
+        });
+    }
+    if !prepare && matches!(e.sqlite_statement_type(sql)?, 4..=6) {
+        return Err(Error::JavaLinkingUnavailable(
+            "SQLiteSession.executeSpecial transaction".into(),
+        ));
+    }
+    let conn = acquire(e, session, flags)?;
+    let result = action(e, conn, sql);
+    if matches!(result, Ok(_) | Err(Error::UncaughtJavaException { .. })) {
+        release(e, session, conn)?;
+    }
+    result
+}
+pub(in crate::java) fn prepare(
+    e: &mut Engine,
+    db: u64,
+    sql: u64,
+    read_only: bool,
+) -> Result<u64, Error> {
+    let info = construct(
+        e,
+        &["android/database/sqlite/SQLiteStatementInfo"],
+        |_, _, _| Ok(()),
+    )?;
+    run(e, db, sql, read_only, true, |e, conn, sql| {
+        statement::prepare(e, conn, sql, info)
+    })?;
+    Ok(info)
+}
+pub(in crate::java) fn execute_for_long(
+    e: &mut Engine,
+    db: u64,
+    sql: u64,
+    read_only: bool,
+) -> Result<i64, Error> {
+    run(e, db, sql, read_only, false, statement::execute_for_long)
+}
+pub(in crate::java) fn execute_for_changed_row_count(
+    e: &mut Engine,
+    db: u64,
+    sql: u64,
+    read_only: bool,
+) -> Result<i32, Error> {
+    run(
+        e,
+        db,
+        sql,
+        read_only,
+        false,
+        statement::execute_for_changed_row_count,
+    )
+}

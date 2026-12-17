@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 SQLiteProgram.java:32–115,191–195,209–212 and SQLiteStatement.java:31–35,64–75,107–118,162–165. Internal construction without supplied bindings, scalar queries and changed-row counts for parameterless SQL.",
+  "classes": [
+    {
+      "name": "android/database/sqlite/SQLiteProgram",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteProgram.java",
+      "source_sha256": "b68f0f028a5e5f990068577b75911b9f5a2075df2a8a3c54aaf867c3fbf1ce5b",
+      "parent": "android/database/sqlite/SQLiteClosable",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "EMPTY_STRING_ARRAY", "descriptor": "[Ljava/lang/String;", "flags": 26 },
+        { "name": "mDatabase", "descriptor": "Landroid/database/sqlite/SQLiteDatabase;", "flags": 18 },
+        { "name": "mSql", "descriptor": "Ljava/lang/String;", "flags": 18 },
+        { "name": "mReadOnly", "descriptor": "Z", "flags": 18 },
+        { "name": "mColumnNames", "descriptor": "[Ljava/lang/String;", "flags": 18 },
+        { "name": "mNumParameters", "descriptor": "I", "flags": 18 },
+        { "name": "mBindArgs", "descriptor": "[Ljava/lang/Object;", "flags": 18 }
+      ],
+      "initializer": "sqlite_program"
+    },
+    {
+      "name": "android/database/sqlite/SQLiteStatement",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/sqlite/SQLiteStatement.java",
+      "source_sha256": "86ad5a9b4f3bf0d1899cd264cdd1e4091ac63901547ba3dd42e4c5ff563afc49",
+      "parent": "android/database/sqlite/SQLiteProgram",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 //! Android 16 SQLiteOpenHelper.java:334–338,364–410,452–457,494.
 use super::{context, Dispatch, Frame, Register};
 use crate::java::{
+    bootstrap::sqlite_database::version,
     bootstrap::sqlite_open_helper::{build, open, CALLBACK, OWNER, WRITABLE},
     bytecode::Returned,
     constructors::{assign, throwable},
@@ -24,7 +25,11 @@ pub(super) fn matches(target: &MemberReference) -> bool {
     matches!(
         (target.name.as_str(), target.descriptor.as_str()),
         ("getWritableDatabase", WRITABLE) | ("onConfigure", CALLBACK)
-    )
+    ) || target.owner == DB
+        && matches!(
+            (target.name.as_str(), target.descriptor.as_str()),
+            ("getVersion", "()I") | ("setVersion", "(I)V")
+        )
 }
 
 fn callback(e: &mut Engine, id: u64, db: u64) -> Result<(), Error> {
@@ -35,7 +40,7 @@ fn callback(e: &mut Engine, id: u64, db: u64) -> Result<(), Error> {
     };
     let (owner, index) = virtual_method(e, OWNER, &target, id, Dispatch::Virtual)?;
     if owner == OWNER {
-        return framework_method(e, index);
+        return framework_method(e, &owner, index);
     }
     let frame = super::resolved_frame(
         e,
@@ -49,8 +54,8 @@ fn callback(e: &mut Engine, id: u64, db: u64) -> Result<(), Error> {
     }
 }
 
-fn framework_method(e: &Engine, index: usize) -> Result<(), Error> {
-    let class = &e.java_methods.classes[OWNER];
+fn framework_method(e: &Engine, owner: &str, index: usize) -> Result<(), Error> {
+    let class = &e.java_methods.classes[owner];
     let method = &class.definition.methods[index];
     if class.source.is_some()
         || class.bootstrap_shape.is_none()
@@ -73,6 +78,22 @@ pub(super) fn invoke(
     if id == 0 {
         super::check_null_virtual(e, target)?;
     }
+    if target.owner == DB {
+        let (owner, index) = virtual_method(e, &frame.class, target, id, dispatch)?;
+        if owner != "android/database/sqlite/SQLiteDatabase" {
+            return super::resolved_frame(e, owner, index, args).map(Some);
+        }
+        framework_method(e, &owner, index)?;
+        frame.pending_result = Some(match (target.name.as_str(), args) {
+            ("getVersion", [_]) => Returned::Word(version::get(e, id)? as u32),
+            ("setVersion", [_, Register::Word(v)]) => {
+                version::set(e, id, *v as i32)?;
+                Returned::Void
+            }
+            _ => return Err(invalid()),
+        });
+        return Ok(None);
+    }
     let configure = target.descriptor == CALLBACK;
     if args.len() != 1 + usize::from(configure) {
         return Err(Error::InvalidJavaMethod(
@@ -83,7 +104,7 @@ pub(super) fn invoke(
     if owner != OWNER {
         return super::resolved_frame(e, owner, index, args).map(Some);
     }
-    framework_method(e, index)?;
+    framework_method(e, &owner, index)?;
     if configure {
         match args[1] {
             Register::Reference(id) if crate::java::assignability::reference(e, id, DB)? => {}

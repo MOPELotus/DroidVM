@@ -1,6 +1,7 @@
 //! Android 16 SQLiteDatabase.java:94–106,210–215,526–531.
 //! Initializing the class creates an empty registry before any database opens.
 mod dispose;
+pub(in crate::java) mod version;
 use super::{class_value::store, new_default};
 use crate::java::{
     arrays, bytecode::system_properties, constructors::assign, fields::Operand, values::Value,
@@ -53,6 +54,9 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
         Operand::Reference(array),
     )
 }
+
+mod acquire;
+pub(in crate::java) use acquire::acquire_reference;
 
 // SQLiteClosable.java:29–45. SQLiteDatabase sets mTrackClosure itself
 // only after subclass field initializers have run (SQLiteDatabase.java:491).

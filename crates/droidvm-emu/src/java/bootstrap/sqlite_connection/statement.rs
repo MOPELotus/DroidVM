@@ -135,6 +135,29 @@ fn run<T>(
     binding: Option<u64>,
     action: impl FnOnce(&mut Engine, u64, u64, bool) -> Result<T, Error>,
 ) -> Result<T, Error> {
+    logged(
+        e,
+        conn,
+        sql,
+        kind,
+        binding,
+        |e, stmt, pragma| {
+            check(e, conn, stmt, binding)?;
+            action(e, db(e, conn)?, ptr(e, stmt)?, pragma)
+        },
+        |_| None,
+    )
+}
+
+fn logged<T>(
+    e: &mut Engine,
+    conn: u64,
+    sql: u64,
+    kind: &str,
+    binding: Option<u64>,
+    action: impl FnOnce(&mut Engine, u64, bool) -> Result<T, Error>,
+    changed: fn(&Result<T, Error>) -> Option<i32>,
+) -> Result<T, Error> {
     if sql == 0 {
         return Err(Error::UncaughtJavaException {
             object: throwable::argument_with_message(e, "sql must not be null.")?,
@@ -148,8 +171,7 @@ fn run<T>(
         let pragma =
             kind == "execute" && e.sqlite_statement_type(sql)? == sql_type::STATEMENT_PRAGMA;
         let stmt = acquire(e, conn, sql)?;
-        let result = check(e, conn, stmt, binding)
-            .and_then(|()| action(e, db(e, conn)?, ptr(e, stmt)?, pragma));
+        let result = action(e, stmt, pragma);
         if matches!(result, Ok(_) | Err(Error::UncaughtJavaException { .. })) {
             release(e, conn, stmt)?;
         }
@@ -164,7 +186,11 @@ fn run<T>(
         Ok(_) => {}
         Err(_) => return result,
     }
-    log::end(e, conn, cookie)?;
+    if let Some(rows) = changed(&result) {
+        log::end_changed(e, conn, cookie, rows)?;
+    } else {
+        log::end(e, conn, cookie)?;
+    }
     result
 }
 
@@ -208,4 +234,70 @@ pub(in crate::java::bootstrap) fn execute_for_string(
         log::set_result_string(e, conn, value)?;
         Ok(value)
     })
+}
+
+// SQLiteConnection.java:690–727. Preparation never binds or checks write permissions.
+pub(in crate::java::bootstrap) fn prepare(
+    e: &mut Engine,
+    conn: u64,
+    sql: u64,
+    info: u64,
+) -> Result<(), Error> {
+    use crate::java::arrays;
+    const INFO: &str = "android/database/sqlite/SQLiteStatementInfo";
+    const NAMES: &str = "[Ljava/lang/String;";
+    logged(
+        e,
+        conn,
+        sql,
+        "prepare",
+        None,
+        |e, stmt, _| {
+            let params = objects::int(e, stmt, PREPARED, "mNumParameters")?;
+            assign(e, info, INFO, "numParameters", "I", Value::Int(params))?;
+            let read_only = flag(e, stmt, PREPARED, "mReadOnly")?;
+            assign(e, info, INFO, "readOnly", "Z", Value::Boolean(read_only))?;
+            let native = db(e, conn)?;
+            let prepared = ptr(e, stmt)?;
+            let count = e.sqlite_column_count(native, prepared)?;
+            let names = if count == 0 {
+                let Value::Reference(empty) = e.java_methods.classes[OWNER].fields
+                    [&("EMPTY_STRING_ARRAY".into(), NAMES.into())]
+                else {
+                    return Err(Error::InvalidJavaField("EMPTY_STRING_ARRAY".into()));
+                };
+                empty
+            } else {
+                arrays::allocate(e, OWNER, NAMES, count)?
+            };
+            assign(e, info, INFO, "columnNames", NAMES, Value::Reference(names))?;
+            for i in 0..count {
+                let units = e.sqlite_column_name(native, prepared, i)?;
+                let name = e.new_utf16_string(&units)?;
+                arrays::put_reference(e, names, i, name)?;
+            }
+            Ok(())
+        },
+        |_| None,
+    )
+}
+
+// SQLiteConnection.java:920–953. The deferred slow log includes changedRows.
+pub(in crate::java::bootstrap) fn execute_for_changed_row_count(
+    e: &mut Engine,
+    conn: u64,
+    sql: u64,
+) -> Result<i32, Error> {
+    logged(
+        e,
+        conn,
+        sql,
+        "executeForChangedRowCount",
+        None,
+        |e, stmt, _| {
+            check(e, conn, stmt, None)?;
+            e.sqlite_changed_rows(db(e, conn)?, ptr(e, stmt)?)
+        },
+        |result| Some(result.as_ref().copied().unwrap_or(0)),
+    )
 }

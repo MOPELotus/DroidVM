@@ -1,10 +1,10 @@
-// Android 16 android_database_SQLiteConnection.cpp:396–458,543–556,576–666.
+// Android 16 android_database_SQLiteConnection.cpp:396–458,495–508,543–556,576–666.
 // The result occupies three little-endian words in the emulated address space.
 #include <stdint.h>
 #include <stddef.h>
 #include "sqlite3.h"
 
-enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING, BIND_FIRST_TEXT };
+enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING, BIND_FIRST_TEXT, COLUMN_NAME, CHANGES, COLUMN_COUNT };
 
 static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
     sqlite3_stmt *statement = NULL;
@@ -20,10 +20,7 @@ static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
 
 __attribute__((visibility("default")))
 int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
-                                uint64_t *out, const void *sql, int bytes) {
-    if (action == BIND_FIRST_TEXT) {
-        return sqlite3_bind_text16(stmt, 1, sql, bytes, SQLITE_TRANSIENT);
-    }
+                                uint64_t *out, const void *sql, int bytes, int index) {
     if (action == PREPARE) return prepare(db, sql, bytes, out);
     if (!stmt) return SQLITE_MISUSE;
     sqlite3_stmt *cursor = NULL;
@@ -32,6 +29,23 @@ int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
         if (!cursor) return SQLITE_MISUSE;
     } while (cursor != stmt);
 
+    if (action == BIND_FIRST_TEXT) {
+        return sqlite3_bind_text16(stmt, 1, sql, bytes, SQLITE_TRANSIENT);
+    }
+    if (action == COLUMN_COUNT) {
+        out[0] = sqlite3_column_count(stmt);
+        return SQLITE_OK;
+    }
+    if (action == COLUMN_NAME) {
+        if (index < 0 || index >= sqlite3_column_count(stmt)) return SQLITE_RANGE;
+        const uint16_t *name = sqlite3_column_name16(stmt, index);
+        if (!name) return SQLITE_NOMEM;
+        size_t n = 0;
+        while (name[n]) ++n;
+        out[0] = (uintptr_t)name;
+        out[1] = sizeof(*name) * n;
+        return SQLITE_OK;
+    }
     if (action == FINALIZE) {
         sqlite3_finalize(stmt);
         return SQLITE_OK;
@@ -40,10 +54,12 @@ int droidvm_sqlite_statement_v1(sqlite3 *db, int action, sqlite3_stmt *stmt,
         int rc = sqlite3_reset(stmt);
         return rc == SQLITE_OK ? sqlite3_clear_bindings(stmt) : rc;
     }
-    if (action == EXECUTE || action == PRAGMA) {
+    if (action == EXECUTE || action == PRAGMA || action == CHANGES) {
         int rc;
         do { rc = sqlite3_step(stmt); } while (action == PRAGMA && rc == SQLITE_ROW);
-        return rc == SQLITE_DONE ? SQLITE_OK : rc;
+        if (rc != SQLITE_DONE) return rc;
+        if (action == CHANGES) out[0] = (uint32_t)sqlite3_changes(db);
+        return SQLITE_OK;
     }
     if (action != LONG && action != STRING) return SQLITE_MISUSE;
     int rc = sqlite3_step(stmt);

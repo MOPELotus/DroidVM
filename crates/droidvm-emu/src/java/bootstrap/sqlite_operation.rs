@@ -1,7 +1,7 @@
 //! Android 16 SQLiteConnection.java:186–191,1650–1673,1919–1944.
 mod arguments;
 mod end;
-pub(super) use end::end_open;
+pub(super) use end::{end_changed, end_open};
 mod open;
 use super::class_value::store;
 use crate::java::{

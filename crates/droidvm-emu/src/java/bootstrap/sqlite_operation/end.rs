@@ -84,7 +84,7 @@ fn emit(e: &mut Engine, priority: &str, units: &[u16]) -> Result<(), Error> {
     Ok(())
 }
 
-fn finish(e: &mut Engine, log: u64, op: u64) -> Result<(), Error> {
+fn finish(e: &mut Engine, log: u64, op: u64) -> Result<Option<(u64, i64)>, Error> {
     if field(e, op, "mTraced", "Z")? != Value::Boolean(false) {
         return Err(Error::JavaLinkingUnavailable(
             "Trace.asyncTraceEnd requires native event recording".into(),
@@ -100,15 +100,25 @@ fn finish(e: &mut Engine, log: u64, op: u64) -> Result<(), Error> {
     }
     let pool = reference(e, connection, "mPool", POOL)?;
     pool::on_statement_executed(e, pool, elapsed)?;
-    if sqlite_debug::should_log_slow(e, elapsed)? {
-        for (name, ty) in [("mResultLong", "J"), ("mResultString", STRING)] {
-            let value = field(e, log, name, ty)?;
-            assign(e, op, OP, name, ty, value)?;
-        }
-        let config = reference(e, pool, "mConfiguration", CONFIG)?;
-        describe::write(e, op, elapsed, config)?;
+    Ok(sqlite_debug::should_log_slow(e, elapsed)?.then_some((pool, elapsed)))
+}
+
+// SQLiteConnection.java:1745–1757,1788–1811. Deferred logging reacquires
+// the operation lock after the completion and pool accounting updates.
+fn write_log(
+    e: &mut Engine,
+    log: u64,
+    op: u64,
+    pool: u64,
+    elapsed: i64,
+    changed: Option<i32>,
+) -> Result<(), Error> {
+    for (name, ty) in [("mResultLong", "J"), ("mResultString", STRING)] {
+        let value = field(e, log, name, ty)?;
+        assign(e, op, OP, name, ty, value)?;
     }
-    Ok(())
+    let config = reference(e, pool, "mConfiguration", CONFIG)?;
+    describe::write(e, op, elapsed, config, changed)
 }
 
 pub(in crate::java::bootstrap) fn end_open(
@@ -116,7 +126,12 @@ pub(in crate::java::bootstrap) fn end_open(
     log: u64,
     cookie: i32,
 ) -> Result<(), Error> {
-    with_operation(e, log, cookie, |e, op| finish(e, log, op))
+    with_operation(e, log, cookie, |e, op| {
+        if let Some((pool, elapsed)) = finish(e, log, op)? {
+            write_log(e, log, op, pool, elapsed, None)?;
+        }
+        Ok(())
+    })
 }
 
 pub(super) fn with_operation(
@@ -133,4 +148,24 @@ pub(super) fn with_operation(
         }
         Ok(())
     })
+}
+
+pub(in crate::java::bootstrap) fn end_changed(
+    e: &mut Engine,
+    connection: u64,
+    cookie: i32,
+    rows: i32,
+) -> Result<(), Error> {
+    let log = super::recent(e, connection)?;
+    let mut pending = None;
+    with_operation(e, log, cookie, |e, op| {
+        pending = finish(e, log, op)?;
+        Ok(())
+    })?;
+    if let Some((pool, elapsed)) = pending {
+        with_operation(e, log, cookie, |e, op| {
+            write_log(e, log, op, pool, elapsed, Some(rows))
+        })?;
+    }
+    Ok(())
 }

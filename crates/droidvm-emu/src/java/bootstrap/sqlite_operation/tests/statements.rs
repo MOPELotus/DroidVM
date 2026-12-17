@@ -145,3 +145,19 @@ fn one_string_argument_is_retained_until_slot_reuse_and_only_logged_in_detailed_
         assert_eq!(array_list::contents(&e, list).unwrap(), Vec::<u64>::new());
     }
 }
+
+#[test]
+fn changed_row_detail_is_emitted_once_after_the_operation_finishes() {
+    let (mut e, conn, _, slots) = setup(false);
+    e.properties
+        .test_property("db.log.slow_query_threshold", "0")
+        .unwrap();
+    let sql = e.new_string("UPDATE t SET n=2").unwrap();
+    let cookie = begin(&mut e, conn, "executeForChangedRowCount", sql).unwrap();
+    end_changed(&mut e, conn, cookie, 2).unwrap();
+    let op = arrays::get_reference(&e, slots, 0).unwrap();
+    assert_eq!(field(&e, op, "mFinished"), Value::Boolean(true));
+    let expected=b"\x03SQLiteConnection\0executeForChangedRowCount took 0ms - succeeded, sql=\"UPDATE t SET n=2\", path=:memory:, changedRows=2\0";
+    assert_eq!(e.main_log.records(), &[expected.to_vec()]);
+    assert!(monitor::unlocked(&e, slots).unwrap());
+}

@@ -1,4 +1,6 @@
 //! Launch one pinned APK through the default process lifecycle.
+//! Append `--framework-arsc PATH` to load an explicit Android 16
+//! `resources.arsc` snapshot from the SDK's `android.jar`.
 //! `apk_path`, `data_dir`, `empty_directories`, `writable_directories` and Java `class_path` in
 //! `launch_guest.json` accept `{package}` for the verified manifest package.
 use anyhow::{ensure, Context, Result};
@@ -7,7 +9,9 @@ use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::{
-    env, fs,
+    env,
+    ffi::OsString,
+    fs,
     io::{self, Read},
     path::Path,
     time::Duration,
@@ -190,7 +194,32 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     Ok(())
 }
 
-fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
+fn framework_path(args: &[OsString]) -> Result<Option<&Path>> {
+    match args {
+        [] => Ok(None),
+        [flag, path] if flag == "--framework-arsc" && !path.is_empty() => Ok(Some(Path::new(path))),
+        _ => anyhow::bail!("expected --framework-arsc PATH after GUEST_JSON"),
+    }
+}
+
+fn install_framework(e: &mut Engine, loader: u64, path: &Path) -> Result<()> {
+    // Match the decoder limit in droidvm-apk/src/resources/framework.rs.
+    const LIMIT: u64 = 64 * 1024 * 1024;
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .context("open framework resources.arsc")?
+        .take(LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .context("read framework resources.arsc")?;
+    ensure!(
+        bytes.len() as u64 <= LIMIT,
+        "framework resources.arsc exceeds 64 MiB"
+    );
+    e.install_framework_resources(loader, &bytes)
+        .context("install_framework_resources")
+}
+
+fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> Result<()> {
     let expand = |s: &str| s.replace("{package}", package);
     let apk = expand(&g.apk_path);
     let data = expand(&g.data_dir);
@@ -218,6 +247,9 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
         .context("open_installed_path_class_loader_without_oat")?;
     e.bind_apk_class_loader(loader, dex)
         .context("bind_apk_class_loader")?;
+    if let Some(path) = framework {
+        install_framework(&mut e, loader, path)?;
+    }
     let pkg = e
         .bind_primary_application(at, loader)
         .context("bind_primary_application")?;
@@ -248,15 +280,18 @@ fn run(mut e: Engine, mut g: Guest, package: &str) -> Result<()> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let [apk, sha, package, device, config] = args.as_slice() else {
-        anyhow::bail!("usage: launch_apk APK SHA256 PACKAGE DEVICE_JSON GUEST_JSON");
+    let [apk, sha, package, device, config, extra @ ..] = args.as_slice() else {
+        anyhow::bail!(
+            "usage: launch_apk APK SHA256 PACKAGE DEVICE_JSON GUEST_JSON [--framework-arsc PATH]"
+        );
     };
+    let framework = framework_path(extra)?;
     let package = package.to_str().context("invalid package name")?;
     let sha = sha.to_str().context("invalid digest")?;
     let g = serde_json::from_slice(&fs::read(config).context("read guest JSON")?)
         .context("parse guest JSON")?;
     let e = load(Path::new(apk), sha, package, Path::new(device))?;
-    run(e, g, package)?;
+    run(e, g, package, framework)?;
     println!("{package} {sha} Application.onCreate returned");
     Ok(())
 }
@@ -264,6 +299,26 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn framework_snapshot_requires_an_explicit_flag_and_one_path() {
+        let flag = OsString::from("--framework-arsc");
+        let path = OsString::from("sdk/resources.arsc");
+        assert_eq!(framework_path(&[]).unwrap(), None);
+        assert_eq!(
+            framework_path(&[flag.clone(), path.clone()]).unwrap(),
+            Some(Path::new("sdk/resources.arsc"))
+        );
+        for args in [
+            vec![flag.clone()],
+            vec![flag.clone(), OsString::new()],
+            vec![path.clone()],
+            vec!["--unknown".into(), path.clone()],
+            vec![flag, path.clone(), path],
+        ] {
+            assert!(framework_path(&args).is_err());
+        }
+    }
+
     #[test]
     fn wal_setting_distinguishes_missing_binding_from_absent_key_and_text() {
         let mut sample: serde_json::Value =

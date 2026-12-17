@@ -1,4 +1,4 @@
-//! Android 16 Looper.java:71–110,150–154,429–430.
+//! Android 16 Looper.java:71–110,150–154,429–430,523–525.
 mod prepare;
 use super::class_value::store;
 use crate::java::{
@@ -12,6 +12,7 @@ const OWNER: &str = "android/os/Looper";
 const TY: &str = "Landroid/os/Looper;";
 const KEY: &str = "Ljava/lang/ThreadLocal;";
 const LOOKUP: &str = "()Landroid/os/Looper;";
+const THREAD: &str = "()Ljava/lang/Thread;";
 const NAMES: [&str; 2] = ["getMainLooper", "myLooper"];
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = droidvm_apk::dex::Method> {
@@ -25,6 +26,12 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = droidvm_
             access_flags: 9,
             code: None,
         })
+        .chain(matches.then(|| droidvm_apk::dex::Method {
+            name: "getThread".into(),
+            descriptor: THREAD.into(),
+            access_flags: 1,
+            code: None,
+        }))
 }
 
 pub(in crate::java) fn declared(
@@ -36,6 +43,22 @@ pub(in crate::java) fn declared(
     if owner != OWNER || !NAMES.contains(&name) || desc != LOOKUP {
         return Ok(false);
     }
+    verify(e, name, desc, 9)
+}
+
+pub(in crate::java) fn thread_declared(
+    e: &Engine,
+    owner: &str,
+    name: &str,
+    desc: &str,
+) -> Result<bool, Error> {
+    if owner != OWNER || name != "getThread" || desc != THREAD {
+        return Ok(false);
+    }
+    verify(e, name, desc, 1)
+}
+
+fn verify(e: &Engine, name: &str, desc: &str, flags: u32) -> Result<bool, Error> {
     let valid = e.java_methods.classes.get(OWNER).is_some_and(|class| {
         class.source.is_none()
             && matches!(
@@ -43,7 +66,10 @@ pub(in crate::java) fn declared(
                 Some(super::shapes::Initializer::Looper)
             )
             && class.definition.methods.iter().any(|m| {
-                m.name == name && m.descriptor == desc && m.access_flags == 9 && m.code.is_none()
+                m.name == name
+                    && m.descriptor == desc
+                    && m.access_flags == flags
+                    && m.code.is_none()
             })
     });
     if !valid {
@@ -52,6 +78,39 @@ pub(in crate::java) fn declared(
         ));
     }
     Ok(true)
+}
+
+// The final field is the peer captured when the receiver was prepared.
+// Its identity does not depend on which attached thread calls getThread.
+pub(in crate::java) fn thread(e: &mut Engine, receiver: u64) -> Result<u64, Error> {
+    use crate::java::instances::Construction;
+    if !e
+        .java_instances
+        .values
+        .get(&receiver)
+        .is_some_and(|v| v.class == OWNER && v.construction == Construction::Complete)
+    {
+        return Err(Error::InvalidJavaObject(
+            "unconstructed Looper receiver".into(),
+        ));
+    }
+    let field = MemberReference {
+        owner: TY.into(),
+        name: "mThread".into(),
+        descriptor: "Ljava/lang/Thread;".into(),
+    };
+    let Operand::Reference(id) = fields::read_instance(e, OWNER, &field, 2, receiver)? else {
+        return Err(Error::InvalidJavaField(field.name));
+    };
+    if !e
+        .java_instances
+        .values
+        .get(&id)
+        .is_some_and(|v| v.class == "java/lang/Thread" && v.construction == Construction::Complete)
+    {
+        return Err(Error::InvalidJavaObject("invalid Looper thread".into()));
+    }
+    Ok(id)
 }
 
 pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {

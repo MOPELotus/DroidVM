@@ -48,6 +48,12 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
                 &key.descriptor,
             )?
             || crate::java::file_descriptor::declared(e, &key.class, &key.name, &key.descriptor)?
+            || crate::java::bootstrap::looper::thread_declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || crate::java::bootstrap::time_unit::declared(
                 e,
                 &key.class,
@@ -602,6 +608,20 @@ fn non_string(
         && time_unit::declared(e, time_unit::UNIT, &target.name, &target.descriptor)?
     {
         return time_unit::invoke(e, receiver, &target.name, args).map(Some);
+    }
+    if target.owner == "Landroid/os/Looper;"
+        && crate::java::bootstrap::looper::thread_declared(
+            e,
+            "android/os/Looper",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        if !args.is_empty() {
+            return Err(invalid("Looper.getThread takes no arguments"));
+        }
+        return crate::java::bootstrap::looper::thread(e, receiver)
+            .map(|id| Some(Returned::Reference(id)));
     }
     if let Some(result) = platform_method(e, target, receiver, args)? {
         return Ok(Some(result));

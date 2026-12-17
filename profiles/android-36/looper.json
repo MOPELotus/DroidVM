@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Looper class initialization and lookups before queue preparation.",
+  "coverage": "Android 16 Looper class initialization, main and thread-local lookups, and getThread on a prepared loop.",
   "classes": [
     {
       "name": "android/os/Looper",

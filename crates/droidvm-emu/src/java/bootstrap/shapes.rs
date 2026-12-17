@@ -1677,7 +1677,12 @@ mod tests {
 
     fn check_os_methods(name: &str, class: &RuntimeClass) {
         if name == "android/os/Looper" {
-            assert_eq!(class.definition.methods.len(), 2);
+            assert_eq!(class.definition.methods.len(), 3);
+            let thread = &class.definition.methods[2];
+            assert_eq!(thread.name, "getThread");
+            assert_eq!(thread.descriptor, "()Ljava/lang/Thread;");
+            assert_eq!(thread.access_flags, 1);
+            assert!(thread.code.is_none());
             for (method, expected) in class
                 .definition
                 .methods

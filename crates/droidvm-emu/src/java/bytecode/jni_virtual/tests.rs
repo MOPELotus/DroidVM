@@ -1333,3 +1333,29 @@ fn contains_key_is_read_only_across_collisions_and_null_values() {
     }
     assert_eq!(e.java_instances.values[&map].fields, state);
 }
+
+#[test]
+fn looper_thread_jni_reads_final_field_and_refuses_an_unconstructed_receiver() {
+    let mut e = Engine::new().unwrap();
+    let peer = jni::start_main(&mut e).unwrap();
+    e.configure_queue_mode(
+        crate::QueueBuild::Combined {
+            force_legacy: Some(true),
+            force_concurrent: None,
+            robolectric_present: None,
+        },
+        None,
+    )
+    .unwrap();
+    let main = e.prepare_main_looper().unwrap();
+    let class = e.intern_class("android/os/Looper").unwrap();
+    let method = lookup(&mut e, class, "getThread", "()Ljava/lang/Thread;").unwrap();
+    assert_ne!(method, 0);
+    for slot in 34..=36 {
+        assert_eq!(dispatch(&mut e, slot, main, method, 0).unwrap(), peer);
+    }
+    let empty =
+        crate::java::instances::allocate(&mut e, "android/os/Looper", "Landroid/os/Looper;")
+            .unwrap();
+    assert!(dispatch(&mut e, 34, empty, method, 0).is_err());
+}

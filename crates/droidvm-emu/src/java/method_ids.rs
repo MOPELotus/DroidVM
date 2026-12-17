@@ -75,6 +75,7 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::bootstrap::class_query_declared(e, class, name, signature)?
         || super::dex_file::declared(e, class, name, signature)?
         || super::dex_path::lookup::declared(e, class, name, signature)?
+        || super::bootstrap::looper::thread_declared(e, class, name, signature)?
         || super::bootstrap::message::recycle_declared(e, class, name, signature)?
         || super::bootstrap::hash_map::declared(e, class, name, signature)?
         || super::bootstrap::intent_filter::declared(e, class, name, signature)?

@@ -226,3 +226,48 @@ fn no_argument_handler_refuses_to_borrow_the_main_queue_on_a_worker() {
     let id = implicit(&mut e, 0x1070).unwrap();
     check(&e, id, local);
 }
+
+#[test]
+fn looper_get_thread_reads_the_preparing_peer_across_attached_threads() {
+    use crate::{
+        java::{thread_current, thread_peer_tests::child},
+        RegisterARM64,
+    };
+    let (mut e, main) = fixture();
+    let creator = thread_current::current(&e).unwrap();
+    let source = bootstrap_method_source(LOOPER, "getThread", "Ljava/lang/Thread;", "L");
+    let run = |e: &mut Engine, looper: u64, invoke| {
+        let mut m = ordinary(
+            "(Landroid/os/Looper;)Ljava/lang/Thread;",
+            1,
+            1,
+            &[invoke, 0, 0, 0x000c, 0x0011],
+        );
+        m.code.as_mut().unwrap().outgoing = 1;
+        let Returned::Reference(id) = execute_static(
+            OWNER,
+            &m,
+            Some(&source),
+            &[Register::Reference(looper)],
+            Some(e),
+        )
+        .unwrap() else {
+            panic!()
+        };
+        id
+    };
+    assert_eq!(run(&mut e, main, 0x106e), creator);
+    let out = e.alloc_data(8, 8).unwrap();
+    child(&mut e);
+    e.set_ret(e.jvm).unwrap();
+    e.uc.reg_write(RegisterARM64::X1, out).unwrap();
+    e.uc.reg_write(RegisterARM64::X2, 0).unwrap();
+    jni::jvm_call(&mut e, 4).unwrap();
+    assert_eq!(e.reg(0).unwrap(), 0);
+    let worker = thread_current::current(&e).unwrap();
+    assert_ne!(creator, worker);
+    assert_eq!(run(&mut e, main, 0x0174), creator);
+    assert_eq!(e.my_looper().unwrap(), 0);
+    let local = e.prepare_looper().unwrap();
+    assert_eq!(run(&mut e, local, 0x106e), worker);
+}

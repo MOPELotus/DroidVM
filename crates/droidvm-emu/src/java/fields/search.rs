@@ -27,6 +27,34 @@ struct Search<'a> {
     visited: HashSet<String>,
 }
 
+// Android 16 ProviderInfo.java:31–32 implements Parcelable (no such
+// fields). ComponentInfo.java:41–99 declares applicationInfo and exported.
+// PackageItemInfo.java:125–170 declares name, packageName and metaData.
+// Only these exact signatures have a verified absence in the child types.
+fn inherited_component_field(owner: &str, target: &MemberReference) -> bool {
+    match (target.name.as_str(), target.descriptor.as_str()) {
+        ("applicationInfo", "Landroid/content/pm/ApplicationInfo;") | ("exported", "Z") => {
+            target.owner == "Landroid/content/pm/ProviderInfo;"
+                && matches!(
+                    owner,
+                    "android/content/pm/ProviderInfo" | "android/os/Parcelable"
+                )
+        }
+        ("metaData", "Landroid/os/Bundle;") | ("packageName" | "name", "Ljava/lang/String;") => {
+            matches!(
+                target.owner.as_str(),
+                "Landroid/content/pm/ProviderInfo;" | "Landroid/content/pm/ComponentInfo;"
+            ) && matches!(
+                owner,
+                "android/content/pm/ProviderInfo"
+                    | "android/os/Parcelable"
+                    | "android/content/pm/ComponentInfo"
+            )
+        }
+        _ => false,
+    }
+}
+
 impl Search<'_> {
     fn find(&mut self, vm: &mut Engine, owner: &str) -> Result<Option<(String, usize)>, Error> {
         if self.visited.contains(owner) {
@@ -54,7 +82,10 @@ impl Search<'_> {
             }
             return Ok(Some((owner.into(), index)));
         }
-        if bootstrap::owns(owner) && owner != "java/lang/Object" {
+        if bootstrap::owns(owner)
+            && owner != "java/lang/Object"
+            && !inherited_component_field(owner, self.target)
+        {
             return Err(Error::JavaLinkingUnavailable(
                 "incomplete bootstrap field inventory".into(),
             ));
@@ -87,5 +118,49 @@ impl Search<'_> {
         self.active.remove(owner);
         self.visited.insert(owner.into());
         Ok(None)
+    }
+}
+
+#[test]
+fn provider_fields_resolve_to_their_original_declarations() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let provider = "android/content/pm/ProviderInfo";
+    let component = "android/content/pm/ComponentInfo";
+    let item = "android/content/pm/PackageItemInfo";
+    archive::ensure_loaded(&mut e, provider).unwrap();
+    for (name, descriptor, expected) in [
+        (
+            "applicationInfo",
+            "Landroid/content/pm/ApplicationInfo;",
+            component,
+        ),
+        ("exported", "Z", component),
+        ("metaData", "Landroid/os/Bundle;", item),
+        ("packageName", "Ljava/lang/String;", item),
+        ("name", "Ljava/lang/String;", item),
+    ] {
+        for owner in [provider, component] {
+            let target = MemberReference {
+                owner: format!("L{owner};"),
+                name: name.into(),
+                descriptor: descriptor.into(),
+            };
+            assert_eq!(declaration(&mut e, owner, &target).unwrap().0, expected);
+        }
+    }
+    for (name, descriptor) in [
+        ("exported", "I"),
+        ("metaData", "Ljava/lang/Object;"),
+        ("unknown", "Z"),
+    ] {
+        let target = MemberReference {
+            owner: format!("L{provider};"),
+            name: name.into(),
+            descriptor: descriptor.into(),
+        };
+        assert!(
+            matches!(declaration(&mut e,provider,&target),Err(Error::JavaLinkingUnavailable(s)) if s=="incomplete bootstrap field inventory")
+        );
     }
 }

@@ -155,6 +155,8 @@ pub enum Construction {
 
 `ArrayList(Collection)` 调用来源集合的 `toArray()`。除精确 ArrayList 的新数组外，非空结果复制到独立的 Object 数组，空集合使用框架空存储。
 
+`ArrayList.addAll(Collection)` 先取得来源数组，再按新长度扩容。向自身追加时只复制原有元素。即使来源为空，调用也会递增一次 modCount 并返回 false。
+
 `Arrays.copyOf` 的两个引用数组重载保留原数组类型或使用指定的数组类。复制时只检查目标长度内的元素，扩展部分填 null。空引用、负长度和类型冲突按求值顺序抛出客体异常。
 
 `LinkedHashSet` 的无参和容量构造使用按插入顺序链接的 LinkedHashMap。支持 add、contains、size、isEmpty，重复插入保持原顺序。键限 null、字符串和枚举，树化桶、访问顺序及迭代器暂不支持。

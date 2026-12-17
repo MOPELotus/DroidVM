@@ -43,6 +43,22 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             },
             code: None,
         })
+        .chain(
+            matches!(
+                owner,
+                "java/util/ArrayList" | "java/util/List" | "java/util/Collection"
+            )
+            .then(|| Method {
+                name: "addAll".into(),
+                descriptor: "(Ljava/util/Collection;)Z".into(),
+                access_flags: if owner == "java/util/ArrayList" {
+                    1
+                } else {
+                    0x401
+                },
+                code: None,
+            }),
+        )
         .chain((owner == SC).then(|| Method {
             name: "add".into(),
             descriptor: "(Ljava/lang/Object;)Z".into(),

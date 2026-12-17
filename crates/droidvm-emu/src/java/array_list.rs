@@ -81,14 +81,14 @@ fn storage(e: &Engine, id: u64) -> Result<Storage, Error> {
     })
 }
 
-// ArraysSupport.java:695,738–762, specialized for one additional slot.
-fn next_capacity(old: i32) -> Result<i32, Error> {
+// ArraysSupport.java:695,738–762, minimum growth and preferred half-capacity growth.
+fn next_capacity(old: i32, growth: i32) -> Result<i32, Error> {
     const SOFT_MAX: i32 = i32::MAX - 8;
     let minimum = old
-        .checked_add(1)
+        .checked_add(growth)
         .ok_or_else(|| invalid("ArrayList capacity overflow"))?;
     Ok(old
-        .checked_add((old >> 1).max(1))
+        .checked_add((old >> 1).max(growth))
         .filter(|&n| n <= SOFT_MAX)
         .unwrap_or_else(|| minimum.max(SOFT_MAX)))
 }
@@ -112,23 +112,8 @@ pub(super) fn initialize_from_collection(
     id: u64,
     source: u64,
 ) -> Result<(), Error> {
-    use super::constructors::{assign, throwable};
-    if source == 0 {
-        return Err(Error::UncaughtJavaException {
-            object: throwable::throw_null(e)?,
-        });
-    }
-    let result = super::bytecode::collection_array(e, source)?;
-    if result == 0 {
-        return Err(Error::UncaughtJavaException {
-            object: throwable::throw_null(e)?,
-        });
-    }
-    if !super::assignability::reference(e, result, ARRAY)? {
-        return Err(invalid("Collection.toArray returned a non-reference array"));
-    }
-    let size = i32::try_from(arrays::length(e, result)?)
-        .map_err(|_| invalid("collection array exceeds Java length"))?;
+    use super::constructors::assign;
+    let (result, size) = collection_snapshot(e, source)?;
     assign(e, id, LIST, "size", "I", Value::Int(size))?;
     let data = if size == 0 {
         let Some(&Value::Reference(empty)) = e.java_methods.classes[LIST]
@@ -146,9 +131,71 @@ pub(super) fn initialize_from_collection(
     assign(e, id, LIST, "elementData", ARRAY, Value::Reference(data))
 }
 
-fn grow(e: &mut Engine, list: &Storage) -> Result<u64, Error> {
+fn collection_snapshot(e: &mut Engine, source: u64) -> Result<(u64, i32), Error> {
+    use super::constructors::throwable;
+    if source == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    let result = super::bytecode::collection_array(e, source)?;
+    if result == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    if !super::assignability::reference(e, result, ARRAY)? {
+        return Err(invalid("Collection.toArray returned a non-reference array"));
+    }
+    let size = i32::try_from(arrays::length(e, result)?)
+        .map_err(|_| invalid("collection array exceeds Java length"))?;
+    Ok((result, size))
+}
+
+// Android 16 ArrayList.java:758–771. Snapshot before touching the destination,
+// including for self-add. Even an empty bulk add invalidates existing iterators.
+fn add_all(e: &mut Engine, id: u64, source: u64) -> Result<bool, Error> {
+    let (array, count) = collection_snapshot(e, source)?;
+    let list = storage(e, id)?;
+    e.java_instances.values.get_mut(&id).unwrap().fields.insert(
+        key(BASE, "modCount", "I"),
+        Value::Int(list.mod_count.wrapping_add(1)),
+    );
+    if count == 0 {
+        return Ok(false);
+    }
+    let size = list
+        .size
+        .checked_add(count)
+        .ok_or_else(|| invalid("ArrayList capacity overflow"))?;
+    let data = if size as usize > list.capacity {
+        let new = grow(e, &list, size)?;
+        e.java_instances
+            .values
+            .get_mut(&id)
+            .unwrap()
+            .fields
+            .insert(key(LIST, "elementData", ARRAY), Value::Reference(new));
+        new
+    } else {
+        list.data
+    };
+    for i in 0..count {
+        let item = arrays::get_reference(e, array, i)?;
+        arrays::put_reference(e, data, list.size + i, item)?;
+    }
+    e.java_instances
+        .values
+        .get_mut(&id)
+        .unwrap()
+        .fields
+        .insert(key(LIST, "size", "I"), Value::Int(size));
+    Ok(true)
+}
+
+fn grow(e: &mut Engine, list: &Storage, minimum: i32) -> Result<u64, Error> {
     // Only the zero-argument constructor's shared array starts at ten.
-    let capacity = if list.size == 0 {
+    let capacity = if list.capacity == 0 {
         let Some(&Value::Reference(default)) = e.java_methods.classes[LIST]
             .fields
             .get(&("DEFAULTCAPACITY_EMPTY_ELEMENTDATA".into(), ARRAY.into()))
@@ -156,12 +203,14 @@ fn grow(e: &mut Engine, list: &Storage) -> Result<u64, Error> {
             return Err(invalid("missing ArrayList default storage"));
         };
         if list.data == default {
-            10
+            minimum.max(10)
         } else {
-            1
+            minimum
         }
     } else {
-        next_capacity(list.size)?
+        let old = i32::try_from(list.capacity)
+            .map_err(|_| invalid("oversized ArrayList backing array"))?;
+        next_capacity(old, minimum - old)?
     };
     let copy = arrays::allocate(e, LIST, ARRAY, capacity)?;
     for index in 0..list.size {
@@ -187,7 +236,13 @@ pub(super) fn append(e: &mut Engine, id: u64, item: u64) -> Result<(), Error> {
         Value::Int(list.mod_count.wrapping_add(1)),
     );
     let data = if list.size as usize == list.capacity {
-        let copy = grow(e, &list)?;
+        let copy = grow(
+            e,
+            &list,
+            list.size
+                .checked_add(1)
+                .ok_or_else(|| invalid("ArrayList overflow"))?,
+        )?;
         e.java_instances
             .values
             .get_mut(&id)
@@ -262,6 +317,42 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bulk_append_snapshots_before_growth_and_invalidates_once_per_call() {
+        use super::super::bytecode::{Register, Returned};
+        let mut e = Engine::new().unwrap();
+        let id = new(&mut e).unwrap();
+        let other = new(&mut e).unwrap();
+        let target = droidvm_apk::dex::MemberReference {
+            owner: "Ljava/util/List;".into(),
+            name: "addAll".into(),
+            descriptor: "(Ljava/util/Collection;)Z".into(),
+        };
+        let call = |e: &mut Engine, source| {
+            invoke(e, LIST, &target, id, &[Register::Reference(source)], true)
+        };
+        assert!(matches!(call(&mut e, other), Ok(Some(Returned::Word(0)))));
+        assert_eq!(storage(&e, id).unwrap().mod_count, 1);
+        for _ in 0..4 {
+            append(&mut e, other, id).unwrap();
+        }
+        append(&mut e, other, 0).unwrap();
+        append(&mut e, other, other).unwrap();
+        assert!(matches!(call(&mut e, other), Ok(Some(Returned::Word(1)))));
+        let first = contents(&e, other).unwrap();
+        assert_eq!(contents(&e, id).unwrap(), first);
+        assert_eq!(storage(&e, id).unwrap().capacity, 10);
+        assert!(matches!(call(&mut e, id), Ok(Some(Returned::Word(1)))));
+        assert_eq!(contents(&e, id).unwrap(), first.repeat(2));
+        let list = storage(&e, id).unwrap();
+        assert_eq!((list.size, list.capacity, list.mod_count), (12, 15, 3));
+        assert!(matches!(
+            call(&mut e, 0),
+            Err(Error::UncaughtJavaException { .. })
+        ));
+        assert_eq!(storage(&e, id).unwrap().mod_count, 3);
+    }
+
+    #[test]
     fn remove_first_compares_by_value_and_clears_one_slot_without_reallocating() {
         let mut e = Engine::new().unwrap();
         let id = new(&mut e).unwrap();
@@ -331,9 +422,9 @@ mod tests {
         let list = storage(&e, id).unwrap();
         assert_eq!((list.capacity, list.mod_count), (1, i32::MIN));
         assert_eq!(contents(&e, id).unwrap(), [0]);
-        assert_eq!(next_capacity(i32::MAX - 20).unwrap(), i32::MAX - 8);
-        assert_eq!(next_capacity(i32::MAX - 1).unwrap(), i32::MAX);
-        assert!(next_capacity(i32::MAX).is_err());
+        assert_eq!(next_capacity(i32::MAX - 20, 1).unwrap(), i32::MAX - 8);
+        assert_eq!(next_capacity(i32::MAX - 1, 1).unwrap(), i32::MAX);
+        assert!(next_capacity(i32::MAX, 1).is_err());
     }
 
     #[test]
@@ -517,6 +608,7 @@ pub(in crate::java) fn invoke(
         matches!(
             (target.name.as_str(), target.descriptor.as_str()),
             ("toArray", "()[Ljava/lang/Object;")
+                | ("addAll", "(Ljava/util/Collection;)Z")
                 | ("contains" | "add", "(Ljava/lang/Object;)Z")
                 | ("clear", "()V")
                 | ("iterator", "()Ljava/util/Iterator;")
@@ -555,6 +647,14 @@ pub(in crate::java) fn invoke(
         ("add", [Register::Word(0)]) => {
             append(e, id, 0)?;
             Ok(Some(Returned::Word(1)))
+        }
+        ("addAll", [arg]) => {
+            let source = match arg {
+                Register::Reference(v) => *v,
+                Register::Word(0) => 0,
+                _ => return Err(invalid("addAll argument")),
+            };
+            Ok(Some(Returned::Word(u32::from(add_all(e, id, source)?))))
         }
         ("contains", [arg]) => {
             let item = match arg {

@@ -226,6 +226,9 @@ fn collection_or_path(
     method: &droidvm_apk::dex::Method,
     arguments: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
+    if let Some(result) = preference_manager::invoke(e, class, method, arguments)? {
+        return Ok(Some(result));
+    }
     if let Some(id) = crate::java::arrays::copy_of::invoke(e, class, method, arguments)? {
         return Ok(Some(Returned::Reference(id)));
     }
@@ -449,6 +452,7 @@ fn is_empty(e: &mut Engine, args: &[super::Register]) -> Result<Returned, Error>
 
 #[cfg(test)]
 mod integer_tests;
+pub(in crate::java) mod preference_manager;
 #[cfg(test)]
 mod process_tests;
 #[cfg(test)]

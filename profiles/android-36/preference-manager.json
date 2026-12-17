@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 PreferenceManager static constants and default preference accessors. Instance construction, editors and preference XML inflation are outside this profile.",
+  "classes": [
+    {
+      "name": "android/preference/PreferenceManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/preference/PreferenceManager.java",
+      "source_sha256": "2cb0a42608d56f89976511437e018714e307c10a61d7ed1e96094771117b44a2",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {"name": "TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "PreferenceManager"},
+        {"name": "METADATA_KEY_PREFERENCES", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "android.preference"},
+        {"name": "KEY_HAS_SET_DEFAULT_VALUES", "descriptor": "Ljava/lang/String;", "flags": 25, "seed": "_has_set_default_values"},
+        {"name": "STORAGE_DEFAULT", "descriptor": "I", "flags": 26, "seed": 0},
+        {"name": "STORAGE_DEVICE_PROTECTED", "descriptor": "I", "flags": 26, "seed": 1},
+        {"name": "STORAGE_CREDENTIAL_PROTECTED", "descriptor": "I", "flags": 26, "seed": 2}
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

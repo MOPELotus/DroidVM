@@ -357,6 +357,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 `Context.getSharedPreferences` 支持单进程 MODE_PRIVATE 的只读字符串快照。相同包和路径共用实例。显式空目录或已知缺失的文件使用空映射，未建模路径、待恢复备份及其他值类型均报错。目标 SDK 26 及以上访问凭据加密目录需用 `configure_guest_user_unlocking_or_unlocked` 提供用户状态。
 
+`android.preference.PreferenceManager` 通过客体上下文取得包名并拼接 `_preferences`。默认偏好文件按 MODE_PRIVATE 打开，两个上下文方法都允许 DEX 覆写。
+
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。
 
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。

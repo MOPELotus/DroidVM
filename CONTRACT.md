@@ -351,6 +351,8 @@ Engine::prepare_main_looper() -> Result<u64, Error>
 
 发布后调用 `call_application_on_create`。默认 Instrumentation 通过虚分派进入客体覆盖方法，支持 `super.onCreate()`。未捕获的客体异常保持 pending。自定义 Instrumentation 尚未实现。
 
+`Application.registerActivityLifecycleCallbacks` 经虚分派在回调列表的监视器内追加引用，保留重复项与 null。当前仅支持注册，不触发 Activity 事件。
+
 `BroadcastReceiver` 支持子类委托基类构造及抽象 `onReceive` 声明，尚未模拟系统广播投递。
 显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。
 

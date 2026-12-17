@@ -257,6 +257,22 @@ impl<'a> Frame<'a> {
         if super::factory::matches_target(&target) {
             return self.invoke_factory(engine, &target, args, dispatch);
         }
+        if target.name == super::activity_callbacks::REGISTER
+            && target.descriptor == super::activity_callbacks::SIGNATURE
+        {
+            let result = super::activity_callbacks::register(
+                engine,
+                &self.class,
+                &target,
+                receiver,
+                args,
+                dispatch,
+            )?;
+            if result.is_none() {
+                self.pending_result = Some(super::Returned::Void);
+            }
+            return Ok(result);
+        }
         if on_create::matches_target(&target) {
             let result = on_create::frame(engine, &self.class, &target, receiver, dispatch)?;
             if result.is_none() {
@@ -495,7 +511,7 @@ fn check_path_access(
     Ok(())
 }
 
-fn check_null_virtual(
+pub(super) fn check_null_virtual(
     e: &mut Engine,
     target: &droidvm_apk::dex::MemberReference,
 ) -> Result<(), Error> {

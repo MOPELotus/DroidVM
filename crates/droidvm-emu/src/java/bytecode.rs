@@ -25,6 +25,7 @@ pub(super) mod network_interface;
 pub(super) mod string_format;
 pub(super) mod synchronized_list;
 pub(super) use jni_new::new_public_instance;
+pub(super) mod activity_callbacks;
 #[cfg(test)]
 mod jni_reference_tests;
 pub(super) mod jni_static;

@@ -1,9 +1,11 @@
 package org.droidvm.lifecycle;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.os.Bundle;
 
-public final class ProbeApp extends Application {
+public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks {
     private String attached;
     private static String published;
 
@@ -42,9 +44,18 @@ public final class ProbeApp extends Application {
         if (getApplicationContext() != this) {
             throw new IllegalStateException("wrong application identity");
         }
+        registerActivityLifecycleCallbacks(this);
         published = attached;
         sequence = sequence * 10 + 4;
     }
+
+    @Override public void onActivityCreated(Activity activity, Bundle state) {}
+    @Override public void onActivityStarted(Activity activity) {}
+    @Override public void onActivityResumed(Activity activity) {}
+    @Override public void onActivityPaused(Activity activity) {}
+    @Override public void onActivityStopped(Activity activity) {}
+    @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
+    @Override public void onActivityDestroyed(Activity activity) {}
 
     public static String publishedName() {
         return published;

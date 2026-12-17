@@ -1734,6 +1734,7 @@ mod tests {
     fn pinned_method_count(name: &str) -> usize {
         crate::java::bytecode::cow::definitions(name)
             .chain(crate::java::bytecode::factory::definitions(name))
+            .chain(crate::java::bytecode::activity_callbacks::definitions(name))
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))
             .chain(crate::java::bootstrap::message::definitions(name))
@@ -2051,7 +2052,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 396);
+        assert_eq!(count, 397);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

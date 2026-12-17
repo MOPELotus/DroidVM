@@ -186,6 +186,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
                 code: None,
             }),
         )
+        .chain(super::bytecode::activity_callbacks::definitions(class))
         .chain(super::bootstrap::text_utils::interface_methods(class))
         .chain((class == "java/lang/Class").then(|| Method {
             name: "forName".into(),

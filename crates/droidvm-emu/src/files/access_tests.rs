@@ -136,3 +136,28 @@ fn access_reports_path_faults_before_checking_requested_permissions() {
         Err(Error::UnsupportedImport(_))
     ));
 }
+
+#[test]
+fn regular_mode_checks_apply_to_new_opens_and_never_truncate_on_denial() {
+    let mut e = Engine::new().unwrap();
+    let name = b"/data/db";
+    e.mount_writable(b"/data").unwrap();
+    e.seed_writable_file("/data/db", b"old").unwrap();
+    let pointer = path(&mut e, name);
+    let fd = wrapper(&mut e, "open", &[pointer, 2]);
+    let root = e.writable_root(name).unwrap().clone();
+    root.set_file_permissions(name, 0o460).unwrap();
+    assert_eq!(wrapper(&mut e, "access", &[pointer, 4]), 0);
+    assert_eq!(wrapper(&mut e, "access", &[pointer, 2]), u64::MAX);
+    assert_eq!(errno(&e), 13);
+    for flags in [1, 2, 0x200, 0x241] {
+        assert_eq!(wrapper(&mut e, "open", &[pointer, flags]), u64::MAX);
+        assert_eq!(errno(&e), 13);
+    }
+    assert_eq!(root.read(name).unwrap(), b"old");
+    assert_eq!(wrapper(&mut e, "write", &[fd, pointer, 1]), 1);
+    assert_eq!(root.read(name).unwrap(), b"/ld");
+    root.set_file_permissions(name, 0o660).unwrap();
+    assert_eq!(wrapper(&mut e, "access", &[pointer, 6]), 0);
+    assert_ne!(wrapper(&mut e, "open", &[pointer, 2]), u64::MAX);
+}

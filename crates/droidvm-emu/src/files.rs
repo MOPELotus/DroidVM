@@ -860,7 +860,15 @@ pub(crate) fn access_path(
                 >> 6)
                 & 7
         }
-        (Ok(PathKind::Regular), Some(_)) | (Ok(PathKind::Device), _) => 6,
+        // android16-6.12 fs/open.c:466–511 and fs/namei.c:345–356.
+        // The application owns the files on its guest writable mount.
+        (Ok(PathKind::Regular), Some(store)) => {
+            let (_, permissions) = store.file_metadata(path).ok_or_else(|| {
+                Error::UnsupportedImport("missing regular file permissions".into())
+            })?;
+            (permissions >> 6) & 7
+        }
+        (Ok(PathKind::Device), _) => 6,
         (Ok(PathKind::Regular), _) => 4,
         (Ok(PathKind::Directory), _) => 5,
         (Err(errno), _) => return Ok(Err(errno)),
@@ -1041,29 +1049,7 @@ pub(crate) fn open_path(
         let bytes = procfs::status(engine)?;
         engine.descriptors.open_named_snapshot(flags, bytes, path)
     } else if let Some(writable) = engine.writable_root(path).cloned() {
-        // A declared writable root: create on O_CREAT, reject a missing file
-        // otherwise, and hand the current bytes to a fresh description.
-        let creating = flags & 0x40 != 0;
-        let bytes = match writable.read(path) {
-            Some(bytes) => {
-                if flags & 0x200 != 0 && writable.truncate(path, 0).is_err() {
-                    return Ok(Err(5));
-                }
-                bytes
-            }
-            None if creating => {
-                if writable.create(path, Vec::new()).is_err() {
-                    return Ok(Err(5));
-                }
-                Vec::new()
-            }
-            None => return Ok(Err(2)),
-        };
-        return open_error(
-            engine
-                .descriptors
-                .open_writable(flags, bytes, writable, path.to_vec()),
-        );
+        return open_writable(engine, writable, path, flags);
     } else if let Some(node) = engine.mounts.lookup(path) {
         let bytes = match node {
             Err(errno) => return Ok(Err(errno)),
@@ -1098,6 +1084,46 @@ pub(crate) fn open_path(
         return Err(Error::UnsupportedImport(format!("open {target}")));
     };
     open_error(result)
+}
+
+fn open_writable(
+    engine: &mut Engine,
+    root: droidvm_fs::Writable,
+    path: &[u8],
+    flags: u32,
+) -> Result<Result<i32, u32>, Error> {
+    if root.has_file(path) {
+        // android16-6.12 fs/open.c:1218,1295, fs/namei.c:3336–3373.
+        // O_TRUNC requires write permission before modifying the file.
+        let mut mode = match flags & 3 {
+            0 => 4,
+            1 => 2,
+            _ => 6,
+        };
+        if flags & 0x200 != 0 {
+            mode |= 2;
+        }
+        if let Err(errno) = access_path(engine, path, mode)? {
+            return Ok(Err(errno));
+        }
+        if flags & 0x200 != 0 {
+            if let Err(errno) = root.truncate(path, 0) {
+                return Ok(Err(errno));
+            }
+        }
+    } else if flags & 0x40 != 0 {
+        if let Err(errno) = root.create(path, Vec::new()) {
+            return Ok(Err(errno));
+        }
+    } else {
+        return Ok(Err(2));
+    }
+    // Descriptors hold a handle to the inode, not a second copy of the file.
+    open_error(
+        engine
+            .descriptors
+            .open_writable(flags, Vec::new(), root, path.to_vec()),
+    )
 }
 
 fn open_proc_version(

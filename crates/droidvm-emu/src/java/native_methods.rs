@@ -231,6 +231,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
         .chain(super::bootstrap::hash_map::definitions(class))
         .chain(super::map_lookup::definitions(class))
         .chain(super::array_list::definition(class))
+        .chain(super::arrays::copy_of::definitions(class))
         .chain(super::bytecode::cow::definitions(class))
         .chain(super::bytecode::synchronized_list::definitions(class))
         .chain(super::bytecode::hash_set::definitions(class))

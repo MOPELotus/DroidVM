@@ -1,4 +1,5 @@
 //! VM array identity and zero-initialized contents; not ART physical heap layout.
+pub(super) mod copy_of;
 mod elements;
 mod objects;
 pub(crate) use objects::call as object_array;
@@ -89,6 +90,8 @@ enum Init<'a> {
     // The caller already holds a resolved class mirror. JNI does not
     // repeat the access check performed for DEX new-array.
     JniReference(u64),
+    // Arrays.copyOf has a resolved runtime type and a checked prefix.
+    CopyReferences(u64),
 }
 
 fn allocate_initialized(
@@ -100,6 +103,7 @@ fn allocate_initialized(
     let (caller, chars, initial) = match init {
         Init::Managed(caller, chars) => (Some(caller), chars, 0),
         Init::JniReference(value) => (None, None, value),
+        Init::CopyReferences(_) => (None, None, 0),
     };
     if chars.is_some_and(|units| {
         descriptor != "[C" || usize::try_from(length).ok() != Some(units.len())
@@ -152,6 +156,13 @@ fn allocate_initialized(
         values
             .try_reserve_exact(length as usize)
             .map_err(|_| invalid("host array allocation failed"))?;
+        if let Init::CopyReferences(source) = init {
+            let Contents::References(original) = &engine.java_arrays.values[&source].contents
+            else {
+                return Err(invalid("copyOf requires a reference array"));
+            };
+            values.extend_from_slice(&original[..original.len().min(length as usize)]);
+        }
         values.resize(length as usize, initial);
         Contents::References(values)
     } else {

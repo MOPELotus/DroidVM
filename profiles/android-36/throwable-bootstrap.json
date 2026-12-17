@@ -479,6 +479,25 @@
         }
       ],
       "initializer": "empty"
+    },
+    {
+      "name": "java/lang/ClassCastException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassCastException.java",
+      "source_sha256": "2d131ca7da0527924f677b90fc57d6f02d3eb92d5bfe7c6cb93b7a03fca9f2c1",
+      "source_declaration": "public class ClassCastException extends RuntimeException",
+      "parent": "java/lang/RuntimeException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -9223365651070458532
+        }
+      ],
+      "initializer": "empty"
     }
   ]
 }

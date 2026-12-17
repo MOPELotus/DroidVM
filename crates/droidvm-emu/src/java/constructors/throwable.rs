@@ -35,6 +35,7 @@ const ARGUMENT: &str = "java/lang/IllegalArgumentException";
 const THREAD_STATE: &str = "java/lang/IllegalThreadStateException";
 const INTERRUPTED: &str = "java/lang/InterruptedException";
 const MONITOR_STATE: &str = "java/lang/IllegalMonitorStateException";
+const CLASS_CAST: &str = "java/lang/ClassCastException";
 const ARRAY_STORE: &str = "java/lang/ArrayStoreException";
 
 pub(in crate::java) fn raise_array_store(e: &mut Engine, message: &str) -> Result<(), Error> {
@@ -288,6 +289,7 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         ],
         INTERRUPTED => &[OBJECT, THROWABLE, EXCEPTION, INTERRUPTED],
         MONITOR_STATE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, MONITOR_STATE],
+        CLASS_CAST => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, CLASS_CAST],
         ARRAY_STORE => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, ARRAY_STORE],
         ARRAY_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, ARRAY_BOUNDS],
         STRING_BOUNDS => &[OBJECT, THROWABLE, EXCEPTION, RUNTIME, INDEX, STRING_BOUNDS],
@@ -427,7 +429,11 @@ pub(in crate::java) fn initialization_error(
     Ok(object)
 }
 
-fn construct_native(e: &mut Engine, leaf: &str, message: Message<'_>) -> Result<u64, Error> {
+pub(in crate::java) fn construct_native(
+    e: &mut Engine,
+    leaf: &str,
+    message: Message<'_>,
+) -> Result<u64, Error> {
     let chain = hierarchy(leaf).ok_or_else(|| super::invalid("unsupported Throwable class"))?;
     if crate::jni::pending(e).is_some() {
         return Err(Error::JniContext(

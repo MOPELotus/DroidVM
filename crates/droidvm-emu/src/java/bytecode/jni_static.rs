@@ -226,6 +226,9 @@ fn collection_or_path(
     method: &droidvm_apk::dex::Method,
     arguments: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
+    if let Some(id) = crate::java::arrays::copy_of::invoke(e, class, method, arguments)? {
+        return Ok(Some(Returned::Reference(id)));
+    }
     if crate::java::bootstrap::date_format::declared(e, class, &method.name, &method.descriptor)? {
         return crate::java::bootstrap::date_format::default_locale(e, arguments).map(Some);
     }

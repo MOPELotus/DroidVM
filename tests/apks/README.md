@@ -152,6 +152,12 @@ also cover repeated numbered parameters, a missing value, and a caller
 mutating its array after `rawQuery` returns. Each probe returns zero on
 success or the number of the failed check.
 
+The `execSQL(String, Object[])` probe writes integer, boolean, blob,
+double, text and null values and reads them back through a cursor. It
+checks argument errors before retrying, verifies that missing arguments
+bind as SQL NULL and confirms that closing the statement leaves the
+caller's object array intact.
+
 The lock probe obtains the same read and write views through the class and
 its interface. It checks downgrade, failed upgrade, and unmatched unlock.
 

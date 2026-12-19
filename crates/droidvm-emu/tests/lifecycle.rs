@@ -1039,7 +1039,7 @@ fn raw_query_exposes_guest_rows_types_and_bindings_through_cursor() -> Result<()
     e.configure_java_format_locale("US")?;
     e.configure_database_trace_enabled(false)?;
     configure_ipc_cache(&mut e)?;
-    for method in ["checkRows", "checkTypes", "checkBindings"] {
+    for method in ["checkRows", "checkTypes", "checkBindings", "checkExec"] {
         let result = e.call_static_java(
             "org/droidvm/lifecycle/ProbeCursor",
             method,

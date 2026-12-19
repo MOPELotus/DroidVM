@@ -4,6 +4,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.CursorIndexOutOfBoundsException;
 import android.database.StaleDataException;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -114,6 +115,52 @@ public final class ProbeCursor extends SQLiteOpenHelper {
         if (!second.moveToFirst() || !"".equals(second.getString(0))
                 || !second.isNull(1) || !"".equals(second.getString(2))) return 4;
         second.close();
+        return 0;
+    }
+
+    public static int checkExec(Context context) {
+        SQLiteDatabase db = new ProbeCursor(context).getWritableDatabase();
+        String insert = "INSERT INTO sample VALUES (?, ?)";
+        try {
+            db.execSQL(insert, null);
+            return 1;
+        } catch (IllegalArgumentException expected) {
+            if (!"Empty bindArgs".equals(((Throwable) expected).getMessage())) return 2;
+        }
+        try {
+            db.execSQL(insert, new Object[] {1, "two", 3});
+            return 3;
+        } catch (IllegalArgumentException expected) {
+            if (!("Too many bind arguments.  3 arguments were provided but the statement needs "
+                    + "2 arguments.").equals(((Throwable) expected).getMessage())) return 4;
+        }
+        db.execSQL(insert, new Object[] {1});
+        try {
+            db.execSQL(insert, new Object[] {1, "duplicate"});
+            return 11;
+        } catch (SQLiteConstraintException expected) {
+            // Reuse the same statement after a failure in SQLite itself.
+        }
+        db.execSQL(insert, new Object[] {2, null});
+        db.execSQL("UPDATE sample SET title = ? WHERE id = 2", new String[] {"O'Brien😀"});
+        Cursor c = db.rawQuery(ROWS, null);
+        if (c.getCount() != 2 || !c.moveToFirst() || !c.isNull(1)) return 5;
+        if (!c.moveToNext() || !"O'Brien😀".equals(c.getString(1))) return 6;
+        c.close();
+
+        db.execSQL("CREATE TABLE typed(i, flag, b, num)", new Object[0]);
+        byte[] blob = new byte[2];
+        blob[1] = -1;
+        Object[] values = {Long.MIN_VALUE, true, blob, 12.75};
+        db.execSQL("INSERT INTO typed VALUES (?, ?, ?, ?)", values);
+        if (values[2] != blob || values[0] == null) return 7;
+        blob[1] = 0;
+        c = db.rawQuery("SELECT * FROM typed", null);
+        if (!c.moveToFirst() || c.getLong(0) != Long.MIN_VALUE || c.getLong(1) != 1) return 8;
+        byte[] data = c.getBlob(2);
+        if (data.length != 2 || data[0] != 0 || data[1] != -1) return 9;
+        if (c.getType(3) != Cursor.FIELD_TYPE_FLOAT || !"12.75".equals(c.getString(3))) return 10;
+        c.close();
         return 0;
     }
 }

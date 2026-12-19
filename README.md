@@ -94,24 +94,19 @@ no AppOps service. To measure only the application callback, set
 `provider_callbacks` to `false`. The example does not publish providers
 to a system process or serve remote requests.
 
-Success means the application callback returned. Activity launch and
-display output are outside this check.
+For an APK with explicit `android:extractNativeLibs="true"`, set
+`apk_library_dir` to a guest directory such as
+`/data/app/{package}/lib/arm64` to enable `System.loadLibrary`. The example
+mounts verified ARM64 entries read-only and enables JNI loading for the
+primary class loader. Omit the key to leave managed native loading disabled.
+The guest loader cannot search host directories.
 
-## Verification
+The example prints `Application.onCreate returned` before it runs pending
+Java threads (up to 32) and drains guest preference writes. Check the exit
+status as well as the callback line. Activity launch and display output
+are outside this check.
 
-The [ARM64 SQLite probe](tests/sqlite/README.md) checks native SQL transactions
-and the guest clock with the pinned Android 16 SQLite source.
-
-The preferred check is differential: generate expected values with a real JDK on
-the build host and hardcode them into Rust tests. No `jni` crate, no production
-code changes. This has already validated `Random`, `StringBuilder.reverse`,
-`ConcurrentHashMap` and `Base64` with zero discrepancies.
-
-Every implemented semantic should cite the AOSP file and line it came from.
-
-## License
-
-MIT OR Apache-2.0. The vendored `unicorn-engine-sys` keeps its own license files.
+### Database and storage inputs
 
 For APKs that open databases, build the [ARM64 SQLite library](tests/sqlite/README.md)
 and append `--sqlite-library target/sqlite/libdroidvm_sqlite.so SHA256` to
@@ -137,3 +132,23 @@ For example, a simulated 4 GiB volume with 4 KiB fragments can use
   }
 }
 ```
+
+To model a primary volume, set `primary_storage_path` to an absolute guest
+path such as `/storage/emulated/0`. Add the same path to
+`writable_directories` if the guest needs a writable mount.
+
+## Verification
+
+The [ARM64 SQLite probe](tests/sqlite/README.md) checks native SQL transactions
+and the guest clock with the pinned Android 16 SQLite source.
+
+The preferred check is differential: generate expected values with a real JDK on
+the build host and hardcode them into Rust tests. No `jni` crate, no production
+code changes. This has already validated `Random`, `StringBuilder.reverse`,
+`ConcurrentHashMap` and `Base64` with zero discrepancies.
+
+Every implemented semantic should cite the AOSP file and line it came from.
+
+## License
+
+MIT OR Apache-2.0. The vendored `unicorn-engine-sys` keeps its own license files.

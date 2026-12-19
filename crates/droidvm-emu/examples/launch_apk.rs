@@ -1,7 +1,7 @@
 //! Launch one pinned APK through the default process lifecycle.
 //! Append `--framework-arsc PATH` to load an explicit Android 16
 //! `resources.arsc` snapshot from the SDK's `android.jar`.
-//! `apk_path`, `data_dir`, `empty_directories`, `writable_directories` and Java `class_path` in
+//! `apk_path`, `apk_library_dir`, `data_dir`, `empty_directories`, `writable_directories` and Java `class_path` in
 //! `launch_guest.json` accept `{package}` for the verified manifest package.
 use anyhow::{ensure, Context, Result};
 use droidvm_emu::{Engine, JavaStartupInputs, QueueBuild};
@@ -54,6 +54,7 @@ struct Guest {
     choreographer: Option<ChoreographerInputs>,
     message_queue_tail_tracking: Option<bool>,
     apk_path: String,
+    apk_library_dir: Option<String>,
     data_dir: String,
     empty_directories: Vec<String>,
     #[serde(default)]
@@ -270,10 +271,17 @@ fn install_framework(e: &mut Engine, loader: u64, path: &Path) -> Result<()> {
         .context("install_framework_resources")
 }
 
-fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> Result<Engine> {
+fn run(
+    mut e: Engine,
+    mut g: Guest,
+    package: &str,
+    framework: Option<&Path>,
+    sqlite: Option<(&Path, &str)>,
+) -> Result<Engine> {
     let expand = |s: &str| s.replace("{package}", package);
     let apk = expand(&g.apk_path);
     let data = expand(&g.data_dir);
+    let native = g.apk_library_dir.as_deref().map(expand);
     for path in &mut g.java.class_path {
         *path = expand(path);
     }
@@ -287,6 +295,12 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
             .context("mount_writable")?;
     }
     e.mount_apk_snapshot(&apk).context("mount_apk_snapshot")?;
+    if let Some(dir) = &native {
+        let count = e
+            .mount_apk_libraries(dir.as_bytes())
+            .context("mount_apk_libraries")?;
+        println!("Mounted {count} ARM64 library entries from the verified APK");
+    }
     e.prepare_main_looper().context("prepare_main_looper")?;
     let at = e
         .new_detached_activity_thread()
@@ -294,10 +308,19 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
     e.attach_activity_thread(at)
         .context("attach_activity_thread")?;
     let (loader, dex) = e
-        .open_installed_path_class_loader_without_oat(&apk, None, &data)
+        .open_installed_path_class_loader_without_oat(&apk, native.as_deref(), &data)
         .context("open_installed_path_class_loader_without_oat")?;
     e.bind_apk_class_loader(loader, dex)
         .context("bind_apk_class_loader")?;
+    if native.is_some() {
+        e.enable_installed_jni_loading(loader)
+            .context("enable_installed_jni_loading")?;
+    }
+    // Bind the primary loader while the VM is still fresh. The independent
+    // SQLite image uses its own digest and is never added to the APK path.
+    if let Some((path, hash)) = sqlite {
+        install_sqlite(&mut e, path, hash)?;
+    }
     if let Some(path) = framework {
         install_framework(&mut e, loader, path)?;
     }
@@ -338,6 +361,12 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
         println!("{} local provider attachments returned", callbacks.len());
     }
     let result = e.call_application_on_create(app);
+    report_local_services(&e);
+    result.context("call_application_on_create")?;
+    Ok(e)
+}
+
+fn report_local_services(e: &Engine) {
     if let Some(registry) = e.local_broadcast_registry() {
         println!(
             "{} local broadcast receivers registered",
@@ -356,8 +385,6 @@ fn run(mut e: Engine, mut g: Guest, package: &str, framework: Option<&Path>) -> 
             );
         }
     }
-    result.context("call_application_on_create")?;
-    Ok(e)
 }
 
 #[test]
@@ -426,11 +453,8 @@ fn main() -> Result<()> {
     let sha = sha.to_str().context("invalid digest")?;
     let g = serde_json::from_slice(&fs::read(config).context("read guest JSON")?)
         .context("parse guest JSON")?;
-    let mut e = load(Path::new(apk), sha, package, Path::new(device))?;
-    if let Some((path, hash)) = sqlite {
-        install_sqlite(&mut e, path, hash)?;
-    }
-    let mut e = run(e, g, package, framework)?;
+    let e = load(Path::new(apk), sha, package, Path::new(device))?;
+    let mut e = run(e, g, package, framework, sqlite)?;
     println!("{package} {sha} Application.onCreate returned");
     if e.pending_java_threads() != 0 {
         let completed = e

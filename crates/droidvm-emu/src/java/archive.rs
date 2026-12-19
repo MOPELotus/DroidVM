@@ -1,7 +1,9 @@
 //! A private APK snapshot provides stable bytes for lazy DEX dependencies.
 use super::source::Source;
 use crate::{Engine, Error};
-use droidvm_apk::resources::{ApplicationMetadata, ApplicationResources, Directory};
+use droidvm_apk::resources::{
+    ApplicationMetadata, ApplicationResources, Directory, FrameworkTable,
+};
 use parking_lot::Mutex;
 use std::{
     collections::HashMap,
@@ -149,8 +151,9 @@ impl Archive {
     pub(super) fn application_resources(
         &self,
         package: &str,
+        framework: Option<&FrameworkTable>,
     ) -> Result<(ApplicationResources, Arc<Directory>), Error> {
-        let (refs, table) = self.application_metadata(package)?;
+        let (refs, table) = self.application_metadata(package, framework)?;
         let table =
             table.ok_or_else(|| Error::DeviceProfile("APK has no resource package".into()))?;
         Ok((refs.resources, table))
@@ -159,16 +162,24 @@ impl Archive {
     pub(super) fn application_metadata(
         &self,
         package: &str,
+        framework: Option<&FrameworkTable>,
     ) -> Result<(ApplicationMetadata, Option<Arc<Directory>>), Error> {
         let mut contents = self.contents.lock();
         if let Some((refs, table)) = &contents.resources {
             if table.package != package {
                 return Err(Error::DeviceProfile("APK resource package mismatch".into()));
             }
+            refs.resources
+                .validate(Some(table), framework)
+                .map_err(|error| Error::DeviceProfile(error.to_string()))?;
             return Ok((refs.clone(), Some(Arc::clone(table))));
         }
-        let (refs, table) = droidvm_apk::resources::application_details(&mut contents.zip, package)
-            .map_err(|error| Error::DeviceProfile(error.to_string()))?;
+        let (refs, table) = droidvm_apk::resources::application_details_with_framework(
+            &mut contents.zip,
+            package,
+            framework,
+        )
+        .map_err(|error| Error::DeviceProfile(error.to_string()))?;
         let table = table.map(Arc::new);
         if let Some(table) = &table {
             contents.resources = Some((refs.clone(), Arc::clone(table)));

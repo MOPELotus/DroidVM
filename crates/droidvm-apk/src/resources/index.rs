@@ -400,6 +400,40 @@ mod tests {
     }
 
     #[test]
+    fn manifest_references_must_match_their_own_package_and_type() {
+        use crate::resources::{ApplicationResources, FrameworkTable};
+        let app = single_asset(0x7f, "app", None);
+        let system = FrameworkTable {
+            directory: style_table(1, "android", 0, &[]),
+            aliases: std::collections::BTreeMap::new(),
+        };
+        let refs = ApplicationResources {
+            theme: 0x0101_0000,
+            label: 0x7f01_0000,
+            ..Default::default()
+        };
+        refs.validate(Some(&app), Some(&system)).unwrap();
+        assert!(refs.validate(Some(&app), None).is_err());
+        assert!(refs.validate(None, Some(&system)).is_err());
+        let framework_only = ApplicationResources { label: 0, ..refs };
+        framework_only.validate(None, Some(&system)).unwrap();
+        assert!(framework_only
+            .validate(Some(&system.directory), Some(&system))
+            .is_err());
+        let local_only = ApplicationResources { theme: 0, ..refs };
+        local_only.validate(Some(&app), None).unwrap();
+        for theme in [0x0101_0001, 0x7f01_0000, 0x0201_0000] {
+            let bad = ApplicationResources { theme, ..refs };
+            assert!(bad.validate(Some(&app), Some(&system)).is_err());
+        }
+        let wrong = FrameworkTable {
+            directory: single_asset(1, "android", None),
+            aliases: std::collections::BTreeMap::new(),
+        };
+        assert!(refs.validate(Some(&app), Some(&wrong)).is_err());
+    }
+
+    #[test]
     fn style_merges_parents_and_follows_aliases_without_losing_asset_identity() {
         use crate::resources::{StaticAssets, StyleItem};
         const A: u32 = 0x0102_0001;

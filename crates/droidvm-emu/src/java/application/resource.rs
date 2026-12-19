@@ -50,7 +50,10 @@ impl Engine {
             .archive
             .as_ref()
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
-        let (_, table) = archive.application_resources(&prefix.replace('/', "."))?;
+        let (_, table) = archive.application_resources(
+            &prefix.replace('/', "."),
+            self.installed_framework_table(loader)?,
+        )?;
         Ok(table)
     }
 

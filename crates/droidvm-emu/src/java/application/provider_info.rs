@@ -122,7 +122,10 @@ pub(super) fn presentation(
                 .archive
                 .as_ref()
                 .ok_or_else(|| Error::DeviceProfile("missing APK resources".into()))?;
-            let (_, table) = archive.application_resources(package)?;
+            let (_, table) = archive.application_resources(
+                package,
+                e.installed_framework_table(e.active_apk_loader()?)?,
+            )?;
             if table.entry(value).is_none() {
                 return Err(Error::DeviceProfile("missing component resource".into()));
             }

@@ -127,7 +127,7 @@ fn style_flags(c: &Chunk<'_>, strings: &[String]) -> Result<Vec<bool>, ApkError>
     Ok(flags)
 }
 
-/// Direct package-local references. Zero denotes no resource reference.
+/// Direct references to application or Android resources. Zero denotes no resource reference.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct ApplicationResources {
     pub theme: u32,
@@ -173,40 +173,78 @@ pub fn application_details<R: Read + Seek>(
     zip: &mut ZipArchive<R>,
     package: &str,
 ) -> Result<(ApplicationMetadata, Option<Directory>), ApkError> {
+    application_details_with_framework(zip, package, None)
+}
+
+/// Read manifest references with the loader's explicit framework snapshot.
+/// Neither resource directory substitutes for the other.
+pub fn application_details_with_framework<R: Read + Seek>(
+    zip: &mut ZipArchive<R>,
+    package: &str,
+    framework: Option<&FrameworkTable>,
+) -> Result<(ApplicationMetadata, Option<Directory>), ApkError> {
     let xml = metadata_read::read(zip, "AndroidManifest.xml", crate::MAX_MANIFEST)?;
     let metadata = axml::resources::parse(&xml)?;
-    let refs = metadata.resources;
     if package.is_empty() || axml::parse_application(&xml)?.0.package != package {
         return Err(invalid("清单和加载器包名不一致"));
     }
     let bytes = metadata_read::read(zip, "resources.arsc", 64 * 1024 * 1024)?;
-    let Some(table) = parse_table(&bytes)? else {
+    let table = parse_table(&bytes)?;
+    if let Some(local) = &table {
+        if package != local.package {
+            return Err(invalid("清单、资源包和加载器包名不一致"));
+        }
+    } else {
         axml::resources::require_no_local_references(&xml, package)?;
-        return Ok((metadata, None));
-    };
-    if package != table.package {
-        return Err(invalid("清单、资源包和加载器包名不一致"));
     }
-    for (id, kinds) in [
-        (refs.theme, "style"),
-        (refs.label, "string"),
-        (refs.icon, "drawable mipmap"),
-        (refs.round_icon, "drawable mipmap"),
-        (refs.full_backup, "xml"),
-        (refs.network_security, "xml"),
-        (refs.data_extraction, "xml"),
-    ] {
-        if id != 0
-            && !table.entry(id).is_some_and(|entry| {
+    metadata.resources.validate(table.as_ref(), framework)?;
+    Ok((metadata, table))
+}
+
+impl ApplicationResources {
+    /// Check existence and resource type without selecting a configuration.
+    /// Recheck cached metadata against the calling loader's framework.
+    pub fn validate(
+        self,
+        local: Option<&Directory>,
+        framework: Option<&FrameworkTable>,
+    ) -> Result<(), ApkError> {
+        if local.is_some_and(|d| d.id == 1 || d.package == "android") {
+            return Err(invalid("应用资源包与框架资源包身份冲突"));
+        }
+        for (id, kinds) in [
+            (self.theme, "style"),
+            (self.label, "string"),
+            (self.icon, "drawable mipmap"),
+            (self.round_icon, "drawable mipmap"),
+            (self.full_backup, "xml"),
+            (self.network_security, "xml"),
+            (self.data_extraction, "xml"),
+        ] {
+            if id == 0 {
+                continue;
+            }
+            // Android 16 ResourceTypes.h:270–276, AssetManager2.cpp:735–751.
+            // Only direct static references are accepted.
+            let owner = if id >> 24 == 1 {
+                &framework
+                    .ok_or_else(|| invalid("清单引用需要 Android 框架资源表"))?
+                    .directory
+            } else {
+                local.ok_or_else(|| invalid("清单引用需要应用资源表"))?
+            };
+            if !owner.entry(id).is_some_and(|entry| {
                 kinds
                     .split_ascii_whitespace()
                     .any(|ty| ty == entry.type_name)
-            })
-        {
-            return Err(invalid("清单引用的资源缺失或类型不符"));
+            }) {
+                return Err(invalid(&format!(
+                    "清单引用的资源缺失或类型不符：{id:#010x}（{kinds}）"
+                )));
+            }
         }
+        Ok(())
     }
-    Ok((metadata, Some(table)))
 }
 
 /// Read from the same bounded ZIP snapshot as the application manifest.

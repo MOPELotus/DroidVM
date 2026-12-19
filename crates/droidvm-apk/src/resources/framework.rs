@@ -147,6 +147,14 @@ fn sdk36_public_table() {
     };
     assert!(super::parse(&bytes).is_err());
     let table = framework(&bytes).unwrap();
+    for theme in [0x0103_0005, 0x0103_0007, 0x0103_012c, 0x0103_0224] {
+        let refs = super::ApplicationResources {
+            theme,
+            label: 0x0104_000a,
+            ..Default::default()
+        };
+        refs.validate(None, Some(&table)).unwrap();
+    }
     let ok = table.directory.entry(0x0104_000a).unwrap();
     assert_eq!((ok.type_name, ok.key), ("string", "ok"));
     let Some(super::DefaultValue::Simple { kind: 3, data }) = ok.default else {

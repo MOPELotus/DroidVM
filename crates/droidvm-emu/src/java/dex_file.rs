@@ -196,6 +196,13 @@ impl Engine {
             .ok_or_else(|| invalid("missing published application loader"))
     }
 
+    pub(super) fn installed_framework_table(
+        &self,
+        loader: u64,
+    ) -> Result<Option<&droidvm_apk::resources::FrameworkTable>, Error> {
+        Ok(self.primary_installation(loader)?.framework.as_deref())
+    }
+
     pub(super) fn framework_resources(
         &self,
         loader: u64,

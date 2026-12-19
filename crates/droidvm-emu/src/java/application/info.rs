@@ -116,7 +116,8 @@ impl Engine {
             .as_ref()
             .ok_or_else(|| Error::DeviceProfile("missing APK snapshot".into()))?;
         let version = archive.application_version()?;
-        let (metadata, _) = archive.application_metadata(&package)?;
+        let (metadata, _) =
+            archive.application_metadata(&package, self.installed_framework_table(loader)?)?;
         let resources = metadata.resources;
         let icon = self.application_icon(resources.icon, resources.round_icon)?;
         let paths = self.installed_internal_directories(loader)?;

@@ -110,6 +110,21 @@ fn base64_call(
         .map(|id| Some(Returned::Reference(id)))
 }
 
+fn process_or_binder(
+    e: &mut Engine,
+    class: &str,
+    method: &droidvm_apk::dex::Method,
+    arguments: &[super::Register],
+) -> Result<Option<Returned>, Error> {
+    if class == crate::java::bootstrap::binder::OWNER {
+        return crate::java::bootstrap::binder::identity::invoke(e, method, arguments);
+    }
+    if crate::java::bootstrap::process::declared(e, class, &method.name, &method.descriptor)? {
+        return crate::java::bootstrap::process::invoke(e, &method.name, arguments).map(Some);
+    }
+    Ok(None)
+}
+
 // Shared by verified DEX invoke-static and JNI CallStatic*Method callers.
 // They have already linked and initialized the exact owner.
 pub(super) fn bootstrap(
@@ -170,8 +185,8 @@ pub(super) fn bootstrap(
     if crate::java::bootstrap::uuid::declared(e, class, &method.name, &method.descriptor, true)? {
         return crate::java::bootstrap::uuid::invoke(e, &method.name, arguments).map(Some);
     }
-    if crate::java::bootstrap::process::declared(e, class, &method.name, &method.descriptor)? {
-        return crate::java::bootstrap::process::invoke(e, &method.name, arguments).map(Some);
+    if let Some(result) = process_or_binder(e, class, method, arguments)? {
+        return Ok(Some(result));
     }
     if settings::declared(e, class, &method.name, &method.descriptor)? {
         return setting_value(e, arguments).map(Some);
@@ -503,6 +518,8 @@ fn is_empty(e: &mut Engine, args: &[super::Register]) -> Result<Returned, Error>
     Ok(Returned::Word(u32::from(length == 0)))
 }
 
+#[cfg(test)]
+mod binder_tests;
 mod integer_parse;
 #[cfg(test)]
 mod integer_tests;

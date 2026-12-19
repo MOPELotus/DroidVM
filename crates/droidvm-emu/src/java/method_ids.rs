@@ -61,6 +61,12 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
             || super::bootstrap::message::declared(e, &key.class, &key.name, &key.descriptor)?
             || environment::declared(e, &key.class, &key.name, &key.descriptor)?
             || text_utils::declared(e, &key.class, &key.name, &key.descriptor)?
+            || super::bootstrap::binder::identity::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?
             || super::bootstrap::process::declared(e, &key.class, &key.name, &key.descriptor)?
             || settings::declared(e, &key.class, &key.name, &key.descriptor)?))
 }

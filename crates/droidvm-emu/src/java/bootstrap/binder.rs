@@ -1,6 +1,7 @@
 //! Android 16 Binder.java:276–277,716–747,1321–1322. The two stateless
 //! source lambdas have VM-private names and no callable methods here.
 mod blocking;
+pub(in crate::java) mod identity;
 mod methods;
 use super::class_value::store;
 use crate::java::{
@@ -9,7 +10,18 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
-pub(in crate::java) use methods::{definitions, invoke};
+pub(in crate::java) use methods::invoke;
+
+pub(in crate::java) fn definitions(
+    owner: &str,
+) -> impl Iterator<Item = droidvm_apk::dex::Method> + '_ {
+    methods::definitions(owner).chain(identity::definitions(owner))
+}
+
+pub(in crate::java) fn clear_calling_identity(e: &mut Engine) -> Result<u64, Error> {
+    crate::java::classes::initialize_engine(e, OWNER, e.current_tid)?;
+    identity::clear(e)
+}
 
 pub(in crate::java) const OWNER: &str = "android/os/Binder";
 #[cfg(test)]

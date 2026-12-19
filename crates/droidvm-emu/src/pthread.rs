@@ -28,6 +28,7 @@ pub(crate) struct Store {
     children: HashMap<u64, Child>,
     // The initial guest task starts at normal nice, independent of the host.
     pub(crate) main_nice: i8,
+    main_binder_identity: Option<u64>,
     pub(crate) dtors: cxx::Store,
     last_tid: u32,
     pub(crate) entry: u64,
@@ -77,9 +78,25 @@ pub(crate) fn nice(e: &Engine, tid: u32) -> Option<i8> {
         .map(|child| child.nice)
 }
 
+// IPCThreadState.cpp:1053–1055. This belongs to the native guest thread,
+// independent of Java attachment. Reaping its pthread drops the identity.
+pub(crate) fn binder_identity(e: &mut Engine) -> Result<&mut Option<u64>, Error> {
+    let record = tls::current_thread(e)?;
+    if record == tls::MAIN_THREAD && e.read(record + 16, 4)? == e.current_tid.to_le_bytes() {
+        return Ok(&mut e.pthreads.main_binder_identity);
+    }
+    e.pthreads
+        .children
+        .get_mut(&record)
+        .filter(|c| c.tid == e.current_tid && c.started && !c.exited)
+        .map(|c| &mut c.binder_identity)
+        .ok_or_else(|| Error::Scheduler("missing Binder guest thread".into()))
+}
+
 struct Child {
     tid: u32,
     nice: i8,
+    binder_identity: Option<u64>,
     primary: thread_mapping::Mapping,
     started: bool,
     exiting: Option<lifecycle::Exit>,
@@ -288,6 +305,7 @@ fn spawn<T>(
     let child = Child {
         tid,
         nice: inherited_nice,
+        binder_identity: None,
         primary,
         started: false,
         exiting: None,

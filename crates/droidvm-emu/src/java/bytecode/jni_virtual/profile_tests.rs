@@ -98,3 +98,33 @@ fn mismatched_staticness_and_unmodeled_overloads_never_publish_ids() {
         assert!(!e.java_methods.ids.contains_key(&key));
     }
 }
+
+#[test]
+fn mixed_declarations_reject_the_wrong_jni_lookup_kind() {
+    use crate::java::{method_ids, Key};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    for (owner, name, desc, is_static) in [
+        ("java/util/ArrayList", "size", "()I", true),
+        ("java/util/List", "contains", "(Ljava/lang/Object;)Z", true),
+        ("java/util/ArrayList$Itr", "hasNext", "()Z", true),
+        (
+            "java/util/Locale",
+            "getDefault",
+            "(Ljava/util/Locale$Category;)Ljava/util/Locale;",
+            false,
+        ),
+    ] {
+        let key = Key {
+            class: owner.into(),
+            name: name.into(),
+            descriptor: desc.into(),
+            is_static,
+        };
+        assert!(
+            !method_ids::discover(&mut e, &key).unwrap(),
+            "{owner}.{name}"
+        );
+        assert!(!e.java_methods.ids.contains_key(&key));
+    }
+}

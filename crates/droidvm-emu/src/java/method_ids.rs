@@ -4,7 +4,7 @@ use crate::{Engine, Error};
 fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
     use super::bootstrap::{charset, environment, log, settings, text_utils};
     Ok(key.is_static
-        && (super::bytecode::synchronized_list::declared(
+        && (super::bytecode::synchronized_list::declared_static(
             e,
             &key.class,
             &key.name,
@@ -91,7 +91,8 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::bootstrap::intent_filter::declared(e, class, name, signature)?
         || super::map_lookup::declared(e, class, name, signature)?
         || super::builder::declared(e, class, name, signature)?
-        || super::bootstrap::date_format::declared(e, class, name, signature)?
+        || (class != "java/util/Locale"
+            && super::bootstrap::date_format::declared(e, class, name, signature)?)
         || super::atomic::declared(e, class, name, signature)?
         || super::bootstrap::random::declared(e, class, name, signature)?
         || super::file_descriptor::declared(e, class, name, signature)?

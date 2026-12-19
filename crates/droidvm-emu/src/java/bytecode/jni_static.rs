@@ -264,7 +264,7 @@ fn collection_or_path(
     )? {
         return crate::java::bootstrap::unmodifiable_map::invoke(e, arguments).map(Some);
     }
-    if super::synchronized_list::declared(e, class, &method.name, &method.descriptor)? {
+    if super::synchronized_list::declared_static(e, class, &method.name, &method.descriptor)? {
         return super::synchronized_list::factory(e, arguments).map(Some);
     }
     if class == super::cow::COLLECTIONS

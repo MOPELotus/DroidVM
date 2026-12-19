@@ -83,6 +83,17 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             code: None,
         }))
 }
+// Only the factory is static. The same table supplies the concrete and
+// interface declarations used to dispatch operations on the returned list.
+pub(in crate::java) fn declared_static(
+    e: &Engine,
+    owner: &str,
+    name: &str,
+    desc: &str,
+) -> Result<bool, Error> {
+    Ok(owner == COLLECTIONS && declared(e, owner, name, desc)?)
+}
+
 pub(in crate::java) fn declared(
     e: &Engine,
     owner: &str,

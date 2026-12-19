@@ -3657,7 +3657,7 @@ mod tests {
     }
 
     #[test]
-    fn dex_database_tracing_requires_its_own_guest_input() {
+    fn dex_database_and_activity_tracing_require_independent_guest_inputs() {
         let source = bootstrap_method_source("Landroid/os/Trace;", "isTagEnabled", "Z", "ZJ");
         for (opcode, packed, enabled) in [(0x2071, 0x10, true), (0x0277, 0, false)] {
             let mut e = crate::Engine::new().unwrap();
@@ -3679,7 +3679,15 @@ mod tests {
             ));
             e.configure_database_trace_enabled(enabled).unwrap();
             assert!(e.configure_database_trace_enabled(!enabled).is_err());
-            for (tag, expected) in [(1 << 20, enabled), (1 << 12, !enabled)] {
+            assert!(matches!(
+                query(&mut e, 1 << 6),
+                Err(crate::Error::DeviceProfile(_))
+            ));
+            e.configure_activity_manager_trace_enabled(enabled).unwrap();
+            assert!(e
+                .configure_activity_manager_trace_enabled(!enabled)
+                .is_err());
+            for (tag, expected) in [(1 << 6, enabled), (1 << 20, enabled), (1 << 12, !enabled)] {
                 assert!(
                     matches!(query(&mut e, tag).unwrap(), Returned::Word(v) if v == u32::from(expected))
                 );

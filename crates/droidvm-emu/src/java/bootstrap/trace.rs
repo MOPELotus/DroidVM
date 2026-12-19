@@ -10,6 +10,7 @@ use droidvm_apk::dex::Method;
 
 pub(in crate::java) const OWNER: &str = "android/os/Trace";
 const APP: u32 = 1 << 12;
+const ACTIVITY_MANAGER: u32 = 1 << 6;
 const DATABASE: u32 = 1 << 20;
 const METHODS: [(&str, &str); 7] = [
     ("isEnabled", "()Z"),
@@ -34,7 +35,24 @@ pub(super) fn database_enabled(e: &mut Engine) -> Result<bool, Error> {
         .ok_or_else(|| Error::DeviceProfile("missing database trace state".into()))
 }
 
+pub(super) fn activity_manager_enabled(e: &mut Engine) -> Result<bool, Error> {
+    crate::java::classes::initialize_engine(e, OWNER, e.current_tid)?;
+    e.activity_manager_trace_enabled
+        .ok_or_else(|| Error::DeviceProfile("missing activity manager trace state".into()))
+}
+
 impl Engine {
+    /// Bind the guest result of `nativeIsTagEnabled(TRACE_TAG_ACTIVITY_MANAGER)`.
+    pub fn configure_activity_manager_trace_enabled(&mut self, enabled: bool) -> Result<(), Error> {
+        if self.activity_manager_trace_enabled.is_some() {
+            return Err(Error::DeviceProfile(
+                "activity manager trace state already bound".into(),
+            ));
+        }
+        self.activity_manager_trace_enabled = Some(enabled);
+        Ok(())
+    }
+
     /// Bind the guest result of `nativeIsTagEnabled(TRACE_TAG_DATABASE)`.
     /// This does not change application tracing or install an event recorder.
     pub fn configure_database_trace_enabled(&mut self, enabled: bool) -> Result<(), Error> {
@@ -113,6 +131,9 @@ pub(in crate::java) fn invoke(
     }
     let arg = match (name, args) {
         ("isEnabled" | "endSection", []) | ("isTagEnabled", [Word(APP), Word(0)]) => None,
+        ("isTagEnabled", [Word(ACTIVITY_MANAGER), Word(0)]) => {
+            return Ok(Returned::Word(u32::from(activity_manager_enabled(e)?)));
+        }
         ("isTagEnabled", [Word(DATABASE), Word(0)]) => {
             return Ok(Returned::Word(u32::from(database_enabled(e)?)));
         }

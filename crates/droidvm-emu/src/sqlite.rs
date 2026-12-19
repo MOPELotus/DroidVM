@@ -2,7 +2,7 @@
 //! inside the current VM. Never hand guest code a native host pointer.
 use crate::{elf, heap, reg_x, Engine, Error};
 mod statement;
-pub(crate) use statement::Statement;
+pub(crate) use statement::{Column, Statement};
 
 #[derive(Clone, Copy)]
 pub(super) struct Library {

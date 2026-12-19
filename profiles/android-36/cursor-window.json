@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 CursorWindow.java:48–68,144–175,204–234,250–344,750–759,789–805. Local windows with explicit SQLiteClosable references.",
+  "classes": [
+    {
+      "name": "android/database/CursorWindow",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/CursorWindow.java",
+      "source_sha256": "5312d8c4623c583b2664dbea5f7aebf3c17b984669dab26e0000f9b990cd4cd9",
+      "parent": "android/database/sqlite/SQLiteClosable",
+      "interfaces": ["android/os/Parcelable"],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "STATS_TAG", "descriptor": "Ljava/lang/String;", "flags": 26, "seed": "CursorWindowStats" },
+        { "name": "sCursorWindowSize", "descriptor": "I", "flags": 10 },
+        { "name": "mWindowPtr", "descriptor": "J", "flags": 1 },
+        { "name": "mStartPos", "descriptor": "I", "flags": 2 },
+        { "name": "mName", "descriptor": "Ljava/lang/String;", "flags": 18 },
+        { "name": "mCloseGuard", "descriptor": "Ldalvik/system/CloseGuard;", "flags": 18 },
+        { "name": "CREATOR", "descriptor": "Landroid/os/Parcelable$Creator;", "flags": 25 }
+      ],
+      "initializer": "cursor_window",
+      "declares_finalizer": true
+    },
+    {
+      "name": "android/database/CursorWindow$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/database/CursorWindow.java",
+      "source_sha256": "5312d8c4623c583b2664dbea5f7aebf3c17b984669dab26e0000f9b990cd4cd9",
+      "parent": "java/lang/Object",
+      "interfaces": ["android/os/Parcelable$Creator"],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

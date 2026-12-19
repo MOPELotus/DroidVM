@@ -222,5 +222,6 @@ pub(super) fn execute_update_delete(e: &mut Engine, id: u64) -> Result<i32, Erro
     with_reference(e, id, sqlite_session::execute_for_changed_row_count)
 }
 
+pub(super) mod query;
 #[cfg(test)]
 mod tests;

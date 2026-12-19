@@ -1,6 +1,6 @@
 //! Android 16 LP64 standard-stream layout and raw stream callbacks.
 //! The three descriptors are virtual pipes: stdin is memory-fed; outputs are captured.
-mod formatted;
+pub(crate) mod formatted;
 mod scan;
 use crate::{clocks, Engine, Error};
 use std::collections::VecDeque;

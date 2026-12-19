@@ -221,7 +221,7 @@ impl<'a> Frame<'a> {
         engine: &mut Engine,
         instruction: u16,
     ) -> Result<Option<Frame<'a>>, Error> {
-        use crate::java::bootstrap::{binder, bundle};
+        use crate::java::bootstrap::{binder, bundle, cursor::sqlite as cursor};
         let (target, registers) = self.invocation_target(instruction, false)?;
         let receiver = match self.get(registers[0])? {
             Register::Reference(reference) => reference,
@@ -256,7 +256,7 @@ impl<'a> Frame<'a> {
                 return Ok(None);
             }
         }
-        for invoke in [binder::invoke, bundle::invoke] {
+        for invoke in [binder::invoke, bundle::invoke, cursor::invoke] {
             if let Some(value) = invoke(
                 engine,
                 &self.class,

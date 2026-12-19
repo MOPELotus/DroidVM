@@ -1,4 +1,6 @@
+mod row;
 use super::{heap, Engine, Error};
+pub(crate) use row::Column;
 
 #[derive(Debug)]
 pub(crate) struct Statement {
@@ -23,6 +25,11 @@ enum Action {
     ColumnName,
     Changes,
     ColumnCount,
+    Step,
+    Column,
+    ResetCursor,
+    BindNull,
+    BindText,
 }
 
 impl Engine {
@@ -56,7 +63,10 @@ impl Engine {
             .ok_or_else(|| Error::Elf("SQLite statement allocation failed".into()))?;
         let result = (|| {
             self.write(out, &[0; 24])?;
-            if matches!(action, Action::Prepare | Action::BindFirstText) {
+            if matches!(
+                action,
+                Action::Prepare | Action::BindFirstText | Action::BindText
+            ) {
                 let buf: Vec<_> = sql
                     .iter()
                     .copied()
@@ -125,7 +135,9 @@ impl Engine {
             if message.starts_with("unsupported guest ") {
                 return Ok(Error::JavaLinkingUnavailable(message));
             }
-            let context = if matches!(action, Action::Prepare) {
+            let context = if matches!(action, Action::Step) && matches!(rc, 5 | 6) {
+                Some("retrycount exceeded".into())
+            } else if matches!(action, Action::Prepare) {
                 let query = String::from_utf16(sql)
                     .map_err(|_| Error::InvalidJavaString("SQLite query".into()))?;
                 Some(format!(", while compiling: {query}"))
@@ -174,6 +186,23 @@ impl Engine {
         text: &[u16],
     ) -> Result<(), Error> {
         self.statement_call(db, Action::BindFirstText, ptr, text)
+            .map(drop)
+    }
+
+    // Android 16 android_database_SQLiteConnection.cpp:511–519,543–556.
+    // A non-null empty UTF-16 string is distinct from an SQL NULL.
+    pub(crate) fn sqlite_bind_text(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        index: i32,
+        value: Option<&[u16]>,
+    ) -> Result<(), Error> {
+        let (action, text) = match value {
+            Some(text) => (Action::BindText, text),
+            None => (Action::BindNull, &[][..]),
+        };
+        self.statement_call_index(db, action, ptr, text, index)
             .map(drop)
     }
 

@@ -1,7 +1,7 @@
 //! Android 16 SQLiteConnection.java:1682–1696,1952,2003–2024.
-//! One string (or null) argument, held by reference in the guest list.
+//! Snapshot argument references in the operation list, replacing blobs with the shared empty array.
 use super::{assign, Engine, Error, MemberReference, Value, OP};
-use crate::java::{array_list, bytecode::Returned};
+use crate::java::{array_list, arrays, bytecode::Returned};
 const LIST: &str = "Ljava/util/ArrayList;";
 
 fn list(e: &Engine, op: u64) -> Result<u64, Error> {
@@ -32,13 +32,35 @@ pub(super) fn clear(e: &mut Engine, op: u64) -> Result<(), Error> {
     Ok(())
 }
 
-pub(super) fn append(e: &mut Engine, op: u64, value: u64) -> Result<(), Error> {
+#[derive(Clone, Copy)]
+pub(super) enum Input {
+    Single(u64),
+    Array(u64),
+}
+pub(super) fn append(e: &mut Engine, op: u64, input: Input) -> Result<(), Error> {
     let mut id = list(e, op)?;
     if id == 0 {
         id = array_list::new(e)?;
         assign(e, op, OP, "mBindArgs", LIST, Value::Reference(id))?;
     }
-    array_list::append(e, id, value)
+    let args = match input {
+        Input::Single(value) => return array_list::append(e, id, value),
+        Input::Array(id) => id,
+    };
+    for index in 0..arrays::length(e, args)? {
+        let mut value = arrays::get_reference(e, args, index as i32)?;
+        if arrays::descriptor(e, value) == Some("[B") {
+            let Some(&Value::Reference(empty)) = e.java_methods.classes[super::CONNECTION]
+                .fields
+                .get(&("EMPTY_BYTE_ARRAY".into(), "[B".into()))
+            else {
+                return Err(Error::InvalidJavaField("EMPTY_BYTE_ARRAY".into()));
+            };
+            value = empty;
+        }
+        array_list::append(e, id, value)?;
+    }
+    Ok(())
 }
 
 pub(super) fn describe(e: &Engine, op: u64, text: &mut Vec<u16>) -> Result<(), Error> {
@@ -66,6 +88,33 @@ pub(super) fn describe(e: &Engine, op: u64, text: &mut Vec<u16>) -> Result<(), E
             }
             if value == 0 {
                 text.extend("null".encode_utf16());
+            } else if arrays::descriptor(e, value) == Some("[B") {
+                text.extend("<byte[]>".encode_utf16());
+            } else if !crate::strings::is_string(e, value) {
+                let obj = e.java_instances.values.get(&value).ok_or_else(|| {
+                    Error::InvalidJavaObject("invalid SQLite bind argument".into())
+                })?;
+                let descriptor = match obj.class.as_str() {
+                    "java/lang/Integer" => "I",
+                    "java/lang/Long" => "J",
+                    "java/lang/Boolean" => "Z",
+                    _ => {
+                        return Err(Error::JavaLinkingUnavailable(
+                            "SQLite operation bind argument toString".into(),
+                        ))
+                    }
+                };
+                let rendered =
+                    match obj
+                        .fields
+                        .get(&(obj.class.clone(), "value".into(), descriptor.into()))
+                    {
+                        Some(Value::Int(n)) => n.to_string(),
+                        Some(Value::Long(n)) => n.to_string(),
+                        Some(Value::Boolean(v)) => v.to_string(),
+                        _ => return Err(Error::InvalidJavaField("value".into())),
+                    };
+                text.extend(rendered.encode_utf16());
             } else {
                 text.push(34);
                 text.extend_from_slice(&crate::strings::contents(e, value)?);

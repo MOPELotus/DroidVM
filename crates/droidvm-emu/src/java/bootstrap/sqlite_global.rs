@@ -22,7 +22,13 @@ pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
 
 // SQLite defaults in android-36/android.jar are unqualified simple values.
 // Check the internal ID against the table before using its pool index or bits.
-fn resource(table: &Directory, id: u32, key: &str, ty: &str, kind: u8) -> Result<u32, Error> {
+pub(super) fn resource(
+    table: &Directory,
+    id: u32,
+    key: &str,
+    ty: &str,
+    kind: u8,
+) -> Result<u32, Error> {
     if let Some(entry) = table.entry(id) {
         if let Some(DefaultValue::Simple { kind: actual, data }) = entry.default {
             if actual == kind

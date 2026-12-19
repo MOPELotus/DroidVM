@@ -151,6 +151,7 @@ pub(in crate::java) enum ApplicationInit {
     SqliteConnection,
     SqliteOperation,
     SqliteSession,
+    CursorWindow,
     SqliteConnectionStatus,
     SqliteDatabase,
     SqliteGlobal,
@@ -178,6 +179,7 @@ fn application_dispatch(
     initializer: ApplicationInit,
 ) -> Result<(), Error> {
     match initializer {
+        ApplicationInit::CursorWindow => super::cursor_window::initialize(engine),
         ApplicationInit::SqliteWal => super::sqlite_wal::initialize(engine),
         ApplicationInit::SqliteProgram => super::sqlite_statement::initialize(engine),
         ApplicationInit::Bundle => super::bundle::initialize(engine),
@@ -410,6 +412,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/date-time-formatter.json"),
     include_str!("../../../../../profiles/android-36/sqlite-connection.json"),
     include_str!("../../../../../profiles/android-36/sqlite-operation.json"),
+    include_str!("../../../../../profiles/android-36/cursor-window.json"),
     include_str!("../../../../../profiles/android-36/sqlite-session.json"),
     include_str!("../../../../../profiles/android-36/sqlite-session-query.json"),
     include_str!("../../../../../profiles/android-36/cursor.json"),
@@ -1969,6 +1972,7 @@ mod tests {
             .chain(crate::java::map_lookup::definitions(name))
             .chain(crate::java::bootstrap::sqlite_open_helper::definition(name))
             .chain(crate::java::bootstrap::sqlite_database::definitions(name))
+            .chain(crate::java::bootstrap::cursor::sqlite::definitions(name))
             .chain(crate::java::array_list::definition(name))
             .chain(crate::java::bootstrap::enum_access::definitions(name))
             .chain(crate::java::bootstrap::reference::definition(name))
@@ -2343,7 +2347,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 632);
+        assert_eq!(count, 634);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

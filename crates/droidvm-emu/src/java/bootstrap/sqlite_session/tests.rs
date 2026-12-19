@@ -1,3 +1,4 @@
+mod window;
 use super::*;
 use crate::java::{
     bootstrap::{concurrent_map::tests::fixture, sqlite_open_helper as helper},
@@ -7,6 +8,66 @@ use crate::java::{
 const DATABASE: &str = "android/database/sqlite/SQLiteDatabase";
 const LOCAL: &str = "Ljava/lang/ThreadLocal;";
 const SUPPLIER: &str = "android/database/sqlite/SQLiteDatabase$$VmSessionSupplier";
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn selection_arguments_rebind_cached_window_queries_after_an_arity_error() {
+    use crate::java::{arrays, bootstrap::cursor_window as window, constructors::throwable};
+    let (mut e, db) = memory_database();
+    let sql = e.new_string("SELECT ?3,?2,?1,?3").unwrap();
+    let id = window::new(&mut e, 0, 4096).unwrap();
+    let request = WindowRequest {
+        id,
+        start: 0,
+        required: 0,
+        count_all: true,
+    };
+    for actual in [0, 1, 4] {
+        let args = if actual == 0 {
+            0
+        } else {
+            arrays::allocate(&mut e, DATABASE, "[Ljava/lang/Object;", actual).unwrap()
+        };
+        let err = execute_for_cursor_window(&mut e, db, sql, args, true, request).unwrap_err();
+        let Error::UncaughtJavaException { object } = err else {
+            panic!("{err:?}")
+        };
+        assert_eq!(
+            e.java_instances.values[&object].class,
+            throwable::SQLITE_BIND
+        );
+        let msg = throwable::message(&mut e, object).unwrap();
+        assert!(crate::strings::contents(&e, msg)
+            .unwrap()
+            .iter()
+            .copied()
+            .eq(format!("Expected 3 bind arguments but {actual} were provided.").encode_utf16()));
+    }
+    let args = arrays::allocate(&mut e, DATABASE, "[Ljava/lang/Object;", 3).unwrap();
+    let empty = e.new_string("").unwrap();
+    arrays::put_reference(&mut e, args, 0, empty).unwrap();
+    for s in ["x\0汉😀", "next"] {
+        let text = e.new_string(s).unwrap();
+        arrays::put_reference(&mut e, args, 2, text).unwrap();
+        assert_eq!(
+            execute_for_cursor_window(&mut e, db, sql, args, true, request).unwrap(),
+            1
+        );
+        assert_eq!(window::num_rows(&mut e, id).unwrap(), 1);
+        assert_eq!(window::get_string(&mut e, id, 0, 1).unwrap(), 0);
+        assert_eq!(window::get_type(&mut e, id, 0, 2).unwrap(), 3);
+        for col in [0, 3] {
+            let v = window::get_string(&mut e, id, 0, col).unwrap();
+            assert!(crate::strings::contents(&e, v)
+                .unwrap()
+                .iter()
+                .copied()
+                .eq(s.encode_utf16()));
+        }
+    }
+    window::close(&mut e, id).unwrap();
+    super::super::sqlite_database::close(&mut e, db).unwrap();
+}
 
 #[test]
 fn supplied_session_is_lazy_reused_and_recreated_after_removal() {

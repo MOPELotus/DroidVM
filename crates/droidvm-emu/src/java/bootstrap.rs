@@ -34,6 +34,8 @@ pub(super) mod concurrent_map;
 pub(super) mod configuration;
 mod content_resolver;
 mod context_params;
+pub(super) mod cursor;
+pub(in crate::java) mod cursor_window;
 pub(super) mod date_time;
 mod ddm_stage;
 pub(super) mod display_adjustments;

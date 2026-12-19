@@ -394,6 +394,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::map_lookup::definitions(class))
         .chain(super::bootstrap::sqlite_open_helper::definition(class))
         .chain(super::bootstrap::sqlite_database::definitions(class))
+        .chain(super::bootstrap::cursor::sqlite::definitions(class))
         .chain(super::array_list::definition(class))
         .chain(super::json_array::definitions(class))
         .chain(super::arrays::copy_of::definitions(class))

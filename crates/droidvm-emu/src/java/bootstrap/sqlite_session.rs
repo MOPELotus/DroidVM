@@ -207,3 +207,35 @@ pub(in crate::java) fn execute_for_changed_row_count(
         statement::execute_for_changed_row_count,
     )
 }
+
+// Android 16 SQLiteSession.java:856–879. The window position is absolute,
+// while cells passed to the native window are indexed relative to it.
+#[derive(Clone, Copy)]
+pub(in crate::java) struct WindowRequest {
+    pub(in crate::java) id: u64,
+    pub(in crate::java) start: i32,
+    pub(in crate::java) required: i32,
+    pub(in crate::java) count_all: bool,
+}
+pub(in crate::java) fn execute_for_cursor_window(
+    e: &mut Engine,
+    db: u64,
+    sql: u64,
+    bind_args: u64,
+    read_only: bool,
+    window: WindowRequest,
+) -> Result<i32, Error> {
+    if sql != 0 && window.id == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::argument_with_message(e, "window must not be null.")?,
+        });
+    }
+    let rows = run(e, db, sql, read_only, Some(None), |e, conn, sql| {
+        statement::execute_for_cursor_window(e, conn, sql, bind_args, window).map(Some)
+    })?;
+    if let Some(count) = rows {
+        return Ok(count);
+    }
+    super::cursor_window::clear(e, window.id)?;
+    Ok(0)
+}

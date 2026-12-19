@@ -1,9 +1,13 @@
 //! Android 16 SQLiteConnection.java:1082–1176,1299–1306.
+mod arguments;
 mod lru;
 mod objects;
+mod window;
 use super::{assign, cache, construct, sql_type, Engine, Error, Value, CACHE, OWNER, POOL};
 use crate::java::{assignability, monitor::synchronized};
+use arguments::Bindings;
 use objects::{flag, increment, long, mark, obtain, recycle, reference, PREPARED, STRING};
+pub(in crate::java::bootstrap) use window::execute_for_cursor_window;
 const POOL_OWNER: &str = "android/database/sqlite/SQLiteConnectionPool";
 
 fn cache_id(e: &Engine, conn: u64) -> Result<u64, Error> {
@@ -108,11 +112,10 @@ fn finalize(e: &mut Engine, conn: u64, stmt: u64) -> Result<(), Error> {
 #[cfg(test)]
 mod tests;
 
-// Android 16 SQLiteConnection.java:739–766,782–810,827–855. Only null
-// or one String argument and a null CancellationSignal are supplied by these callers.
+// Android 16 SQLiteConnection.java:739–766,782–810,827–855,1023–1076.
 use crate::java::{bootstrap::sqlite_operation as log, constructors::throwable};
 
-fn check(e: &mut Engine, conn: u64, stmt: u64, binding: Option<u64>) -> Result<(), Error> {
+fn check(e: &mut Engine, conn: u64, stmt: u64, binding: Bindings) -> Result<(), Error> {
     if flag(e, conn, OWNER, "mOnlyAllowReadOnlyOperations")?
         && !flag(e, stmt, PREPARED, "mReadOnly")?
     {
@@ -120,24 +123,7 @@ fn check(e: &mut Engine, conn: u64, stmt: u64, binding: Option<u64>) -> Result<(
             "SQLiteConnection.nativeUpdatesTempOnly".into(),
         ));
     }
-    // SQLiteConnection.java:1236–1276. The arity check precedes any bind.
-    let expected = objects::int(e, stmt, PREPARED, "mNumParameters")?;
-    let supplied = i32::from(binding.is_some());
-    if expected != supplied {
-        let message = e.new_string(&format!(
-            "Expected {expected} bind arguments but {supplied} were provided."
-        ))?;
-        return Err(Error::UncaughtJavaException {
-            object: throwable::from_reference(e, throwable::SQLITE_BIND, message)?,
-        });
-    }
-    if let Some(value) = binding {
-        e.sqlite_bind_first_text(
-            db(e, conn)?,
-            ptr(e, stmt)?,
-            &crate::strings::contents(e, value)?,
-        )?;
-    }
+    binding.bind(e, conn, stmt)?;
     // SQLiteConnection.java:1308–1316. In-memory DBs bypass BlockGuard.
     // The guest's default lax policy has no read or write callback effects.
     let config = reference(e, conn, OWNER, "mConfiguration", super::CONFIG)?;
@@ -152,7 +138,7 @@ fn run<T>(
     conn: u64,
     sql: u64,
     kind: &str,
-    binding: Option<u64>,
+    binding: Bindings,
     action: impl FnOnce(&mut Engine, u64, u64, bool) -> Result<T, Error>,
 ) -> Result<T, Error> {
     logged(
@@ -174,7 +160,7 @@ fn logged<T>(
     conn: u64,
     sql: u64,
     kind: &str,
-    binding: Option<u64>,
+    binding: Bindings,
     action: impl FnOnce(&mut Engine, u64, bool) -> Result<T, Error>,
     finish: impl FnOnce(&mut Engine, u64, i32, &Result<T, Error>) -> Result<(), Error>,
 ) -> Result<T, Error> {
@@ -183,10 +169,7 @@ fn logged<T>(
             object: throwable::argument_with_message(e, "sql must not be null.")?,
         });
     }
-    let cookie = match binding {
-        Some(value) => log::begin_with_string(e, conn, kind, sql, value)?,
-        None => log::begin(e, conn, kind, sql)?,
-    };
+    let cookie = binding.begin(e, conn, kind, sql)?;
     let result = (|| {
         let pragma =
             kind == "execute" && e.sqlite_statement_type(sql)? == sql_type::STATEMENT_PRAGMA;
@@ -215,7 +198,14 @@ pub(in crate::java::bootstrap) fn execute(
     conn: u64,
     sql: u64,
 ) -> Result<(), Error> {
-    run(e, conn, sql, "execute", None, Engine::sqlite_execute)
+    run(
+        e,
+        conn,
+        sql,
+        "execute",
+        Bindings::Empty,
+        Engine::sqlite_execute,
+    )
 }
 pub(in crate::java::bootstrap) fn execute_with_string(
     e: &mut Engine,
@@ -223,7 +213,14 @@ pub(in crate::java::bootstrap) fn execute_with_string(
     sql: u64,
     value: u64,
 ) -> Result<(), Error> {
-    run(e, conn, sql, "execute", Some(value), Engine::sqlite_execute)
+    run(
+        e,
+        conn,
+        sql,
+        "execute",
+        Bindings::Text(value),
+        Engine::sqlite_execute,
+    )
 }
 
 pub(in crate::java::bootstrap) fn execute_for_long(
@@ -231,25 +228,39 @@ pub(in crate::java::bootstrap) fn execute_for_long(
     conn: u64,
     sql: u64,
 ) -> Result<i64, Error> {
-    run(e, conn, sql, "executeForLong", None, |e, db, stmt, _| {
-        let value = e.sqlite_long(db, stmt)?;
-        log::set_result_long(e, conn, value)?;
-        Ok(value)
-    })
+    run(
+        e,
+        conn,
+        sql,
+        "executeForLong",
+        Bindings::Empty,
+        |e, db, stmt, _| {
+            let value = e.sqlite_long(db, stmt)?;
+            log::set_result_long(e, conn, value)?;
+            Ok(value)
+        },
+    )
 }
 pub(in crate::java::bootstrap) fn execute_for_string(
     e: &mut Engine,
     conn: u64,
     sql: u64,
 ) -> Result<u64, Error> {
-    run(e, conn, sql, "executeForString", None, |e, db, stmt, _| {
-        let value = match e.sqlite_string(db, stmt)? {
-            Some(units) => e.new_utf16_string(&units)?,
-            None => 0,
-        };
-        log::set_result_string(e, conn, value)?;
-        Ok(value)
-    })
+    run(
+        e,
+        conn,
+        sql,
+        "executeForString",
+        Bindings::Empty,
+        |e, db, stmt, _| {
+            let value = match e.sqlite_string(db, stmt)? {
+                Some(units) => e.new_utf16_string(&units)?,
+                None => 0,
+            };
+            log::set_result_string(e, conn, value)?;
+            Ok(value)
+        },
+    )
 }
 
 // SQLiteConnection.java:690–727. Preparation never binds or checks write permissions.
@@ -267,7 +278,7 @@ pub(in crate::java::bootstrap) fn prepare(
         conn,
         sql,
         "prepare",
-        None,
+        Bindings::Empty,
         |e, stmt, _| {
             let params = objects::int(e, stmt, PREPARED, "mNumParameters")?;
             assign(e, info, INFO, "numParameters", "I", Value::Int(params))?;
@@ -309,9 +320,9 @@ pub(in crate::java::bootstrap) fn execute_for_changed_row_count(
         conn,
         sql,
         "executeForChangedRowCount",
-        None,
+        Bindings::Empty,
         |e, stmt, _| {
-            check(e, conn, stmt, None)?;
+            check(e, conn, stmt, Bindings::Empty)?;
             e.sqlite_changed_rows(db(e, conn)?, ptr(e, stmt)?)
         },
         |e, conn, cookie, result| {

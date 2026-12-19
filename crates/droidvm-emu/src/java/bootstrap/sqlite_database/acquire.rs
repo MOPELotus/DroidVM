@@ -5,6 +5,7 @@ use crate::java::{constructors::throwable, instances::Construction, monitor};
 const THROWABLE: &str = "Ljava/lang/Throwable;";
 const STRING: &str = "Ljava/lang/String;";
 const STATEMENT: &str = "android/database/sqlite/SQLiteStatement";
+const QUERY: &str = "android/database/sqlite/SQLiteQuery";
 
 fn invalid() -> Error {
     Error::InvalidJavaObject("invalid SQLiteClosable state".into())
@@ -40,9 +41,15 @@ fn closed(e: &mut Engine, id: u64) -> Result<(), Error> {
             )
         })?;
         ("SQLiteDatabase", path)
+    } else if e.java_instances.values[&id].class == "android/database/CursorWindow" {
+        ("", super::super::cursor_window::to_string(e, id)?)
     } else {
         (
-            "SQLiteProgram",
+            if e.java_instances.values[&id].class == QUERY {
+                "SQLiteQuery"
+            } else {
+                "SQLiteProgram"
+            },
             reference(
                 e,
                 id,
@@ -52,9 +59,12 @@ fn closed(e: &mut Engine, id: u64) -> Result<(), Error> {
             )?,
         )
     };
-    let mut units: Vec<_> = format!("attempt to re-open an already-closed object: {kind}: ")
+    let mut units: Vec<_> = "attempt to re-open an already-closed object: "
         .encode_utf16()
         .collect();
+    if !kind.is_empty() {
+        units.extend(format!("{kind}: ").encode_utf16());
+    }
     if text == 0 {
         units.extend("null".encode_utf16());
     } else {
@@ -89,7 +99,10 @@ pub(in crate::java) fn acquire_reference(e: &mut Engine, id: u64) -> Result<(), 
             .get(&id)
             .filter(|obj| {
                 obj.construction == Construction::Complete
-                    && matches!(obj.class.as_str(), OWNER | STATEMENT)
+                    && matches!(
+                        obj.class.as_str(),
+                        OWNER | QUERY | STATEMENT | "android/database/CursorWindow"
+                    )
             })
             .ok_or_else(invalid)?;
         let Some(Value::Int(count)) =

@@ -205,7 +205,7 @@ fn hexadecimal_float(value: f64) -> String {
     }
 }
 
-fn float(value: f64, spec: u8) -> String {
+pub(crate) fn float(value: f64, spec: u8) -> String {
     let mut output = if value.is_nan() {
         if value.is_sign_negative() {
             "-nan".into()

@@ -162,3 +162,48 @@ fn changed_row_detail_is_emitted_once_after_the_operation_finishes() {
     assert_eq!(e.main_log.records(), &[expected.to_vec()]);
     assert!(monitor::unlocked(&e, slots).unwrap());
 }
+
+#[test]
+fn deferred_details_keep_argument_order_and_never_retain_blob_contents() {
+    use crate::java::{array_list, boxed};
+    let (mut e, conn, _, slots) = setup(true);
+    e.properties
+        .test_property("db.log.slow_query_threshold", "0")
+        .unwrap();
+    e.properties
+        .test_property("db.log.detailed", "true")
+        .unwrap();
+    let sql = e.new_string("SELECT ?,?,?,?,?").unwrap();
+    let text = e.new_string("甲").unwrap();
+    let blob = e.new_byte_array(&[1, 2, 3]).unwrap();
+    let int = boxed::new_integer(&mut e, 17).unwrap();
+    let long = boxed::new_long(&mut e, -4).unwrap();
+    let args = arrays::allocate(&mut e, OP, "[Ljava/lang/Object;", 5).unwrap();
+    for (index, value) in [text, 0, blob, int, long].into_iter().enumerate() {
+        arrays::put_reference(&mut e, args, index as i32, value).unwrap();
+    }
+    let cookie = begin_with_args(&mut e, conn, "executeForCursorWindow", sql, args).unwrap();
+    arrays::put_reference(&mut e, args, 0, 0).unwrap();
+    end_deferred(&mut e, conn, cookie, |_| {
+        Ok("filledRows=1".encode_utf16().collect())
+    })
+    .unwrap();
+    let op = arrays::get_reference(&e, slots, 0).unwrap();
+    let list = reference(&e, op, "mBindArgs");
+    let Value::Reference(empty) =
+        e.java_methods.classes[CONNECTION].fields[&("EMPTY_BYTE_ARRAY".into(), "[B".into())]
+    else {
+        panic!()
+    };
+    assert_ne!(empty, blob);
+    assert_eq!(
+        array_list::contents(&e, list).unwrap(),
+        vec![text, 0, empty, int, long]
+    );
+    let expected = concat!(
+        "\x03SQLiteConnection\0executeForCursorWindow took 0ms - succeeded, ",
+        "sql=\"SELECT ?,?,?,?,?\", bindArgs=[\"甲\", null, <byte[]>, 17, -4], ",
+        "path=:memory:, filledRows=1\0"
+    );
+    assert_eq!(e.main_log.records().back().unwrap(), expected.as_bytes());
+}

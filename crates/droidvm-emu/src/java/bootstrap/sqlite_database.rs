@@ -15,6 +15,10 @@ pub(in crate::java) use dispose::{close, release_reference};
 use droidvm_apk::dex::Method;
 
 pub(in crate::java) const DB_METHODS: &[(&str, &str)] = &[
+    (
+        "rawQuery",
+        "(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;",
+    ),
     ("beginTransaction", "()V"),
     ("setTransactionSuccessful", "()V"),
     ("endTransaction", "()V"),

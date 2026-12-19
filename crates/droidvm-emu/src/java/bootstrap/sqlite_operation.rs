@@ -1,7 +1,7 @@
 //! Android 16 SQLiteConnection.java:186–191,1650–1673,1919–1944.
 mod arguments;
 mod end;
-pub(super) use end::{begin_transaction, end_changed, end_open, end_transaction};
+pub(super) use end::{begin_transaction, end_changed, end_deferred, end_open, end_transaction};
 mod open;
 use super::class_value::store;
 use crate::java::{
@@ -224,7 +224,24 @@ pub(super) fn begin_with_string(
     let log = recent(e, connection)?;
     check_string(e, sql)?;
     check_string(e, value)?;
-    open::begin(e, log, kind, sql, Some(value))
+    open::begin(e, log, kind, sql, Some(arguments::Input::Single(value)))
+}
+
+pub(super) fn begin_with_args(
+    e: &mut Engine,
+    connection: u64,
+    kind: &str,
+    sql: u64,
+    args: u64,
+) -> Result<i32, Error> {
+    let log = recent(e, connection)?;
+    check_string(e, sql)?;
+    if args == 0 || !crate::java::assignability::reference(e, args, "[Ljava/lang/Object;")? {
+        return Err(Error::InvalidJavaObject(
+            "expected SQLite bind arguments array".into(),
+        ));
+    }
+    open::begin(e, log, kind, sql, Some(arguments::Input::Array(args)))
 }
 
 pub(super) fn set_result_long(e: &mut Engine, connection: u64, value: i64) -> Result<(), Error> {

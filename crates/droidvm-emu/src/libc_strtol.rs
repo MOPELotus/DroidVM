@@ -35,33 +35,46 @@ fn digit(byte: u8) -> Option<u64> {
     }
 }
 
-fn parse(
-    engine: &Engine,
+fn parse(engine: &Engine, source: u64, base: u64, signed: bool) -> Result<(u64, u64, bool), Error> {
+    let mut input = InputPage::default();
+    parse_bytes(source, base, signed, |address| input.byte(engine, address))
+}
+
+// CursorWindow.cpp stores a NUL-terminated SQLite text column. Use
+// bionic's strtoll base-zero conversion without guest-memory staging.
+pub(crate) fn signed_column(bytes: &[u8]) -> Result<i64, Error> {
+    Ok(parse_bytes(0, 0, true, |i| {
+        Ok(bytes.get(i as usize).copied().unwrap_or(0))
+    })?
+    .0 as i64)
+}
+
+fn parse_bytes(
     source: u64,
     mut base: u64,
     signed: bool,
+    mut read: impl FnMut(u64) -> Result<u8, Error>,
 ) -> Result<(u64, u64, bool), Error> {
-    let mut input = InputPage::default();
     let mut cursor = source;
-    let mut byte = input.byte(engine, cursor)?;
+    let mut byte = read(cursor)?;
     while matches!(byte, b' ' | b'\t'..=b'\r') {
         cursor += 1;
-        byte = input.byte(engine, cursor)?;
+        byte = read(cursor)?;
     }
     let negative = byte == b'-';
     if matches!(byte, b'+' | b'-') {
         cursor += 1;
-        byte = input.byte(engine, cursor)?;
+        byte = read(cursor)?;
     }
 
     if byte == b'0' && matches!(base, 0 | 2 | 16) {
-        let prefix_base = match input.byte(engine, cursor + 1)? {
+        let prefix_base = match read(cursor + 1)? {
             b'x' | b'X' if matches!(base, 0 | 16) => 16,
             b'b' | b'B' if matches!(base, 0 | 2) => 2,
             _ => 0,
         };
         if prefix_base != 0 {
-            let next = input.byte(engine, cursor + 2)?;
+            let next = read(cursor + 2)?;
             // Bionic's binary prefix check accepts any ASCII decimal digit.
             if next.is_ascii_digit() || (prefix_base == 16 && next.is_ascii_hexdigit()) {
                 base = prefix_base;
@@ -86,7 +99,7 @@ fn parse(
             .and_then(|acc| acc.checked_mul(base)?.checked_add(value))
             .filter(|&acc| acc <= limit);
         cursor += 1;
-        byte = input.byte(engine, cursor)?;
+        byte = read(cursor)?;
     }
 
     let end = if cursor == start { source } else { cursor };

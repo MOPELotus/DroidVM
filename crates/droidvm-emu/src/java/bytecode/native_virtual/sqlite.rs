@@ -64,12 +64,16 @@ pub(super) fn invoke(
         }
         framework_method(e, &owner, index)?;
         frame.pending_result = Some(match (target.name.as_str(), args) {
+            ("rawQuery", [_, sql, bind]) => {
+                Returned::Reference(crate::java::bootstrap::cursor::sqlite::raw_query(
+                    e,
+                    id,
+                    nullable(sql)?,
+                    nullable(bind)?,
+                )?)
+            }
             ("execSQL", [_, arg]) => {
-                let sql = match *arg {
-                    Register::Reference(id) => id,
-                    Register::Word(0) => 0,
-                    _ => return Err(invalid()),
-                };
+                let sql = nullable(arg)?;
                 exec_sql(e, id, sql)?;
                 Returned::Void
             }
@@ -225,6 +229,14 @@ fn database_path(e: &mut Engine, receiver: u64, name: u64) -> Result<u64, Error>
     }
     match result {
         Some(Returned::Reference(file)) => Ok(file),
+        _ => Err(invalid()),
+    }
+}
+
+fn nullable(arg: &Register) -> Result<u64, Error> {
+    match *arg {
+        Register::Reference(id) => Ok(id),
+        Register::Word(0) => Ok(0),
         _ => Err(invalid()),
     }
 }

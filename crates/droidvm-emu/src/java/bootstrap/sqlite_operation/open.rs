@@ -47,7 +47,7 @@ pub(super) fn begin(
     log: u64,
     kind: &str,
     sql: u64,
-    argument: Option<u64>,
+    argument: Option<super::arguments::Input>,
 ) -> Result<i32, Error> {
     let kind = e.intern_utf16_string(&kind.encode_utf16().collect::<Vec<_>>())?;
     let obj = e

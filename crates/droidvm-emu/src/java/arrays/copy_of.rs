@@ -31,6 +31,30 @@ fn reference(arg: Register) -> Result<u64, Error> {
     }
 }
 
+pub(in crate::java) fn declared(
+    e: &Engine,
+    owner: &str,
+    name: &str,
+    desc: &str,
+) -> Result<bool, Error> {
+    if owner != OWNER || name != "copyOf" || !matches!(desc, SAME | TYPED) {
+        return Ok(false);
+    }
+    if !e.java_methods.classes.get(OWNER).is_some_and(|c| {
+        c.source.is_none()
+            && c.bootstrap_shape.is_some()
+            && c.definition.name == "Ljava/util/Arrays;"
+            && c.definition.methods.iter().any(|m| {
+                m.name == name && m.descriptor == desc && m.access_flags == 9 && m.code.is_none()
+            })
+    }) {
+        return Err(Error::InvalidJavaMethod(
+            "unexpected Arrays.copyOf declaration".into(),
+        ));
+    }
+    Ok(true)
+}
+
 pub(in crate::java) fn invoke(
     e: &mut Engine,
     owner: &str,
@@ -38,22 +62,10 @@ pub(in crate::java) fn invoke(
     args: &[Register],
 ) -> Result<Option<u64>, Error> {
     let desc = method.descriptor.as_str();
-    if owner != OWNER || method.name != "copyOf" || !matches!(desc, SAME | TYPED) {
+    if !declared(e, owner, &method.name, desc)? {
         return Ok(None);
     }
-    if method.access_flags != 9
-        || method.code.is_some()
-        || !e.java_methods.classes.get(OWNER).is_some_and(|c| {
-            c.source.is_none()
-                && c.bootstrap_shape.is_some()
-                && c.definition.methods.iter().any(|m| {
-                    m.name == "copyOf"
-                        && m.descriptor == desc
-                        && m.access_flags == 9
-                        && m.code.is_none()
-                })
-        })
-    {
+    if method.access_flags != 9 || method.code.is_some() {
         return Err(Error::InvalidJavaMethod(
             "unexpected Arrays.copyOf declaration".into(),
         ));

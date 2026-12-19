@@ -111,3 +111,47 @@ fn synchronous_numbers_are_normalized_only_for_comparison() {
         assert_eq!(canonical(number), expected);
     }
 }
+
+#[test]
+fn only_busy_errors_are_recoverable_when_switching_journal_mode() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    for (code, recoverable) in [
+        (5, true),
+        (517, true),
+        (6, false),
+        (262, false),
+        (10, false),
+    ] {
+        let error = throwable::sqlite_exception(&mut e, code, "failed", None).unwrap();
+        assert_eq!(locked(&mut e, error).unwrap(), recoverable, "code {code}");
+    }
+}
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn dirty_pager_keeps_the_actual_journal_mode_and_warns_in_the_guest() {
+    let (mut e, id, ptr) = super::tests::opened("/db/journal.db", 0x1000_0000);
+    let db = Connection::read(&e, id).unwrap();
+    let query = literal(&mut e, "PRAGMA journal_mode").unwrap();
+    let original = read(&mut e, id, query).unwrap();
+    assert_eq!(original, "delete");
+    // sqlite3PagerOkToChangeJournalMode refuses the requested MEMORY
+    // switch while this transaction has uncommitted pages.
+    for sql in ["BEGIN", "CREATE TABLE t(x)"] {
+        let command = literal(&mut e, sql).unwrap();
+        statement::execute(&mut e, id, command).unwrap();
+    }
+    let before = e.main_log.records().len();
+    db.journal(&mut e).unwrap();
+    assert_eq!(e.main_log.records().len(), before + 1);
+    let warning = e.main_log.records().back().unwrap();
+    let prefix = format!("\x05SQLiteConnection\0Could not change the database journal mode of '/db/journal.db' from '{original}' to 'MEMORY'");
+    assert!(warning.starts_with(prefix.as_bytes()));
+    assert_eq!(read(&mut e, id, query).unwrap(), original);
+    let rollback = literal(&mut e, "ROLLBACK").unwrap();
+    statement::execute(&mut e, id, rollback).unwrap();
+    db.journal(&mut e).unwrap();
+    assert_eq!(read(&mut e, id, query).unwrap(), "memory");
+    e.close_sqlite_file(ptr).unwrap();
+}

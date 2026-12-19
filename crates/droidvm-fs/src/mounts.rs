@@ -196,7 +196,8 @@ impl Mounts {
         // published as roots: `available` reserves them so no caller can make
         // them writable. Their own directory entries are answered here, while
         // `open_path` still owns what lives inside them.
-        if matches!(current.as_slice(), b"/dev" | b"/proc" | b"/sys") {
+        // Their common parent exists even before any user mount is published.
+        if matches!(current.as_slice(), b"" | b"/dev" | b"/proc" | b"/sys") {
             return Some(Ok(Mounted::Directory));
         }
         None
@@ -217,6 +218,20 @@ mod tests {
             }
             Ok(Arc::from(b"bytes".as_slice()))
         }
+    }
+
+    #[test]
+    fn virtual_directories_imply_root_even_without_user_mounts() {
+        let mounts = Mounts::default();
+        for path in [b"/dev".as_slice(), b"/proc", b"/sys", b"/", b"//./"] {
+            assert!(
+                matches!(mounts.lookup(path), Some(Ok(Mounted::Directory))),
+                "{path:?}"
+            );
+        }
+        assert!(mounts.lookup(b"/unknown").is_none());
+        assert!(mounts.lookup(b"/..").is_none());
+        assert!(mounts.lookup(b".").is_none());
     }
 
     #[test]

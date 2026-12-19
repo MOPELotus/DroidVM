@@ -3,6 +3,7 @@
 mod app_ops;
 mod battery;
 mod bring;
+pub(super) mod launcher;
 mod policy;
 mod registration;
 mod start;
@@ -28,6 +29,7 @@ const DESCRIPTOR: &str = "android.app.IActivityManager";
 pub(in crate::java) struct Service {
     binder: u64,
     registry: Registry,
+    launcher: Option<launcher::Service>,
     policy: Option<crate::service_start::StartPolicy>,
     pending: Option<crate::service_start::PendingStart>,
     battery_running: Option<crate::service_start::RunningBatteryService>,
@@ -212,6 +214,7 @@ impl Engine {
                 self.java_methods.local_activity = Some(Service {
                     binder: id,
                     registry,
+                    launcher: None,
                     policy: None,
                     pending: None,
                     battery_running: None,

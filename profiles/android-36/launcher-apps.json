@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 LauncherApps.java:114\u2013210,677\u2013689,1933\u20131971,2007\u20132038,2222\u20132249, ILauncherApps.aidl and system/tools/aidl generate_java_binder.cpp:282\u2013283,326\u2013400,1087\u20131113,1311\u20131320. Stub.DESCRIPTOR placement follows the Android 16 hidden API member list. One-argument registerCallback through local list insertion and the first service call boundary. No transaction methods. Callback is abstract and has an implicit public constructor.",
+  "coverage": "Android 16 LauncherApps.java:114\u2013210,677\u2013689,1933\u20131971,2007\u20132038,2222\u20132249, ILauncherApps.aidl and system/tools/aidl generate_java_binder.cpp:282\u2013283,326\u2013400,1087\u20131113,1311\u20131320. Stub.DESCRIPTOR placement follows the Android 16 hidden API member list. One-argument registerCallback through local list insertion and the first service call boundary. No transaction methods. Callback is abstract and has an implicit public constructor. VM-private LocalLauncherApps implements the local ILauncherApps contract for verified subscription requests. Android 16 LauncherAppsService.java:319\u2013335,444\u2013459,604\u2013619 (SHA-256 54e2da138387266377118a2d60374406810c5fccd838bdea86e6f4f2f2706e2c). No proxy transactions or event dispatch.",
   "classes": [
     {
       "name": "android/content/pm/ILauncherApps",
@@ -246,6 +246,19 @@
           "flags": 18
         }
       ],
+      "initializer": "empty"
+    },
+    {
+      "name": "org/droidvm/internal/LocalLauncherApps",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/ILauncherApps.aidl",
+      "source_sha256": "6f81cf382f427907cf7db0c47b51479f4f8c3bd6556978fd098fa4290a476799",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/content/pm/ILauncherApps"
+      ],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [],
       "initializer": "empty"
     }
   ]

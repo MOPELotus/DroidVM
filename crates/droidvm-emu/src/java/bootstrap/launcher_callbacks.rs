@@ -76,14 +76,14 @@ fn notify(e: &mut Engine, id: u64) -> Result<(), Error> {
         "mPackageInfo",
         "Landroid/app/LoadedApk;",
     )?;
-    let _name = reference(
+    let name = reference(
         e,
         pkg,
         "android/app/LoadedApk",
         "mPackageName",
         "Ljava/lang/String;",
     )?;
-    let _listener = reference(
+    let listener = reference(
         e,
         id,
         OWNER,
@@ -95,9 +95,7 @@ fn notify(e: &mut Engine, id: u64) -> Result<(), Error> {
             "LauncherApps null ILauncherApps service".into(),
         ));
     }
-    Err(Error::JavaLinkingUnavailable(
-        "ILauncherApps.addOnAppsChangedListener requires a guest service transaction".into(),
-    ))
+    super::local_activity::launcher::subscribe(e, service, id, name, listener)
 }
 
 pub(in crate::java) fn invoke(

@@ -8,6 +8,7 @@ use std::{
     sync::Arc,
 };
 
+pub mod launcher;
 #[cfg(test)]
 mod tests;
 

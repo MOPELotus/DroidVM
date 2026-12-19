@@ -40,7 +40,14 @@ struct ChoreographerInputs {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct LauncherInputs {
+    package_restart_query_disabled_by_default: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct BroadcastInputs {
+    local_launcher_service: Option<LauncherInputs>,
     require_explicit_export: bool,
     all_user_sticky_actions: Vec<String>,
     current_user_sticky_actions: Vec<String>,
@@ -353,21 +360,11 @@ fn run(
         .context("attach_application_context")?;
     e.publish_primary_application(at, pkg, context, app)
         .context("publish_primary_application")?;
-    let binders = detached_binders(&mut e, &g.detached_cached_binders)?;
-    if let Some(ref inputs) = g.uncached_broadcast_registry {
-        let actions = |names: &[String]| names.iter().map(|s| s.encode_utf16().collect()).collect();
-        e.install_local_broadcast_service_with_binders(
-            inputs.require_explicit_export,
-            droidvm_emu::broadcast::registry::StickyActions {
-                all_users: actions(&inputs.all_user_sticky_actions),
-                current_user: actions(&inputs.current_user_sticky_actions),
-            },
-            &binders,
-        )
-        .context("install_local_broadcast_service")?;
-    } else if !binders.is_empty() {
-        e.init_binder_service_cache(&binders)?;
-    }
+    install_services(
+        &mut e,
+        g.uncached_broadcast_registry.as_ref(),
+        &g.detached_cached_binders,
+    )?;
     if let Some(ref policy) = g.local_service_start {
         e.configure_local_service_start(policy.clone())
             .context("configure_local_service_start")?;
@@ -384,7 +381,54 @@ fn run(
     Ok(e)
 }
 
+fn install_services(
+    e: &mut Engine,
+    inputs: Option<&BroadcastInputs>,
+    detached: &[DetachedBinder],
+) -> Result<()> {
+    let launcher = inputs.and_then(|v| v.local_launcher_service.as_ref());
+    ensure!(
+        launcher.is_none()
+            || !detached
+                .iter()
+                .any(|v| matches!(v, DetachedBinder::LauncherApps)),
+        "launcherapps cannot be both local and detached"
+    );
+    let binders = detached_binders(e, detached)?;
+    if let Some(inputs) = inputs {
+        let actions = |names: &[String]| names.iter().map(|s| s.encode_utf16().collect()).collect();
+        let sticky = droidvm_emu::broadcast::registry::StickyActions {
+            all_users: actions(&inputs.all_user_sticky_actions),
+            current_user: actions(&inputs.current_user_sticky_actions),
+        };
+        if let Some(config) = launcher {
+            e.install_local_broadcast_and_launcher_services(
+                inputs.require_explicit_export,
+                sticky,
+                &binders,
+                config.package_restart_query_disabled_by_default,
+            )
+        } else {
+            e.install_local_broadcast_service_with_binders(
+                inputs.require_explicit_export,
+                sticky,
+                &binders,
+            )
+        }
+        .context("install_local_broadcast_service")?;
+    } else if !binders.is_empty() {
+        e.init_binder_service_cache(&binders)?;
+    }
+    Ok(())
+}
+
 fn report_local_services(e: &Engine) {
+    if let Some(subscriptions) = e.local_launcher_subscriptions() {
+        println!(
+            "{} local launcher listeners registered",
+            subscriptions.listeners().len()
+        );
+    }
     if let Some(registry) = e.local_broadcast_registry() {
         println!(
             "{} local broadcast receivers registered",
@@ -752,5 +796,26 @@ fn detached_binders_are_explicit_and_cannot_replace_activity() -> Result<()> {
     assert!(serde_json::from_str::<DetachedBinder>(r#""activity""#).is_err());
     let inputs: Vec<DetachedBinder> = serde_json::from_str(r#"["launcherapps","user"]"#)?;
     assert_eq!(inputs.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn local_launcher_requires_the_restart_flag_and_a_unique_binder() -> Result<()> {
+    let mut json: serde_json::Value = serde_json::from_str(include_str!("launch_guest.json"))?;
+    json["uncached_broadcast_registry"] = json!({"require_explicit_export":true,"all_user_sticky_actions":[],"current_user_sticky_actions":[],"local_launcher_service":{}});
+    assert!(serde_json::from_value::<Guest>(json.clone()).is_err());
+    json["uncached_broadcast_registry"]["local_launcher_service"]
+        ["package_restart_query_disabled_by_default"] = json!(false);
+    json["detached_cached_binders"] = json!(["launcherapps"]);
+    let guest: Guest = serde_json::from_value(json)?;
+    let mut e = Engine::new()?;
+    let error = install_services(
+        &mut e,
+        guest.uncached_broadcast_registry.as_ref(),
+        &guest.detached_cached_binders,
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("both local and detached"));
+    assert!(e.local_launcher_subscriptions().is_none());
     Ok(())
 }

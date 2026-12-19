@@ -106,6 +106,39 @@ Java threads (up to 32) and drains guest preference writes. Check the exit
 status as well as the callback line. Activity launch and display output
 are outside this check.
 
+### Local launcher subscriptions
+
+To let an application register a `LauncherApps.Callback`, merge these
+fields into the example guest configuration. The three service slots
+then hold LauncherApps (0), the missing AppOps service (1) and
+UserManager (2).
+
+```json
+{
+  "launcher_apps_cache_index": 0,
+  "user_manager_cache_index": 2,
+  "detached_cached_binders": ["user"],
+  "uncached_broadcast_registry": {
+    "require_explicit_export": true,
+    "all_user_sticky_actions": [],
+    "current_user_sticky_actions": [],
+    "local_launcher_service": {
+      "package_restart_query_disabled_by_default": false
+    }
+  }
+}
+```
+
+This models a single installed package with no matching sticky broadcasts.
+The local service checks the caller and registers the listener. The
+example prints the number of registered launcher listeners. Event delivery
+and remote Binder transactions are outside this path.
+
+Keep `launcherapps` out of `detached_cached_binders` when using the local
+service. The detached `user` entry supplies a Binder identity for constructing
+UserManager. Set `package_restart_query_disabled_by_default` to `true` to
+omit the package restart query filter.
+
 ### Database and storage inputs
 
 For APKs that open databases, build the [ARM64 SQLite library](tests/sqlite/README.md)

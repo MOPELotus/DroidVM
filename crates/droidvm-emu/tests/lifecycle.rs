@@ -1057,6 +1057,18 @@ fn system_load_library_uses_the_installed_apk_once() -> Result<()> {
     )?;
     zip.write_all(&bytes)?;
     zip.finish()?;
+    let mut archive = droidvm_apk::Apk::open(&apk)?;
+    let entry = "lib/arm64-v8a/libprobe.v1.so";
+    assert!(archive.entry_matches(entry, &bytes)?);
+    assert!(!archive.entry_matches(entry, &bytes[..bytes.len() - 1])?);
+    let mut changed = bytes.clone();
+    *changed.last_mut().unwrap() ^= 1;
+    assert!(!archive.entry_matches(entry, &changed)?);
+    assert!(matches!(
+        archive.entry_matches("lib/x86_64/libprobe.v1.so", &bytes),
+        Err(droidvm_apk::ApkError::Missing(_))
+    ));
+    drop(archive);
     let mut e = engine(&apk)?;
     fs::write(&apk, b"replacement")?;
     assert_eq!(e.mount_apk_libraries(LIB.as_bytes())?, 1);
@@ -1078,5 +1090,47 @@ fn system_load_library_uses_the_installed_apk_once() -> Result<()> {
         let slot = e.find_symbol("probe_process").ok_or("missing argv probe")?;
         assert_eq!(e.read_cstr(e.read_u64(slot)?)?, PACKAGE);
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn lifecycle_apk_profile_and_compiled_xml_match_their_inputs() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let apk = root.join("target/apks/lifecycle.apk");
+    let device = root.join("device/device.json");
+    let meta = droidvm_apk::Apk::open(&apk)?.meta;
+    let profile = droidvm_apk::profile::generate(&meta, &device)?;
+    assert_eq!(profile["package"], PACKAGE);
+    assert_eq!(profile["versionCode"], 1);
+    assert_eq!(profile["versionName"], "1.0");
+    assert_eq!(profile["verified"], false);
+    for (key, file) in [("apk_sha256", &apk), ("device_sha256", &device)] {
+        assert_eq!(
+            profile[key],
+            format!("{:x}", Sha256::digest(fs::read(file)?))
+        );
+    }
+
+    let mut zip = droidvm_apk::open_unique(fs::File::open(apk)?)?;
+    let table = droidvm_apk::resources::directory(&mut zip)?;
+    let paths = 0x7f02_0000;
+    let entry = table.entry(paths).ok_or("missing xml/paths")?;
+    assert_eq!((entry.type_name, entry.key), ("xml", "paths"));
+    assert_eq!(entry.changing_configurations(), 0);
+    let elements = table.read_xml(&mut zip, paths, 420, 36, None)?;
+    assert_eq!(elements.len(), 2);
+    assert_eq!((elements[0].depth, elements[0].name.as_str()), (0, "paths"));
+    let child = &elements[1];
+    assert_eq!((child.depth, child.name.as_str()), (1, "cache-path"));
+    for (name, value) in [("name", "reports"), ("path", "reports/")] {
+        assert!(child
+            .attributes
+            .iter()
+            .any(|a| a.name == name && a.text.as_deref() == Some(value)));
+    }
+    assert!(table
+        .read_xml(&mut zip, 0x7f01_0000, 420, 36, None)
+        .is_err());
     Ok(())
 }

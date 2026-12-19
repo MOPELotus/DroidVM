@@ -50,3 +50,30 @@ fn flushing_a_read_only_stream_reports_ebadf_without_affecting_outputs() -> Resu
     }
     Ok(())
 }
+
+#[test]
+fn incomplete_formats_fail_before_touching_the_guest_destination() -> Result<(), Error> {
+    let mut e = Engine::new()?;
+    let fmt = e.alloc_data(8, 1)?;
+    let out = e.alloc_data(8, 1)?;
+    let input = e.alloc_data(8, 1)?;
+    e.write(fmt, b"%\0")?;
+    e.write(out, b"intact\0")?;
+    e.write(input, b"42\0")?;
+    for (name, args, reason) in [
+        ("snprintf", [out, 8, fmt], "printf trailing %"),
+        (
+            "sscanf",
+            [input, fmt, out],
+            "sscanf invalid or unsupported conversion",
+        ),
+    ] {
+        let result = invoke(&mut e, name, &args);
+        assert!(
+            matches!(&result, Err(Error::UnsupportedImport(msg)) if msg==reason),
+            "{result:?}"
+        );
+        assert_eq!(e.read(out, 7)?, b"intact\0");
+    }
+    Ok(())
+}

@@ -89,6 +89,7 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::bootstrap::message::recycle_declared(e, class, name, signature)?
         || super::bootstrap::hash_map::declared(e, class, name, signature)?
         || super::bootstrap::intent_filter::declared(e, class, name, signature)?
+        || super::bootstrap::uri_matcher::declared(e, class, name, signature)?
         || super::map_lookup::declared(e, class, name, signature)?
         || super::builder::declared(e, class, name, signature)?
         || (class != "java/util/Locale"

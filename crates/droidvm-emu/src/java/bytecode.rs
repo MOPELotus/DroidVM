@@ -24,7 +24,7 @@ mod jni_direct;
 pub(super) mod jni_new;
 pub(super) mod network_interface;
 pub(super) mod string_format;
-mod string_split;
+pub(super) mod string_split;
 pub(super) mod synchronized_list;
 pub(super) use jni_new::new_public_instance;
 pub(super) mod activity_callbacks;

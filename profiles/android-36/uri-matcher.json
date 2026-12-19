@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 UriMatcher.java:123–145,162–213,276–285. Tree construction and rule insertion.",
+  "classes": [
+    {
+      "name": "android/content/UriMatcher",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/UriMatcher.java",
+      "source_sha256": "77db528c64cf14c6189a7b7b4884131fd35853f4e3215f71906d43ec671ae2fd",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "NO_MATCH", "descriptor": "I", "flags": 25, "seed": -1 },
+        { "name": "EXACT", "descriptor": "I", "flags": 26, "seed": 0 },
+        { "name": "NUMBER", "descriptor": "I", "flags": 26, "seed": 1 },
+        { "name": "TEXT", "descriptor": "I", "flags": 26, "seed": 2 },
+        { "name": "mCode", "descriptor": "I", "flags": 2 },
+        { "name": "mWhich", "descriptor": "I", "flags": 18 },
+        { "name": "mText", "descriptor": "Ljava/lang/String;", "flags": 18 },
+        { "name": "mChildren", "descriptor": "Ljava/util/ArrayList;", "flags": 2 }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -97,6 +97,7 @@ pub(super) mod trace;
 mod transaction_executor;
 mod typed_value;
 pub(super) mod unmodifiable_map;
+pub(super) mod uri_matcher;
 mod user_handle;
 pub(super) mod uuid;
 mod weak_map;

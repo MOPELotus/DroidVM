@@ -759,6 +759,17 @@
       ]
     },
     {
+      "class": "android/content/UriMatcher",
+      "descriptor": "(I)V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/UriMatcher.java",
+      "source_sha256": "77db528c64cf14c6189a7b7b4884131fd35853f4e3215f71906d43ec671ae2fd",
+      "effects": [
+        "UriMatcher.java:131–137. Set the root code and create an empty list of children."
+      ]
+    },
+    {
       "class": "android/content/IntentFilter",
       "descriptor": "()V",
       "access_flags": 1,

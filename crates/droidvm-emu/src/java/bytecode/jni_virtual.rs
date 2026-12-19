@@ -83,6 +83,7 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         || crate::java::bootstrap::uuid::declared(e, class, name, descriptor, false)?
         || crate::java::atomic::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::intent_filter::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::uri_matcher::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::random::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::message::recycle_declared(e, class, name, descriptor)?
         || crate::java::bootstrap::hash_map::declared(e, class, name, descriptor)?
@@ -1078,6 +1079,17 @@ pub(super) fn invoke(
         )?
     {
         return crate::java::bootstrap::enum_access::invoke(e, receiver, &target.name, args)
+            .map(Some);
+    }
+    if target.owner == "Landroid/content/UriMatcher;"
+        && crate::java::bootstrap::uri_matcher::declared(
+            e,
+            "android/content/UriMatcher",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        return crate::java::bootstrap::uri_matcher::invoke(e, receiver, &target.name, args)
             .map(Some);
     }
     if let Some(result) = reflection_call(e, target, receiver, args)? {

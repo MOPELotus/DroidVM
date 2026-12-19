@@ -43,7 +43,7 @@ fn delimiter(e: &mut Engine, regex: u64) -> Result<u16, Error> {
     }
 }
 
-pub(super) fn split(
+pub(in crate::java) fn split(
     e: &mut Engine,
     receiver: u64,
     input: &[u16],

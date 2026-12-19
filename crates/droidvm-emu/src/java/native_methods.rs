@@ -254,6 +254,7 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
     // Collect in batches to bound nested Chain frames on small host stacks.
     let mut methods = core_definitions(class);
     methods.extend(additional_definitions(class));
+    methods.extend(service_and_collection_definitions(class));
     // Android 16 Object.java:315–317, symbolic target for virtual overrides.
     if class == "java/lang/Object" {
         methods.push(Method {
@@ -399,7 +400,11 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::json_array::definitions(class))
         .chain(super::arrays::copy_of::definitions(class))
         .chain(super::bootstrap::readers::definitions(class))
-        .chain(super::bootstrap::provider::definitions(class))
+}
+
+// Extend the same method table in two passes to keep iterator types shallow.
+fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
+    super::bootstrap::provider::definitions(class)
         .chain(super::bootstrap::binder::definitions(class))
         .chain(super::bootstrap::bundle::definitions(class))
         .chain(super::asset_tables::xml::definitions(class))

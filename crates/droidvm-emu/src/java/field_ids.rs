@@ -821,6 +821,26 @@ mod tests {
         .is_err());
     }
     #[test]
+    fn every_public_bootstrap_field_resolves_only_with_its_declared_kind() {
+        let mut e = Engine::new().unwrap();
+        e.properties = crate::properties::Store::device_fixture();
+        e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+            .unwrap();
+        crate::jni::start_main(&mut e).unwrap();
+        for &(owner, name, descriptor, is_static) in PUBLIC_BOOTSTRAP_FIELDS {
+            let id = query(&mut e, owner, name, descriptor, is_static).unwrap();
+            assert_ne!(id, 0, "{owner}.{name} {descriptor}");
+            assert!(
+                matches!(
+                    query(&mut e, owner, name, descriptor, !is_static),
+                    Err(Error::JavaFieldUnavailable { .. })
+                ),
+                "wrong JNI field kind for {owner}.{name} {descriptor}"
+            );
+        }
+    }
+
+    #[test]
     fn only_members_classified_as_public_api_resolve_on_bootstrap_classes() {
         // Build$VERSION.SDK_INT is `public-api,sdk,system-api,test-api` in the
         // Android 16 member list, so ART resolves it for application JNI.

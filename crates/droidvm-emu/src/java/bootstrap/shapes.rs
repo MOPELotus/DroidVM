@@ -2361,7 +2361,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 648);
+        assert_eq!(count, 649);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

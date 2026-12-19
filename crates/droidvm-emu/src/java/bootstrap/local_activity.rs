@@ -65,7 +65,7 @@ fn process(e: &mut Engine) -> Result<Process, Error> {
     bound_process(e).map(|(caller, _)| caller)
 }
 
-fn bound_process(e: &mut Engine) -> Result<(Process, u64), Error> {
+pub(super) fn bound_process(e: &mut Engine) -> Result<(Process, u64), Error> {
     const AT: &str = "android/app/ActivityThread";
     const DATA: &str = "android/app/ActivityThread$AppBindData";
     const PKG: &str = "android/app/LoadedApk";

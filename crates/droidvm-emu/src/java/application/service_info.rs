@@ -98,6 +98,64 @@ impl Engine {
         Ok(Some((id, entry)))
     }
 
+    // A host-delivered request still has to identify a declared and
+    // currently visible component of the actual bound application.
+    pub(in crate::java) fn validate_scheduled_service_info(
+        &self,
+        app: u64,
+        id: u64,
+    ) -> Result<(), Error> {
+        let invalid = || Error::InvalidJavaObject("invalid scheduled ServiceInfo".into());
+        let (_, package) = identity(self, app)?;
+        let obj = self
+            .java_instances
+            .values
+            .get(&id)
+            .filter(|o| {
+                o.class == SERVICE_INFO
+                    && o.construction == crate::java::instances::Construction::Complete
+            })
+            .ok_or_else(invalid)?;
+        let get = |owner: &str, name: &str, ty: &str| {
+            obj.fields
+                .get(&(owner.into(), name.into(), ty.into()))
+                .ok_or_else(invalid)
+        };
+        let string = |owner: &str, name: &str| {
+            let &Value::Reference(string) = get(owner, name, STRING)? else {
+                return Err(invalid());
+            };
+            String::from_utf16(&crate::strings::contents(self, string)?).map_err(|_| invalid())
+        };
+        let name = string(ITEM, "name")?;
+        let entry = self.matching_service(&name)?.ok_or_else(invalid)?;
+        if string(ITEM, "packageName")? != package
+            || entry.process != package
+            || string(COMPONENT, "processName")? != entry.process
+            || get(
+                COMPONENT,
+                "applicationInfo",
+                "Landroid/content/pm/ApplicationInfo;",
+            )? != &Value::Reference(app)
+            || get(COMPONENT, "enabled", "Z")? != &Value::Boolean(true)
+            || get(COMPONENT, "exported", "Z")? != &Value::Boolean(entry.exported)
+            || get(COMPONENT, "directBootAware", "Z")? != &Value::Boolean(entry.direct_boot_aware)
+            || get(SERVICE_INFO, "flags", "I")? != &Value::Int(service_flags(&entry)?)
+            || get(SERVICE_INFO, "mForegroundServiceType", "I")?
+                != &Value::Int(entry.foreground_service_type as i32)
+            || get(SERVICE_INFO, "permission", STRING)? != &Value::Reference(0)
+            || entry.permission.is_some()
+            || entry.isolated_process
+            || entry.external_service
+            || entry.single_user
+            || entry.use_app_zygote
+            || entry.allow_shared_isolated_process
+        {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     fn service_info(
         &mut self,
         app: u64,

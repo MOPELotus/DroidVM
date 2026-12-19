@@ -31,6 +31,22 @@
       "initializer": "empty"
     },
     {
+      "name": "android/app/ActivityThread$CreateServiceData",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
+      "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 16,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "token", "descriptor": "Landroid/os/IBinder;", "flags": 0 },
+        { "name": "info", "descriptor": "Landroid/content/pm/ServiceInfo;", "flags": 0 },
+        { "name": "compatInfo", "descriptor": "Landroid/content/res/CompatibilityInfo;", "flags": 0 },
+        { "name": "intent", "descriptor": "Landroid/content/Intent;", "flags": 0 }
+      ],
+      "initializer": "empty"
+    },
+    {
       "name": "android/app/ActivityThread$AppBindData",
       "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityThread.java",
       "source_sha256": "a096f6bd38a1e632a3226bee4673cd7c0f13384ad04e4e66ed49d402d17603f5",

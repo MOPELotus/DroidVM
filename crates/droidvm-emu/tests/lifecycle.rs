@@ -1054,6 +1054,106 @@ fn raw_query_exposes_guest_rows_types_and_bindings_through_cursor() -> Result<()
     Ok(())
 }
 
+fn creation_inputs(e: &mut Engine) -> Result<()> {
+    use std::time::Duration;
+    e.configure_clock(Duration::from_secs(123), Duration::from_millis(42))?;
+    e.configure_guest_user_unlocking_or_unlocked(true)?;
+    e.configure_message_queue_tail_tracking(true)?;
+    e.configure_perfetto_sdk_tracing_v2(false)?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn client_create_service_schedules_only_the_explicit_message() -> Result<()> {
+    use droidvm_emu::Error;
+    let (mut e, app) = attached("service.apk")?;
+    creation_inputs(&mut e)?;
+    let info = e.new_bound_service_info("org.droidvm.lifecycle.ProbeService")?;
+    let token = e.new_local_binder(0)?;
+    assert!(
+        matches!(e.schedule_create_service(token,info,0,2),Err(Error::DeviceProfile(msg)) if msg.contains("activity manager trace"))
+    );
+    e.configure_activity_manager_trace_enabled(false)?;
+    let desc = e.new_string("example.interface")?;
+    let not_token = e.new_local_binder(desc)?;
+    for (bad_token, bad_info, compat, state) in [
+        (0, info, 0, 2),
+        (not_token, info, 0, 2),
+        (app, info, 0, 2),
+        (token, app, 0, 2),
+        (token, info, app, 2),
+        (token, info, 0, 3),
+    ] {
+        assert!(e
+            .schedule_create_service(bad_token, bad_info, compat, state)
+            .is_err());
+    }
+    assert_eq!(e.take_due_looper_message()?, None);
+    let msg = e.schedule_create_service(token, info, 0, 2)?;
+    assert_ne!(msg, 0);
+    assert_eq!(e.take_due_looper_message()?, Some(msg));
+    assert_eq!(e.take_due_looper_message()?, None);
+    assert!(e.pending_service_start().is_none());
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn client_scheduling_does_not_move_a_server_start_to_delivered() -> Result<()> {
+    use droidvm_emu::service_start::StartOp;
+    let (mut e, app) = service_fixture()?;
+    creation_inputs(&mut e)?;
+    e.configure_activity_manager_trace_enabled(false)?;
+    e.configure_local_service_start(start_policy(StartOp::Allowed))?;
+    assert!(start_probe(&mut e, app).is_err());
+    let pending = e.pending_service_start().unwrap();
+    let original = (pending.service_info, pending.item.intent);
+    assert_eq!(e.take_due_looper_message()?, None);
+    let token = e.new_local_binder(0)?;
+    let info = e.new_bound_service_info("org.droidvm.lifecycle.ProbeService")?;
+    let msg = e.schedule_create_service(token, info, 0, 2)?;
+    assert_eq!(e.take_due_looper_message()?, Some(msg));
+    let pending = e.pending_service_start().unwrap();
+    assert_eq!(original, (pending.service_info, pending.item.intent));
+    assert_eq!(pending.item.delivery_count, 0);
+    assert_eq!(e.take_due_looper_message()?, None);
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn enabled_activity_manager_trace_requires_recording_before_create_service() -> Result<()> {
+    let (mut e, _) = attached("service.apk")?;
+    creation_inputs(&mut e)?;
+    e.configure_activity_manager_trace_enabled(true)?;
+    let token = e.new_local_binder(0)?;
+    let info = e.new_bound_service_info("org.droidvm.lifecycle.ProbeService")?;
+    let result = e.schedule_create_service(token, info, 0, 2);
+    assert!(
+        matches!(&result,Err(droidvm_emu::Error::JavaLinkingUnavailable(msg)) if msg.contains("Trace.instant")),
+        "{result:?}"
+    );
+    assert_eq!(e.take_due_looper_message()?, None);
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn create_service_refuses_a_separate_worker_process() -> Result<()> {
+    let (mut e, _) = attached("provider.apk")?;
+    creation_inputs(&mut e)?;
+    e.configure_activity_manager_trace_enabled(false)?;
+    let info = e.new_bound_service_info("org.droidvm.lifecycle.ProbeService")?;
+    let token = e.new_local_binder(0)?;
+    assert!(matches!(
+        e.schedule_create_service(token, info, 0, 2),
+        Err(droidvm_emu::Error::InvalidJavaObject(_))
+    ));
+    assert_eq!(e.take_due_looper_message()?, None);
+    Ok(())
+}
+
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn handler_posts_keep_guest_deadlines_and_preserve_supplied_messages() -> Result<()> {

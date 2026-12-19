@@ -279,6 +279,10 @@ fn throwable_get_message_preserves_the_original_string_or_null_on_illegal_state(
     let base = e.intern_class("java/lang/Throwable").unwrap();
     let leaf = e.intern_class("java/lang/IllegalStateException").unwrap();
     let get_message = lookup(&mut e, base, "getMessage", "()Ljava/lang/String;").unwrap();
+    assert_eq!(
+        lookup(&mut e, leaf, "getMessage", "()Ljava/lang/String;").unwrap(),
+        get_message
+    );
     let init = lookup(&mut e, leaf, "<init>", "(Ljava/lang/String;)V").unwrap();
     assert_ne!(get_message, 0);
     assert_ne!(init, 0);

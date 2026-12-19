@@ -170,6 +170,13 @@ pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
     use super::bootstrap::{paint::instance, reference};
     let owner = if key.is_static {
         None
+    } else if let Some(declaring) = super::constructors::throwable::lookup_owner(
+        engine,
+        &key.class,
+        &key.name,
+        &key.descriptor,
+    )? {
+        Some(declaring)
     } else if reference::declared(engine, &key.class, &key.name, &key.descriptor)? {
         Some(reference::OWNER)
     } else if super::bootstrap::choreographer::callback::declared(

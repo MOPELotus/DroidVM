@@ -677,13 +677,45 @@ fn builder_word(
     }
     Ok(Some(Returned::Word(builder::length(e, receiver)? as u32)))
 }
+fn throwable_string(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    use crate::java::constructors::throwable;
+    if matches!(target.name.as_str(), "getMessage" | "toString")
+        && throwable::lookup_owner(
+            e,
+            &crate::java::classes::name(&target.owner)?,
+            &target.name,
+            &target.descriptor,
+        )?
+        .is_some()
+    {
+        if !assignability::reference(e, receiver, &target.owner)? {
+            return Err(invalid("wrong Throwable receiver"));
+        }
+        if !args.is_empty() {
+            return Err(invalid("unexpected Throwable string method argument"));
+        }
+        let result = if target.name == "toString" {
+            throwable::to_string(e, receiver)?
+        } else {
+            throwable::message(e, receiver)?
+        };
+        return Ok(Some(Returned::Reference(result)));
+    }
+    Ok(None)
+}
+
 fn non_string(
     e: &mut Engine,
     target: &MemberReference,
     receiver: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
-    use crate::java::{bootstrap::time_unit, builder, constructors::throwable};
+    use crate::java::{bootstrap::time_unit, builder};
     if super::native_virtual::context::is_query(target)
         && native_methods::check_context_declaration(
             e,
@@ -751,23 +783,8 @@ fn non_string(
             .map(Returned::Reference)
             .map(Some);
     }
-    if target.owner == "Ljava/lang/Throwable;"
-        && throwable::declares_string_method(
-            e,
-            "java/lang/Throwable",
-            &target.name,
-            &target.descriptor,
-        )?
-    {
-        if !args.is_empty() {
-            return Err(invalid("unexpected Throwable string method argument"));
-        }
-        let result = if target.name == "toString" {
-            throwable::to_string(e, receiver)?
-        } else {
-            throwable::message(e, receiver)?
-        };
-        return Ok(Some(Returned::Reference(result)));
+    if let Some(result) = throwable_string(e, target, receiver, args)? {
+        return Ok(Some(result));
     }
     if let Some(result) = map_method(e, target, receiver, args)? {
         return Ok(Some(result));
@@ -1097,15 +1114,15 @@ pub(super) fn invoke(
         return crate::java::bootstrap::reference::get(e, target, receiver)
             .map(|id| Some(Returned::Reference(id)));
     }
-    if matches!(
-        target.owner.as_str(),
-        "Ljava/lang/Throwable;" | "Ljava/lang/reflect/InvocationTargetException;"
-    ) && crate::java::constructors::throwable::cause::declared(
-        e,
-        &crate::java::classes::name(&target.owner)?,
-        &target.name,
-        &target.descriptor,
-    )? {
+    if matches!(target.name.as_str(), "getCause" | "getTargetException")
+        && crate::java::constructors::throwable::lookup_owner(
+            e,
+            &crate::java::classes::name(&target.owner)?,
+            &target.name,
+            &target.descriptor,
+        )?
+        .is_some()
+    {
         if !args.is_empty() {
             return Err(invalid("unexpected Throwable cause argument"));
         }

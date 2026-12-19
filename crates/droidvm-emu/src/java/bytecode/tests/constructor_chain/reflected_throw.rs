@@ -98,6 +98,11 @@ fn check(e: &mut Engine) {
         assert_eq!(jni::resolve_reference(e, handle).unwrap(), target);
         if owner == THROWABLE {
             assert_eq!(call(e, 64, &[wrapper, class, method]), 0);
+            let leaf = e.intern_class("java/lang/NullPointerException").unwrap();
+            assert_eq!(
+                lookup(e, leaf, "getCause", "()Ljava/lang/Throwable;"),
+                method
+            );
             assert_eq!(call(e, 34, &[target, method]), 0);
         }
     }

@@ -103,3 +103,19 @@ fn xml_preference_default_resolves_the_installed_label() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh and tests/apks/check-sdk36.sh first"]
+fn xml_lookup_recovers_after_missing_non_xml_and_non_file_resources() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let table = fs::read(root.join("android36-public-resources.arsc"))?;
+    let (mut e, app, _) = super::published_with_framework("lifecycle.apk", Some(&table))?;
+    for (id, expected) in [(0, 2), (-1, 2), (LABEL as i32, 3), (SETTINGS, 1)] {
+        let status = e.call_instance_java(CLASS, "xmlStatus", "(I)I", app, &[Int(id)])?;
+        assert!(
+            matches!(status, NativeReturn::Int(n) if n == expected),
+            "{id:#x}: {status:?}"
+        );
+    }
+    Ok(())
+}

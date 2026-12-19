@@ -690,6 +690,44 @@ pub(in crate::java) fn string_method(owner: &str, name: &str) -> Option<droidvm_
     })
 }
 
+// D8 can encode the caught exception's class as the method owner even
+// for an inherited method. Keep the declaring class for JNI identity.
+pub(in crate::java) fn lookup_owner(
+    e: &Engine,
+    class: &str,
+    name: &str,
+    desc: &str,
+) -> Result<Option<&'static str>, Error> {
+    if !matches!(
+        (name, desc),
+        ("getCause" | "getTargetException", "()Ljava/lang/Throwable;")
+            | ("getMessage" | "toString", "()Ljava/lang/String;")
+    ) {
+        return Ok(None);
+    }
+    let Some(chain) = hierarchy(class) else {
+        return Ok(None);
+    };
+    for &owner in chain.iter().rev() {
+        if cause::declared(e, owner, name, desc)? || declares_string_method(e, owner, name, desc)? {
+            return Ok(Some(owner));
+        }
+        let Some(c) = e.java_methods.classes.get(owner) else {
+            return Ok(None);
+        };
+        if c.source.is_some()
+            || c.bootstrap_shape.is_none()
+            || c.definition
+                .methods
+                .iter()
+                .any(|m| m.name == name && m.descriptor == desc)
+        {
+            return Ok(None);
+        }
+    }
+    Ok(None)
+}
+
 pub(in crate::java) fn declares_string_method(
     e: &Engine,
     owner: &str,

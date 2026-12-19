@@ -285,6 +285,20 @@ public final class ProbeApp extends Application implements Application.ActivityL
         }
     }
 
+    public int xmlStatus(int resource) {
+        try {
+            int id = resource == -1 ? android.R.integer.config_shortAnimTime : resource;
+            getResources().getXml(id).close();
+            return 1;
+        } catch (Resources.NotFoundException missing) {
+            String message = missing.getMessage();
+            if (message == null || message.isEmpty()) return 5;
+            Throwable cause = missing.getCause();
+            if (cause == null) return 2;
+            return cause instanceof java.io.FileNotFoundException ? 3 : 4;
+        }
+    }
+
     public static int resourceCookie(TypedValue value, int resource) {
         if (value.type != TypedValue.TYPE_STRING || value.resourceId != resource
                 || value.string == null) {

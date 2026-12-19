@@ -1,4 +1,5 @@
 //! Android 16 Looper.java:71–110,150–154,429–430,523–525.
+mod dispatch;
 mod prepare;
 use super::class_value::store;
 use crate::java::{

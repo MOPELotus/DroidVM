@@ -1969,6 +1969,7 @@ mod tests {
             .chain(crate::java::bootstrap::process_name::definition(name))
             .chain(crate::java::bootstrap::executors::definition(name))
             .chain(crate::java::bootstrap::handler::definition(name))
+            .chain(crate::java::bytecode::message_dispatch::definition(name))
             .chain(crate::java::bootstrap::read_write_lock::definitions(name))
             .chain(crate::java::bootstrap::time_unit::definitions(name))
             .chain(crate::java::bootstrap::message::definitions(name))

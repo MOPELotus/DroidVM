@@ -61,7 +61,7 @@ pub(in crate::java) fn uid(e: &mut Engine) -> Result<i32, Error> {
     ))
 }
 
-fn restore(e: &mut Engine, value: i32) -> Result<(), Error> {
+pub(super) fn restore(e: &mut Engine, value: i32) -> Result<(), Error> {
     let id = cell(e)?;
     arrays::put_element(e, id, 0, "[I", &value.to_le_bytes())
 }

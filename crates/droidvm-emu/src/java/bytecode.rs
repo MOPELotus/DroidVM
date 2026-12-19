@@ -37,6 +37,7 @@ pub(super) mod jni_virtual;
 mod literals;
 mod long_ops;
 mod managed_constructor;
+pub(super) mod message_dispatch;
 mod native_virtual;
 mod primitive_elements;
 mod returns;
@@ -3521,6 +3522,28 @@ mod tests {
         );
     }
 
+    fn bootstrap_parameter(owner: &str, name: &str, shorty: &str) -> &'static str {
+        match shorty {
+            "LLL" if name == "instantiateClassLoader" => "Landroid/content/pm/ApplicationInfo;",
+            "LL" if matches!(name, "getSystemService" | "getDatabasePath") => "Ljava/lang/String;",
+            "VL" if owner == "Landroid/os/Handler;" && name == "dispatchMessage" => {
+                "Landroid/os/Message;"
+            }
+            "VL" if owner == "Landroid/os/Handler;" => "Landroid/os/Looper;",
+            "VL" if owner == "Ljava/lang/Thread;" => "Ljava/lang/Runnable;",
+            "VL" if name == "onConfigure" => "Landroid/database/sqlite/SQLiteDatabase;",
+            "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
+            "VZ" => "Z",
+            "ZC" => "C",
+            "ZJ" => "J",
+            "ZL" if name == "addAll" => "Ljava/util/Collection;",
+            "ZL" if matches!(name, "add" | "contains") => "Ljava/lang/Object;",
+            "ZLL" if name == "compareAndSet" => "Ljava/lang/Object;",
+            "ZL" if owner == "Landroid/text/TextUtils;" => "Ljava/lang/CharSequence;",
+            _ => "I",
+        }
+    }
+
     pub(super) fn bootstrap_method_source(
         owner: &str,
         name: &str,
@@ -3536,29 +3559,7 @@ mod tests {
         let mut strings = vec![(0, owner), (2, result), (3, name), (4, shorty)];
         // Type 1 holds a primitive or the CharSequence parameter for TextUtils.
         if shorty.len() > 1 {
-            strings.push((
-                1,
-                match shorty {
-                    "LLL" if name == "instantiateClassLoader" => {
-                        "Landroid/content/pm/ApplicationInfo;"
-                    }
-                    "LL" if matches!(name, "getSystemService" | "getDatabasePath") => {
-                        "Ljava/lang/String;"
-                    }
-                    "VL" if owner == "Landroid/os/Handler;" => "Landroid/os/Looper;",
-                    "VL" if owner == "Ljava/lang/Thread;" => "Ljava/lang/Runnable;",
-                    "VL" if name == "onConfigure" => "Landroid/database/sqlite/SQLiteDatabase;",
-                    "VL" if name == "attachBaseContext" => "Landroid/content/Context;",
-                    "VZ" => "Z",
-                    "ZC" => "C",
-                    "ZJ" => "J",
-                    "ZL" if name == "addAll" => "Ljava/util/Collection;",
-                    "ZL" if matches!(name, "add" | "contains") => "Ljava/lang/Object;",
-                    "ZLL" if name == "compareAndSet" => "Ljava/lang/Object;",
-                    "ZL" if owner == "Landroid/text/TextUtils;" => "Ljava/lang/CharSequence;",
-                    _ => "I",
-                },
-            ));
+            strings.push((1, bootstrap_parameter(owner, name, shorty)));
         }
         for (index, text) in strings {
             let offset = bytes.len() as u32;

@@ -179,6 +179,11 @@ pub(in crate::java) fn recycle(e: &mut Engine, id: u64) -> Result<(), Error> {
             _ => return Err(Error::InvalidJavaField("Message.gCheckRecycle".into())),
         }
     }
+    recycle_unchecked(e, id)
+}
+
+// Message.java:349–372. Looper already owns this in-use message.
+pub(super) fn recycle_unchecked(e: &mut Engine, id: u64) -> Result<(), Error> {
     let lock = pool_lock(e)?;
     for (name, n) in [
         ("flags", 1),

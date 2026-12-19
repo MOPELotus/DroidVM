@@ -207,3 +207,60 @@ fn invalid_queue_states_and_missing_thread_binding_cannot_consume_a_message() {
     }
     assert_eq!(e.take_due_looper_message().unwrap(), Some(msg));
 }
+
+#[test]
+fn dispatch_one_due_message_restores_the_caller_and_recycles_only_after_delivery() {
+    use crate::java::bootstrap::work_source;
+    let (mut e, q, s, a) = queue(true);
+    e.configure_application_uid(10_000).unwrap();
+    work_source::restore(&mut e, 321).unwrap();
+    let first = e.enqueue_handler_message_at(s, 51, 7, 8, 0, 42).unwrap();
+    let delayed = e.enqueue_handler_message_at(a, 52, 0, 0, 0, 43).unwrap();
+    work_source::restore(&mut e, 654).unwrap();
+    assert!(e.dispatch_one_due_message().unwrap());
+    assert_eq!(work_source::uid(&mut e).unwrap(), 654);
+    let looper = e.my_looper().unwrap();
+    assert_eq!(
+        field(&e, looper, "android/os/Looper", "mInLoop", "Z").unwrap(),
+        Value::Boolean(false)
+    );
+    counts(&mut e, q, 1, 1);
+    assert!(!e.dispatch_one_due_message().unwrap());
+    assert_eq!(message::obtain(&mut e, None).unwrap(), first);
+    assert_eq!(
+        field(&e, first, MESSAGE, "what", "I").unwrap(),
+        Value::Int(0)
+    );
+    assert_eq!(
+        reference(&e, first, MESSAGE, "target", "Landroid/os/Handler;").unwrap(),
+        0
+    );
+    assert_eq!(
+        field(&e, delayed, MESSAGE, "what", "I").unwrap(),
+        Value::Int(52)
+    );
+    clock(&mut e, 43);
+    assert!(e.dispatch_one_due_message().unwrap());
+    assert_eq!(message::obtain(&mut e, None).unwrap(), delayed);
+    counts(&mut e, q, 0, 0);
+}
+
+#[test]
+fn dispatch_preflight_rejects_missing_identity_and_unsupported_logging_without_dequeue() {
+    let (mut e, q, s, _) = queue(false);
+    let msg = e.enqueue_handler_message_at(s, 1, 0, 0, 0, 42).unwrap();
+    assert!(matches!(
+        e.dispatch_one_due_message(),
+        Err(crate::Error::DeviceProfile(_))
+    ));
+    e.configure_application_uid(10_000).unwrap();
+    e.properties
+        .test_property("log.looper.any.main.slow", "0")
+        .unwrap();
+    assert!(matches!(
+        e.dispatch_one_due_message(),
+        Err(crate::Error::JavaLinkingUnavailable(_))
+    ));
+    counts(&mut e, q, 1, 0);
+    assert_eq!(e.take_due_looper_message().unwrap(), Some(msg));
+}

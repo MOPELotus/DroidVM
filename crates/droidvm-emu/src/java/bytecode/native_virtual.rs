@@ -459,7 +459,7 @@ impl<'a> Frame<'a> {
             return Ok(result);
         }
         if target.owner == "Landroid/os/Handler;"
-            && target.name == "handleMessage"
+            && matches!(target.name.as_str(), "handleMessage" | "dispatchMessage")
             && target.descriptor == crate::java::bootstrap::handler::HANDLE
         {
             let result = handler_frame(engine, &self.class, &target, args, dispatch)?;
@@ -639,12 +639,16 @@ pub(super) fn handler_frame(
             || class.bootstrap_shape.is_none()
             || method.access_flags != 1
             || method.code.is_some()
-            || method.name != "handleMessage"
+            || method.name != target.name
+            || !matches!(method.name.as_str(), "handleMessage" | "dispatchMessage")
             || method.descriptor != crate::java::bootstrap::handler::HANDLE
         {
             return Err(Error::InvalidJavaMethod(
                 "unexpected Handler declaration".into(),
             ));
+        }
+        if method.name == "dispatchMessage" {
+            return super::message_dispatch::body(e, id, reference(message)?);
         }
         return Ok(None);
     }

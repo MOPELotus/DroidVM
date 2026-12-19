@@ -426,6 +426,7 @@ fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Metho
         .chain(super::bootstrap::charset::definitions(class))
         .chain(super::bootstrap::environment::definition(class))
         .chain(super::bootstrap::handler::definition(class))
+        .chain(super::bytecode::message_dispatch::definition(class))
         .chain(super::bootstrap::process_name::definition(class))
         .chain(super::bootstrap::looper::definitions(class))
         .chain(super::bootstrap::message::definitions(class))

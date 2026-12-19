@@ -1,3 +1,4 @@
+mod dispatch;
 use super::*;
 use crate::java::{
     classes::RuntimeClass,

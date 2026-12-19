@@ -9,7 +9,7 @@ public final class ProbeHandler extends Handler implements Runnable {
     private static int calls;
 
     @Override public void run() {
-        calls++;
+        calls = calls * 10 + 1;
     }
 
     @Override public boolean sendMessageAtTime(Message message, long when) {
@@ -42,5 +42,25 @@ public final class ProbeHandler extends Handler implements Runnable {
         } catch (IllegalStateException expected) {
             return 0;
         }
+    }
+
+    @Override public void handleMessage(Message message) {
+        calls = calls * 10 + message.what;
+    }
+
+    public static boolean postForDispatch() {
+        ProbeHandler handler = new ProbeHandler();
+        Message delayed = Message.obtain();
+        delayed.what = 4;
+        return handler.sendEmptyMessageAtTime(2, 42L)
+                && handler.postAtFrontOfQueue(handler)
+                && handler.sendEmptyMessageDelayed(3, 1L)
+                && handler.sendMessageDelayed(delayed, 2L)
+                && handler.postAtTime(handler, "token", 44L)
+                && sends == 4 && calls == 0;
+    }
+
+    public static int trace() {
+        return calls;
     }
 }

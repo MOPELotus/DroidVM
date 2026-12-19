@@ -1092,6 +1092,38 @@ fn handler_posts_keep_guest_deadlines_and_preserve_supplied_messages() -> Result
 
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
+fn handler_dispatch_routes_callbacks_before_handle_message_and_respects_uptime() -> Result<()> {
+    use std::time::Duration;
+    const PROBE: &str = "org/droidvm/lifecycle/ProbeHandler";
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let clock =
+        |e: &mut Engine, ms| e.configure_clock(Duration::from_secs(123), Duration::from_millis(ms));
+    clock(&mut e, 42)?;
+    e.configure_perfetto_sdk_tracing_v2(false)?;
+    e.configure_message_queue_tail_tracking(true)?;
+    let result = e.call_static_java(PROBE, "postForDispatch", "()Z", &[])?;
+    assert!(matches!(result, NativeReturn::Boolean(true)), "{result:?}");
+    for (ms, expected) in [
+        (42, &[1, 12][..]),
+        (43, &[123][..]),
+        (44, &[1234, 12_341][..]),
+    ] {
+        clock(&mut e, ms)?;
+        for &value in expected {
+            assert!(e.dispatch_one_due_message()?);
+            let result = e.call_static_java(PROBE, "trace", "()I", &[])?;
+            assert!(
+                matches!(result,NativeReturn::Int(v) if v==value),
+                "{result:?}"
+            );
+        }
+        assert!(!e.dispatch_one_due_message()?);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
 fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result<()> {
     const PROBE: &str = "org/droidvm/lifecycle/ProbeThread";
     let (mut e, _) = attached("lifecycle.apk")?;

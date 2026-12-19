@@ -1011,6 +1011,8 @@ fn first_service_tracker_accounts_the_foreground_period_before_app_ops() -> Resu
         let pending = e.pending_service_start().unwrap();
         assert!(pending.operation.is_none());
         let stats = pending.stats.as_ref().unwrap();
+        assert!(stats.started.is_none());
+        assert_eq!(stats.process_started_services, 0);
         assert_eq!(stats.version_code, 1);
         assert_eq!(stats.process_active_services, 1);
         for period in [stats.foreground, stats.running] {
@@ -1253,7 +1255,16 @@ fn service_app_ops_uses_second_snapshot_and_keeps_request_pending() -> Result<()
             "{result:?}"
         );
         let pending = e.pending_service_start().unwrap();
-        assert!(pending.stats.is_some());
+        // ActiveServices does not branch on the returned AppOps mode.
+        let stats = pending.stats.as_ref().unwrap();
+        let started = stats.started.unwrap();
+        assert_eq!(started.memory_factor, 0);
+        assert_eq!(started.since_uptime_ms, 42);
+        assert_eq!(started.count, 1);
+        assert_eq!(stats.process_started_services, 1);
+        assert_eq!(stats.process_active_services, 1);
+        assert_eq!(stats.running.count, 1);
+        assert!(!pending.call_start);
         assert_eq!(pending.item.delivery_count, 0);
         let event = pending.operation.unwrap();
         assert_eq!(event.uid_state, 200);
@@ -1323,7 +1334,10 @@ fn service_app_ops_stops_before_unknown_accounting() -> Result<()> {
             "{result:?}"
         );
         let pending = e.pending_service_start().unwrap();
-        assert!(pending.stats.is_some() && pending.operation.is_none());
+        assert!(pending.operation.is_none());
+        let stats = pending.stats.as_ref().unwrap();
+        assert!(stats.started.is_none());
+        assert_eq!(stats.process_started_services, 0);
     }
     Ok(())
 }

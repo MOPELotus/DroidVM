@@ -147,6 +147,7 @@ pub(super) fn queue(
         start_requested: true,
         foreground_required: true,
         delayed_stop: false,
+        call_start: false,
         stats: None,
         operation: None,
         item: StartItem {
@@ -169,7 +170,8 @@ pub(super) fn queue(
     // reason. The next step needs process stats and active AppOps tracking.
     super::stats::record(e, app)?;
     super::app_ops::start(e)?;
+    super::stats::set_started(e)?;
     Err(unsupported(
-        "ServiceState.setStarted after AppOps.startOperation",
+        "FrameworkStatsLog.write(SERVICE_STATE_CHANGED) after ServiceState.setStarted",
     ))
 }

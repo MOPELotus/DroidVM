@@ -45,6 +45,10 @@ pub struct StartPolicy {
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
 /// a new service is supported. Caller process and package names coincide.
 #[derive(Clone, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Mirrors independent ServiceRecord fields"
+)]
 pub struct PendingStart {
     pub service: String,
     pub service_info: u64,
@@ -52,6 +56,7 @@ pub struct PendingStart {
     pub start_requested: bool,
     pub foreground_required: bool,
     pub delayed_stop: bool,
+    pub call_start: bool,
     pub stats: Option<ServiceStats>,
     pub operation: Option<ForegroundOperation>,
     pub item: StartItem,
@@ -99,6 +104,8 @@ pub enum MemoryPressure {
 pub struct ServiceStats {
     pub version_code: i64,
     pub process_active_services: i32,
+    pub process_started_services: i32,
+    pub started: Option<AccountingPeriod>,
     pub foreground: AccountingPeriod,
     pub running: AccountingPeriod,
 }

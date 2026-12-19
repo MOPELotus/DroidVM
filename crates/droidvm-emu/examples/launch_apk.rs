@@ -383,6 +383,9 @@ fn report_local_services(e: &Engine) {
                 "local service procstats memoryFactor={} foregroundCount={} runCount={}",
                 stats.foreground.memory_factor, stats.foreground.count, stats.running.count
             );
+            if let Some(period) = stats.started {
+                println!("local service startedCount={} processStartedServices={} startedUptimeMs={} callStart={}", period.count, stats.process_started_services, period.since_uptime_ms, start.call_start);
+            }
         }
         if let Some(op) = &start.operation {
             println!(

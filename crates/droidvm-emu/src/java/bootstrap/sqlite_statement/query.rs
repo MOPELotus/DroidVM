@@ -68,8 +68,39 @@ pub(in crate::java::bootstrap) fn fill(
     with_program(e, query, QUERY, |e, db, sql, read, args| {
         let window = request.id;
         cursor_window::acquire_reference(e, window)?;
-        let result = sqlite_session::execute_for_cursor_window(e, db, sql, args, read, request);
+        let result = sqlite_session::execute_for_cursor_window(e, db, sql, args, read, request)
+            .or_else(|error| log_failure(e, sql, error));
         cursor_window::release_reference(e, window)?;
         result
     })
+}
+
+// SQLiteQuery.java:66–73. Corruption runs the database handler instead.
+fn log_failure(e: &mut Engine, sql: u64, error: Error) -> Result<i32, Error> {
+    use crate::java::{assignability, bootstrap::log, classes};
+    let Error::UncaughtJavaException { object } = error else {
+        return Err(error);
+    };
+    if assignability::reference(e, object, "Landroid/database/sqlite/SQLiteException;")?
+        && !assignability::reference(
+            e,
+            object,
+            "Landroid/database/sqlite/SQLiteDatabaseCorruptException;",
+        )?
+    {
+        let msg = throwable::message(e, object)?;
+        let mut text: Vec<u16> = "exception: ".encode_utf16().collect();
+        if msg == 0 {
+            text.extend("null".encode_utf16());
+        } else {
+            text.extend_from_slice(&crate::strings::contents(e, msg)?);
+        }
+        text.extend("; query: ".encode_utf16());
+        text.extend_from_slice(&crate::strings::contents(e, sql)?);
+        let message = e.new_utf16_string(&text)?;
+        let tag = e.new_string("SQLiteQuery")?;
+        classes::initialize_engine(e, log::OWNER, e.current_tid)?;
+        log::invoke(e, "e", tag, message, None)?;
+    }
+    Err(error)
 }

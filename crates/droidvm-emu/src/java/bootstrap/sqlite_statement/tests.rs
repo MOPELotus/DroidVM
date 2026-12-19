@@ -182,3 +182,35 @@ fn prepared_parameter_slots_are_cleared_only_at_last_release() {
     assert_eq!(arrays::get_reference(&e, args, 1).unwrap(), 0);
     crate::java::bootstrap::sqlite_database::close(&mut e, db).unwrap();
 }
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
+fn failed_query_logs_actual_sql_without_bound_data_and_releases_the_window() {
+    use crate::java::bootstrap::{cursor_window, sqlite_session::WindowRequest};
+    let (mut e, db) = memory_database();
+    let sql = e.new_string(" SELECT ?1, zeroblob(64) ").unwrap();
+    let q = query::new(&mut e, db, sql).unwrap();
+    let args = arrays::allocate(&mut e, PROGRAM, STRINGS, 1).unwrap();
+    let secret = e.new_string("private value").unwrap();
+    arrays::put_reference(&mut e, args, 0, secret).unwrap();
+    query::bind(&mut e, q, args).unwrap();
+    let id = cursor_window::new(&mut e, 0, 64).unwrap();
+    let result = query::fill(
+        &mut e,
+        q,
+        WindowRequest {
+            id,
+            start: 0,
+            required: 0,
+            count_all: true,
+        },
+    );
+    assert!(matches!(result, Err(Error::UncaughtJavaException { .. })));
+    assert_eq!(count(&e, id), 1);
+    assert_eq!(count(&e, q), 1);
+    assert_eq!(e.main_log.records().back().unwrap(),
+        b"\x06SQLiteQuery\0exception: Row too big to fit into CursorWindow requiredPos=0, totalRows=1; query: SELECT ?1, zeroblob(64)\0");
+    cursor_window::close(&mut e, id).unwrap();
+    query::close(&mut e, q).unwrap();
+    crate::java::bootstrap::sqlite_database::close(&mut e, db).unwrap();
+}

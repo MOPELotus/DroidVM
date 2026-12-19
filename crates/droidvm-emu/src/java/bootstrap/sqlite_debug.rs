@@ -104,6 +104,24 @@ pub(super) fn should_log_slow(e: &mut Engine, millis: i64) -> Result<bool, Error
     Ok(millis >= i64::from(threshold("SLOW_QUERY_THRESHOLD_PROP")?.min(threshold(UID_KEY)?)))
 }
 
+// Android 16 SQLiteCursor.java:145–150. Only the first window requests a count.
+pub(super) fn log_cursor_count(e: &mut Engine, count: i32) -> Result<(), Error> {
+    classes::initialize_engine(e, HOLDER, e.current_tid)?;
+    match e.java_methods.classes[HOLDER]
+        .fields
+        .get(&("DEBUG_SQL_LOG".into(), "Z".into()))
+    {
+        Some(Value::Boolean(false)) => return Ok(()),
+        Some(Value::Boolean(true)) => {}
+        _ => return Err(Error::InvalidJavaField("DEBUG_SQL_LOG".into())),
+    }
+    let tag = e.new_string("SQLiteCursor")?;
+    let text = e.new_string(&format!(
+        "received count(*) from native_fill_window: {count}"
+    ))?;
+    log::invoke(e, "d", tag, text, None).map(drop)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,6 +162,13 @@ mod tests {
             assert_eq!(
                 String::from_utf16(&crate::strings::contents(&e, id).unwrap()).unwrap(),
                 "db.log.slow_query_threshold.110123"
+            );
+            log_cursor_count(&mut e, 7).unwrap();
+            assert_eq!(
+                e.main_log.records().back().map(Vec::as_slice),
+                (priority == 2).then_some(
+                    b"\x03SQLiteCursor\0received count(*) from native_fill_window: 7\0".as_slice()
+                )
             );
             e.configure_android_log("example", Some(8)).unwrap();
             e.properties.test_property(QUOTED, "false").unwrap();

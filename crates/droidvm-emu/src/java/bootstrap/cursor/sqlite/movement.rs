@@ -134,6 +134,7 @@ fn fill(e: &mut Engine, id: u64, required: i32, initial: bool) -> Result<(), Err
         assign(e, id, CURSOR, "mCount", "I", Value::Int(rows))?;
         let n = window::num_rows(e, w)?;
         assign(e, id, CURSOR, "mCursorWindowCapacity", "I", Value::Int(n))?;
+        super::super::super::sqlite_debug::log_cursor_count(e, rows)?;
     }
     Ok(())
 }

@@ -1,6 +1,8 @@
 //! JNI virtual dispatch to bootstrap handlers and managed DEX methods.
 use super::{jni_static, Register, Returned};
-use crate::java::{assignability, boxed, linking::Dispatch, native_methods, Descriptor};
+use crate::java::{
+    assignability, bootstrap::binder, boxed, linking::Dispatch, native_methods, Descriptor,
+};
 use crate::{strings, Engine, Error};
 use droidvm_apk::dex::MemberReference;
 use Register::{Reference, Word};
@@ -31,6 +33,9 @@ pub(in crate::java) fn profile_method(e: &Engine, key: &crate::java::Key) -> Res
         key.descriptor.as_str(),
     );
     match owner {
+        binder::OWNER | binder::INTERFACE if !key.is_static => {
+            binder::declared(e, owner, name, desc)
+        }
         "java/util/ArrayList" | "java/util/List" if !key.is_static => {
             super::synchronized_list::declared(e, owner, name, desc)
         }
@@ -251,6 +256,34 @@ fn dispatch_uri_accessor(
     jni_static::publish_managed(e, base, result)
 }
 
+fn dispatch_resolved(
+    e: &mut Engine,
+    class: &str,
+    target: &MemberReference,
+    receiver: u64,
+    mirror: Option<u64>,
+    args: Vec<Register>,
+) -> Result<Returned, Error> {
+    let dispatch = match mirror {
+        Some(class) => Dispatch::Nonvirtual(class),
+        None if e.java_methods.classes[class].definition.access_flags & 0x200 != 0 => {
+            Dispatch::Interface
+        }
+        None => Dispatch::Virtual,
+    };
+    let (owner, index) =
+        crate::java::linking::virtual_method(e, class, target, receiver, dispatch)?;
+    if owner == binder::OWNER {
+        return binder::resolved(e, target, index, receiver, &args);
+    }
+    // An application implementation or override must execute its own DEX.
+    let mut arguments = Vec::with_capacity(args.len() + 1);
+    arguments.push(Reference(receiver));
+    arguments.extend(args);
+    let frame = super::native_virtual::resolved_frame(e, owner, index, &arguments)?;
+    super::execute_entry(frame, Some(e))
+}
+
 fn dispatch_virtual(
     e: &mut Engine,
     key: crate::java::Key,
@@ -300,19 +333,8 @@ fn dispatch_virtual(
         });
         return jni_static::publish_managed(e, base, result);
     }
-    if managed {
-        let mut arguments = Vec::with_capacity(args.len() + 1);
-        arguments.push(Reference(receiver));
-        arguments.extend(args);
-        let dispatch = match mirror {
-            Some(class) => Dispatch::Nonvirtual(class),
-            None if e.java_methods.classes[&key.class].definition.access_flags & 0x200 != 0 => {
-                Dispatch::Interface
-            }
-            None => Dispatch::Virtual,
-        };
-        let frame = super::native_virtual::managed(e, &key.class, &target, &arguments, dispatch)?;
-        let result = super::execute_entry(frame, Some(e));
+    if managed || matches!(key.class.as_str(), binder::OWNER | binder::INTERFACE) {
+        let result = dispatch_resolved(e, &key.class, &target, receiver, mirror, args);
         return jni_static::publish_managed(e, base, result);
     }
     if matches!(key.class.as_str(), "java/util/ArrayList" | "java/util/List") {
@@ -1279,6 +1301,8 @@ fn string_call(
     Ok(Some(value))
 }
 
+#[cfg(test)]
+mod binder_tests;
 #[cfg(test)]
 mod integer_tests;
 #[cfg(test)]

@@ -11,7 +11,7 @@ use crate::java::{
 };
 use crate::strings;
 use droidvm_apk::dex::{MemberReference, Method};
-const INTERFACE: &str = "android/os/IBinder";
+pub(in crate::java) const INTERFACE: &str = "android/os/IBinder";
 const IFACE: &str = "Landroid/os/IInterface;";
 const STRING: &str = "Ljava/lang/String;";
 const METHODS: &[(&str, &str)] = &[
@@ -40,6 +40,31 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
             access_flags: if owner == OWNER { 1 } else { 0x401 },
             code: None,
         })
+}
+
+pub(in crate::java) fn declared(
+    e: &Engine,
+    owner: &str,
+    name: &str,
+    desc: &str,
+) -> Result<bool, Error> {
+    let Some(expected) = definitions(owner).find(|m| m.name == name && m.descriptor == desc) else {
+        return Ok(false);
+    };
+    let class = e.java_methods.classes.get(owner).ok_or_else(invalid)?;
+    if class.source.is_some()
+        || class.bootstrap_shape.is_none()
+        || (class.definition.access_flags & 0x200 != 0) != (owner == INTERFACE)
+        || !class.definition.methods.iter().any(|m| {
+            m.name == name
+                && m.descriptor == desc
+                && m.access_flags == expected.access_flags
+                && m.code.is_none()
+        })
+    {
+        return Err(invalid());
+    }
+    Ok(true)
 }
 
 fn invalid() -> Error {
@@ -74,7 +99,7 @@ pub(in crate::java) fn invoke(
         "Landroid/os/Binder;" => (OWNER, Dispatch::Virtual, "virtual"),
         _ => return Ok(None),
     };
-    if !definitions(class).any(|m| m.name == target.name && m.descriptor == target.descriptor) {
+    if !declared(e, class, &target.name, &target.descriptor)? {
         return Ok(None);
     }
     if !matches!(
@@ -95,10 +120,23 @@ pub(in crate::java) fn invoke(
     if owner != OWNER {
         return Ok(None);
     }
-    let implementation = &e.java_methods.classes[&owner];
+    resolved(e, target, index, id, args).map(Some)
+}
+
+// Called only after virtual, interface or nonvirtual resolution selected Binder.
+pub(in crate::java) fn resolved(
+    e: &mut Engine,
+    target: &MemberReference,
+    index: usize,
+    id: u64,
+    args: &[Register],
+) -> Result<Returned, Error> {
+    let implementation = &e.java_methods.classes[OWNER];
     let method = &implementation.definition.methods[index];
     if implementation.source.is_some()
         || implementation.bootstrap_shape.is_none()
+        || method.name != target.name
+        || method.descriptor != target.descriptor
         || method.access_flags != 1
         || method.code.is_some()
     {
@@ -106,7 +144,7 @@ pub(in crate::java) fn invoke(
     }
     e.check_local_binder(id)?;
     let descriptor = field(e, id, "mDescriptor", STRING)?;
-    Ok(Some(match (target.name.as_str(), args) {
+    Ok(match (target.name.as_str(), args) {
         ("getInterfaceDescriptor", []) => Returned::Reference(descriptor),
         ("pingBinder" | "isBinderAlive", []) => Returned::Word(1),
         ("queryLocalInterface", [name]) => {
@@ -128,7 +166,7 @@ pub(in crate::java) fn invoke(
             Returned::Void
         }
         _ => return Err(invalid()),
-    }))
+    })
 }
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ use crate::java::{
     values::Value,
 };
 use crate::{Engine, Error};
-pub(in crate::java) use methods::invoke;
+pub(in crate::java) use methods::{declared, invoke, resolved, INTERFACE};
 
 pub(in crate::java) fn definitions(
     owner: &str,

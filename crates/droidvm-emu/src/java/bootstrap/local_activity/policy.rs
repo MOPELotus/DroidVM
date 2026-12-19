@@ -148,6 +148,7 @@ pub(super) fn queue(
         foreground_required: true,
         delayed_stop: false,
         stats: None,
+        operation: None,
         item: StartItem {
             id: 1,
             intent,
@@ -167,7 +168,8 @@ pub(super) fn queue(
     // ActivityManagerService.java:6503–6516 allows UI jobs for the TOP
     // reason. The next step needs process stats and active AppOps tracking.
     super::stats::record(e, app)?;
+    super::app_ops::start(e)?;
     Err(unsupported(
-        "AppOps.startOperation after pendingStarts and process stats",
+        "ServiceState.setStarted after AppOps.startOperation",
     ))
 }

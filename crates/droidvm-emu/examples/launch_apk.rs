@@ -384,6 +384,12 @@ fn report_local_services(e: &Engine) {
                 stats.foreground.memory_factor, stats.foreground.count, stats.running.count
             );
         }
+        if let Some(op) = &start.operation {
+            println!(
+                "local service OP_START_FOREGROUND uidState={} wallTimeMs={} outcome={:?}",
+                op.uid_state, op.wall_time_ms, op.outcome
+            );
+        }
     }
 }
 

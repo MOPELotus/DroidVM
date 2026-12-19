@@ -869,6 +869,7 @@ fn start_policy(
         package_frozen: false,
         permissions_review_required: false,
         process_memory: None,
+        start_operation: None,
     }
 }
 
@@ -1008,6 +1009,7 @@ fn first_service_tracker_accounts_the_foreground_period_before_app_ops() -> Resu
             "{result:?}"
         );
         let pending = e.pending_service_start().unwrap();
+        assert!(pending.operation.is_none());
         let stats = pending.stats.as_ref().unwrap();
         assert_eq!(stats.version_code, 1);
         assert_eq!(stats.process_active_services, 1);
@@ -1206,6 +1208,123 @@ fn handler_posts_keep_guest_deadlines_and_preserve_supplied_messages() -> Result
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     assert!(e.take_due_looper_message()?.is_some());
     assert_eq!(e.take_due_looper_message()?, None);
+    Ok(())
+}
+
+fn app_ops_policy() -> droidvm_emu::service_start::StartOperationPolicy {
+    use droidvm_emu::service_start::{StartOp, StartOperationPolicy};
+    StartOperationPolicy {
+        uid_mode: StartOp::Allowed,
+        package_mode: StartOp::Default,
+        restricted: false,
+        uid_state: 200,
+        active_watchers: 0,
+        started_watchers: 0,
+        unfinished_starts: 0,
+    }
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn service_app_ops_uses_second_snapshot_and_keeps_request_pending() -> Result<()> {
+    use droidvm_emu::service_start::{OperationOutcome, ProcessMemory, StartOp};
+    use std::time::Duration;
+    for (uid_mode, package_mode, restricted) in [
+        (StartOp::Allowed, StartOp::Default, false),
+        (StartOp::Allowed, StartOp::Allowed, true),
+        (StartOp::Default, StartOp::Ignored, false),
+        (StartOp::Errored, StartOp::Allowed, true),
+        (StartOp::Allowed, StartOp::Ignored, false),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        e.configure_guest_user_unlocking_or_unlocked(true)?;
+        e.configure_clock(Duration::from_secs(123), Duration::from_millis(42))?;
+        let mut policy = start_policy(StartOp::Default);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        let mut operation = app_ops_policy();
+        operation.uid_mode = uid_mode;
+        operation.package_mode = package_mode;
+        operation.restricted = restricted;
+        policy.start_operation = Some(operation);
+        e.configure_local_service_start(policy)?;
+        let result = start_probe(&mut e, app);
+        assert!(
+            matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(_))),
+            "{result:?}"
+        );
+        let pending = e.pending_service_start().unwrap();
+        assert!(pending.stats.is_some());
+        assert_eq!(pending.item.delivery_count, 0);
+        let event = pending.operation.unwrap();
+        assert_eq!(event.uid_state, 200);
+        assert_eq!(event.wall_time_ms, 123_000);
+        match (uid_mode, package_mode, restricted) {
+            (StartOp::Errored, _, _) => assert!(matches!(
+                event.outcome,
+                OperationOutcome::Rejected {
+                    mode: StartOp::Errored
+                }
+            )),
+            (StartOp::Allowed, StartOp::Ignored, _) => assert!(matches!(
+                event.outcome,
+                OperationOutcome::Rejected {
+                    mode: StartOp::Ignored
+                }
+            )),
+            (_, _, true) => assert!(matches!(
+                event.outcome,
+                OperationOutcome::Paused {
+                    elapsed_realtime_ms: 42
+                }
+            )),
+            _ => assert!(matches!(
+                event.outcome,
+                OperationOutcome::Started {
+                    elapsed_realtime_ms: 42
+                }
+            )),
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn service_app_ops_stops_before_unknown_accounting() -> Result<()> {
+    use droidvm_emu::service_start::{ProcessMemory, StartOp};
+    let input = serde_json::json!({"uid_mode":"allowed","package_mode":"default","restricted":false,
+        "uid_state":200,"active_watchers":0,"started_watchers":0,"unfinished_starts":0});
+    for field in input.as_object().unwrap().keys() {
+        let mut incomplete = input.clone();
+        incomplete.as_object_mut().unwrap().remove(field);
+        assert!(
+            serde_json::from_value::<droidvm_emu::service_start::StartOperationPolicy>(incomplete)
+                .is_err(),
+            "{field}"
+        );
+    }
+    for field in [
+        "uid_state",
+        "active_watchers",
+        "started_watchers",
+        "unfinished_starts",
+    ] {
+        let (mut e, app) = service_fixture()?;
+        e.configure_guest_user_unlocking_or_unlocked(true)?;
+        let mut policy = start_policy(StartOp::Allowed);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        let mut other = input.clone();
+        other[field] = 1.into();
+        policy.start_operation = Some(serde_json::from_value(other)?);
+        e.configure_local_service_start(policy)?;
+        let result = start_probe(&mut e, app);
+        assert!(
+            matches!(&result,Err(droidvm_emu::Error::JavaLinkingUnavailable(reason)) if reason.contains("AppOps")),
+            "{result:?}"
+        );
+        let pending = e.pending_service_start().unwrap();
+        assert!(pending.stats.is_some() && pending.operation.is_none());
+    }
     Ok(())
 }
 

@@ -2,7 +2,7 @@
 //! This is an in-memory service request, without a delivered service token.
 use crate::broadcast::registry::Process;
 
-/// Effective `checkOpNoThrow` result for `OP_START_FOREGROUND`.
+/// Non-conditional mode for `OP_START_FOREGROUND`.
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StartOp {
@@ -39,6 +39,7 @@ pub struct StartPolicy {
     pub package_frozen: bool,
     pub permissions_review_required: bool,
     pub process_memory: Option<ProcessMemory>,
+    pub start_operation: Option<StartOperationPolicy>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -52,6 +53,7 @@ pub struct PendingStart {
     pub foreground_required: bool,
     pub delayed_stop: bool,
     pub stats: Option<ServiceStats>,
+    pub operation: Option<ForegroundOperation>,
     pub item: StartItem,
 }
 
@@ -106,4 +108,40 @@ pub struct AccountingPeriod {
     pub count: i32,
     pub memory_factor: i32,
     pub since_uptime_ms: u64,
+}
+
+/// Independent service-side policy snapshot at `startOperation`, after the
+/// earlier `checkOpNoThrow`. Restricted is the effective restriction after
+/// bypass checks. Watcher counts refer to matching callbacks only.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StartOperationPolicy {
+    pub uid_mode: StartOp,
+    pub package_mode: StartOp,
+    pub restricted: bool,
+    /// `AppOpsManager.UID_STATE_*` (200 for TOP at the time of the call).
+    pub uid_state: i32,
+    pub active_watchers: u32,
+    pub started_watchers: u32,
+    pub unfinished_starts: u32,
+}
+
+/// One local `OP_START_FOREGROUND` event. The pending start owns the exact
+/// package and UID. Only self attribution on the default device with no tag,
+/// proxy or chain is represented. No guest application token is involved.
+#[derive(Clone, Copy, Debug)]
+pub struct ForegroundOperation {
+    pub uid_state: i32,
+    pub wall_time_ms: u64,
+    pub outcome: OperationOutcome,
+}
+
+/// Started and paused each have one unfinished start on the service
+/// manager's singleton client. Only started counts as an access. A rejection
+/// records one reject event and has no in-progress entry.
+#[derive(Clone, Copy, Debug)]
+pub enum OperationOutcome {
+    Started { elapsed_realtime_ms: u64 },
+    Paused { elapsed_realtime_ms: u64 },
+    Rejected { mode: StartOp },
 }

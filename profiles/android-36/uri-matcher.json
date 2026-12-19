@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 UriMatcher.java:123–145,162–213,276–285. Tree construction and rule insertion.",
+  "coverage": "Android 16 UriMatcher.java:123–145,162–213,222–285. Tree construction, rule insertion and ordered URI matching.",
   "classes": [
     {
       "name": "android/content/UriMatcher",

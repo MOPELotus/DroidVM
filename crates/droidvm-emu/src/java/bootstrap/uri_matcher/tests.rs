@@ -109,3 +109,59 @@ fn jni_rejects_negative_code_before_null_authority_and_never_publishes_a_child()
         assert_eq!(children(&e, id), Vec::<u64>::new());
     }
 }
+
+fn query(e: &mut Engine, root: u64, text: &str) -> i32 {
+    use crate::java::bootstrap::uri;
+    let class = "android/net/Uri";
+    let input = e.new_string(text).unwrap();
+    let uri = uri::invoke(
+        e,
+        class,
+        &uri::definition(class).unwrap(),
+        &[Register::Reference(input)],
+    )
+    .unwrap()
+    .unwrap();
+    let Returned::Word(result) = invoke(e, root, "match", &[Register::Reference(uri)]).unwrap()
+    else {
+        panic!("expected code")
+    };
+    result as i32
+}
+
+#[test]
+fn match_reads_decoded_segments_and_only_accepts_ascii_digits() {
+    let mut e = Engine::new().unwrap();
+    let id = root(&mut e, 77);
+    rule(&mut e, id, None, 1);
+    rule(&mut e, id, Some("books/#"), 2);
+    rule(&mut e, id, Some("books/*"), 3);
+    for (url, code) in [
+        ("", 77),
+        ("content://example", 1),
+        ("content://example/books", -1),
+        ("content://example/books/%31%32?x#frag", 2),
+        ("content://example/books/١٢", 3),
+        ("content://example/books/1%2F2", 3),
+        ("content://example/books/1/2", -1),
+        ("content://Example/books/1", -1),
+    ] {
+        assert_eq!(query(&mut e, id, url), code, "{url}");
+    }
+}
+
+#[test]
+fn first_matching_child_wins_without_backtracking() {
+    let mut e = Engine::new().unwrap();
+    let id = root(&mut e, 0);
+    rule(&mut e, id, Some("*/first"), 11);
+    rule(&mut e, id, Some("exact/second"), 22);
+    rule(&mut e, id, Some("#/second"), 33);
+    assert_eq!(query(&mut e, id, "content://example/exact/first"), 11);
+    assert_eq!(query(&mut e, id, "content://example/exact/second"), -1);
+    assert_eq!(query(&mut e, id, "content://example/8/second"), -1);
+    assert!(matches!(
+        invoke(&mut e, id, "match", &[Register::Word(0)]),
+        Err(Error::UncaughtJavaException { .. })
+    ));
+}

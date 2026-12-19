@@ -1,4 +1,4 @@
-//! Android 16 UriMatcher.java:123–145,162–213,276–285.
+//! Android 16 UriMatcher.java:123–145,162–213,222–285.
 use crate::java::{
     array_list, arrays,
     bytecode::{string_split, Register, Returned},
@@ -9,6 +9,7 @@ use crate::java::{
 use crate::{strings, Engine, Error};
 use droidvm_apk::dex::Method;
 
+mod match_uri;
 #[cfg(test)]
 mod tests;
 
@@ -18,7 +19,7 @@ const STRING: &str = "Ljava/lang/String;";
 const ADD: &str = "(Ljava/lang/String;Ljava/lang/String;I)V";
 
 pub(in crate::java) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
-    [("addURI", ADD)]
+    [("addURI", ADD), ("match", "(Landroid/net/Uri;)I")]
         .into_iter()
         .filter(move |_| class == OWNER)
         .map(|(name, desc)| Method {
@@ -167,6 +168,9 @@ pub(in crate::java) fn invoke(
     args: &[Register],
 ) -> Result<Returned, Error> {
     match (name, args) {
+        ("match", [uri]) => {
+            match_uri::resolve(e, id, argument(*uri)?).map(|code| Returned::Word(code as u32))
+        }
         ("addURI", [authority, path, Register::Word(code)]) => {
             add(e, id, argument(*authority)?, argument(*path)?, *code as i32)?;
             Ok(Returned::Void)

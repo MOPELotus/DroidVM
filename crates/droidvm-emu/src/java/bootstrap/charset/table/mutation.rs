@@ -149,9 +149,20 @@ fn reference(obj: &Instance, name: &str, ty: &str) -> Result<u64, Error> {
         _ => Err(invalid("invalid map reference")),
     }
 }
-fn threshold(cap: i32) -> i32 {
+// HashMap.java:686–707. The supported load factors have exact products
+// for all power-of-two capacities. SQLiteCursor uses a load factor of one.
+fn unit_load(obj: &Instance) -> Result<bool, Error> {
+    match field(obj, "loadFactor", "F")? {
+        Value::FloatBits(bits) if bits == 0.75_f32.to_bits() => Ok(false),
+        Value::FloatBits(bits) if bits == 1.0_f32.to_bits() => Ok(true),
+        _ => Err(invalid("unsupported HashMap load factor")),
+    }
+}
+fn threshold(cap: i32, full: bool) -> i32 {
     if cap == 1 << 30 {
         i32::MAX
+    } else if full {
+        cap
     } else {
         cap / 2 + cap / 4
     }
@@ -189,6 +200,7 @@ fn validate_bins(e: &Engine, table: u64, cap: i32, size: i32) -> Result<(), Erro
 }
 
 fn resize(e: &mut Engine, map: u64, table: u64, cap: i32) -> Result<(u64, i32), Error> {
+    let full = unit_load(complete(e, map, MAP)?)?;
     let capacity = if cap == 0 {
         match integer(e, map, MAP, "threshold")? {
             0 => 16,
@@ -226,7 +238,7 @@ fn resize(e: &mut Engine, map: u64, table: u64, cap: i32) -> Result<(u64, i32), 
         MAP,
         "threshold",
         "I",
-        Value::Int(threshold(capacity)),
+        Value::Int(threshold(capacity, full)),
     )?;
     Ok((new, capacity))
 }
@@ -275,9 +287,7 @@ struct Layout {
 
 fn layout(e: &Engine, map: u64) -> Result<Layout, Error> {
     let obj = complete(e, map, MAP)?;
-    if field(obj, "loadFactor", "F")? != Value::FloatBits(0.75_f32.to_bits()) {
-        return Err(invalid("unsupported HashMap load factor"));
-    }
+    let full = unit_load(obj)?;
     let linked = obj.class == linked::MAP;
     if linked
         && (!matches!(super::field(obj, "accessOrder", "Z")?, Value::Boolean(_))
@@ -297,7 +307,7 @@ fn layout(e: &Engine, map: u64) -> Result<Layout, Error> {
     if (table != 0
         && (arrays::descriptor(e, table) != Some(TABLE)
             || cap.count_ones() != 1
-            || limit != threshold(cap)))
+            || limit != threshold(cap, full)))
         || (table == 0 && (size != 0 || limit < 0 || limit.count_ones() > 1))
         || !(0..=limit).contains(&size)
     {
@@ -395,7 +405,8 @@ fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Err
     if count >= 8 {
         return Err(Error::JavaLinkingUnavailable("HashMap treeifyBin".into()));
     }
-    if size + 1 > threshold(cap) {
+    let grow = size + 1 > integer(e, map, MAP, "threshold")?;
+    if grow {
         validate_bins(e, table, cap, size)?;
     }
     let id = if linked {
@@ -409,7 +420,7 @@ fn operate(e: &mut Engine, map: u64, key: u64, op: Operation) -> Result<u64, Err
         assign(e, tail, NODE, "next", LINK, Value::Reference(id))?;
     }
     changed(e, map, mods, size + 1)?;
-    if size + 1 > threshold(cap) {
+    if grow {
         resize(e, map, table, cap)?;
     }
     Ok(0)

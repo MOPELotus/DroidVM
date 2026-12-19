@@ -1,4 +1,5 @@
 //! Public Cursor calls on the direct SQLite implementation.
+mod columns;
 use super::{movement as mv, Engine, Error, BASE, CURSOR, STRINGS, WINDOWED};
 use crate::java::{
     arrays,
@@ -11,6 +12,9 @@ use droidvm_apk::dex::{MemberReference, Method};
 const INTERFACE: &str = "android/database/Cursor";
 const CALLS: &[(&str, &str, u32, &str)] = &[
     ("getCount", "()I", 0x401, CURSOR),
+    ("getColumnIndex", "(Ljava/lang/String;)I", 1, CURSOR),
+    ("getColumnIndexOrThrow", "(Ljava/lang/String;)I", 1, BASE),
+    ("getColumnName", "(I)Ljava/lang/String;", 1, BASE),
     ("getColumnNames", "()[Ljava/lang/String;", 0x401, CURSOR),
     ("getColumnCount", "()I", 1, BASE),
     ("getPosition", "()I", 0x11, BASE),
@@ -107,6 +111,17 @@ fn execute(e: &mut Engine, id: u64, name: &str, args: &[Register]) -> Result<Ret
     let columns = |e: &Engine| mv::reference(e, id, CURSOR, "mColumns", STRINGS);
     Ok(match (name, args) {
         ("getCount", []) => Returned::Word(mv::count(e, id)? as u32),
+        ("getColumnIndex" | "getColumnIndexOrThrow", [arg]) => {
+            let key = match arg {
+                Register::Reference(v) => *v,
+                Register::Word(0) => 0,
+                _ => return Err(Error::InvalidJavaMethod("Cursor column name".into())),
+            };
+            Returned::Word(columns::index(e, id, key, name == "getColumnIndexOrThrow")? as u32)
+        }
+        ("getColumnName", [Register::Word(col)]) => {
+            Returned::Reference(columns::name(e, columns(e)?, *col as i32)?)
+        }
         ("getColumnNames", []) => Returned::Reference(columns(e)?),
         ("getColumnCount", []) => Returned::Word(arrays::length(e, columns(e)?)? as u32),
         ("getPosition", []) => Returned::Word(mv::position(e, id)? as u32),

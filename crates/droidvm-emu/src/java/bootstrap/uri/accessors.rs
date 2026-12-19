@@ -59,3 +59,42 @@ pub(in crate::java) fn read(
         _ => Err(Error::InvalidJavaMethod("unexpected Uri accessor".into())),
     }
 }
+
+// JNI looks up Uri's public declarations. An accessor is abstract here:
+// CallObjectMethod must select the implementation on the concrete receiver.
+pub(in crate::java) fn declared(
+    e: &Engine,
+    owner: &str,
+    name: &str,
+    descriptor: &str,
+    is_static: bool,
+) -> Result<bool, Error> {
+    if owner != URI {
+        return Ok(false);
+    }
+    let expected = if is_static {
+        super::definition(owner)
+    } else {
+        definitions(owner).find(|m| m.name == name)
+    };
+    let Some(method) = expected.filter(|m| m.name == name && m.descriptor == descriptor) else {
+        return Ok(false);
+    };
+    let class = e
+        .java_methods
+        .classes
+        .get(owner)
+        .ok_or_else(|| Error::JavaClassInitializationUnavailable(owner.into()))?;
+    if class.source.is_some()
+        || class.bootstrap_shape.is_none()
+        || !class.definition.methods.iter().any(|m| {
+            m.name == name
+                && m.descriptor == descriptor
+                && m.access_flags == method.access_flags
+                && m.code.is_none()
+        })
+    {
+        return Err(Error::InvalidJavaMethod("invalid Uri declaration".into()));
+    }
+    Ok(true)
+}

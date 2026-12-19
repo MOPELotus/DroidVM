@@ -65,6 +65,12 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         return Ok(mirror.is_none() || mirror == e.classes.get(&key.class).copied());
     }
     let (class, name, descriptor) = (&key.class, &key.name, &key.descriptor);
+    if crate::java::bootstrap::uri::accessors::declared(e, class, name, descriptor, false)? {
+        if mirror.is_some() {
+            return Err(invalid("nonvirtual abstract Uri accessor"));
+        }
+        return Ok(true);
+    }
     let pinned = (class == "java/lang/Object"
         && crate::java::object_equals::declared(e, class, name, descriptor)?)
         || crate::java::bootstrap::class_query_declared(e, class, name, descriptor)?
@@ -235,6 +241,20 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     dispatch_virtual(e, key, receiver, mirror, base, args, managed)
 }
 
+fn dispatch_uri_accessor(
+    e: &mut Engine,
+    class: &str,
+    target: &MemberReference,
+    receiver: u64,
+    base: u32,
+) -> Result<(), Error> {
+    let (owner, index) =
+        crate::java::linking::virtual_method(e, class, target, receiver, Dispatch::Virtual)?;
+    let result = crate::java::bootstrap::uri::accessors::read(e, receiver, &owner, index)
+        .map(Returned::Reference);
+    jni_static::publish_managed(e, base, result)
+}
+
 fn dispatch_virtual(
     e: &mut Engine,
     key: crate::java::Key,
@@ -249,6 +269,9 @@ fn dispatch_virtual(
         name: key.name,
         descriptor: key.descriptor,
     };
+    if crate::java::bootstrap::uri::accessors::matches(&target) {
+        return dispatch_uri_accessor(e, &key.class, &target, receiver, base);
+    }
     if mirror.is_some() && key.class == "java/lang/Object" && target.name == "toString" {
         return Err(invalid("unsupported nonvirtual Object.toString"));
     }

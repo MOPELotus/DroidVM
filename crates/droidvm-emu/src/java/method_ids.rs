@@ -38,6 +38,13 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
                 &key.name,
                 &key.descriptor,
             )?
+            || super::bootstrap::uri::accessors::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+                true,
+            )?
             || super::bootstrap::trace::declared(e, &key.class, &key.name, &key.descriptor)?
             || super::bootstrap::work_source::declared(e, &key.class, &key.name, &key.descriptor)?
             || log::declared(e, &key.class, &key.name, &key.descriptor)?
@@ -96,6 +103,7 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::bootstrap::hash_map::declared(e, class, name, signature)?
         || super::bootstrap::intent_filter::declared(e, class, name, signature)?
         || super::bootstrap::uri_matcher::declared(e, class, name, signature)?
+        || super::bootstrap::uri::accessors::declared(e, class, name, signature, false)?
         || super::bootstrap::uri::builder::declared(e, class, name, signature)?
         || super::map_lookup::declared(e, class, name, signature)?
         || super::builder::declared(e, class, name, signature)?

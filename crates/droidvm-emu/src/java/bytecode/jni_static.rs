@@ -540,6 +540,8 @@ mod text_tests;
 #[cfg(test)]
 mod trace_tests;
 #[cfg(test)]
+mod uri_tests;
+#[cfg(test)]
 mod work_source_tests;
 
 #[cfg(test)]

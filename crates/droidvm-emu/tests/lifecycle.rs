@@ -1488,3 +1488,26 @@ fn lifecycle_apk_profile_and_compiled_xml_match_their_inputs() -> Result<()> {
         .is_err());
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn detached_package_selects_its_loader_only_once_and_keeps_application_unattached() -> Result<()> {
+    for (filename, custom) in [("lifecycle.apk", false), ("factory.apk", true)] {
+        let mut e = engine(filename)?;
+        let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, None, DATA)?;
+        e.bind_apk_class_loader(loader, dex)?;
+        let first = e.instantiate_manifest_factory()?;
+        assert_ne!(first, 0);
+        let second = e.instantiate_manifest_factory()?;
+        assert_ne!(second, 0);
+        assert_eq!(first != second, custom);
+        let pkg = e.new_detached_primary_package(loader)?;
+        let app = e.instantiate_package_application(pkg)?;
+        assert_ne!(app, 0);
+        assert_sequence(&mut e, 12)?;
+        let calls =
+            e.call_static_java("org/droidvm/lifecycle/ProbeFactory", "calls", "()I", &[])?;
+        assert!(matches!(calls, NativeReturn::Int(n) if n == i32::from(custom)));
+    }
+    Ok(())
+}

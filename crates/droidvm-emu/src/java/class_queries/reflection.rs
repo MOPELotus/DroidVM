@@ -387,7 +387,7 @@ fn unbox(
             }
             crate::java::Type::Primitive(kind) => {
                 if *kind == b'J' {
-                    let bits = crate::java::boxed::long_value(e, item)?;
+                    let bits = crate::java::boxed::unbox_long(e, item)?;
                     out.extend([
                         Register::Word(bits as u32),
                         Register::Word((bits >> 32) as u32),

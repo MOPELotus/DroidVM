@@ -164,61 +164,39 @@ pub(super) fn new_integer(e: &mut Engine, value: i32) -> Result<u64, Error> {
     Ok(object)
 }
 
-// Reflection unboxes a wrapper argument into the register word a DEX frame
-// expects. A null or mismatched wrapper is an explicit error.
+// Android 16 ART runtime/reflection.cc:291–326. Only the wrappers modeled
+// here are accepted. Use their typed field readers, including iget-boolean.
 pub(in crate::java) fn unbox_primitive(e: &mut Engine, item: u64, kind: u8) -> Result<u32, Error> {
-    let expected = match kind {
-        b'Z' => BOOLEAN,
-        b'I' => INTEGER,
-        b'J' => LONG,
-        // The VM models no other wrapper, so a reflective call needing one
-        // fails instead of receiving a guessed value.
-        _ => {
-            return Err(Error::JavaLinkingUnavailable(
-                "reflective primitive wrapper".into(),
-            ))
-        }
-    };
     if item == 0 {
         return Err(Error::JavaLinkingUnavailable(
             "reflective primitive argument is null".into(),
         ));
     }
-    let instance = e
-        .java_instances
-        .values
-        .get(&item)
-        .filter(|object| object.class == expected)
-        .ok_or_else(|| Error::JavaLinkingUnavailable("reflective primitive wrapper".into()))?;
-    if instance.construction != Construction::Complete {
-        return Err(Error::InvalidJavaObject(
-            "reflective wrapper is not constructed".into(),
-        ));
+    let class = e.java_instances.values.get(&item).map(|o| o.class.as_str());
+    match (kind, class) {
+        (b'Z', Some(BOOLEAN)) => super::bootstrap::boolean::unbox(e, item),
+        (b'I', Some(INTEGER)) => Ok(int_value(e, item)? as u32),
+        _ => Err(Error::JavaLinkingUnavailable(
+            "reflective primitive wrapper".into(),
+        )),
     }
-    let (owner, name, descriptor) = match kind {
-        b'Z' => (BOOLEAN, "value", "Z"),
-        b'I' => (INTEGER, "value", "I"),
-        _ => (LONG, "value", "J"),
-    };
-    let field = MemberReference {
-        owner: format!("L{owner};"),
-        name: name.into(),
-        descriptor: descriptor.into(),
-    };
-    Ok(match fields::read_instance(e, owner, &field, 0, item)? {
-        fields::Operand::Word(value) => value,
-        fields::Operand::Wide(value) => value as u32,
-        fields::Operand::Reference(_) => {
-            return Err(Error::InvalidJavaObject(
-                "reflective wrapper field type".into(),
-            ))
-        }
-    })
 }
 
-// A primitive return value is boxed for the reflective caller.
+pub(in crate::java) fn unbox_long(e: &mut Engine, item: u64) -> Result<u64, Error> {
+    if e.java_instances
+        .values
+        .get(&item)
+        .is_some_and(|o| o.class == INTEGER)
+    {
+        return Ok(i64::from(int_value(e, item)?) as u64);
+    }
+    long_value(e, item)
+}
+
+// Android 16 ART runtime/reflection.cc:867–874 boxes via valueOf.
 pub(in crate::java) fn box_word(e: &mut Engine, value: u32) -> Result<u64, Error> {
-    new_integer(e, value as i32)
+    super::classes::initialize_engine(e, INTEGER, e.current_tid)?;
+    super::bootstrap::value_of(e, value as i32)
 }
 
 pub(in crate::java) fn box_wide(e: &mut Engine, value: u64) -> Result<u64, Error> {

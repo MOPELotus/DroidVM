@@ -188,6 +188,84 @@ fn long_value_of_preserves_signed_words_and_initializes_only_on_cache_hit() {
     );
 }
 
+fn echo_method(e: &mut crate::Engine, kind: &str) -> (u64, u64) {
+    use crate::java::{arrays, class_queries::reflection, types};
+    crate::jni::start_main(e).unwrap();
+    let (words, ret) = if kind == "J" { (2, 0x10) } else { (1, 0x0f) };
+    let method = ordinary(&format!("({kind}){kind}"), words, words, &[ret]);
+    install_static_method(e, method, invocation_result_source(kind, true));
+    let class = e.intern_class("test/Class").unwrap();
+    let param = types::resolve(e, "test/Class", kind).unwrap();
+    let params = arrays::allocate(e, "test/Class", "[Ljava/lang/Class;", 1).unwrap();
+    arrays::put_reference(e, params, 0, param).unwrap();
+    let name = e.new_string("method").unwrap();
+    let id = reflection::declared_method(e, class, name, params).unwrap();
+    let args = arrays::allocate(e, "test/Class", "[Ljava/lang/Object;", 1).unwrap();
+    (id, args)
+}
+
+#[test]
+fn reflected_long_echo_widens_signed_integers_and_preserves_wide_bits() {
+    use crate::java::{arrays, boxed, class_queries::reflection, classes};
+    let mut e = crate::Engine::new().unwrap();
+    let (id, args) = echo_method(&mut e, "J");
+    classes::initialize_engine(&mut e, boxed::INTEGER, 1).unwrap();
+    classes::initialize_engine(&mut e, boxed::LONG, 1).unwrap();
+    for bits in [
+        i64::MIN + 0x1234_5678,
+        -1,
+        i64::from(i32::MIN),
+        i64::from(i32::MAX),
+    ] {
+        let input = if let Ok(word) = i32::try_from(bits) {
+            boxed::new_integer(&mut e, word).unwrap()
+        } else {
+            boxed::new_long(&mut e, bits).unwrap()
+        };
+        arrays::put_reference(&mut e, args, 0, input).unwrap();
+        let result = reflection::invoke(&mut e, id, 0, args).unwrap();
+        assert_eq!(boxed::long_value(&mut e, result).unwrap(), bits as u64);
+        if bits == -1 {
+            assert_eq!(result, boxed::long_value_of(&mut e, bits).unwrap());
+        }
+    }
+}
+
+#[test]
+fn reflected_int_echo_uses_integer_cache_and_rejects_narrowing() {
+    use crate::java::{arrays, bootstrap, boxed, class_queries::reflection, classes};
+    let mut e = crate::Engine::new().unwrap();
+    let (id, args) = echo_method(&mut e, "I");
+    classes::initialize_engine(&mut e, boxed::INTEGER, 1).unwrap();
+    for word in [-128, 127, 128] {
+        let input = boxed::new_integer(&mut e, word).unwrap();
+        arrays::put_reference(&mut e, args, 0, input).unwrap();
+        let result = reflection::invoke(&mut e, id, 0, args).unwrap();
+        assert_eq!(boxed::int_value(&mut e, result).unwrap(), word);
+        assert_eq!(
+            result == bootstrap::value_of(&mut e, word).unwrap(),
+            word <= 127
+        );
+    }
+    classes::initialize_engine(&mut e, boxed::LONG, 1).unwrap();
+    let wide = boxed::new_long(&mut e, 1).unwrap();
+    arrays::put_reference(&mut e, args, 0, wide).unwrap();
+    assert!(reflection::invoke(&mut e, id, 0, args).is_err());
+}
+
+#[test]
+fn reflected_boolean_echo_reads_the_boolean_field_and_returns_the_singleton() {
+    use crate::java::{arrays, bootstrap, boxed, class_queries::reflection, classes};
+    let mut e = crate::Engine::new().unwrap();
+    let (id, args) = echo_method(&mut e, "Z");
+    classes::initialize_engine(&mut e, boxed::BOOLEAN, 1).unwrap();
+    for bit in [true, false] {
+        let input = bootstrap::boolean::value_of(&mut e, bit).unwrap();
+        arrays::put_reference(&mut e, args, 0, input).unwrap();
+        assert_eq!(reflection::invoke(&mut e, id, 0, args).unwrap(), input);
+    }
+}
+
 #[test]
 fn double_value_of_allocates_each_time_and_preserves_raw_bits() {
     use crate::java::{boxed::DOUBLE, values::Value};

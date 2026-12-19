@@ -157,3 +157,19 @@ fn invalid_receivers_method_kinds_and_result_families_do_not_publish_values() {
     assert_eq!(dispatch(&mut e, 49, object, read, 0).unwrap(), 42);
     assert_eq!(e.unknown_slots, Vec::<u32>::new());
 }
+
+#[test]
+fn long_value_preserves_signed_bits_across_all_virtual_families() {
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let class = e.intern_class(crate::java::boxed::LONG).unwrap();
+    let id = super::super::file_jni_tests::method(&mut e, class, "longValue", "()J");
+    let value = i64::MIN + 0x1234_5678;
+    let receiver = crate::java::boxed::new_long(&mut e, value).unwrap();
+    for slot in 52..=54 {
+        assert_eq!(
+            dispatch(&mut e, slot, receiver, id, 0).unwrap(),
+            value as u64
+        );
+    }
+}

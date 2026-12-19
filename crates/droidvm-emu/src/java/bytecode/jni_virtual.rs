@@ -140,7 +140,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
             && !thread
             && !matches!(
                 key.class.as_str(),
-                "java/lang/String" | boxed::INTEGER | boxed::BOOLEAN
+                "java/lang/String" | boxed::INTEGER | boxed::LONG | boxed::BOOLEAN
             ))
     {
         return Err(invalid("unsupported virtual method owner or method kind"));

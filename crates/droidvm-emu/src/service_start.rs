@@ -255,6 +255,7 @@ pub struct ExecutionPolicy {
     pub host_killed: bool,
     pub anr_timer_service: bool,
     pub activity_handler_idle: bool,
+    pub lru: Option<ServiceLru>,
 }
 
 /// First foreground execution, before scheduling the guest service callback.
@@ -268,6 +269,7 @@ pub struct CreateExecution {
     pub timeout: Option<ServiceTimeout>,
     pub execute_nesting: i32,
     pub executing_start_ms: Option<u64>,
+    pub lru: Option<ServiceLru>,
 }
 
 /// A message pending on the system activity manager handler, keyed by the
@@ -276,4 +278,18 @@ pub struct CreateExecution {
 pub struct ServiceTimeout {
     pub what: i32,
     pub when_ms: u64,
+}
+
+/// Guest LRU state for a single listed process. The activity predicate
+/// includes recent tasks, client activities and treatment as an activity.
+/// Both partition boundaries are indices into the one-element list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceLru {
+    pub has_activity: bool,
+    pub service_start: u32,
+    pub activity_start: u32,
+    pub sequence: i32,
+    pub process_sequence: i32,
+    pub last_activity_uptime_ms: u64,
 }

@@ -450,6 +450,12 @@ fn report_local_services(e: &Engine) {
             }
         }
         if let Some(exec) = &start.execution {
+            if let Some(lru) = exec.lru {
+                println!(
+                    "local service LRU sequence={} processSequence={} lastActivityMs={}",
+                    lru.sequence, lru.process_sequence, lru.last_activity_uptime_ms
+                );
+            }
             println!(
                 "local service executeNesting={} timeout={:?}",
                 exec.execute_nesting, exec.timeout

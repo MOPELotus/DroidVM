@@ -1,5 +1,6 @@
 //! Android 16 ActiveServices.java:6038–6059,5146–5226,7721–7729.
 //! Only the first ordinary service of the already verified TOP process.
+mod lru;
 use super::{invalid, system_clock, unsupported, Engine, Error};
 use crate::service_start::{AccountingPeriod, CreateExecution, ServiceTimeout};
 
@@ -62,6 +63,7 @@ pub(super) fn start(e: &mut Engine) -> Result<u64, Error> {
         timeout: None,
         execute_nesting: 0,
         executing_start_ms: None,
+        lru: None,
     });
 
     // Legacy policy (ActiveServices.java:317,1529–1535) never skips this
@@ -93,7 +95,19 @@ pub(super) fn start(e: &mut Engine) -> Result<u64, Error> {
     });
     execution.execute_nesting = 1;
     execution.executing_start_ms = Some(start);
+    let snapshot = input
+        .lru
+        .ok_or_else(|| unsupported("updateLruProcessLocked after service execution timeout"))?;
+    let updated = lru::update(e, snapshot)?;
+    let execution = e
+        .java_methods
+        .local_activity
+        .as_mut()
+        .and_then(|l| l.pending.as_mut())
+        .and_then(|p| p.execution.as_mut())
+        .ok_or_else(invalid)?;
+    execution.lru = Some(updated);
     Err(unsupported(
-        "updateLruProcessLocked after service execution timeout",
+        "updateServiceForegroundLocked after process LRU update",
     ))
 }

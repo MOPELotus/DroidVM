@@ -1684,9 +1684,6 @@ fn bring_up_checks_trace_then_started_user_before_notifying_package_manager() ->
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn first_service_execution_accounts_before_scheduling_its_timeout() -> Result<()> {
-    use droidvm_emu::service_start::{
-        BatteryStatsHandler, ComponentUse, ExecutionPolicy, ProcessMemory, StartOp,
-    };
     for (killed, native, idle, expected) in [
         (true, false, true, "killed service process"),
         (false, true, true, "native AnrTimer"),
@@ -1696,23 +1693,11 @@ fn first_service_execution_accounts_before_scheduling_its_timeout() -> Result<()
         let (mut e, app) = service_fixture()?;
         creation_inputs(&mut e)?;
         e.configure_activity_manager_trace_enabled(false)?;
-        let mut policy = start_policy(StartOp::Allowed);
-        policy.process_memory = Some(ProcessMemory::Unset {});
-        policy.start_operation = Some(app_ops_policy());
-        policy.statsd_queue_depth = Some(0);
-        policy.battery_stats_handler = Some(BatteryStatsHandler::Idle {});
-        policy.user_started = Some(true);
-        policy.component_use = Some(ComponentUse {
-            quarantined: false,
-            stopped: false,
-            package_handler_idle: true,
-        });
-        policy.pending_finish_attach = Some(false);
-        policy.service_execution = Some(ExecutionPolicy {
-            host_killed: killed,
-            anr_timer_service: native,
-            activity_handler_idle: idle,
-        });
+        let mut policy = execution_policy();
+        let input = policy.service_execution.as_mut().unwrap();
+        input.host_killed = killed;
+        input.anr_timer_service = native;
+        input.activity_handler_idle = idle;
         e.configure_local_service_start(policy)?;
         let err = start_probe(&mut e, app).unwrap_err();
         assert!(err.to_string().contains(expected), "{err:?}");
@@ -1792,6 +1777,87 @@ fn component_use_posts_to_package_handler_before_process_readiness() -> Result<(
         assert!(pending.host.is_none());
         assert_eq!(pending.item.delivery_count, 0);
         assert_eq!(e.take_due_looper_message()?, None);
+    }
+    Ok(())
+}
+
+fn execution_policy() -> droidvm_emu::service_start::StartPolicy {
+    use droidvm_emu::service_start::{
+        BatteryStatsHandler, ComponentUse, ExecutionPolicy, ProcessMemory, StartOp,
+    };
+    let mut policy = start_policy(StartOp::Allowed);
+    policy.process_memory = Some(ProcessMemory::Unset {});
+    policy.start_operation = Some(app_ops_policy());
+    policy.statsd_queue_depth = Some(0);
+    policy.battery_stats_handler = Some(BatteryStatsHandler::Idle {});
+    policy.user_started = Some(true);
+    policy.component_use = Some(ComponentUse {
+        quarantined: false,
+        stopped: false,
+        package_handler_idle: true,
+    });
+    policy.pending_finish_attach = Some(false);
+    policy.service_execution = Some(ExecutionPolicy {
+        host_killed: false,
+        anr_timer_service: false,
+        activity_handler_idle: true,
+        lru: None,
+    });
+    policy
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn service_lru_distinguishes_activity_top_other_and_partition_changes() -> Result<()> {
+    use droidvm_emu::service_start::ServiceLru;
+    for (has_activity, service_start, activity_start) in [
+        (true, 0, 0),
+        (false, 1, 1),
+        (false, 0, 0),
+        (false, 0, 1),
+        (false, 1, 0),
+        (false, 1, 2),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        creation_inputs(&mut e)?;
+        e.configure_activity_manager_trace_enabled(false)?;
+        let mut policy = execution_policy();
+        let snapshot = ServiceLru {
+            has_activity,
+            service_start,
+            activity_start,
+            sequence: i32::MAX,
+            process_sequence: 9,
+            last_activity_uptime_ms: 11,
+        };
+        policy.service_execution.as_mut().unwrap().lru = Some(snapshot);
+        e.configure_local_service_start(policy)?;
+        let err = start_probe(&mut e, app).unwrap_err();
+        let pending = e.pending_service_start().unwrap();
+        let exec = pending.execution.as_ref().unwrap();
+        assert_eq!(exec.execute_nesting, 1);
+        assert_eq!(pending.item.delivery_count, 0);
+        if service_start > activity_start || activity_start > 1 {
+            assert!(matches!(err, droidvm_emu::Error::DeviceProfile(_)));
+            assert!(exec.lru.is_none());
+            continue;
+        }
+        assert!(
+            err.to_string().contains("updateServiceForegroundLocked"),
+            "{err:?}"
+        );
+        let updated = exec.lru.unwrap();
+        if has_activity {
+            assert_eq!(updated, snapshot);
+        } else {
+            assert_eq!(updated.sequence, i32::MIN);
+            assert_eq!(updated.last_activity_uptime_ms, 42);
+            assert_eq!((updated.service_start, updated.activity_start), (1, 1));
+            assert_eq!(
+                updated.process_sequence,
+                if service_start == 1 { 9 } else { i32::MIN }
+            );
+        }
     }
     Ok(())
 }

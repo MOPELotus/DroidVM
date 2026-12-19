@@ -93,23 +93,27 @@ fn ensure(engine: &mut Engine) -> Result<(), Error> {
     Ok(())
 }
 
-// Android 16 bionic fopen.cpp: parse the mode string into open flags. Only
-// the modes a guest actually uses are modeled; anything else fails explicitly
-// instead of being read as text or write.
-fn mode_flags(mode: &[u8]) -> Result<u32, Error> {
-    let base = match mode.first() {
-        Some(b'r') => 0,
-        Some(b'w') => 1 | 0x40 | 0x200, // O_WRONLY | O_CREAT | O_TRUNC
-        Some(b'a') => 1 | 0x40 | 0x400, // O_WRONLY | O_CREAT | O_APPEND
+// Android 16 upstream-openbsd/lib/libc/stdio/flags.c:46–104 and
+// stdio/local.h:144–148. Keep the descriptor flags separate from FILE flags.
+fn mode_flags(mode: &[u8]) -> Result<(u32, u32), Error> {
+    let (mut access, mut options, mut stream) = match mode.first() {
+        Some(b'r') => (0, 0, 4),
+        Some(b'w') => (1, 0x40 | 0x200, 8),
+        Some(b'a') => (1, 0x40 | 0x400, 8),
         _ => return Err(Error::UnsupportedImport("fopen mode".into())),
     };
     for byte in &mode[1..] {
         match byte {
-            b'+' | b'b' | b'e' => {}
+            b'b' => {}
+            b'+' => {
+                access = 2; // O_RDWR
+                stream = 0x10; // __SRW
+            }
+            b'e' => options |= 0x8_0000, // O_CLOEXEC
             _ => return Err(Error::UnsupportedImport("fopen mode".into())),
         }
     }
-    Ok(base)
+    Ok((access | options, stream))
 }
 
 // Bionic fopen returns NULL and sets errno; it never reports a libc error.
@@ -126,7 +130,7 @@ fn fopen(engine: &mut Engine) -> Result<(), Error> {
     let path = engine.read_cstr(path_ptr)?;
     let mode = engine.read_cstr(mode_ptr)?;
     // An unmodeled mode is a host error: the guest must not see a success.
-    let flags = mode_flags(mode.as_bytes())?;
+    let (flags, stream) = mode_flags(mode.as_bytes())?;
     let fd = match crate::files::open_path(engine, path.as_bytes(), flags)? {
         Ok(fd) => fd,
         Err(errno) => {
@@ -144,7 +148,7 @@ fn fopen(engine: &mut Engine) -> Result<(), Error> {
     let read = engine.import_stub("__sread")?;
     let write = engine.import_stub("__swrite")?;
     let seek = engine.import_stub("__sseek64")?;
-    engine.write_u32(file + 16, 0)?;
+    engine.write_u32(file + 16, stream)?;
     engine.write_u32(file + 20, fd as u32)?;
     engine.write_u64(file + 48, file)?;
     engine.write_u64(file + 56, close)?;
@@ -163,6 +167,10 @@ fn fopen(engine: &mut Engine) -> Result<(), Error> {
         return clocks::failure(engine, 12);
     }
     stdio.files.push(OpenFile { file });
+    // stdio/stdio.cpp:229–267. O_APPEND alone only positions writes.
+    if flags & 0x400 != 0 {
+        crate::files::seek(engine, fd, 0, 2, crate::syscall::Abi::Libc)?;
+    }
     engine.set_ret(file)
 }
 
@@ -1235,5 +1243,38 @@ mod fgets_tests {
         assert_eq!(run(&mut e, "fgets", &[buf, 32, file]).unwrap(), 0);
         assert_eq!(run(&mut e, "fclose", &[file]).unwrap(), 0);
         assert!(run(&mut e, "fgets", &[buf, 32, file]).is_err());
+    }
+    #[test]
+    fn update_modes_support_both_directions_and_preserve_append_and_cloexec() {
+        for (mode, initial, expected) in [
+            ("r+be", 0, b"Zb".as_slice()),
+            ("wb+", 0, b"Z".as_slice()),
+            ("a+e", 2, b"abZ".as_slice()),
+        ] {
+            let mut e = Engine::new().unwrap();
+            e.mount_writable(b"/guest").unwrap();
+            e.seed_writable_file("/guest/file", b"ab").unwrap();
+            let path = e.alloc_data(32, 1).unwrap();
+            let flags = e.alloc_data(8, 1).unwrap();
+            let buf = e.alloc_data(8, 1).unwrap();
+            e.write(path, b"/guest/file\0").unwrap();
+            e.write(flags, format!("{mode}\0").as_bytes()).unwrap();
+            let file = run(&mut e, "fopen", &[path, flags]).unwrap();
+            assert_ne!(file, 0);
+            assert_eq!(run(&mut e, "ftello", &[file]).unwrap(), initial);
+            assert_eq!(run(&mut e, "fseeko", &[file, 0, 0]).unwrap(), 0);
+            e.write(buf, b"Z").unwrap();
+            assert_eq!(run(&mut e, "fwrite", &[buf, 1, 1, file]).unwrap(), 1);
+            assert_eq!(run(&mut e, "fseeko", &[file, 0, 0]).unwrap(), 0);
+            let len = expected.len() as u64;
+            assert_eq!(run(&mut e, "fread", &[buf, 1, len, file]).unwrap(), len);
+            assert_eq!(e.read(buf, len as usize).unwrap(), expected);
+            let fd = run(&mut e, "fileno", &[file]).unwrap() as i32;
+            assert_eq!(
+                e.descriptors.get(fd).unwrap().flags & 0x8_0000 != 0,
+                mode.contains('e')
+            );
+            assert_eq!(run(&mut e, "fclose", &[file]).unwrap(), 0);
+        }
     }
 }

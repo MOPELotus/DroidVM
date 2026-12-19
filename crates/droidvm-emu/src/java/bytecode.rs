@@ -1587,6 +1587,7 @@ mod tests {
     mod fill_array;
     mod filled_new_array;
     mod handler_constructor;
+    mod hash_set_add_all;
     mod int_ops;
     mod integer;
     mod interface_calls;
@@ -3551,6 +3552,7 @@ mod tests {
                     "VZ" => "Z",
                     "ZC" => "C",
                     "ZJ" => "J",
+                    "ZL" if name == "addAll" => "Ljava/util/Collection;",
                     "ZL" if matches!(name, "add" | "contains") => "Ljava/lang/Object;",
                     "ZLL" if name == "compareAndSet" => "Ljava/lang/Object;",
                     "ZL" if owner == "Landroid/text/TextUtils;" => "Ljava/lang/CharSequence;",
@@ -3613,6 +3615,7 @@ mod tests {
                     b'L' if matches!(name, "attachBaseContext" | "onConfigure") => 1,
                     b'L' if owner == "Landroid/text/TextUtils;" && shorty == "ZL" => 1_u16,
                     b'L' if name == "compareAndSet" => 1,
+                    b'L' if name == "addAll" => 1,
                     b'L' => 0_u16,
                     b'I' | b'Z' | b'C' | b'J' => 1,
                     _ => panic!("unexpected fixture parameter"),

@@ -870,6 +870,7 @@ fn start_policy(
         permissions_review_required: false,
         process_memory: None,
         start_operation: None,
+        statsd_queue_depth: None,
     }
 }
 
@@ -1265,6 +1266,7 @@ fn service_app_ops_uses_second_snapshot_and_keeps_request_pending() -> Result<()
         assert_eq!(stats.process_active_services, 1);
         assert_eq!(stats.running.count, 1);
         assert!(!pending.call_start);
+        assert!(pending.statsd.is_none());
         assert_eq!(pending.item.delivery_count, 0);
         let event = pending.operation.unwrap();
         assert_eq!(event.uid_state, 200);
@@ -1508,6 +1510,71 @@ fn detached_package_selects_its_loader_only_once_and_keeps_application_unattache
         let calls =
             e.call_static_java("org/droidvm/lifecycle/ProbeFactory", "calls", "()I", &[])?;
         assert!(matches!(calls, NativeReturn::Int(n) if n == i32::from(custom)));
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn service_state_statsd_enqueues_or_records_loss_before_battery_stats() -> Result<()> {
+    use droidvm_emu::{
+        service_start::{ProcessMemory, ServiceStateWrite, StartOp},
+        Error,
+    };
+    use std::time::Duration;
+    for depth in [0, 4799, 4800, 4801] {
+        let (mut e, app) = service_fixture()?;
+        e.configure_guest_user_unlocking_or_unlocked(true)?;
+        e.configure_clock(Duration::from_secs(123), Duration::from_nanos(42_000_023))?;
+        let mut policy = start_policy(StartOp::Default);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        policy.start_operation = Some(app_ops_policy());
+        policy.statsd_queue_depth = Some(depth);
+        e.configure_local_service_start(policy)?;
+        let result = start_probe(&mut e, app);
+        let pending = e.pending_service_start().unwrap();
+        assert!(pending.stats.as_ref().unwrap().started.is_some());
+        assert_eq!(pending.item.delivery_count, 0);
+        if depth > 4800 {
+            assert!(matches!(result, Err(Error::DeviceProfile(_))));
+            assert!(pending.statsd.is_none());
+            continue;
+        }
+        assert!(
+            matches!(&result,Err(Error::JavaLinkingUnavailable(reason)) if reason.contains("BatteryStatsService.noteServiceStartRunning")),
+            "{result:?}"
+        );
+        match pending.statsd.as_ref().unwrap() {
+            ServiceStateWrite::Queued {
+                atom_id,
+                payload,
+                depth_after,
+            } => {
+                assert_eq!(*atom_id, 99);
+                assert!(depth < 4800);
+                assert_eq!(*depth_after, depth + 1);
+                assert_eq!(&payload[3..11], &42_000_023u64.to_le_bytes());
+                assert_eq!(&payload[16..24], &[16, 16, 39, 0, 0, 1, 5, 1]);
+                let mut tail = &payload[24..];
+                for name in [PACKAGE, pending.service.as_str()] {
+                    assert_eq!(tail[0], 2);
+                    assert_eq!(&tail[1..5], &(name.len() as u32).to_le_bytes());
+                    tail = tail[5..].strip_prefix(name.as_bytes()).unwrap();
+                }
+                assert_eq!(tail, &[0, 1, 0, 0, 0]);
+            }
+            ServiceStateWrite::Dropped {
+                atom_id,
+                error,
+                elapsed_realtime_ns,
+            } => {
+                assert_eq!(depth, 4800);
+                assert_eq!(
+                    (*atom_id, *error, *elapsed_realtime_ns),
+                    (99, 1, 42_000_023)
+                );
+            }
+        }
     }
     Ok(())
 }

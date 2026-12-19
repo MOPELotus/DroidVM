@@ -401,6 +401,15 @@ fn report_local_services(e: &Engine) {
                 println!("local service startedCount={} processStartedServices={} startedUptimeMs={} callStart={}", period.count, stats.process_started_services, period.since_uptime_ms, start.call_start);
             }
         }
+        if let Some(outcome) = &start.statsd {
+            use droidvm_emu::service_start::ServiceStateWrite;
+            match outcome {
+                ServiceStateWrite::Queued { atom_id, payload, depth_after } =>
+                    println!("local service statsd queued atom={atom_id} bytes={} depth={depth_after}", payload.len()),
+                ServiceStateWrite::Dropped { atom_id, error, elapsed_realtime_ns } =>
+                    println!("local service statsd dropped atom={atom_id} error={error} elapsedNs={elapsed_realtime_ns}"),
+            }
+        }
         if let Some(op) = &start.operation {
             println!(
                 "local service OP_START_FOREGROUND uidState={} wallTimeMs={} outcome={:?}",

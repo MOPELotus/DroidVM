@@ -150,6 +150,7 @@ pub(super) fn queue(
         call_start: false,
         stats: None,
         operation: None,
+        statsd: None,
         item: StartItem {
             id: 1,
             intent,
@@ -171,7 +172,8 @@ pub(super) fn queue(
     super::stats::record(e, app)?;
     super::app_ops::start(e)?;
     super::stats::set_started(e)?;
+    super::statsd::write_start(e)?;
     Err(unsupported(
-        "FrameworkStatsLog.write(SERVICE_STATE_CHANGED) after ServiceState.setStarted",
+        "BatteryStatsService.noteServiceStartRunning after SERVICE_STATE_CHANGED",
     ))
 }

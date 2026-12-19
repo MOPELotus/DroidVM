@@ -40,6 +40,8 @@ pub struct StartPolicy {
     pub permissions_review_required: bool,
     pub process_memory: Option<ProcessMemory>,
     pub start_operation: Option<StartOperationPolicy>,
+    /// Number of pending system-server statsd commands immediately before enqueue.
+    pub statsd_queue_depth: Option<u32>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -59,6 +61,7 @@ pub struct PendingStart {
     pub call_start: bool,
     pub stats: Option<ServiceStats>,
     pub operation: Option<ForegroundOperation>,
+    pub statsd: Option<ServiceStateWrite>,
     pub item: StartItem,
 }
 
@@ -151,4 +154,20 @@ pub enum OperationOutcome {
     Started { elapsed_realtime_ms: u64 },
     Paused { elapsed_realtime_ms: u64 },
     Rejected { mode: StartOp },
+}
+
+/// Outcome of the first system-server statsd enqueue. A queued command owns
+/// the exact bytes copied by libstatssocket, prior to any socket transport.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ServiceStateWrite {
+    Queued {
+        atom_id: u32,
+        payload: Vec<u8>,
+        depth_after: u32,
+    },
+    Dropped {
+        atom_id: u32,
+        error: i32,
+        elapsed_realtime_ns: u64,
+    },
 }

@@ -1592,6 +1592,7 @@ mod tests {
     mod interface_calls;
     mod managed_constructors;
     mod math_random;
+    mod message_pool;
     mod monitors;
     mod object_equals_tests;
     mod path_element;

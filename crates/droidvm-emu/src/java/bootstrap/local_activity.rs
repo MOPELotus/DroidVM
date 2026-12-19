@@ -1,6 +1,7 @@
 //! A VM-private local Binder for an explicitly requested, uncached broadcast
 //! registry. It never connects to a driver or loads code from another APK.
 mod app_ops;
+mod battery;
 mod policy;
 mod registration;
 mod start;

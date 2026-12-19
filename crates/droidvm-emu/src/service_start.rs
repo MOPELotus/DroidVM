@@ -42,6 +42,7 @@ pub struct StartPolicy {
     pub start_operation: Option<StartOperationPolicy>,
     /// Number of pending system-server statsd commands immediately before enqueue.
     pub statsd_queue_depth: Option<u32>,
+    pub battery_stats_handler: Option<BatteryStatsHandler>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -62,6 +63,7 @@ pub struct PendingStart {
     pub stats: Option<ServiceStats>,
     pub operation: Option<ForegroundOperation>,
     pub statsd: Option<ServiceStateWrite>,
+    pub battery_start: Option<BatteryStart>,
     pub item: StartItem,
 }
 
@@ -170,4 +172,22 @@ pub enum ServiceStateWrite {
         error: i32,
         elapsed_realtime_ns: u64,
     },
+}
+
+/// Idle denotes a live system-server Handler with no outstanding work.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum BatteryStatsHandler {
+    Idle {},
+}
+
+/// The first service callback on the dedicated batterystats-handler queue.
+#[derive(Clone, Debug)]
+pub struct BatteryStart {
+    pub uid: u32,
+    pub package: String,
+    pub service: String,
+    pub elapsed_realtime_ms: u64,
+    pub uptime_ms: u64,
+    pub when_ms: u64,
 }

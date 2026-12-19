@@ -151,6 +151,7 @@ pub(super) fn queue(
         stats: None,
         operation: None,
         statsd: None,
+        battery_start: None,
         item: StartItem {
             id: 1,
             intent,
@@ -173,7 +174,8 @@ pub(super) fn queue(
     super::app_ops::start(e)?;
     super::stats::set_started(e)?;
     super::statsd::write_start(e)?;
+    super::battery::note_start_running(e)?;
     Err(unsupported(
-        "BatteryStatsService.noteServiceStartRunning after SERVICE_STATE_CHANGED",
+        "ActiveServices.bringUpServiceLocked after BatteryStatsService.noteServiceStartRunning",
     ))
 }

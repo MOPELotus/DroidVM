@@ -401,6 +401,9 @@ fn report_local_services(e: &Engine) {
                 println!("local service startedCount={} processStartedServices={} startedUptimeMs={} callStart={}", period.count, stats.process_started_services, period.since_uptime_ms, start.call_start);
             }
         }
+        if let Some(work) = &start.battery_start {
+            println!("local battery service start queued uid={} package={} service={} elapsedMs={} uptimeMs={} whenMs={}",work.uid,work.package,work.service,work.elapsed_realtime_ms,work.uptime_ms,work.when_ms);
+        }
         if let Some(outcome) = &start.statsd {
             use droidvm_emu::service_start::ServiceStateWrite;
             match outcome {

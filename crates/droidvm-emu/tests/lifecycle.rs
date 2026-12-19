@@ -871,6 +871,7 @@ fn start_policy(
         process_memory: None,
         start_operation: None,
         statsd_queue_depth: None,
+        battery_stats_handler: None,
     }
 }
 
@@ -1535,6 +1536,7 @@ fn service_state_statsd_enqueues_or_records_loss_before_battery_stats() -> Resul
         let pending = e.pending_service_start().unwrap();
         assert!(pending.stats.as_ref().unwrap().started.is_some());
         assert_eq!(pending.item.delivery_count, 0);
+        assert!(pending.battery_start.is_none());
         if depth > 4800 {
             assert!(matches!(result, Err(Error::DeviceProfile(_))));
             assert!(pending.statsd.is_none());
@@ -1575,6 +1577,39 @@ fn service_state_statsd_enqueues_or_records_loss_before_battery_stats() -> Resul
                 );
             }
         }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn battery_start_is_posted_to_the_system_handler_even_when_statsd_is_full() -> Result<()> {
+    use droidvm_emu::service_start::{BatteryStatsHandler, ProcessMemory, StartOp};
+    for depth in [0, 4800] {
+        let (mut e, app) = service_fixture()?;
+        creation_inputs(&mut e)?;
+        let mut policy = start_policy(StartOp::Default);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        policy.start_operation = Some(app_ops_policy());
+        policy.statsd_queue_depth = Some(depth);
+        policy.battery_stats_handler = Some(BatteryStatsHandler::Idle {});
+        e.configure_local_service_start(policy)?;
+        let result = start_probe(&mut e, app);
+        assert!(
+            matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(_))),
+            "{result:?}"
+        );
+        let pending = e.pending_service_start().unwrap();
+        let work = pending.battery_start.as_ref().unwrap();
+        assert_eq!(work.uid, 10000);
+        assert_eq!(work.package, PACKAGE);
+        assert_eq!(work.service, format!("{PACKAGE}.ProbeService"));
+        assert_eq!(
+            (work.elapsed_realtime_ms, work.uptime_ms, work.when_ms),
+            (42, 42, 42)
+        );
+        assert_eq!(pending.item.delivery_count, 0);
+        assert_eq!(e.take_due_looper_message()?, None);
     }
     Ok(())
 }

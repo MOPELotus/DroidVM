@@ -1563,3 +1563,30 @@ fn reference_get_reads_a_thread_local_entry_before_and_after_removal() {
     );
     assert!(dispatch(&mut e, 34, entry, get, 0).is_err());
 }
+
+#[test]
+fn jni_long_value_of_reads_all_bits_and_shares_only_cached_identities() {
+    use crate::java::boxed;
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let class = e.intern_class(boxed::LONG).unwrap();
+    let name = text(&mut e, "valueOf");
+    let descriptor = text(&mut e, "(J)Ljava/lang/Long;");
+    let id = dispatch(&mut e, 113, class, name, descriptor).unwrap();
+    let read = lookup(&mut e, class, "longValue", "()J").unwrap();
+    for value in [i64::MIN + 0x1234_5678, -129, -128, 127, 128, i64::MAX] {
+        let mut identities = HashSet::new();
+        for (slot, arg) in (114..=116).zip(argument_forms(&mut e, value as u64)) {
+            let handle = dispatch(&mut e, slot, class, id, arg).unwrap();
+            assert_eq!(
+                dispatch(&mut e, slot - 62, handle, read, 0).unwrap(),
+                value as u64
+            );
+            identities.insert(handle);
+        }
+        assert_eq!(
+            identities.len(),
+            if (-128..=127).contains(&value) { 1 } else { 3 }
+        );
+    }
+}

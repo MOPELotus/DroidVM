@@ -1,6 +1,7 @@
 //! ActiveServices.java:1525–1536,5740–5816. One first same-package
 //! service request. An already running caller does not set ServiceRecord.app.
 mod component;
+mod execution;
 use super::{field, invalid, start::unsupported, Engine, Error, Value};
 use crate::java::{bootstrap::trace, system_clock};
 use crate::service_start::BringUp;

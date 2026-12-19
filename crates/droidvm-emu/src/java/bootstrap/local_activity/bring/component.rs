@@ -69,6 +69,6 @@ pub(super) fn lookup(e: &mut Engine, app: u64) -> Result<u64, Error> {
         Some(true) => Err(unsupported(
             "tempAllowlistUidLocked before pending services",
         )),
-        Some(false) => Err(unsupported("realStartServiceLocked for ready process")),
+        Some(false) => super::execution::start(e),
     }
 }

@@ -875,6 +875,7 @@ fn start_policy(
         user_started: None,
         component_use: None,
         pending_finish_attach: None,
+        service_execution: None,
     }
 }
 
@@ -1675,6 +1676,72 @@ fn bring_up_checks_trace_then_started_user_before_notifying_package_manager() ->
         assert_eq!(state.start_elapsed_ns, (!trace).then_some(42_000_000));
         assert!(pending.host.is_none());
         assert_eq!(pending.item.delivery_count, 0);
+        assert_eq!(e.take_due_looper_message()?, None);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn first_service_execution_accounts_before_scheduling_its_timeout() -> Result<()> {
+    use droidvm_emu::service_start::{
+        BatteryStatsHandler, ComponentUse, ExecutionPolicy, ProcessMemory, StartOp,
+    };
+    for (killed, native, idle, expected) in [
+        (true, false, true, "killed service process"),
+        (false, true, true, "native AnrTimer"),
+        (false, false, false, "non-idle activity manager"),
+        (false, false, true, "updateLruProcessLocked"),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        creation_inputs(&mut e)?;
+        e.configure_activity_manager_trace_enabled(false)?;
+        let mut policy = start_policy(StartOp::Allowed);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        policy.start_operation = Some(app_ops_policy());
+        policy.statsd_queue_depth = Some(0);
+        policy.battery_stats_handler = Some(BatteryStatsHandler::Idle {});
+        policy.user_started = Some(true);
+        policy.component_use = Some(ComponentUse {
+            quarantined: false,
+            stopped: false,
+            package_handler_idle: true,
+        });
+        policy.pending_finish_attach = Some(false);
+        policy.service_execution = Some(ExecutionPolicy {
+            host_killed: killed,
+            anr_timer_service: native,
+            activity_handler_idle: idle,
+        });
+        e.configure_local_service_start(policy)?;
+        let err = start_probe(&mut e, app).unwrap_err();
+        assert!(err.to_string().contains(expected), "{err:?}");
+        let pending = e.pending_service_start().unwrap();
+        assert_eq!(pending.item.delivery_count, 0);
+        if killed {
+            assert!(pending.host.is_none() && pending.execution.is_none());
+            continue;
+        }
+        assert_eq!(pending.host.as_ref(), Some(&pending.item.caller));
+        let exec = pending.execution.as_ref().unwrap();
+        assert_eq!(exec.process_state_on_request, 2);
+        assert_eq!(
+            (exec.restart_uptime_ms, pending.last_activity_uptime_ms),
+            (42, 42)
+        );
+        assert_eq!(exec.executing.count, 1);
+        assert_eq!(exec.executing.since_uptime_ms, 42);
+        assert_eq!(exec.executing.memory_factor, 0);
+        assert!(exec.execute_fg);
+        if native || !idle {
+            assert!(exec.timeout.is_none() && exec.executing_start_ms.is_none());
+            assert_eq!(exec.execute_nesting, 0);
+        } else {
+            let timer = exec.timeout.as_ref().unwrap();
+            assert_eq!((timer.what, timer.when_ms), (12, 20_042));
+            assert_eq!(exec.executing_start_ms, Some(42));
+            assert_eq!(exec.execute_nesting, 1);
+        }
         assert_eq!(e.take_due_looper_message()?, None);
     }
     Ok(())

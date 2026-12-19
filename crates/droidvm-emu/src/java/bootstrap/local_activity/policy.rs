@@ -153,6 +153,7 @@ pub(super) fn queue(
         statsd: None,
         battery_start: None,
         host: None,
+        execution: None,
         bring_up: None,
         item: StartItem {
             id: 1,

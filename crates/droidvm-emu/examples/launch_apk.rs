@@ -405,6 +405,12 @@ fn report_local_services(e: &Engine) {
                 println!("local service startedCount={} processStartedServices={} startedUptimeMs={} callStart={}", period.count, stats.process_started_services, period.since_uptime_ms, start.call_start);
             }
         }
+        if let Some(exec) = &start.execution {
+            println!(
+                "local service executeNesting={} timeout={:?}",
+                exec.execute_nesting, exec.timeout
+            );
+        }
         if let Some(state) = &start.bring_up {
             if let Some(work) = &state.hibernation_check {
                 println!(

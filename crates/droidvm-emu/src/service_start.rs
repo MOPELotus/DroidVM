@@ -48,6 +48,7 @@ pub struct StartPolicy {
     pub component_use: Option<ComponentUse>,
     /// ProcessRecord.mPendingFinishAttach at the service lookup.
     pub pending_finish_attach: Option<bool>,
+    pub service_execution: Option<ExecutionPolicy>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -71,6 +72,7 @@ pub struct PendingStart {
     pub battery_start: Option<BatteryStart>,
     /// The service host is assigned during realStartServiceLocked.
     pub host: Option<Process>,
+    pub execution: Option<CreateExecution>,
     pub bring_up: Option<BringUp>,
     pub item: StartItem,
 }
@@ -242,5 +244,36 @@ pub struct ComponentUse {
 pub struct HibernationCheck {
     pub package: String,
     pub user_id: u32,
+    pub when_ms: u64,
+}
+
+/// First execution on an existing process. No previously running or bound
+/// services, no background start privileges and no other executing service.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExecutionPolicy {
+    pub host_killed: bool,
+    pub anr_timer_service: bool,
+    pub activity_handler_idle: bool,
+}
+
+/// First foreground execution, before scheduling the guest service callback.
+/// Execution accounting starts before the timeout and nesting increment.
+#[derive(Clone, Debug)]
+pub struct CreateExecution {
+    pub process_state_on_request: i32,
+    pub restart_uptime_ms: u64,
+    pub executing: AccountingPeriod,
+    pub execute_fg: bool,
+    pub timeout: Option<ServiceTimeout>,
+    pub execute_nesting: i32,
+    pub executing_start_ms: Option<u64>,
+}
+
+/// A message pending on the system activity manager handler, keyed by the
+/// hosting process. It is never inserted into the application's main queue.
+#[derive(Clone, Debug)]
+pub struct ServiceTimeout {
+    pub what: i32,
     pub when_ms: u64,
 }

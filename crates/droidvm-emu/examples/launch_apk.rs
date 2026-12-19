@@ -79,6 +79,10 @@ struct Guest {
     app_trace_enabled: Option<bool>,
     perfetto_sdk_tracing_v2: Option<bool>,
     database_trace_enabled: Option<bool>,
+    #[serde(default)]
+    detached_cached_binders: Vec<DetachedBinder>,
+    launcher_apps_cache_index: Option<i32>,
+    user_manager_cache_index: Option<i32>,
     missing_appops_cache_index: Option<i32>,
     #[serde(default)]
     provider_callbacks: bool,
@@ -220,6 +224,12 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     if let Some(debuggable) = g.build_debuggable {
         e.configure_build_debuggable(debuggable)?;
     }
+    if let Some(slot) = g.launcher_apps_cache_index {
+        e.bind_launcher_apps_service(slot)?;
+    }
+    if let Some(slot) = g.user_manager_cache_index {
+        e.bind_user_manager_service(slot)?;
+    }
     if let Some(slot) = g.missing_appops_cache_index {
         e.bind_cached_service_index("appops", slot)?;
         e.register_missing_cached_service("appops")?;
@@ -339,16 +349,20 @@ fn run(
         .context("attach_application_context")?;
     e.publish_primary_application(at, pkg, context, app)
         .context("publish_primary_application")?;
+    let binders = detached_binders(&mut e, &g.detached_cached_binders)?;
     if let Some(ref inputs) = g.uncached_broadcast_registry {
         let actions = |names: &[String]| names.iter().map(|s| s.encode_utf16().collect()).collect();
-        e.install_local_broadcast_service(
+        e.install_local_broadcast_service_with_binders(
             inputs.require_explicit_export,
             droidvm_emu::broadcast::registry::StickyActions {
                 all_users: actions(&inputs.all_user_sticky_actions),
                 current_user: actions(&inputs.current_user_sticky_actions),
             },
+            &binders,
         )
         .context("install_local_broadcast_service")?;
+    } else if !binders.is_empty() {
+        e.init_binder_service_cache(&binders)?;
     }
     if let Some(ref policy) = g.local_service_start {
         e.configure_local_service_start(policy.clone())
@@ -668,5 +682,41 @@ fn primary_storage_requires_an_explicit_package_scoped_response() -> Result<()> 
     let mut e = Engine::new()?;
     let error = configure_guest(&mut e, &guest, "org.example.unbound").unwrap_err();
     assert_eq!(error.to_string(), "configure_primary_storage");
+    Ok(())
+}
+
+// Explicit guest Binder objects without attached owners. These exercise
+// Stub.asInterface proxy construction and never handle remote requests.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum DetachedBinder {
+    LauncherApps,
+    User,
+}
+
+fn detached_binders(e: &mut Engine, inputs: &[DetachedBinder]) -> Result<Vec<(u64, u64)>> {
+    let mut names = std::collections::HashSet::new();
+    let mut entries = Vec::new();
+    for input in inputs {
+        let (name, descriptor) = match input {
+            DetachedBinder::LauncherApps => ("launcherapps", "android.content.pm.ILauncherApps"),
+            DetachedBinder::User => ("user", "android.os.IUserManager"),
+        };
+        ensure!(names.insert(name), "duplicate detached Binder");
+        let key = e.new_string(name)?;
+        let desc = e.new_string(descriptor)?;
+        entries.push((key, e.new_local_binder(desc)?));
+    }
+    Ok(entries)
+}
+
+#[test]
+fn detached_binders_are_explicit_and_cannot_replace_activity() -> Result<()> {
+    let guest: Guest = serde_json::from_str(include_str!("launch_guest.json"))?;
+    assert!(guest.detached_cached_binders.is_empty());
+    assert!(guest.launcher_apps_cache_index.is_none());
+    assert!(serde_json::from_str::<DetachedBinder>(r#""activity""#).is_err());
+    let inputs: Vec<DetachedBinder> = serde_json::from_str(r#"["launcherapps","user"]"#)?;
+    assert_eq!(inputs.len(), 2);
     Ok(())
 }

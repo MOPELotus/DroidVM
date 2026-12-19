@@ -164,6 +164,17 @@ impl Engine {
         require_explicit: bool,
         sticky: StickyActions,
     ) -> Result<u64, Error> {
+        self.install_local_broadcast_service_with_binders(require_explicit, sticky, &[])
+    }
+
+    /// Publish the activity service and the other process startup Binders in
+    /// one `ServiceManager` cache initialization. No other interface is attached.
+    pub fn install_local_broadcast_service_with_binders(
+        &mut self,
+        require_explicit: bool,
+        sticky: StickyActions,
+        others: &[(u64, u64)],
+    ) -> Result<u64, Error> {
         if self.java_methods.local_activity.is_some() || crate::jni::pending(self).is_some() {
             return Err(invalid());
         }
@@ -187,7 +198,9 @@ impl Engine {
         })
         .and_then(|id| {
             local_binder(self, id, DESCRIPTOR)?;
-            self.init_binder_service_cache(&[(name, id)])?;
+            let mut entries = vec![(name, id)];
+            entries.extend_from_slice(others);
+            self.init_binder_service_cache(&entries)?;
             Ok(id)
         });
         match result {

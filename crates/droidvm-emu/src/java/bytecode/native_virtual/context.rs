@@ -618,5 +618,6 @@ mod activity;
 mod cache_dir;
 mod database_path;
 mod foreground;
+mod launcher_apps;
 mod services;
 mod user_manager;

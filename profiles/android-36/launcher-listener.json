@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 LauncherApps.java:2038–2176 and IOnAppsChangedListener.aidl:27–39. Local listener construction follows system/tools/aidl generate_java_binder.cpp:277–317,1087–1113 and hiddenapi-greylist:108. No registration, callback delivery or remote transactions.",
+  "classes": [
+    {
+      "name": "android/content/pm/IOnAppsChangedListener",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/IOnAppsChangedListener.aidl",
+      "source_sha256": "a4ea0fe87c8772985e89c5479280f9c2fcd6bfa88a54057615d7aa517af1218e",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/IOnAppsChangedListener$Stub",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/IOnAppsChangedListener.aidl",
+      "source_sha256": "a4ea0fe87c8772985e89c5479280f9c2fcd6bfa88a54057615d7aa517af1218e",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/content/pm/IOnAppsChangedListener"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DESCRIPTOR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "constant": "android.content.pm.IOnAppsChangedListener"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/LauncherApps$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/LauncherApps.java",
+      "source_sha256": "8c76a0f76c6e09197afc65c248e8332f11b6fa1a9644de6e8731469ee3012925",
+      "parent": "android/content/pm/IOnAppsChangedListener$Stub",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/content/pm/LauncherApps;",
+          "flags": 4112
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

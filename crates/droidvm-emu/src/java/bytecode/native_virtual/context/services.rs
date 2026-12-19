@@ -8,6 +8,28 @@ const INITIALIZING: i32 = 1;
 const READY: i32 = 2;
 const NOT_FOUND: i32 = 3;
 
+// Android 16 Context.java:4647,4689,4720,4918,5471,5949,5959,5987.
+// Only name public constants. Guest-supplied strings may contain private data.
+pub(super) fn missing_binding(key: &[u16]) -> Error {
+    for (value, constant) in [
+        ("activity", "ACTIVITY_SERVICE"),
+        ("power", "POWER_SERVICE"),
+        ("window", "WINDOW_SERVICE"),
+        ("statusbar", "STATUS_BAR_SERVICE"),
+        ("input_method", "INPUT_METHOD_SERVICE"),
+        ("user", "USER_SERVICE"),
+        ("launcherapps", "LAUNCHER_APPS_SERVICE"),
+        ("role", "ROLE_SERVICE"),
+    ] {
+        if key.iter().copied().eq(value.encode_utf16()) {
+            return Error::JavaLinkingUnavailable(format!(
+                "missing Context.{constant} cache binding"
+            ));
+        }
+    }
+    Error::JavaLinkingUnavailable("unknown system service cache binding".into())
+}
+
 impl Engine {
     /// Register a constructor once for an explicitly bound cache slot.
     pub fn register_cached_service_factory(
@@ -162,6 +184,28 @@ mod tests {
         );
         e.new_string("example service")
     }
+    #[test]
+    fn missing_bindings_name_only_exact_public_constants() {
+        let (mut e, _, _, _, _, ctx) = context_fixture();
+        for (value, reason) in [
+            (
+                "launcherapps",
+                "missing Context.LAUNCHER_APPS_SERVICE cache binding",
+            ),
+            ("user", "missing Context.USER_SERVICE cache binding"),
+            ("activity", "missing Context.ACTIVITY_SERVICE cache binding"),
+            ("user\0private", "unknown system service cache binding"),
+            ("LauncherApps", "unknown system service cache binding"),
+        ] {
+            let name = e.new_string(value).unwrap();
+            assert!(
+                matches!(cached_service(&mut e,ctx,&[Register::Reference(name)]),Err(Error::JavaLinkingUnavailable(s)) if s==reason)
+            );
+        }
+        let (_, gates) = fields(&mut e, ctx);
+        assert_eq!(state(&e, gates, 0).unwrap(), NEW);
+    }
+
     #[test]
     fn missing_service_logs_a_guest_warning_per_attempt_and_retries() {
         let (mut e, _, _, _, _, ctx) = context_fixture();

@@ -399,15 +399,10 @@ fn cached_service(e: &mut Engine, id: u64, args: &[Register]) -> Result<u64, Err
             ))
         }
     };
-    let index = *e.cached_service_indices.get(key.as_ref()).ok_or_else(|| {
-        // Report a known public service constant without logging arbitrary guest strings.
-        let reason = if key.iter().copied().eq("activity".encode_utf16()) {
-            "missing Context.ACTIVITY_SERVICE cache binding"
-        } else {
-            "unknown system service cache binding"
-        };
-        Error::JavaLinkingUnavailable(reason.into())
-    })?;
+    let index = *e
+        .cached_service_indices
+        .get(key.as_ref())
+        .ok_or_else(|| services::missing_binding(&key))?;
     let cache = read_ref(e, id, IMPL, "mServiceCache", "[Ljava/lang/Object;")?;
     let gates = read_ref(e, id, IMPL, "mServiceInitializationStateArray", "[I")?;
     services::resolve(e, id, index, cache, gates)

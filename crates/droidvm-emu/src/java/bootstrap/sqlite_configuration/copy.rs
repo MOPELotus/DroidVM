@@ -196,12 +196,12 @@ mod tests {
         let mut e = engine();
         let path = e.new_string(":memory:").unwrap();
         let source = e.new_sqlite_configuration(path, 0).unwrap();
-        let other = copy(&mut e, source).unwrap();
+        let other = e.copy_sqlite_configuration(source).unwrap();
         assert!(e.sqlite_is_in_memory(other).unwrap());
         let copied = reference(&e, other, "perConnectionSql", LIST).unwrap();
         assert_eq!(mod_count(&e, copied), Value::Int(2));
-        assert!(copy(&mut e, path).is_err());
-        let Err(Error::UncaughtJavaException { object }) = copy(&mut e, 0) else {
+        assert!(e.copy_sqlite_configuration(path).is_err());
+        let Err(Error::UncaughtJavaException { object }) = e.copy_sqlite_configuration(0) else {
             panic!()
         };
         assert_eq!(

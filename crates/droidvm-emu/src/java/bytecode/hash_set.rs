@@ -11,7 +11,7 @@ mod iteration;
 pub(in crate::java) use iteration::Iterations;
 pub(in crate::java) mod linked;
 pub(in crate::java) mod snapshot;
-use super::Returned;
+use super::{cow::singleton, Returned};
 use crate::java::{
     arrays,
     constructors::throwable,
@@ -143,6 +143,7 @@ fn order_of_collection(e: &mut Engine, collection: u64) -> Result<Vec<u64>, Erro
     }
     match class.as_str() {
         "java/util/Collections$EmptyList" => return Ok(Vec::new()),
+        singleton::LIST => return Ok(vec![singleton::element(e, collection)?]),
         SET | linked::CLASS | "java/util/Collections$EmptySet" => {
             return snapshot::elements(e, collection)
         }

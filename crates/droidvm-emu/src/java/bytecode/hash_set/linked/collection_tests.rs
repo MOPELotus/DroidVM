@@ -175,3 +175,30 @@ fn fixed_list_view_is_copied_once_and_empty_singletons_give_empty_sets() {
         assert_eq!(snapshot::elements(&e, id).unwrap(), [] as [u64; 0]);
     }
 }
+
+#[test]
+fn singleton_lists_are_collection_sources_even_when_the_element_is_null() {
+    use crate::java::bytecode::{cow::singleton, file_jni_tests};
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let hash = bootstrap::new_default(&mut e, SET, "Ljava/util/HashSet;").unwrap();
+    let class = e.intern_class(SET).unwrap();
+    let add = file_jni_tests::method(&mut e, class, "addAll", "(Ljava/util/Collection;)Z");
+    let item = e.new_string("only").unwrap();
+    for element in [item, 0] {
+        let Returned::Reference(source) =
+            singleton::factory(&mut e, &[Register::Reference(element)]).unwrap()
+        else {
+            panic!()
+        };
+        let linked = copy(&mut e, source).unwrap();
+        assert_eq!(snapshot::elements(&e, linked).unwrap(), [element]);
+        for expected in [1, 0] {
+            assert_eq!(
+                file_jni_tests::call(&mut e, 37, &[hash, add, source]),
+                expected
+            );
+        }
+    }
+    assert_eq!(snapshot::elements(&e, hash).unwrap(), [item, 0]);
+}

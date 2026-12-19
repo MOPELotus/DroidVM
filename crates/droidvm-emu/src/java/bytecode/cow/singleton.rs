@@ -9,7 +9,7 @@ use crate::java::{
 
 pub(super) const ABSTRACT: &str = "java/util/AbstractCollection";
 pub(super) const EMPTY: &str = "java/util/Collections$EmptyList";
-pub(super) const LIST: &str = "java/util/Collections$SingletonList";
+pub(in crate::java::bytecode) const LIST: &str = "java/util/Collections$SingletonList";
 pub(super) const ITER: &str = "java/util/Collections$1";
 pub(super) const DESC: &str = "(Ljava/lang/Object;)Ljava/util/List;";
 const OBJECT: &str = "Ljava/lang/Object;";
@@ -77,8 +77,12 @@ fn read(e: &mut Engine, id: u64, owner: &str, name: &str) -> Result<u64, Error> 
     Ok(value)
 }
 
+pub(in crate::java::bytecode) fn element(e: &mut Engine, id: u64) -> Result<u64, Error> {
+    read(e, id, LIST, "element")
+}
+
 pub(super) fn iterator(e: &mut Engine, id: u64) -> Result<Returned, Error> {
-    let element = read(e, id, LIST, "element")?;
+    let element = element(e, id)?;
     classes::initialize_engine(e, ITER, e.current_tid)?;
     let it = construct(e, &[ITER], |e, id, _| {
         assign(e, id, ITER, "val$e", OBJECT, Value::Reference(element))?;

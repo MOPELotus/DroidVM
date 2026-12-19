@@ -6,7 +6,7 @@
 #include <time.h>
 #include "sqlite3.h"
 
-enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING, BIND_FIRST_TEXT, COLUMN_NAME, CHANGES, COLUMN_COUNT, STEP, COLUMN, RESET_CURSOR, BIND_NULL, BIND_TEXT };
+enum Action { PREPARE, FINALIZE, RESET, EXECUTE, PRAGMA, LONG, STRING, BIND_FIRST_TEXT, COLUMN_NAME, CHANGES, COLUMN_COUNT, STEP, COLUMN, RESET_CURSOR, BIND_NULL, BIND_TEXT, BIND_LONG, BIND_DOUBLE, BIND_BLOB };
 
 static int prepare(sqlite3 *db, const void *sql, int bytes, uint64_t *out) {
     sqlite3_stmt *statement = NULL;
@@ -87,6 +87,23 @@ static int run_statement(sqlite3 *db, int action, sqlite3_stmt *stmt,
     if (action == BIND_FIRST_TEXT || action == BIND_TEXT) {
         int slot = action == BIND_FIRST_TEXT ? 1 : index;
         return sqlite3_bind_text16(stmt, slot, sql, bytes, SQLITE_TRANSIENT);
+    }
+    // Android 16 android_database_SQLiteConnection.cpp:521–542,558–570.
+    // The guest ABI carries scalars as eight little-endian bytes.
+    if (action == BIND_LONG) {
+        sqlite3_int64 value;
+        if (bytes != sizeof(value)) return SQLITE_MISUSE;
+        memcpy(&value, sql, sizeof(value));
+        return sqlite3_bind_int64(stmt, index, value);
+    }
+    if (action == BIND_DOUBLE) {
+        double value;
+        if (bytes != sizeof(value)) return SQLITE_MISUSE;
+        memcpy(&value, sql, sizeof(value));
+        return sqlite3_bind_double(stmt, index, value);
+    }
+    if (action == BIND_BLOB) {
+        return sqlite3_bind_blob(stmt, index, sql, bytes, SQLITE_TRANSIENT);
     }
     if (action == COLUMN_COUNT) {
         out[0] = sqlite3_column_count(stmt);

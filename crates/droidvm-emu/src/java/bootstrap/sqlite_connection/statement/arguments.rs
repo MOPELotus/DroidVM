@@ -1,8 +1,8 @@
 //! Android 16 SQLiteConnection.java:1036–1047,1236–1276 and
-//! DatabaseUtils.java:420–434. Selection arguments arrive as strings or nulls.
+//! DatabaseUtils.java:420–434. Use the runtime class of each bind argument.
 use super::{db, log, objects, ptr, throwable, Engine, Error, PREPARED};
 use crate::{
-    java::{arrays, assignability},
+    java::{arrays, assignability, instances::Construction, values::Value},
     strings,
 };
 
@@ -60,20 +60,63 @@ impl Bindings {
             Self::Array(args) => {
                 for i in 0..count {
                     let value = arrays::get_reference(e, args, i)?;
-                    let text = if value == 0 {
-                        None
-                    } else if strings::is_string(e, value) {
-                        Some(strings::contents(e, value)?)
-                    } else {
-                        return Err(Error::JavaLinkingUnavailable(
-                            "non-string SQLite selection argument".into(),
-                        ));
-                    };
-                    e.sqlite_bind_text(database, handle, i + 1, text.as_deref())?;
+                    bind_value(e, database, handle, i + 1, value)?;
                 }
                 Ok(())
             }
             Self::Empty => Ok(()),
         }
     }
+}
+
+fn bind_value(e: &mut Engine, db: u64, stmt: u64, index: i32, value: u64) -> Result<(), Error> {
+    if value == 0 {
+        return e.sqlite_bind_text(db, stmt, index, None);
+    }
+    if strings::is_string(e, value) {
+        return e.sqlite_bind_text(db, stmt, index, Some(&strings::contents(e, value)?));
+    }
+    if arrays::descriptor(e, value) == Some("[B") {
+        let data = arrays::primitive_bytes(e, value)?.to_vec();
+        return e.sqlite_bind_blob(db, stmt, index, &data);
+    }
+    let invalid = || Error::InvalidJavaObject("invalid SQLite bind argument".into());
+    let instance = e
+        .java_instances
+        .values
+        .get(&value)
+        .filter(|obj| obj.construction == Construction::Complete)
+        .ok_or_else(invalid)?;
+    let kind = match instance.class.as_str() {
+        "java/lang/Byte" => "B",
+        "java/lang/Short" => "S",
+        "java/lang/Integer" => "I",
+        "java/lang/Long" => "J",
+        "java/lang/Boolean" => "Z",
+        "java/lang/Float" => "F",
+        "java/lang/Double" => "D",
+        _ => {
+            let text = crate::java::bytecode::object_text(e, value)?;
+            return e.sqlite_bind_text(db, stmt, index, Some(&strings::contents(e, text)?));
+        }
+    };
+    let field = instance
+        .fields
+        .get(&(instance.class.clone(), "value".into(), kind.into()))
+        .ok_or_else(invalid)?;
+    let number = match *field {
+        Value::Byte(n) => i64::from(n),
+        Value::Short(n) => i64::from(n),
+        Value::Int(n) => i64::from(n),
+        Value::Long(n) => n,
+        Value::Boolean(b) => i64::from(b),
+        Value::FloatBits(bits) => {
+            return e.sqlite_bind_double(db, stmt, index, f64::from(f32::from_bits(bits)))
+        }
+        Value::DoubleBits(bits) => {
+            return e.sqlite_bind_double(db, stmt, index, f64::from_bits(bits))
+        }
+        _ => return Err(invalid()),
+    };
+    e.sqlite_bind_long(db, stmt, index, number)
 }

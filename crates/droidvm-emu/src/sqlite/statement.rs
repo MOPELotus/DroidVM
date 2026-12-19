@@ -30,6 +30,9 @@ enum Action {
     ResetCursor,
     BindNull,
     BindText,
+    BindLong,
+    BindDouble,
+    BindBlob,
 }
 
 impl Engine {
@@ -51,6 +54,18 @@ impl Engine {
         sql: &[u16],
         index: i32,
     ) -> Result<[u64; 3], Error> {
+        self.statement_input(db, action, ptr, sql, &[], index)
+    }
+
+    fn statement_input(
+        &mut self,
+        db: u64,
+        action: Action,
+        ptr: u64,
+        sql: &[u16],
+        raw: &[u8],
+        index: i32,
+    ) -> Result<[u64; 3], Error> {
         let api = self
             .sqlite
             .ok_or_else(|| Error::Elf("missing guest SQLite library".into()))?;
@@ -58,7 +73,10 @@ impl Engine {
         if sql.len() > crate::strings::MAX_UNITS {
             return Err(Error::InvalidJavaObject("SQLite statement too long".into()));
         }
-        let bytes = (sql.len() * 2) as u64;
+        if raw.len() > i32::MAX as usize {
+            return Err(Error::InvalidJavaObject("SQLite argument too long".into()));
+        }
+        let bytes = (sql.len() * 2 + raw.len()) as u64;
         let out = heap::allocate(self, 26 + bytes)?
             .ok_or_else(|| Error::Elf("SQLite statement allocation failed".into()))?;
         let result = (|| {
@@ -74,6 +92,8 @@ impl Engine {
                     .flat_map(u16::to_le_bytes)
                     .collect();
                 self.write(out + 24, &buf)?;
+            } else if !raw.is_empty() {
+                self.write(out + 24, raw)?;
             }
             let rc = self.sqlite_call(
                 api.statement,
@@ -206,6 +226,44 @@ impl Engine {
             .map(drop)
     }
 
+    // Android 16 android_database_SQLiteConnection.cpp:521–542,558–570.
+    pub(crate) fn sqlite_bind_long(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        index: i32,
+        value: i64,
+    ) -> Result<(), Error> {
+        self.statement_input(db, Action::BindLong, ptr, &[], &value.to_le_bytes(), index)
+            .map(drop)
+    }
+    pub(crate) fn sqlite_bind_double(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        index: i32,
+        value: f64,
+    ) -> Result<(), Error> {
+        self.statement_input(
+            db,
+            Action::BindDouble,
+            ptr,
+            &[],
+            &value.to_le_bytes(),
+            index,
+        )
+        .map(drop)
+    }
+    pub(crate) fn sqlite_bind_blob(
+        &mut self,
+        db: u64,
+        ptr: u64,
+        index: i32,
+        value: &[u8],
+    ) -> Result<(), Error> {
+        self.statement_input(db, Action::BindBlob, ptr, &[], value, index)
+            .map(drop)
+    }
     pub(crate) fn sqlite_execute(
         &mut self,
         db: u64,

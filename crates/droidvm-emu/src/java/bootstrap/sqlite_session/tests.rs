@@ -11,6 +11,80 @@ const SUPPLIER: &str = "android/database/sqlite/SQLiteDatabase$$VmSessionSupplie
 
 #[test]
 #[ignore = "run tests/sqlite/build.sh first"]
+fn binds_storage_classes_without_stringifying_numbers_or_binary_buffers() {
+    use crate::java::{
+        arrays,
+        bootstrap::{boolean, cursor_window as window},
+        boxed,
+    };
+    let (mut e, db) = memory_database();
+    let sql = e
+        .new_string("SELECT ?1,?2,?3,?4,?5,?6, typeof(?6), ?6=1.25")
+        .unwrap();
+    let name = e.new_string("numbers").unwrap();
+    let id = window::new(&mut e, name, 4096).unwrap();
+    let request = WindowRequest {
+        id,
+        start: 0,
+        required: 0,
+        count_all: true,
+    };
+    let args = arrays::allocate(&mut e, DATABASE, "[Ljava/lang/Object;", 6).unwrap();
+    let double = construct(
+        &mut e,
+        &["java/lang/Number", "java/lang/Double"],
+        |e, id, owner| {
+            if owner == "java/lang/Number" {
+                return Ok(());
+            }
+            assign(
+                e,
+                id,
+                owner,
+                "value",
+                "D",
+                Value::DoubleBits(1.25_f64.to_bits()),
+            )
+        },
+    )
+    .unwrap();
+    let values = [
+        boxed::new_long(&mut e, i64::MIN).unwrap(),
+        boxed::new_integer(&mut e, -17).unwrap(),
+        boolean::value_of(&mut e, true).unwrap(),
+        e.new_byte_array(&[0, 255, 1]).unwrap(),
+        e.new_byte_array(&[]).unwrap(),
+        double,
+    ];
+    for (index, value) in values.into_iter().enumerate() {
+        arrays::put_reference(&mut e, args, index as i32, value).unwrap();
+    }
+    assert_eq!(
+        execute_for_cursor_window(&mut e, db, sql, args, true, request).unwrap(),
+        1
+    );
+    for (col, n) in [(0, i64::MIN), (1, -17), (2, 1), (7, 1)] {
+        assert_eq!(window::get_type(&mut e, id, 0, col).unwrap(), 1);
+        assert_eq!(window::get_long(&mut e, id, 0, col).unwrap(), n);
+    }
+    for (col, expected) in [(3, &[0, 255, 1][..]), (4, &[][..])] {
+        assert_eq!(window::get_type(&mut e, id, 0, col).unwrap(), 4);
+        let value = window::get_blob(&mut e, id, 0, col).unwrap();
+        assert_eq!(arrays::primitive_bytes(&e, value).unwrap(), expected);
+    }
+    assert_eq!(window::get_type(&mut e, id, 0, 5).unwrap(), 2);
+    let kind = window::get_string(&mut e, id, 0, 6).unwrap();
+    assert!(crate::strings::contents(&e, kind)
+        .unwrap()
+        .iter()
+        .copied()
+        .eq("real".encode_utf16()));
+    window::close(&mut e, id).unwrap();
+    super::super::sqlite_database::close(&mut e, db).unwrap();
+}
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh first"]
 fn selection_arguments_rebind_cached_window_queries_after_an_arity_error() {
     use crate::java::{arrays, bootstrap::cursor_window as window, constructors::throwable};
     let (mut e, db) = memory_database();

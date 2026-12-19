@@ -1,6 +1,8 @@
 //! Android 16 LP64 standard-stream layout and raw stream callbacks.
 //! The three descriptors are virtual pipes: stdin is memory-fed; outputs are captured.
 pub(crate) mod formatted;
+#[cfg(test)]
+mod import_tests;
 mod scan;
 use crate::{clocks, Engine, Error};
 use std::collections::VecDeque;
@@ -30,7 +32,20 @@ struct OpenFile {
 pub fn is_data(name: &str) -> bool {
     matches!(name, "__sF" | "stdin" | "stdout" | "stderr")
 }
+// Bionic stdio.cpp:247–269,631–668,1067–1079. AArch64 has 64-bit
+// long, off_t and off64_t. Guest streams are unbuffered and serialized.
+fn canonical(name: &str) -> &str {
+    match name {
+        "fopen64" => "fopen",
+        "fseek" | "fseeko64" => "fseeko",
+        "ftell" | "ftello64" => "ftello",
+        "fflush_unlocked" => "fflush",
+        _ => name,
+    }
+}
+
 pub fn supports(name: &str) -> bool {
+    let name = canonical(name);
     matches!(
         name,
         "__sread"
@@ -301,10 +316,14 @@ fn fgets(engine: &mut Engine) -> Result<(), Error> {
 fn fflush(engine: &mut Engine) -> Result<(), Error> {
     ensure(engine)?;
     let pointer = engine.reg(0)?;
-    // A null stream flushes every open output stream; this model writes
-    // through, so both cases succeed without touching guest memory.
+    // A null stream flushes all outputs. Bionic rejects an explicit
+    // input-only stream even when there are no pending output bytes.
     if pointer != 0 {
         stream_fd(engine, pointer)?;
+        let flags = u32::from_le_bytes(engine.read(pointer + 16, 4)?.try_into().unwrap());
+        if flags & (0x08 | 0x10) == 0 {
+            return clocks::failure(engine, 9);
+        }
     }
     engine.set_ret(0)
 }
@@ -365,6 +384,7 @@ fn known_file(engine: &Engine, pointer: u64) -> bool {
 }
 
 pub fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
+    let name = canonical(name);
     if matches!(name, "sscanf" | "vsscanf") {
         return scan::scan(engine, name == "vsscanf");
     }

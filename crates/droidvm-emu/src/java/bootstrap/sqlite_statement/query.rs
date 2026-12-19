@@ -8,7 +8,7 @@ use crate::java::bootstrap::cursor_window;
 const QUERY: &str = "android/database/sqlite/SQLiteQuery";
 
 pub(in crate::java::bootstrap) fn new(e: &mut Engine, db: u64, sql: u64) -> Result<u64, Error> {
-    program(e, db, sql, QUERY)
+    program(e, db, sql, QUERY, 0)
 }
 
 pub(in crate::java::bootstrap) fn columns(e: &Engine, query: u64) -> Result<u64, Error> {

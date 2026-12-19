@@ -281,7 +281,7 @@ fn version_queries_reuse_primary_and_nested_calls_borrow_once() {
     let set = prepare(&mut e, db, write, false).unwrap();
     let empty = reference(&e, set, "columnNames", "[Ljava/lang/String;").unwrap();
     assert_eq!(arrays::length(&e, empty).unwrap(), 0);
-    execute_for_changed_row_count(&mut e, db, write, false).unwrap();
+    execute_for_changed_row_count(&mut e, db, write, false, 0).unwrap();
     assert_eq!(execute_for_long(&mut e, db, read, true).unwrap(), 42);
     assert_eq!(count(&e, session).unwrap(), 1);
     assert_eq!(
@@ -344,7 +344,7 @@ fn nested_transactions_propagate_rollback_reuse_records_and_release_the_pool() {
         let write = e
             .new_string(&format!("PRAGMA user_version={value}"))
             .unwrap();
-        execute_for_changed_row_count(&mut e, db, write, false).unwrap();
+        execute_for_changed_row_count(&mut e, db, write, false, 0).unwrap();
         assert_eq!(execute_for_long(&mut e, db, read, true).unwrap(), value);
         if child {
             set_transaction_successful(&mut e, db).unwrap();

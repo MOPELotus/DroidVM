@@ -1,6 +1,6 @@
 //! Android 16 SQLiteProgram.java:32–115,191–195,209–212.
 //! SQLiteStatement.java:31–35,64–75,107–118. Calls from `SQLiteDatabase`
-//! with no supplied arguments and no cancellation signal.
+//! with no cancellation signal.
 use super::{
     class_value::store,
     sqlite_database::{
@@ -103,10 +103,42 @@ fn prepare(e: &mut Engine, db: u64, sql: u64) -> Result<(bool, u64, i32), Error>
 }
 
 pub(super) fn new(e: &mut Engine, db: u64, sql: u64) -> Result<u64, Error> {
-    program(e, db, sql, STATEMENT)
+    new_with_args(e, db, sql, 0)
 }
 
-fn program(e: &mut Engine, db: u64, sql: u64, leaf: &str) -> Result<u64, Error> {
+pub(super) fn new_with_args(e: &mut Engine, db: u64, sql: u64, input: u64) -> Result<u64, Error> {
+    program(e, db, sql, STATEMENT, input)
+}
+
+// SQLiteProgram owns the array, but shares each supplied reference. Unbound
+// slots retain Java's default null value and are sent to SQLite as NULL.
+fn bind_args(e: &mut Engine, input: u64, n: i32) -> Result<u64, Error> {
+    let supplied = if input == 0 {
+        0
+    } else {
+        if !crate::java::assignability::reference(e, input, OBJECTS)? {
+            return Err(invalid());
+        }
+        arrays::length(e, input)? as i32
+    };
+    if supplied > n {
+        let message = format!("Too many bind arguments.  {supplied} arguments were provided but the statement needs {n} arguments.");
+        return Err(Error::UncaughtJavaException {
+            object: throwable::argument_with_message(e, &message)?,
+        });
+    }
+    if n == 0 {
+        return Ok(0);
+    }
+    let args = arrays::allocate(e, PROGRAM, OBJECTS, n)?;
+    for i in 0..supplied {
+        let value = arrays::get_reference(e, input, i)?;
+        arrays::put_reference(e, args, i, value)?;
+    }
+    Ok(args)
+}
+
+fn program(e: &mut Engine, db: u64, sql: u64, leaf: &str, input: u64) -> Result<u64, Error> {
     check(e, db, "android/database/sqlite/SQLiteDatabase")?;
     construct(e, &[CLOSABLE, PROGRAM, leaf], |e, id, owner| {
         if owner == CLOSABLE {
@@ -129,11 +161,7 @@ fn program(e: &mut Engine, db: u64, sql: u64, leaf: &str) -> Result<u64, Error> 
             Value::Reference(columns),
         )?;
         assign(e, id, PROGRAM, "mNumParameters", "I", Value::Int(n))?;
-        let args = if n == 0 {
-            0
-        } else {
-            arrays::allocate(e, PROGRAM, OBJECTS, n)?
-        };
+        let args = bind_args(e, input, n)?;
         assign(e, id, PROGRAM, "mBindArgs", OBJECTS, Value::Reference(args))
     })
 }
@@ -219,7 +247,12 @@ pub(super) fn simple_query_for_long(e: &mut Engine, id: u64) -> Result<i64, Erro
 }
 
 pub(super) fn execute_update_delete(e: &mut Engine, id: u64) -> Result<i32, Error> {
-    with_reference(e, id, sqlite_session::execute_for_changed_row_count)
+    with_program(
+        e,
+        id,
+        STATEMENT,
+        sqlite_session::execute_for_changed_row_count,
+    )
 }
 
 pub(super) mod query;

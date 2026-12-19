@@ -214,3 +214,25 @@ fn failed_query_logs_actual_sql_without_bound_data_and_releases_the_window() {
     query::close(&mut e, q).unwrap();
     crate::java::bootstrap::sqlite_database::close(&mut e, db).unwrap();
 }
+
+#[test]
+fn bind_args_copy_a_covariant_array_and_keep_missing_slots_null() {
+    let (mut e, _) = closed_database();
+    let input = arrays::allocate(&mut e, PROGRAM, STRINGS, 1).unwrap();
+    let text = e.new_string("value").unwrap();
+    arrays::put_reference(&mut e, input, 0, text).unwrap();
+    let args = bind_args(&mut e, input, 2).unwrap();
+    assert_ne!(args, input);
+    assert_eq!(arrays::descriptor(&e, args), Some(OBJECTS));
+    arrays::put_reference(&mut e, input, 0, 0).unwrap();
+    assert_eq!(arrays::get_reference(&e, args, 0).unwrap(), text);
+    assert_eq!(arrays::get_reference(&e, args, 1).unwrap(), 0);
+    let Err(Error::UncaughtJavaException { object }) = bind_args(&mut e, input, 0) else {
+        panic!("extra arguments must fail even for a parameterless statement")
+    };
+    let msg = throwable::message(&mut e, object).unwrap();
+    assert_eq!(
+        String::from_utf16(&strings::contents(&e, msg).unwrap()).unwrap(),
+        "Too many bind arguments.  1 arguments were provided but the statement needs 0 arguments."
+    );
+}

@@ -1,5 +1,4 @@
-//! Android 16 SQLiteDatabase.java:2153–2155,2215–2249.
-//! Only the overload without a Java bind array is registered.
+//! Android 16 SQLiteDatabase.java:2153–2155,2206–2249.
 use super::{acquire_reference, release_reference, Engine, Error, Value};
 use crate::java::bootstrap::{
     sqlite_connection::{STATEMENT_ATTACH, STATEMENT_DDL},
@@ -7,13 +6,34 @@ use crate::java::bootstrap::{
 };
 
 pub(in crate::java) fn exec_sql(e: &mut Engine, db: u64, sql: u64) -> Result<(), Error> {
+    execute_sql(e, db, sql, 0)
+}
+
+pub(in crate::java) fn exec_sql_with_args(
+    e: &mut Engine,
+    db: u64,
+    sql: u64,
+    args: u64,
+) -> Result<(), Error> {
+    if args == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: crate::java::constructors::throwable::argument_with_message(
+                e,
+                "Empty bindArgs",
+            )?,
+        });
+    }
+    execute_sql(e, db, sql, args)
+}
+
+fn execute_sql(e: &mut Engine, db: u64, sql: u64, args: u64) -> Result<(), Error> {
     acquire_reference(e, db)?;
-    let result = execute(e, db, sql);
+    let result = execute(e, db, sql, args);
     release_reference(e, db)?;
     result
 }
 
-fn execute(e: &mut Engine, db: u64, sql: u64) -> Result<(), Error> {
+fn execute(e: &mut Engine, db: u64, sql: u64, args: u64) -> Result<(), Error> {
     let kind = e.sqlite_statement_type(sql)?;
     if kind == STATEMENT_ATTACH {
         return Err(Error::JavaLinkingUnavailable(
@@ -21,7 +41,7 @@ fn execute(e: &mut Engine, db: u64, sql: u64) -> Result<(), Error> {
         ));
     }
     let result = (|| {
-        let stmt = sqlite_statement::new(e, db, sql)?;
+        let stmt = sqlite_statement::new_with_args(e, db, sql, args)?;
         let result = sqlite_statement::execute_update_delete(e, stmt);
         sqlite_statement::close(e, stmt)?;
         result.map(drop)

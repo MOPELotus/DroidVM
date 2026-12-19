@@ -314,15 +314,17 @@ pub(in crate::java::bootstrap) fn execute_for_changed_row_count(
     e: &mut Engine,
     conn: u64,
     sql: u64,
+    args: u64,
 ) -> Result<i32, Error> {
+    let bindings = Bindings::Array(args);
     logged(
         e,
         conn,
         sql,
         "executeForChangedRowCount",
-        Bindings::Empty,
+        bindings,
         |e, stmt, _| {
-            check(e, conn, stmt, Bindings::Empty)?;
+            check(e, conn, stmt, bindings)?;
             e.sqlite_changed_rows(db(e, conn)?, ptr(e, stmt)?)
         },
         |e, conn, cookie, result| {

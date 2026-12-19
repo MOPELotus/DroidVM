@@ -2,7 +2,7 @@
 mod lifecycle;
 use super::{context, Dispatch, Frame, Register};
 use crate::java::{
-    bootstrap::sqlite_database::{exec_sql, version, DB_METHODS},
+    bootstrap::sqlite_database::{exec_sql, exec_sql_with_args, version, DB_METHODS},
     bootstrap::sqlite_open_helper::{build, open, CALLBACK, MIGRATE, OWNER, WRITABLE},
     bootstrap::sqlite_session,
     bytecode::Returned,
@@ -75,6 +75,10 @@ pub(super) fn invoke(
             ("execSQL", [_, arg]) => {
                 let sql = nullable(arg)?;
                 exec_sql(e, id, sql)?;
+                Returned::Void
+            }
+            ("execSQL", [_, sql, bind]) => {
+                exec_sql_with_args(e, id, nullable(sql)?, nullable(bind)?)?;
                 Returned::Void
             }
             ("beginTransaction", [_]) => {

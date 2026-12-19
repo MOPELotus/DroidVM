@@ -197,15 +197,11 @@ pub(in crate::java) fn execute_for_changed_row_count(
     db: u64,
     sql: u64,
     read_only: bool,
+    args: u64,
 ) -> Result<i32, Error> {
-    run(
-        e,
-        db,
-        sql,
-        read_only,
-        Some(0),
-        statement::execute_for_changed_row_count,
-    )
+    run(e, db, sql, read_only, Some(0), |e, conn, sql| {
+        statement::execute_for_changed_row_count(e, conn, sql, args)
+    })
 }
 
 // Android 16 SQLiteSession.java:856–879. The window position is absolute,

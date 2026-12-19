@@ -2,7 +2,7 @@
 //! Initializing the class creates an empty registry before any database opens.
 mod dispose;
 mod execute;
-pub(in crate::java) use execute::exec_sql;
+pub(in crate::java) use execute::{exec_sql, exec_sql_with_args};
 pub(in crate::java) mod version;
 use super::{class_value::store, new_default};
 use crate::java::{
@@ -27,6 +27,7 @@ pub(in crate::java) const DB_METHODS: &[(&str, &str)] = &[
     ("getVersion", "()I"),
     ("setVersion", "(I)V"),
     ("execSQL", "(Ljava/lang/String;)V"),
+    ("execSQL", "(Ljava/lang/String;[Ljava/lang/Object;)V"),
 ];
 
 pub(in crate::java) fn definitions(class: &str) -> impl Iterator<Item = Method> + '_ {

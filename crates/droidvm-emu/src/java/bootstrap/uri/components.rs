@@ -85,13 +85,21 @@ pub(super) fn part(e: &mut Engine, id: u64, path: bool) -> Result<u64, Error> {
 }
 
 pub(in crate::java) fn authority(e: &mut Engine, id: u64) -> Result<u64, Error> {
-    let p = part(e, id, false)?;
+    decoded(e, id, false)
+}
+
+pub(super) fn decoded(e: &mut Engine, id: u64, path: bool) -> Result<u64, Error> {
+    let p = part(e, id, path)?;
     let cached = field(e, p, BASE, "decoded", STRING)?;
     if cached != sentinel(e)? {
         return Ok(cached);
     }
     let encoded = field(e, p, BASE, "encoded", STRING)?;
-    let result = decode(e, &strings::contents(e, encoded)?)?;
+    let result = if encoded == 0 {
+        0
+    } else {
+        decode(e, &strings::contents(e, encoded)?)?
+    };
     assign(e, p, BASE, "decoded", STRING, Value::Reference(result))?;
     Ok(result)
 }

@@ -126,7 +126,9 @@ pub(in crate::java) use components::authority;
 pub(in crate::java) mod segments;
 pub(in crate::java) use segments::{path_segments, segment_at, segment_count};
 mod parse;
+mod render;
 pub(in crate::java) use parse::{definition, invoke};
+pub(in crate::java) use render::text;
 
 #[cfg(test)]
 mod tests;

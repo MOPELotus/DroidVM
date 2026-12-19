@@ -217,3 +217,62 @@ fn path_segments_split_before_decoding_preserve_storage_and_report_real_list_bou
         assert_eq!(path_segments(&mut e, parsed).unwrap(), zero);
     }
 }
+
+#[test]
+fn raw_and_hierarchical_strings_preserve_escapes_and_distinguish_empty_authority() {
+    use crate::java::{
+        bootstrap::new_default,
+        bytecode::{Register, Returned},
+    };
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let unfinished =
+        crate::java::instances::allocate(&mut e, URI, "Landroid/net/Uri$StringUri;").unwrap();
+    assert!(matches!(
+        crate::java::builder::object_string(&mut e, unfinished),
+        Err(Error::InvalidJavaObject(_))
+    ));
+    let string = "()Ljava/lang/String;";
+    let raw = parsed(&mut e, "content://a%20b/a%2Fb?x#y");
+    let original = field(&e, raw, components::RAW, "uriString", STRING);
+    assert_eq!(call(&mut e, raw, "toString", string), original);
+    assert_eq!(
+        crate::java::builder::object_string(&mut e, raw).unwrap(),
+        original
+    );
+    for (name, expected) in [
+        ("getEncodedAuthority", "a%20b"),
+        ("getEncodedPath", "/a%2Fb"),
+        ("getPath", "/a/b"),
+    ] {
+        let id = call(&mut e, raw, name, string);
+        assert_eq!(text(&e, id), expected);
+        assert_eq!(call(&mut e, raw, name, string), id);
+    }
+    let opaque = parsed(&mut e, "opaque:part");
+    assert_eq!(call(&mut e, opaque, "getPath", string), 0);
+    let empty = reference(&mut e, URI, "EMPTY", "Landroid/net/Uri;").unwrap();
+    let empty_text = call(&mut e, empty, "toString", string);
+    assert_eq!(text(&e, empty_text), "");
+    for (authority, expected) in [("a b", "content://a%20b/a%2Fb"), ("", "content:///a%2Fb")] {
+        let b = new_default(&mut e, URI, "Landroid/net/Uri$Builder;").unwrap();
+        for (name, input) in [
+            ("scheme", "content"),
+            ("authority", authority),
+            ("appendPath", "a/b"),
+        ] {
+            let value = e.new_string(input).unwrap();
+            builder::invoke(&mut e, b, name, &[Register::Reference(value)]).unwrap();
+        }
+        let Returned::Reference(uri) = builder::invoke(&mut e, b, "build", &[]).unwrap() else {
+            panic!()
+        };
+        let id = call(&mut e, uri, "toString", string);
+        assert_eq!(text(&e, id), expected);
+        assert_eq!(call(&mut e, uri, "toString", string), id);
+        assert_eq!(
+            crate::java::builder::object_string(&mut e, uri).unwrap(),
+            id
+        );
+    }
+}

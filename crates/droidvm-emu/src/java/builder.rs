@@ -275,6 +275,9 @@ pub(super) fn object_string(e: &mut Engine, object: u64) -> Result<u64, Error> {
             .map(|v| v.class.as_str())
         {
             Some("java/io/File") => super::file::path(e, object)?,
+            Some("android/net/Uri$StringUri" | "android/net/Uri$HierarchicalUri") => {
+                super::bootstrap::uri::text(e, object)?
+            }
             Some(OWNER) => to_string(e, object)?,
             _ => super::bytecode::object_text(e, object)?,
         }

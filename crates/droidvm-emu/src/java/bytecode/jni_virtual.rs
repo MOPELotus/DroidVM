@@ -65,7 +65,9 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         return Ok(mirror.is_none() || mirror == e.classes.get(&key.class).copied());
     }
     let (class, name, descriptor) = (&key.class, &key.name, &key.descriptor);
-    let pinned = crate::java::bootstrap::class_query_declared(e, class, name, descriptor)?
+    let pinned = (class == "java/lang/Object"
+        && crate::java::object_equals::declared(e, class, name, descriptor)?)
+        || crate::java::bootstrap::class_query_declared(e, class, name, descriptor)?
         || crate::java::bootstrap::reference::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::enum_access::declared(e, class, name, descriptor)?
         || crate::java::constructors::throwable::declares_string_method(
@@ -217,6 +219,27 @@ fn dispatch_virtual(
     };
     if mirror.is_some() && key.class == "java/lang/Object" && target.name == "toString" {
         return Err(invalid("unsupported nonvirtual Object.toString"));
+    }
+    if key.class == "java/lang/Object" && target.name == "equals" {
+        let [Reference(other)] = args.as_slice() else {
+            return Err(invalid("invalid Object.equals arguments"));
+        };
+        let mut pending = None;
+        let dispatch = mirror.map_or(Dispatch::Virtual, Dispatch::Nonvirtual);
+        let result = super::native_virtual::equals(
+            e,
+            &key.class,
+            &target,
+            receiver,
+            *other,
+            dispatch,
+            &mut pending,
+        )
+        .and_then(|frame| match frame {
+            Some(frame) => super::execute_entry(frame, Some(e)),
+            None => pending.ok_or_else(|| invalid("missing Object.equals result")),
+        });
+        return jni_static::publish_managed(e, base, result);
     }
     if managed {
         let mut arguments = Vec::with_capacity(args.len() + 1);

@@ -9,6 +9,73 @@ mod thread_start_tests;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;
 use crate::{Engine, Error};
+pub(super) fn equals(
+    engine: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    receiver: u64,
+    other: u64,
+    dispatch: Dispatch,
+    pending: &mut Option<super::Returned>,
+) -> Result<Option<Frame<'static>>, Error> {
+    use crate::java::{assignability, linking, object_equals};
+    object_equals::declared(engine, "java/lang/Object", "equals", &target.descriptor)?;
+    if receiver == 0 {
+        let method = crate::java::types::pretty_method(target)?;
+        let message =
+            format!("Attempt to invoke virtual method '{method}' on a null object reference");
+        return Err(Error::UncaughtJavaException {
+            object: crate::java::constructors::throwable::null_with_message(engine, &message)?,
+        });
+    }
+    assignability::reference(engine, other, "Ljava/lang/Object;")?;
+    let dynamic = assignability::reference_descriptor(engine, receiver)?;
+    // Object.java:205–206. Nonvirtual invocation selects the Object body directly.
+    if matches!(dispatch, Dispatch::Nonvirtual(_)) {
+        *pending = Some(super::Returned::Word(u32::from(receiver == other)));
+        return Ok(None);
+    }
+    if dynamic == "Ljava/lang/String;" {
+        let implementation = droidvm_apk::dex::MemberReference {
+            owner: dynamic,
+            name: target.name.clone(),
+            descriptor: target.descriptor.clone(),
+        };
+        *pending = super::jni_virtual::invoke(
+            engine,
+            &implementation,
+            receiver,
+            &[Register::Reference(other)],
+        )?;
+        return Ok(None);
+    }
+    // Android 16 Object.java:205–206 and Class.java:191. Class is final
+    // and inherits Object.equals. VM mirrors live outside instance storage.
+    if dynamic.starts_with('[') || crate::java::types::is_mirror(engine, receiver) {
+        *pending = Some(super::Returned::Word(u32::from(receiver == other)));
+        return Ok(None);
+    }
+    let (owner, index) =
+        linking::virtual_method(engine, caller, target, receiver, Dispatch::Virtual)?;
+    object_equals::audit_chain(engine, &dynamic)?;
+    if owner == "java/lang/Object" {
+        *pending = Some(super::Returned::Word(u32::from(receiver == other)));
+        return Ok(None);
+    }
+    if engine.java_methods.classes[&owner].source.is_none() {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "Object.equals receiver {dynamic}: unsupported bootstrap override {owner}"
+        )));
+    }
+    resolved_frame(
+        engine,
+        owner,
+        index,
+        &[Register::Reference(receiver), Register::Reference(other)],
+    )
+    .map(Some)
+}
+
 impl<'a> Frame<'a> {
     fn object_equals(
         &mut self,
@@ -18,7 +85,7 @@ impl<'a> Frame<'a> {
         receiver: u64,
         args: &[Register],
     ) -> Result<Option<Frame<'a>>, Error> {
-        use crate::java::{assignability, linking, object_equals};
+        use crate::java::object_equals;
         if !matches!(instruction as u8, 0x6e | 0x74)
             || target.descriptor != object_equals::SIGNATURE
             || args.len() != 2
@@ -30,50 +97,15 @@ impl<'a> Frame<'a> {
             Register::Word(0) => 0,
             _ => return Err(self.invalid("equals argument is not a reference")),
         };
-        object_equals::declared(engine, "java/lang/Object", "equals", &target.descriptor)?;
-        if receiver == 0 {
-            let method = crate::java::types::pretty_method(target)?;
-            let message =
-                format!("Attempt to invoke virtual method '{method}' on a null object reference");
-            return Err(Error::UncaughtJavaException {
-                object: crate::java::constructors::throwable::null_with_message(engine, &message)?,
-            });
-        }
-        assignability::reference(engine, other, "Ljava/lang/Object;")?;
-        let dynamic = assignability::reference_descriptor(engine, receiver)?;
-        if dynamic == "Ljava/lang/String;" {
-            let implementation = droidvm_apk::dex::MemberReference {
-                owner: dynamic,
-                name: target.name.clone(),
-                descriptor: target.descriptor.clone(),
-            };
-            self.pending_result = super::jni_virtual::invoke(
-                engine,
-                &implementation,
-                receiver,
-                &[Register::Reference(other)],
-            )?;
-            return Ok(None);
-        }
-        // Android 16 Object.java:205–206 and Class.java:191. Class is final
-        // and inherits Object.equals. VM mirrors live outside instance storage.
-        if dynamic.starts_with('[') || crate::java::types::is_mirror(engine, receiver) {
-            self.pending_result = Some(super::Returned::Word(u32::from(receiver == other)));
-            return Ok(None);
-        }
-        let (owner, index) =
-            linking::virtual_method(engine, &self.class, target, receiver, Dispatch::Virtual)?;
-        object_equals::audit_chain(engine, &dynamic)?;
-        if owner == "java/lang/Object" {
-            self.pending_result = Some(super::Returned::Word(u32::from(receiver == other)));
-            return Ok(None);
-        }
-        if engine.java_methods.classes[&owner].source.is_none() {
-            return Err(Error::JavaLinkingUnavailable(format!(
-                "Object.equals receiver {dynamic}: unsupported bootstrap override {owner}"
-            )));
-        }
-        resolved_frame(engine, owner, index, args).map(Some)
+        equals(
+            engine,
+            &self.class,
+            target,
+            receiver,
+            other,
+            Dispatch::Virtual,
+            &mut self.pending_result,
+        )
     }
 
     fn invoke_parent(

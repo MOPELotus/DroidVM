@@ -289,3 +289,22 @@ fn altered_object_declaration_and_missing_guest_source_are_rejected() {
     e.java_methods.classes.get_mut("Child").unwrap().source = None;
     assert!(run(&mut e, a, a).is_err());
 }
+#[test]
+fn jni_object_equals_uses_dynamic_receiver_and_dex_overrides() {
+    use super::super::file_jni_tests::{call, method};
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let class = e.intern_class("java/lang/Object").unwrap();
+    let eq = method(&mut e, class, "equals", "(Ljava/lang/Object;)Z");
+    let a = e.new_string("same").unwrap();
+    let b = e.new_string("same").unwrap();
+    assert_ne!(a, b);
+    assert_eq!(call(&mut e, 37, &[a, eq, b]), 1);
+    assert_eq!(call(&mut e, 67, &[a, class, eq, b]), 0);
+    assert_eq!(call(&mut e, 37, &[class, eq, class]), 1);
+    assert_eq!(call(&mut e, 37, &[class, eq, 0]), 0);
+    install(&mut e, "Base", "java/lang/Object", Some(&[0x1012, 0x000f]));
+    install(&mut e, "Child", "Base", None);
+    let child = object(&mut e, "Child");
+    assert_eq!(call(&mut e, 37, &[child, eq, 0]), 1);
+}

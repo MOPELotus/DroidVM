@@ -1,6 +1,7 @@
 // Android 16 libcore Throwable(String) and Throwable(String, Throwable)
 // constructors. ART runtime/thread.cc, Thread::CreateInternalStackTrace,
 // runtime/class_linker.cc, ClassLinker::AllocPointerArray on AArch64.
+pub(in crate::java) mod cause;
 mod sqlite;
 use crate::java::{
     arrays, bootstrap,
@@ -151,9 +152,8 @@ fn initialize(e: &mut Engine, object: u64, message: u64, leaf: &str) -> Result<(
         stack,
     )?;
     store(e, object, "detailMessage", "Ljava/lang/String;", message)?;
-    // ClassNotFoundException(String) calls super(message, null), which
-    // replaces Throwable's self sentinel and disables subsequent initCause.
-    if leaf == CLASS_NOT_FOUND {
+    // Both exception types pass an explicit null cause to their superclass.
+    if matches!(leaf, CLASS_NOT_FOUND | INVOCATION_TARGET) {
         store(e, object, "cause", "Ljava/lang/Throwable;", 0)?;
     }
     Ok(())
@@ -200,8 +200,15 @@ pub(in crate::java) fn invocation_target(e: &mut Engine, cause: u64) -> Result<u
             "InvocationTargetException requires a Throwable cause",
         ));
     }
-    let object = construct(e, INVOCATION_TARGET, Message::Reference(0))?;
-    store(e, object, "cause", "Ljava/lang/Throwable;", cause)?;
+    let object = construct_native(e, INVOCATION_TARGET, Message::Reference(0))?;
+    super::assign(
+        e,
+        object,
+        INVOCATION_TARGET,
+        "target",
+        "Ljava/lang/Throwable;",
+        crate::java::values::Value::Reference(cause),
+    )?;
     Ok(object)
 }
 
@@ -430,6 +437,9 @@ pub(in crate::java) fn declared(e: &Engine, key: &crate::java::Key) -> Result<bo
         || !(matches!(key.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
             || (key.class == CURSOR_BOUNDS && key.descriptor == "(II)V"))
     {
+        return Ok(false);
+    }
+    if key.class == INVOCATION_TARGET && key.descriptor != "()V" {
         return Ok(false);
     }
     if key.descriptor == "()V"

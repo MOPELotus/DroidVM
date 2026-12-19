@@ -926,6 +926,7 @@ fn broadcast_receiver_subclass_runs_the_base_constructor_with_explicit_debug_fla
 }
 
 mod provider;
+mod reflected_throw;
 
 #[test]
 fn context_get_string_dispatches_overridden_resources_and_dereferences_the_result() {

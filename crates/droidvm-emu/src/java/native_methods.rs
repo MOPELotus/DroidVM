@@ -422,6 +422,7 @@ fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Metho
         .chain(super::constructors::throwable::string_method(
             class, "toString",
         ))
+        .chain(super::constructors::throwable::cause::definitions(class))
         .chain(super::file::definitions(class))
         .chain(super::bootstrap::charset::definitions(class))
         .chain(super::bootstrap::environment::definition(class))

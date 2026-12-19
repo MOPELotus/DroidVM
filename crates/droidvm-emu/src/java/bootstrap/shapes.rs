@@ -2132,6 +2132,8 @@ mod tests {
         ) {
             assert_eq!(class.definition.methods.len(), 1);
         } else if name == "java/lang/Throwable" {
+            assert_eq!(class.definition.methods.len(), 3);
+        } else if name == "java/lang/reflect/InvocationTargetException" {
             assert_eq!(class.definition.methods.len(), 2);
         } else if name == "java/lang/StringBuilder" {
             assert_eq!(class.definition.methods.len(), 9);

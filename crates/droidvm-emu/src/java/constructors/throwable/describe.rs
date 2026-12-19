@@ -64,7 +64,11 @@ pub(in crate::java) fn render(
         text.push('\n');
         let stack = materialize_trace(e, current)?;
         enclosing = elements::append(e, stack, &enclosing, &mut text)?;
-        let cause = field(e, current, "cause", "Ljava/lang/Throwable;")?;
+        let cause = if e.java_instances.values[&current].class == super::INVOCATION_TARGET {
+            super::cause::target(e, current)?
+        } else {
+            field(e, current, "cause", "Ljava/lang/Throwable;")?
+        };
         if cause == 0 || cause == current {
             break;
         }
@@ -95,6 +99,7 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | super::UNSATISFIED
             | INITIALIZER_ERROR
             | CLASS_NOT_FOUND
+            | super::INVOCATION_TARGET
             | super::METHOD_EXCEPTION
             | super::FIELD_EXCEPTION
             | STRING_BOUNDS

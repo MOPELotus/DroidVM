@@ -206,7 +206,19 @@
       "interfaces": [],
       "flags": 1,
       "default_method_headers": [],
-      "fields": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 4085088731926701167
+        },
+        {
+          "name": "target",
+          "descriptor": "Ljava/lang/Throwable;",
+          "flags": 2
+        }
+      ],
       "initializer": "empty"
     },
     {

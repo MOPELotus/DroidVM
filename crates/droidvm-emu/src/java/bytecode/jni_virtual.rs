@@ -76,6 +76,7 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         || crate::java::bootstrap::class_query_declared(e, class, name, descriptor)?
         || crate::java::bootstrap::reference::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::enum_access::declared(e, class, name, descriptor)?
+        || crate::java::constructors::throwable::cause::declared(e, class, name, descriptor)?
         || crate::java::constructors::throwable::declares_string_method(
             e, class, name, descriptor,
         )?
@@ -263,6 +264,14 @@ fn dispatch_virtual(
         name: key.name,
         descriptor: key.descriptor,
     };
+    if let Some(class) = mirror {
+        use crate::java::constructors::throwable::cause;
+        if cause::declared(e, &key.class, &target.name, &target.descriptor)? {
+            let result = cause::invoke(e, &target, receiver, Dispatch::Nonvirtual(class))
+                .map(Returned::Reference);
+            return jni_static::publish_managed(e, base, result);
+        }
+    }
     if crate::java::bootstrap::uri::accessors::matches(&target) {
         return dispatch_uri_accessor(e, &key.class, &target, receiver, base);
     }
@@ -1087,6 +1096,27 @@ pub(super) fn invoke(
         }
         return crate::java::bootstrap::reference::get(e, target, receiver)
             .map(|id| Some(Returned::Reference(id)));
+    }
+    if matches!(
+        target.owner.as_str(),
+        "Ljava/lang/Throwable;" | "Ljava/lang/reflect/InvocationTargetException;"
+    ) && crate::java::constructors::throwable::cause::declared(
+        e,
+        &crate::java::classes::name(&target.owner)?,
+        &target.name,
+        &target.descriptor,
+    )? {
+        if !args.is_empty() {
+            return Err(invalid("unexpected Throwable cause argument"));
+        }
+        return crate::java::constructors::throwable::cause::invoke(
+            e,
+            target,
+            receiver,
+            Dispatch::Virtual,
+        )
+        .map(Returned::Reference)
+        .map(Some);
     }
     if target.owner == "Ljava/lang/Enum;"
         && crate::java::bootstrap::enum_access::declared(

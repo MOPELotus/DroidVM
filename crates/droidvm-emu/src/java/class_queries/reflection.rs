@@ -427,8 +427,7 @@ fn box_result(
 }
 
 // Constructor.java:338–355. Initial scope is ordinary public no-arg DEX
-// constructors. Reject unmodeled access and wrapping instead of leaking
-// an unwrapped exception into the caller's catch handlers.
+// constructors. Only exceptions thrown by the constructor body are wrapped.
 pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result<u64, Error> {
     let (key, _) = target(e, id)?;
     if key.name != "<init>" {
@@ -456,9 +455,9 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
     }
     classes::initialize_engine(e, &owner, e.current_tid)?;
     match crate::java::bytecode::new_public_instance(e, &owner) {
-        Err(Error::UncaughtJavaException { .. }) => Err(Error::JavaLinkingUnavailable(
-            "constructor requires InvocationTargetException".into(),
-        )),
+        Err(Error::UncaughtJavaException { object }) => Err(Error::UncaughtJavaException {
+            object: throwable::invocation_target(e, object)?,
+        }),
         result => result,
     }
 }

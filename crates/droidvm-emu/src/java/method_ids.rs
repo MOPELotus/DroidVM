@@ -84,6 +84,7 @@ fn throwable_method(e: &Engine, key: &Key) -> Result<bool, Error> {
         return Ok(false);
     }
     Ok(throwable::declared(e, key)?
+        || throwable::cause::declared(e, &key.class, &key.name, &key.descriptor)?
         || throwable::declares_string_method(e, &key.class, &key.name, &key.descriptor)?)
 }
 

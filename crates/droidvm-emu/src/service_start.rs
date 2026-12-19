@@ -43,6 +43,8 @@ pub struct StartPolicy {
     /// Number of pending system-server statsd commands immediately before enqueue.
     pub statsd_queue_depth: Option<u32>,
     pub battery_stats_handler: Option<BatteryStatsHandler>,
+    /// Membership in the service user controller started-user map.
+    pub user_started: Option<bool>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -64,6 +66,9 @@ pub struct PendingStart {
     pub operation: Option<ForegroundOperation>,
     pub statsd: Option<ServiceStateWrite>,
     pub battery_start: Option<BatteryStart>,
+    /// The service host is assigned during realStartServiceLocked.
+    pub host: Option<Process>,
+    pub bring_up: Option<BringUp>,
     pub item: StartItem,
 }
 
@@ -190,4 +195,12 @@ pub struct BatteryStart {
     pub elapsed_realtime_ms: u64,
     pub uptime_ms: u64,
     pub when_ms: u64,
+}
+
+/// Snapshot taken before package unstop or host attachment.
+#[derive(Clone, Debug)]
+pub struct BringUp {
+    pub was_stopped: bool,
+    pub first_launch: bool,
+    pub start_elapsed_ns: Option<u64>,
 }

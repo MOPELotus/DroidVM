@@ -77,6 +77,7 @@ struct Guest {
     service_cache_slots: i32,
     build_debuggable: Option<bool>,
     app_trace_enabled: Option<bool>,
+    activity_manager_trace_enabled: Option<bool>,
     perfetto_sdk_tracing_v2: Option<bool>,
     database_trace_enabled: Option<bool>,
     #[serde(default)]
@@ -211,6 +212,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     }
     if let Some(enabled) = g.message_queue_tail_tracking {
         e.configure_message_queue_tail_tracking(enabled)?;
+    }
+    if let Some(enabled) = g.activity_manager_trace_enabled {
+        e.configure_activity_manager_trace_enabled(enabled)?;
     }
     if let Some(enabled) = g.app_trace_enabled {
         e.configure_app_trace_enabled(enabled)?;
@@ -400,6 +404,12 @@ fn report_local_services(e: &Engine) {
             if let Some(period) = stats.started {
                 println!("local service startedCount={} processStartedServices={} startedUptimeMs={} callStart={}", period.count, stats.process_started_services, period.since_uptime_ms, start.call_start);
             }
+        }
+        if let Some(state) = &start.bring_up {
+            println!(
+                "local service bring-up stopped={} firstLaunch={} startElapsedNs={:?}",
+                state.was_stopped, state.first_launch, state.start_elapsed_ns
+            );
         }
         if let Some(work) = &start.battery_start {
             println!("local battery service start queued uid={} package={} service={} elapsedMs={} uptimeMs={} whenMs={}",work.uid,work.package,work.service,work.elapsed_realtime_ms,work.uptime_ms,work.when_ms);

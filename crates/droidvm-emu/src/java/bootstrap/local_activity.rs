@@ -2,6 +2,7 @@
 //! registry. It never connects to a driver or loads code from another APK.
 mod app_ops;
 mod battery;
+mod bring;
 mod policy;
 mod registration;
 mod start;

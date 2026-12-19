@@ -872,6 +872,7 @@ fn start_policy(
         start_operation: None,
         statsd_queue_depth: None,
         battery_stats_handler: None,
+        user_started: None,
     }
 }
 
@@ -1596,7 +1597,7 @@ fn battery_start_is_posted_to_the_system_handler_even_when_statsd_is_full() -> R
         e.configure_local_service_start(policy)?;
         let result = start_probe(&mut e, app);
         assert!(
-            matches!(&result, Err(droidvm_emu::Error::JavaLinkingUnavailable(_))),
+            matches!(&result, Err(droidvm_emu::Error::DeviceProfile(msg)) if msg.contains("activity manager trace state")),
             "{result:?}"
         );
         let pending = e.pending_service_start().unwrap();
@@ -1608,6 +1609,43 @@ fn battery_start_is_posted_to_the_system_handler_even_when_statsd_is_full() -> R
             (work.elapsed_realtime_ms, work.uptime_ms, work.when_ms),
             (42, 42, 42)
         );
+        assert_eq!(pending.item.delivery_count, 0);
+        assert_eq!(e.take_due_looper_message()?, None);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn bring_up_checks_trace_then_started_user_before_notifying_package_manager() -> Result<()> {
+    use droidvm_emu::service_start::{BatteryStatsHandler, ProcessMemory, StartOp};
+    for (trace, started, expected) in [
+        (true, Some(true), "activity manager tracing"),
+        (false, None, "missing service started-user state"),
+        (false, Some(false), "bringDownServiceLocked"),
+        (
+            false,
+            Some(true),
+            "PackageManagerInternal.notifyComponentUsed",
+        ),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        creation_inputs(&mut e)?;
+        e.configure_activity_manager_trace_enabled(trace)?;
+        let mut policy = start_policy(StartOp::Default);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        policy.start_operation = Some(app_ops_policy());
+        policy.statsd_queue_depth = Some(0);
+        policy.battery_stats_handler = Some(BatteryStatsHandler::Idle {});
+        policy.user_started = started;
+        e.configure_local_service_start(policy)?;
+        let err = start_probe(&mut e, app).unwrap_err();
+        assert!(err.to_string().contains(expected), "{err:?}");
+        let pending = e.pending_service_start().unwrap();
+        let state = pending.bring_up.as_ref().unwrap();
+        assert!(!state.was_stopped && !state.first_launch);
+        assert_eq!(state.start_elapsed_ns, (!trace).then_some(42_000_000));
+        assert!(pending.host.is_none());
         assert_eq!(pending.item.delivery_count, 0);
         assert_eq!(e.take_due_looper_message()?, None);
     }

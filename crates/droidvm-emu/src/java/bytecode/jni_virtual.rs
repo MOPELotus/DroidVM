@@ -21,6 +21,34 @@ fn managed_declaration(e: &Engine, key: &crate::java::Key) -> bool {
     })
 }
 
+// Both JNI lookup and invocation must admit the same declared overloads.
+// HashSet constructors use the constructor registry; Set interface calls
+// are handled separately by the DEX interpreter.
+pub(in crate::java) fn profile_method(e: &Engine, key: &crate::java::Key) -> Result<bool, Error> {
+    let (owner, name, desc) = (
+        key.class.as_str(),
+        key.name.as_str(),
+        key.descriptor.as_str(),
+    );
+    match owner {
+        super::network_interface::CLASS => {
+            if !super::network_interface::definitions(owner).any(|m| {
+                m.name == name && m.descriptor == desc && (m.access_flags & 8 != 0) == key.is_static
+            }) {
+                return Ok(false);
+            }
+            super::network_interface::declared(e, owner, name, desc)
+        }
+        super::hash_set::SET if !key.is_static && name != "<init>" => {
+            super::hash_set::declared(e, owner, name, desc)
+        }
+        crate::java::bootstrap::time_unit::UNIT if !key.is_static => {
+            crate::java::bootstrap::time_unit::declared(e, owner, name, desc)
+        }
+        _ => Ok(false),
+    }
+}
+
 fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Result<bool, Error> {
     if super::cow::declared(e, &key.class, &key.name, &key.descriptor)? {
         if mirror.is_some()
@@ -45,7 +73,7 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         || crate::java::bootstrap::choreographer::callback::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::paint::instance::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::read_write_lock::declared(e, class, name, descriptor)?
-        || crate::java::bootstrap::time_unit::declared(e, class, name, descriptor)?
+        || profile_method(e, key)?
         || crate::java::bootstrap::reentrant_lock::declared(e, class, name, descriptor, false)?
         || crate::java::bootstrap::uuid::declared(e, class, name, descriptor, false)?
         || crate::java::atomic::declared(e, class, name, descriptor)?
@@ -1078,6 +1106,8 @@ fn string_call(
 
 #[cfg(test)]
 mod integer_tests;
+#[cfg(test)]
+mod profile_tests;
 #[cfg(test)]
 mod tests;
 

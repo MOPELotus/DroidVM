@@ -114,6 +114,7 @@ fn bootstrap_method(engine: &Engine, key: &Key) -> Result<bool, Error> {
         &key.descriptor,
         key.is_static,
     )? || super::monitor::object::declared(engine, key)?
+        || super::bytecode::jni_virtual::profile_method(engine, key)?
         || bootstrap_instance(engine, key)?
         || (key.is_static
             && key.class == super::bytecode::cow::COLLECTIONS

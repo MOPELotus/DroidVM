@@ -697,3 +697,82 @@ fn instance_callback_answers_an_opaque_native_interface_only_when_registered() {
     e.uc.reg_write(RegisterARM64::X2, wrong).unwrap();
     assert!(jni::call(&mut e, 49).is_err());
 }
+
+fn callback_reference(is_static: bool) {
+    use crate::java::{arrays, method_ids, HostCallbackResult, Key};
+    use crate::{jni, RegisterARM64};
+    let mut e = Engine::new().unwrap();
+    let text = e.new_string("ok").unwrap();
+    let bytes = e.new_byte_array(&[1, 2]).unwrap();
+    let strings = arrays::allocate(&mut e, ROOT, "[Ljava/lang/String;", 0).unwrap();
+    let mirror = e.intern_class("java/lang/String").unwrap();
+    let register = if is_static {
+        Engine::register_static_callback
+    } else {
+        Engine::register_instance_callback
+    };
+    for (index, (result, id, valid)) in [
+        ("Ljava/lang/String;", mirror, false),
+        ("[I", bytes, false),
+        ("[Ljava/lang/Object;", bytes, false),
+        ("[B", text, false),
+        ("Ljava/lang/String;", text, true),
+        ("Ljava/lang/Object;", bytes, true),
+        ("[Ljava/lang/Object;", strings, true),
+        ("[B", bytes, true),
+        ("Ljava/lang/Class;", mirror, true),
+        ("Ltest/Later;", 0, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let owner = format!("test/Answer{index}");
+        let descriptor = format!("(){result}");
+        register(
+            &mut e,
+            &owner,
+            "method",
+            &descriptor,
+            HostCallbackResult::Reference(id),
+        )
+        .unwrap();
+        let mut method = ordinary(&descriptor, 1, u16::from(!is_static), &[0x0012, 0x0011]);
+        method.access_flags = if is_static { 9 } else { 1 };
+        install(&mut e, &owner, Some(OBJECT), &[], Some(method));
+        let key = Key {
+            class: owner.clone(),
+            name: "method".into(),
+            descriptor,
+            is_static,
+        };
+        let method_id = method_ids::intern(&mut e, &key).unwrap();
+        let receiver = if is_static {
+            e.intern_class(&owner).unwrap()
+        } else {
+            e.allocate_native_argument(&owner, false).unwrap()
+        };
+        e.uc.reg_write(RegisterARM64::X1, receiver).unwrap();
+        e.uc.reg_write(RegisterARM64::X2, method_id).unwrap();
+        e.set_ret(u64::MAX).unwrap();
+        let outcome = jni::call(&mut e, if is_static { 114 } else { 34 });
+        if valid {
+            outcome.unwrap();
+            assert_eq!(e.reg(0).unwrap(), id);
+        } else {
+            assert!(
+                matches!(outcome, Err(Error::InvalidJavaMethod(_))),
+                "{result}: {outcome:?}"
+            );
+            assert_eq!(e.reg(0).unwrap(), u64::MAX);
+        }
+        assert!(jni::pending(&e).is_none());
+    }
+}
+#[test]
+fn static_callback_reference_must_match_object_or_array_at_publication() {
+    callback_reference(true);
+}
+#[test]
+fn instance_callback_reference_must_match_object_or_array_at_publication() {
+    callback_reference(false);
+}

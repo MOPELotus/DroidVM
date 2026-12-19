@@ -18,7 +18,9 @@ pub enum HostCallbackResult {
     Boolean(bool),
     Int(i32),
     Long(i64),
-    /// A VM object identity created by the caller, or null.
+    /// A VM object identity created by the caller, or null. Registration
+    /// checks the identity. JNI checks assignability to the declared result
+    /// before publishing the reference, once the application is available.
     Reference(u64),
 }
 
@@ -39,6 +41,38 @@ fn result_kind(descriptor: &str) -> Result<&'static str, Error> {
     })
 }
 
+fn validate(
+    e: &Engine,
+    class: &str,
+    name: &str,
+    descriptor: &str,
+    result: &HostCallbackResult,
+) -> Result<(), Error> {
+    let kind = result_kind(descriptor)?;
+    let matches = matches!(
+        (kind, result),
+        ("V", HostCallbackResult::Void)
+            | ("Z", HostCallbackResult::Boolean(_))
+            | ("I", HostCallbackResult::Int(_))
+            | ("J", HostCallbackResult::Long(_))
+            | ("L", HostCallbackResult::Reference(_))
+    );
+    if !matches {
+        return Err(invalid("host callback answer differs from declared result"));
+    }
+    if class.is_empty() || name.is_empty() || name.starts_with('<') {
+        return Err(invalid("invalid host callback owner or name"));
+    }
+    // A callback may be registered before its APK is bound. Verify VM
+    // identity now and resolve the return hierarchy at JNI invocation.
+    if let HostCallbackResult::Reference(id) = result {
+        if *id != 0 {
+            super::assignability::reference_descriptor(e, *id)?;
+        }
+    }
+    Ok(())
+}
+
 impl Engine {
     /// Register one host answer for an application static method.
     ///
@@ -52,21 +86,7 @@ impl Engine {
         descriptor: &str,
         result: HostCallbackResult,
     ) -> Result<(), Error> {
-        let kind = result_kind(descriptor)?;
-        let matches = matches!(
-            (kind, &result),
-            ("V", HostCallbackResult::Void)
-                | ("Z", HostCallbackResult::Boolean(_))
-                | ("I", HostCallbackResult::Int(_))
-                | ("J", HostCallbackResult::Long(_))
-                | ("L", HostCallbackResult::Reference(_))
-        );
-        if !matches {
-            return Err(invalid("host callback answer differs from declared result"));
-        }
-        if class.is_empty() || name.is_empty() || name.starts_with('<') {
-            return Err(invalid("invalid host callback owner or name"));
-        }
+        validate(self, class, name, descriptor, &result)?;
         let key = (class.to_owned(), name.to_owned(), descriptor.to_owned());
         if self.host_callbacks.contains_key(&key) {
             return Err(invalid("host callback already registered"));
@@ -102,21 +122,7 @@ impl Engine {
         descriptor: &str,
         result: HostCallbackResult,
     ) -> Result<(), Error> {
-        let kind = result_kind(descriptor)?;
-        let matches = matches!(
-            (kind, &result),
-            ("V", HostCallbackResult::Void)
-                | ("Z", HostCallbackResult::Boolean(_))
-                | ("I", HostCallbackResult::Int(_))
-                | ("J", HostCallbackResult::Long(_))
-                | ("L", HostCallbackResult::Reference(_))
-        );
-        if !matches {
-            return Err(invalid("host callback answer differs from declared result"));
-        }
-        if class.is_empty() || name.is_empty() || name.starts_with('<') {
-            return Err(invalid("invalid host callback owner or name"));
-        }
+        validate(self, class, name, descriptor, &result)?;
         let key = (class.to_owned(), name.to_owned(), descriptor.to_owned());
         if self.host_instance_callbacks.contains_key(&key) {
             return Err(invalid("host callback already registered"));
@@ -165,13 +171,14 @@ mod tests {
             ),
             Some(&HostCallbackResult::Reference(0))
         );
+        let answer = e.new_string("version").unwrap();
         // A second registration for the same signature is rejected.
         assert!(e
             .register_static_callback(
                 "example/app/Bridge",
                 "getAppVersionName",
                 "(Ljava/lang/String;)Ljava/lang/String;",
-                HostCallbackResult::Reference(1),
+                HostCallbackResult::Reference(answer),
             )
             .is_err());
         // A different descriptor is a different binding.
@@ -179,7 +186,7 @@ mod tests {
             "example/app/Bridge",
             "getAppVersionName",
             "()Ljava/lang/String;",
-            HostCallbackResult::Reference(2),
+            HostCallbackResult::Reference(answer),
         )
         .unwrap();
         // An unregistered signature has no answer, so the DEX body runs.
@@ -187,6 +194,32 @@ mod tests {
             e.static_callback("example/app/Bridge", "getDensity", "()Ljava/lang/String;"),
             None
         );
+    }
+
+    #[test]
+    fn invalid_callback_reference_does_not_reserve_the_signature() {
+        let mut e = Engine::new().unwrap();
+        for register in [
+            Engine::register_static_callback,
+            Engine::register_instance_callback,
+        ] {
+            assert!(register(
+                &mut e,
+                "test/Bridge",
+                "values",
+                "()[I",
+                HostCallbackResult::Reference(u64::MAX)
+            )
+            .is_err());
+            register(
+                &mut e,
+                "test/Bridge",
+                "values",
+                "()[I",
+                HostCallbackResult::Reference(0),
+            )
+            .unwrap();
+        }
     }
 
     #[test]

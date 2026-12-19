@@ -27,6 +27,27 @@ pub(super) fn family(result: Option<&Type>) -> Result<u32, Error> {
     })
 }
 
+pub(super) fn callback_result(
+    engine: &mut Engine,
+    result: Option<&Type>,
+    answer: &crate::java::HostCallbackResult,
+) -> Result<Returned, Error> {
+    use crate::java::HostCallbackResult;
+    Ok(match *answer {
+        HostCallbackResult::Void => Returned::Void,
+        HostCallbackResult::Boolean(v) => Returned::Word(u32::from(v)),
+        HostCallbackResult::Int(v) => Returned::Word(v as u32),
+        HostCallbackResult::Long(v) => Returned::Wide(v as u64),
+        HostCallbackResult::Reference(id) => {
+            let Some(ty @ (Type::Object(_) | Type::Array(..))) = result else {
+                return Err(invalid("expected reference callback descriptor"));
+            };
+            super::returns::check_reference(Some(engine), id, &super::type_descriptor(ty))?;
+            Returned::Reference(id)
+        }
+    })
+}
+
 // Only uncaught guest exceptions become pending at a JNI call boundary.
 // Interpreter and argument errors still propagate to the host.
 pub(super) fn publish_managed(
@@ -459,14 +480,11 @@ pub(crate) fn call(engine: &mut Engine, slot: u32) -> Result<(), Error> {
         // An explicitly registered host answer replaces the DEX body. The
         // class is still initialized first, so its declared state is unchanged.
         classes::initialize_engine(engine, &key.class, engine.current_tid)?;
-        if let Some(answer) = engine.static_callback(&key.class, &key.name, &key.descriptor) {
-            return Ok(match answer {
-                crate::java::HostCallbackResult::Void => Returned::Void,
-                crate::java::HostCallbackResult::Boolean(v) => Returned::Word(u32::from(*v)),
-                crate::java::HostCallbackResult::Int(v) => Returned::Word(*v as u32),
-                crate::java::HostCallbackResult::Long(v) => Returned::Wide(*v as u64),
-                crate::java::HostCallbackResult::Reference(id) => Returned::Reference(*id),
-            });
+        if let Some(answer) = engine
+            .static_callback(&key.class, &key.name, &key.descriptor)
+            .cloned()
+        {
+            return callback_result(engine, signature.result.as_ref(), &answer);
         }
         if let Some(result) = bootstrap(engine, &key.class, method, &arguments)? {
             return Ok(result);

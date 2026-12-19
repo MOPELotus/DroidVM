@@ -188,13 +188,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
         .cloned()
     {
         check_callback_receiver(e, &key, receiver, mirror)?;
-        let value = match answer {
-            crate::java::HostCallbackResult::Void => Returned::Void,
-            crate::java::HostCallbackResult::Boolean(v) => Returned::Word(u32::from(v)),
-            crate::java::HostCallbackResult::Int(v) => Returned::Word(v as u32),
-            crate::java::HostCallbackResult::Long(v) => Returned::Wide(v as u64),
-            crate::java::HostCallbackResult::Reference(id) => Returned::Reference(id),
-        };
+        let value = jni_static::callback_result(e, signature.result.as_ref(), &answer)?;
         return jni_static::publish(e, base, value);
     }
     if monitor || key.name == "join" && thread {

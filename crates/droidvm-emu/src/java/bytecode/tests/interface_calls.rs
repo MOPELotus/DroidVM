@@ -664,3 +664,36 @@ fn jni_trim_preserves_an_empty_receiver_but_allocates_each_empty_slice() {
         assert_eq!(crate::jni::pending(&e), None);
     }
 }
+
+#[test]
+fn instance_callback_answers_an_opaque_native_interface_only_when_registered() {
+    use crate::java::{method_ids, HostCallbackResult, Key};
+    use crate::{jni, RegisterARM64};
+    let mut e = Engine::new().unwrap();
+    install(&mut e, ROOT, None, &[], Some(abstract_method()));
+    let receiver = e.allocate_native_argument(ROOT, true).unwrap();
+    let mut key = Key {
+        class: ROOT.into(),
+        name: "method".into(),
+        descriptor: "(I)I".into(),
+        is_static: false,
+    };
+    let id = method_ids::intern(&mut e, &key).unwrap();
+    e.uc.reg_write(RegisterARM64::X1, receiver).unwrap();
+    e.uc.reg_write(RegisterARM64::X2, id).unwrap();
+    assert!(jni::call(&mut e, 49).is_err());
+    e.register_static_callback(ROOT, "method", "(I)I", HostCallbackResult::Int(44))
+        .unwrap();
+    assert!(jni::call(&mut e, 49).is_err());
+    e.register_instance_callback(ROOT, "method", "(I)I", HostCallbackResult::Int(17))
+        .unwrap();
+    assert!(e
+        .register_instance_callback(ROOT, "method", "(I)I", HostCallbackResult::Int(20))
+        .is_err());
+    jni::call(&mut e, 49).unwrap();
+    assert_eq!(e.reg(0).unwrap(), 17);
+    key.is_static = true;
+    let wrong = method_ids::intern(&mut e, &key).unwrap();
+    e.uc.reg_write(RegisterARM64::X2, wrong).unwrap();
+    assert!(jni::call(&mut e, 49).is_err());
+}

@@ -201,6 +201,11 @@ mod tests {
             ("()F", HostCallbackResult::Int(1)),
         ] {
             assert!(
+                e.register_instance_callback("test/Owner", "m", descriptor, answer.clone())
+                    .is_err(),
+                "accepted instance {descriptor}"
+            );
+            assert!(
                 e.register_static_callback("test/Owner", "m", descriptor, answer)
                     .is_err(),
                 "accepted {descriptor}"
@@ -213,6 +218,8 @@ mod tests {
             ("()J", HostCallbackResult::Long(1)),
             ("()Ljava/lang/String;", HostCallbackResult::Reference(0)),
         ] {
+            e.register_instance_callback("test/Owner", "m", descriptor, answer.clone())
+                .unwrap();
             e.register_static_callback("test/Owner", "m", descriptor, answer)
                 .unwrap();
         }
@@ -221,6 +228,11 @@ mod tests {
     #[test]
     fn constructors_and_empty_owners_are_rejected() {
         let mut e = Engine::new().unwrap();
+        for (class, name) in [("test/Owner", "<init>"), ("", "m"), ("test/Owner", "")] {
+            assert!(e
+                .register_instance_callback(class, name, "()V", HostCallbackResult::Void)
+                .is_err());
+        }
         assert!(e
             .register_static_callback("test/Owner", "<init>", "()V", HostCallbackResult::Void)
             .is_err());

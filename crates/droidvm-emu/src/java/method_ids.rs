@@ -334,16 +334,16 @@ fn class_method(engine: &Engine, queried: &str, key: &Key) -> Result<Option<(Str
     Err(unresolved())
 }
 
-pub(super) fn static_owner_matches(engine: &Engine, mirror: u64, key: &Key) -> bool {
+pub(super) fn owner_matches(engine: &Engine, mirror: u64, key: &Key) -> bool {
     if engine.classes.get(&key.class) == Some(&mirror) {
         return true;
     }
     let Some((queried, _)) = engine.classes.iter().find(|(_, id)| **id == mirror) else {
         return false;
     };
-    // A subclass can resolve the same ID, but a hidden static declaration
+    // A subclass can resolve the same ID, but a new declaration
     // with the same signature is a different method.
-    matches!(class_method(engine, queried, key), Ok(Some((owner, flags))) if owner == key.class && flags & 8 != 0)
+    matches!(class_method(engine, queried, key), Ok(Some((owner, flags))) if owner == key.class && (flags & 8 != 0) == key.is_static)
 }
 
 // ART runtime/jni/jni_internal.cc, FindMethodJNI and ThrowNoSuchMethodError.

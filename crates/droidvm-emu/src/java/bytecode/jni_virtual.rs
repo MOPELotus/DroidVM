@@ -99,6 +99,37 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
     Ok(pinned)
 }
 
+fn check_callback_receiver(
+    e: &mut Engine,
+    key: &crate::java::Key,
+    receiver: u64,
+    mirror: Option<u64>,
+) -> Result<(), Error> {
+    use crate::java::{class_queries, instances::Construction, method_ids};
+    let object = e
+        .java_instances
+        .values
+        .get(&receiver)
+        .ok_or_else(|| invalid("null or unknown callback receiver"))?;
+    match object.construction {
+        Construction::Allocated | Construction::Complete => {}
+        Construction::Running(tid) if tid == e.current_tid => {}
+        _ => return Err(invalid("invalid callback receiver construction state")),
+    }
+    let descriptor = if let Some(class) = mirror {
+        if !method_ids::owner_matches(e, class, key) {
+            return Err(invalid("nonvirtual callback mirror and method ID disagree"));
+        }
+        class_queries::descriptor(e, class)?
+    } else {
+        format!("L{};", key.class)
+    };
+    if !assignability::reference(e, receiver, &descriptor)? {
+        return Err(invalid("callback receiver outside referenced hierarchy"));
+    }
+    Ok(())
+}
+
 pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     if crate::jni::pending(e).is_some() {
         return Err(Error::JniContext(
@@ -111,25 +142,6 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     let key = super::method_at(e, 1 + extra)?;
     if let (91..=93, Some(class), "<init>") = (slot, mirror, key.name.as_str()) {
         return super::jni_new::initialize_allocated(e, slot, receiver, class, key);
-    }
-    // An explicitly registered host answer replaces the DEX body. This is how
-    // an allocated-but-unconstructed callback receiver is answered without
-    // entering code that would read uninitialized fields. The registration is
-    // explicit, so an unregistered signature still fails in the DEX body.
-    if let Some(answer) = e
-        .instance_callback(&key.class, &key.name, &key.descriptor)
-        .cloned()
-    {
-        let signature = Descriptor::parse(&key.descriptor)?;
-        let base = jni_static::family(signature.result.as_ref())?;
-        let value = match answer {
-            crate::java::HostCallbackResult::Void => Returned::Void,
-            crate::java::HostCallbackResult::Boolean(v) => Returned::Word(u32::from(v)),
-            crate::java::HostCallbackResult::Int(v) => Returned::Word(v as u32),
-            crate::java::HostCallbackResult::Long(v) => Returned::Wide(v as u64),
-            crate::java::HostCallbackResult::Reference(id) => Returned::Reference(id),
-        };
-        return jni_static::publish(e, base, value);
     }
     let monitor = crate::java::monitor::object::declared(e, &key)?;
     let thread =
@@ -159,6 +171,24 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
         .filter(|v| *v < 3)
         .ok_or_else(|| invalid("virtual JNI slot differs from declared result"))?;
     let args = super::arguments_at(e, variant, &signature.parameters, 3 + extra)?;
+    // An explicitly registered host answer replaces the DEX body. This is how
+    // an allocated-but-unconstructed callback receiver is answered without
+    // entering code that would read uninitialized fields. The registration is
+    // explicit, so an unregistered signature still fails in the DEX body.
+    if let Some(answer) = e
+        .instance_callback(&key.class, &key.name, &key.descriptor)
+        .cloned()
+    {
+        check_callback_receiver(e, &key, receiver, mirror)?;
+        let value = match answer {
+            crate::java::HostCallbackResult::Void => Returned::Void,
+            crate::java::HostCallbackResult::Boolean(v) => Returned::Word(u32::from(v)),
+            crate::java::HostCallbackResult::Int(v) => Returned::Word(v as u32),
+            crate::java::HostCallbackResult::Long(v) => Returned::Wide(v as u64),
+            crate::java::HostCallbackResult::Reference(id) => Returned::Reference(id),
+        };
+        return jni_static::publish(e, base, value);
+    }
     if monitor || key.name == "join" && thread {
         use crate::java::monitor::{join, object};
         if matches!(key.name.as_str(), "notify" | "notifyAll") {

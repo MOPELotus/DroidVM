@@ -407,7 +407,7 @@ pub(crate) fn call(engine: &mut Engine, slot: u32) -> Result<(), Error> {
     let class = engine.arg(0)?;
     let key = super::jni_method(engine)?;
     if !key.is_static
-        || !crate::java::method_ids::static_owner_matches(engine, class, &key)
+        || !crate::java::method_ids::owner_matches(engine, class, &key)
         || key.name.starts_with('<')
     {
         return Err(invalid("static JNI class or method ID mismatch"));

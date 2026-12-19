@@ -435,3 +435,60 @@ fn nonvirtual_private_method_id_requires_the_declaring_mirror_even_without_a_chi
         }
     }
 }
+
+#[test]
+fn instance_callback_replaces_only_the_body_on_an_unconstructed_receiver() {
+    use crate::{java::HostCallbackResult, jni, RegisterARM64};
+    let mut e = Engine::new().unwrap();
+    let object = receiver(&mut e, None);
+    let id = int_method_id(&mut e, "test/Class");
+    e.java_instances
+        .values
+        .get_mut(&object)
+        .unwrap()
+        .construction = Construction::Allocated;
+    e.uc.reg_write(RegisterARM64::X1, object).unwrap();
+    e.uc.reg_write(RegisterARM64::X2, id).unwrap();
+    assert!(jni::call(&mut e, 49).is_err());
+    e.register_instance_callback("test/Class", "method", "(I)I", HostCallbackResult::Int(-19))
+        .unwrap();
+    let args = int_arguments(&mut e);
+    for (slot, arg) in (49..=51).zip(args) {
+        e.uc.reg_write(RegisterARM64::X3, arg).unwrap();
+        jni::call(&mut e, slot).unwrap();
+        assert_eq!(e.reg(0).unwrap(), u64::from((-19_i32) as u32));
+        assert!(
+            jni::call(&mut e, slot + 3).is_err(),
+            "accepted int ID in a long slot"
+        );
+    }
+    e.uc.reg_write(RegisterARM64::X3, 0).unwrap();
+    assert!(jni::call(&mut e, 51).is_err(), "null jvalue array");
+    assert_eq!(
+        e.java_instances.values[&object].construction,
+        Construction::Allocated
+    );
+}
+
+#[test]
+fn instance_callback_rejects_wrong_receiver_and_nonvirtual_mirror() {
+    use crate::{java::HostCallbackResult, jni, RegisterARM64};
+    let mut e = Engine::new().unwrap();
+    let object = receiver(&mut e, None);
+    let id = int_method_id(&mut e, "test/Class");
+    let unrelated = e.new_string("other").unwrap();
+    e.register_instance_callback("test/Class", "method", "(I)I", HostCallbackResult::Int(19))
+        .unwrap();
+    e.uc.reg_write(RegisterARM64::X2, id).unwrap();
+    for bad in [0, unrelated, u64::MAX] {
+        e.uc.reg_write(RegisterARM64::X1, bad).unwrap();
+        assert!(jni::call(&mut e, 49).is_err(), "accepted receiver {bad}");
+    }
+    e.uc.reg_write(RegisterARM64::X1, object).unwrap();
+    e.uc.reg_write(RegisterARM64::X3, id).unwrap();
+    for name in ["test/Class", "test/Child", "java/lang/String"] {
+        let class = e.intern_class(name).unwrap();
+        e.uc.reg_write(RegisterARM64::X2, class).unwrap();
+        assert_eq!(jni::call(&mut e, 79).is_ok(), name != "java/lang/String");
+    }
+}

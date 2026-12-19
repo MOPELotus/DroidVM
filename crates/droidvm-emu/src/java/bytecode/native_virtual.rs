@@ -1,6 +1,7 @@
 //! Virtual entry for selected bootstrap methods and ordinary DEX classes.
 pub(super) mod context;
 pub(super) mod explicit_intent;
+mod handler_send;
 mod on_create;
 mod provider;
 mod sqlite;
@@ -416,6 +417,9 @@ impl<'a> Frame<'a> {
         } else {
             Dispatch::Virtual
         };
+        if handler_send::matches(&target) {
+            return handler_send::invoke(self, engine, &target, receiver, args, dispatch);
+        }
         if matches!(
             (target.name.as_str(), target.descriptor.as_str()),
             ("start", "()V") | ("isAlive", "()Z")

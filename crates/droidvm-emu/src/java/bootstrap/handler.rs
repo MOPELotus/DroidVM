@@ -1,4 +1,5 @@
 //! Android 16 Handler.java:131–133,166,218–237,261–272,314–318.
+pub(in crate::java) mod send;
 use crate::java::{
     classes,
     constructors::{assign, class_value::construct},

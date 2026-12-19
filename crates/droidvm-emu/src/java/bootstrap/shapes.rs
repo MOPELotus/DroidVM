@@ -1973,6 +1973,7 @@ mod tests {
             .chain(crate::java::bootstrap::read_write_lock::definitions(name))
             .chain(crate::java::bootstrap::time_unit::definitions(name))
             .chain(crate::java::bootstrap::message::definitions(name))
+            .chain(crate::java::bootstrap::handler::send::definitions(name))
             .chain(crate::java::bootstrap::hash_map::definitions(name))
             .chain(crate::java::bootstrap::intent_filter::definitions(name))
             .chain(crate::java::bootstrap::uri_matcher::definitions(name))

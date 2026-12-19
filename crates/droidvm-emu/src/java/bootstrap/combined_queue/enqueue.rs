@@ -1,5 +1,6 @@
 //! Android 16 Handler.java:782–791, CombinedMessageQueue/MessageQueue.java:
 //! 234–256,1284–1402. Timed sends on an unblocked legacy queue.
+mod in_use;
 use super::{assign, Engine, Error, Value, ATOMIC, OWNER};
 use crate::java::{
     bootstrap::{message, perfetto, work_source},
@@ -189,51 +190,111 @@ fn send(
     when: i64,
     force_async: bool,
 ) -> Result<u64, Error> {
-    const HANDLER: &str = "android/os/Handler";
-    let Value::Boolean(handler_async) = field(e, handler, HANDLER, "mAsynchronous", "Z")? else {
-        return Err(invalid());
-    };
-    let asynchronous = force_async || handler_async;
-    let queue = reference(
-        e,
-        handler,
-        "android/os/Handler",
-        "mQueue",
-        "Landroid/os/MessageQueue;",
-    )?;
-    ready(e, queue)?;
-    let track = e
-        .queue_tail_tracking
-        .ok_or_else(|| Error::DeviceProfile("missing messageQueueTailTracking".into()))?;
-    // incAndTraceMessageCount evaluates the delay even with tracing disabled.
-    crate::java::system_clock::sample_engine(e, "uptimeMillis")?;
+    let target = Target::read(e, handler)?;
     classes::initialize_engine(e, MESSAGE, e.current_tid)?;
     let msg = message::obtain(e, Some((handler, what, obj)))?;
     assign(e, msg, MESSAGE, "arg1", "I", Value::Int(args[0]))?;
     assign(e, msg, MESSAGE, "arg2", "I", Value::Int(args[1]))?;
-    let flags = if asynchronous { 2 } else { 0 };
-    assign(e, msg, MESSAGE, "flags", "I", Value::Int(flags))?;
-    let uid = work_source::uid(e)?;
-    assign(e, msg, MESSAGE, "workSourceUid", "I", Value::Int(uid))?;
-    monitor::synchronized(e, queue, |e| {
-        let Value::Int(count) = field(e, queue, OWNER, "mAsyncMessageCount", "I")? else {
+    target.enqueue(e, msg, when, force_async)
+}
+
+pub(in crate::java::bootstrap) fn send_existing(
+    e: &mut Engine,
+    handler: u64,
+    msg: u64,
+    when: i64,
+) -> Result<(), Error> {
+    let target = Target::read(e, handler)?;
+    if msg == 0 {
+        let text="Attempt to write to field 'android.os.Handler android.os.Message.target' on a null object reference";
+        return Err(Error::UncaughtJavaException {
+            object: crate::java::constructors::throwable::null_with_message(e, text)?,
+        });
+    }
+    assign(
+        e,
+        msg,
+        MESSAGE,
+        "target",
+        "Landroid/os/Handler;",
+        Value::Reference(handler),
+    )?;
+    target.enqueue(e, msg, when, false).map(|_| ())
+}
+
+struct Target {
+    queue: u64,
+    asynchronous: bool,
+    track: bool,
+}
+
+impl Target {
+    fn read(e: &Engine, handler: u64) -> Result<Self, Error> {
+        const HANDLER: &str = "android/os/Handler";
+        let Value::Boolean(handler_async) = field(e, handler, HANDLER, "mAsynchronous", "Z")?
+        else {
             return Err(invalid());
         };
-        let at = position(e, queue, when, track)?;
-        assign(e, msg, MESSAGE, "flags", "I", Value::Int(flags | 1))?;
-        assign(e, msg, MESSAGE, "when", "J", Value::Long(when))?;
-        trace_count(e, queue, msg)?;
-        link(e, queue, msg, track, at)?;
-        if asynchronous {
-            assign(
-                e,
-                queue,
-                OWNER,
-                "mAsyncMessageCount",
-                "I",
-                Value::Int(count.wrapping_add(1)),
-            )?;
+
+        let queue = reference(
+            e,
+            handler,
+            "android/os/Handler",
+            "mQueue",
+            "Landroid/os/MessageQueue;",
+        )?;
+        ready(e, queue)?;
+        let track = e
+            .queue_tail_tracking
+            .ok_or_else(|| Error::DeviceProfile("missing messageQueueTailTracking".into()))?;
+        // incAndTraceMessageCount evaluates the delay even with tracing disabled.
+        crate::java::system_clock::sample_engine(e, "uptimeMillis")?;
+
+        Ok(Self {
+            queue,
+            asynchronous: handler_async,
+            track,
+        })
+    }
+
+    fn enqueue(self, e: &mut Engine, msg: u64, when: i64, force_async: bool) -> Result<u64, Error> {
+        let Self {
+            queue,
+            asynchronous,
+            track,
+        } = self;
+        let uid = work_source::uid(e)?;
+        assign(e, msg, MESSAGE, "workSourceUid", "I", Value::Int(uid))?;
+        let Value::Int(mut flags) = field(e, msg, MESSAGE, "flags", "I")? else {
+            return Err(invalid());
+        };
+        if force_async || asynchronous {
+            flags |= 2;
+            assign(e, msg, MESSAGE, "flags", "I", Value::Int(flags))?;
         }
-        Ok(msg)
-    })
+        monitor::synchronized(e, queue, |e| {
+            if flags & 1 != 0 {
+                return Err(in_use::error(e, msg)?);
+            }
+            let Value::Int(count) = field(e, queue, OWNER, "mAsyncMessageCount", "I")? else {
+                return Err(invalid());
+            };
+            let at = position(e, queue, when, track)?;
+            assign(e, msg, MESSAGE, "flags", "I", Value::Int(flags | 1))?;
+            assign(e, msg, MESSAGE, "when", "J", Value::Long(when))?;
+            trace_count(e, queue, msg)?;
+            link(e, queue, msg, track, at)?;
+            if flags & 2 != 0 {
+                assign(
+                    e,
+                    queue,
+                    OWNER,
+                    "mAsyncMessageCount",
+                    "I",
+                    Value::Int(count.wrapping_add(1)),
+                )?;
+            }
+            Ok(msg)
+        })
+    }
 }

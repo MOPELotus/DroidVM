@@ -430,6 +430,7 @@ fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Metho
         .chain(super::bootstrap::process_name::definition(class))
         .chain(super::bootstrap::looper::definitions(class))
         .chain(super::bootstrap::message::definitions(class))
+        .chain(super::bootstrap::handler::send::definitions(class))
         .chain(super::bootstrap::text_utils::definition(class))
         .chain(super::bootstrap::read_write_lock::definitions(class))
         .chain(super::bootstrap::reentrant_lock::definitions(class))

@@ -1505,3 +1505,51 @@ fn hash_map_remove_returns_old_values_and_keeps_colliding_keys_reachable() {
         }
     }
 }
+
+#[test]
+fn reference_get_reads_a_thread_local_entry_before_and_after_removal() {
+    const ENTRY: &str = "java/lang/ThreadLocal$ThreadLocalMap$Entry";
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let key = e.new_thread_local().unwrap();
+    let value = e.new_string("payload").unwrap();
+    e.thread_local_set(key, value).unwrap();
+    let entry = e
+        .java_instances
+        .values
+        .iter()
+        .find_map(|(&id, o)| {
+            (o.class == ENTRY
+                && o.fields.get(&(
+                    "java/lang/ref/Reference".into(),
+                    "referent".into(),
+                    "Ljava/lang/Object;".into(),
+                )) == Some(&crate::java::values::Value::Reference(key)))
+            .then_some(id)
+        })
+        .unwrap();
+    let base = e.intern_class("java/lang/ref/Reference").unwrap();
+    let get = lookup(&mut e, base, "get", "()Ljava/lang/Object;").unwrap();
+    for owner in ["java/lang/ref/WeakReference", ENTRY] {
+        let class = e.intern_class(owner).unwrap();
+        assert_eq!(
+            lookup(&mut e, class, "get", "()Ljava/lang/Object;").unwrap(),
+            get
+        );
+    }
+    for slot in 34..=36 {
+        assert_eq!(dispatch(&mut e, slot, entry, get, 0).unwrap(), key);
+    }
+    e.thread_local_remove(key).unwrap();
+    assert_eq!(dispatch(&mut e, 34, entry, get, 0).unwrap(), 0);
+
+    let method = crate::java::bootstrap::reference::definition("java/lang/ref/Reference").unwrap();
+    std::sync::Arc::make_mut(&mut e.java_methods.classes.get_mut(ENTRY).unwrap().definition)
+        .methods
+        .push(method);
+    assert!(
+        !crate::java::bootstrap::reference::declared(&e, ENTRY, "get", "()Ljava/lang/Object;")
+            .unwrap()
+    );
+    assert!(dispatch(&mut e, 34, entry, get, 0).is_err());
+}

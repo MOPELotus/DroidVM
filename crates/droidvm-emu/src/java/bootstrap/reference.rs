@@ -32,10 +32,44 @@ pub(in crate::java) fn declared(
     name: &str,
     desc: &str,
 ) -> Result<bool, Error> {
-    if !matches!(owner, OWNER | WEAK) || name != "get" || desc != GET {
+    if name != "get" || desc != GET {
         return Ok(false);
     }
-    for class in std::iter::once(OWNER).chain((owner == WEAK).then_some(WEAK)) {
+    // GetMethodID can name a bootstrap entry class directly. Only use
+    // Reference's method ID if lookup actually passes through WeakReference.
+    let mut current = owner;
+    for _ in 0..e.java_methods.classes.len() {
+        if matches!(current, OWNER | WEAK) {
+            break;
+        }
+        let Some(class) = e.java_methods.classes.get(current) else {
+            return Ok(false);
+        };
+        if class.source.is_some()
+            || class.bootstrap_shape.is_none()
+            || class
+                .definition
+                .methods
+                .iter()
+                .any(|m| m.name == name && m.descriptor == desc)
+        {
+            return Ok(false);
+        }
+        let Some(parent) = class.definition.parent.as_deref() else {
+            return Ok(false);
+        };
+        current = parent
+            .strip_prefix('L')
+            .and_then(|s| s.strip_suffix(';'))
+            .ok_or_else(invalid)?;
+        if current == OWNER {
+            return Ok(false);
+        }
+    }
+    if !matches!(current, OWNER | WEAK) {
+        return Err(invalid());
+    }
+    for class in std::iter::once(OWNER).chain((current == WEAK).then_some(WEAK)) {
         let runtime = e.java_methods.classes.get(class).ok_or_else(invalid)?;
         if runtime.source.is_some() || runtime.bootstrap_shape.is_none() {
             return Err(invalid());
@@ -80,13 +114,12 @@ pub(in crate::java) fn get(
     target: &MemberReference,
     receiver: u64,
 ) -> Result<u64, Error> {
-    // Other subclasses can override get(), including PhantomReference.
-    if !e
-        .java_instances
-        .values
-        .get(&receiver)
-        .is_some_and(|v| v.class == WEAK && v.construction == Construction::Complete)
-    {
+    // A ThreadLocal or WeakHashMap entry inherits WeakReference.get().
+    // Require its completed weak constructor chain, then resolve the actual
+    // method below so an override never falls through to the raw field.
+    if !e.java_instances.values.get(&receiver).is_some_and(|v| {
+        v.constructed_owners.contains(WEAK) && v.construction == Construction::Complete
+    }) {
         return Err(invalid());
     }
     let (owner, _) = virtual_method(e, OWNER, target, receiver, Dispatch::Virtual)?;

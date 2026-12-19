@@ -99,9 +99,9 @@ fn declarations(data: &[u8], package: Option<&str>) -> Result<Vec<ProviderEntry>
             1 if app => {
                 let fields = Fields::read(&attrs)?;
                 if let Some(package) = package {
-                    if fields.values.contains_key("process")
-                        && fields.text("process", &mut budget)? != package
-                    {
+                    // ParsingPackageUtils.java:2160–2168 and ComponentParseUtils.java:84–104.
+                    // An empty name inherits the default just like an omitted attribute.
+                    if fields.process(&mut budget)?.is_some_and(|p| p != package) {
                         return Err(invalid("non-default application process"));
                     }
                 }
@@ -241,6 +241,25 @@ mod tests {
         assert_eq!(selected.len(), 1);
         assert_eq!(selected[0].name, "example.app.Z");
         assert!(selected[0].multiprocess);
+    }
+
+    #[test]
+    fn startup_accepts_empty_application_process_like_an_omitted_process() {
+        let pkg = [NONE, 29, NONE, STR, 30];
+        for app in [
+            vec![],
+            vec![[15, 3, NONE, STR, 45]],
+            vec![[15, 3, NONE, STR, 30]],
+        ] {
+            let xml = with_headers(&[pkg], &app, |xml| {
+                start(xml, 18, &[NAME, AUTH]);
+                end(xml, 18);
+            });
+            let selected =
+                crate::default_process_providers(&mut archive(&xml), "example.app").unwrap();
+            assert_eq!(selected.len(), 1);
+            assert_eq!(selected[0].name, "example.app.P");
+        }
     }
 
     #[test]

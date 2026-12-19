@@ -22,6 +22,7 @@ Run the host-side assertions after building the APK.
 The string lookup test reads the application label through the guest Context.
 
 ```sh
+tests/sqlite/build.sh
 tests/apks/check-sdk36.sh
 cargo test --locked -p droidvm-emu --lib -- --ignored
 cargo test --locked -p droidvm-emu --test lifecycle -- --ignored
@@ -142,6 +143,14 @@ The thread probe starts one Java worker. The host checks that a zero budget
 leaves it queued and a budget of one runs it once. The guest checks the
 worker's identity and liveness, the restored parent identity and rejection
 of a second start both before and after the worker exits.
+
+`ProbeCursor` opens in-memory databases through `SQLiteOpenHelper` using
+the guest ARM64 SQLite library. Its Java checks exercise empty and ordered
+results, cursor positioning and closure, all five SQLite storage classes,
+and reuse of the same database after a failed query. The binding checks
+also cover repeated numbered parameters, a missing value, and a caller
+mutating its array after `rawQuery` returns. Each probe returns zero on
+success or the number of the failed check.
 
 The lock probe obtains the same read and write views through the class and
 its interface. It checks downgrade, failed upgrade, and unmatched unlock.

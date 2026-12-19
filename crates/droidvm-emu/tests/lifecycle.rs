@@ -167,12 +167,22 @@ fn attached(filename: &str) -> Result<(Engine, u64)> {
 }
 
 fn published(filename: &str) -> Result<(Engine, u64, u64)> {
+    published_with_framework(filename, None)
+}
+
+fn published_with_framework(
+    filename: &str,
+    framework: Option<&[u8]>,
+) -> Result<(Engine, u64, u64)> {
     let mut e = engine(filename)?;
     e.prepare_main_looper()?;
     let at = e.new_detached_activity_thread()?;
     e.attach_activity_thread(at)?;
     let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, None, DATA)?;
     e.bind_apk_class_loader(loader, dex)?;
+    if let Some(table) = framework {
+        e.install_framework_resources(loader, table)?;
+    }
     let pkg = e.bind_primary_application(at, loader)?;
     let context = e.new_detached_context(at, pkg, 0)?;
     e.configure_build_debuggable(false)?;
@@ -511,14 +521,19 @@ fn dex_posts_immediate_and_delayed_callbacks_without_running_a_frame() -> Result
 
 const MANAGER: &str = "org/droidvm/lifecycle/ProbeActivityManager";
 
-fn with_local_activity_manager(apk: &str) -> Result<(Engine, u64)> {
-    let (mut e, app) = attached(apk)?;
+fn configure_ipc_cache(e: &mut Engine) -> Result<()> {
     e.configure_ipc_cache_flags(droidvm_emu::IpcCacheFlags {
         application_shared_memory_enabled: Some(true),
         pic_uses_shared_memory: Some(true),
         pic_isolate_cache_by_uid: Some(true),
         pic_isolated_cache_statistics: Some(true),
     })?;
+    Ok(())
+}
+
+fn with_local_activity_manager(apk: &str) -> Result<(Engine, u64)> {
+    let (mut e, app) = attached(apk)?;
+    configure_ipc_cache(&mut e)?;
     let NativeReturn::Reference(binder) =
         e.call_static_java(MANAGER, "create", "()Landroid/os/IBinder;", &[])?
     else {
@@ -1006,6 +1021,35 @@ fn first_service_tracker_accounts_the_foreground_period_before_app_ops() -> Resu
             stats.foreground.since_uptime_ms
         );
         assert_eq!(pending.item.delivery_count, 0);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/sqlite/build.sh, tests/apks/check-sdk36.sh and tests/apks/build.sh first"]
+fn raw_query_exposes_guest_rows_types_and_bindings_through_cursor() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let table = fs::read(root.join("android36-public-resources.arsc"))?;
+    let library = fs::read(root.join("sqlite/libdroidvm_sqlite.so"))?;
+    let (mut e, app, _) = published_with_framework("lifecycle.apk", Some(&table))?;
+    e.install_sqlite_library(&library, &Sha256::digest(&library).into())?;
+    e.configure_concurrent_open_helper(false)?;
+    e.configure_sqlite_compatibility_wal_flags(None)?;
+    e.configure_android_log(PACKAGE, Some(4))?;
+    e.configure_java_format_locale("US")?;
+    e.configure_database_trace_enabled(false)?;
+    configure_ipc_cache(&mut e)?;
+    for method in ["checkRows", "checkTypes", "checkBindings"] {
+        let result = e.call_static_java(
+            "org/droidvm/lifecycle/ProbeCursor",
+            method,
+            "(Landroid/content/Context;)I",
+            &[droidvm_emu::NativeArgument::Reference(app)],
+        )?;
+        assert!(
+            matches!(result, NativeReturn::Int(0)),
+            "{method} returned {result:?}"
+        );
     }
     Ok(())
 }

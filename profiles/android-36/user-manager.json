@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 UserManager.java:102\u2013119,2643\u20132648,6907\u20136929. Fields for initialization and construction via SystemServiceRegistry.",
+  "classes": [
+    {
+      "name": "android/os/UserManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/UserManager.java",
+      "source_sha256": "d10487fe3d1e48ca30ddafb5861140a1d689711716de0e0451960dde6f2b599e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TAG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "constant": "UserManager"
+        },
+        {
+          "name": "mService",
+          "descriptor": "Landroid/os/IUserManager;",
+          "flags": 18
+        },
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 18
+        },
+        {
+          "name": "mUserId",
+          "descriptor": "I",
+          "flags": 18
+        },
+        {
+          "name": "mProfileTypeOfProcessUser",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "sIsHeadlessSystemUser",
+          "descriptor": "Ljava/lang/Boolean;",
+          "flags": 10
+        },
+        {
+          "name": "mIpcDataCache",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "CACHE_KEY_STATIC_USER_PROPERTIES",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "mProfileTypeCache",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache;",
+          "flags": 18
+        }
+      ],
+      "initializer": "user_manager"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 IUserManager.aidl:18,35 and system/tools/aidl generate_java_binder.cpp:326\u2013400,1087\u20131113,1311\u20131320. hiddenapi-greylist:312 keeps DESCRIPTOR on Stub. Local interface lookup and proxy construction only.",
+  "classes": [
+    {
+      "name": "android/os/IUserManager",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IUserManager.aidl",
+      "source_sha256": "0f0c0f8ed3d6764b141e94ad3a3c5ca2c3ed92193372228096baf9d4d61d83e0",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/IUserManager$Stub",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IUserManager.aidl",
+      "source_sha256": "0f0c0f8ed3d6764b141e94ad3a3c5ca2c3ed92193372228096baf9d4d61d83e0",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/os/IUserManager"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DESCRIPTOR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "constant": "android.os.IUserManager"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/IUserManager$Stub$Proxy",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/IUserManager.aidl",
+      "source_sha256": "0f0c0f8ed3d6764b141e94ad3a3c5ca2c3ed92193372228096baf9d4d61d83e0",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IUserManager"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mRemote",
+          "descriptor": "Landroid/os/IBinder;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

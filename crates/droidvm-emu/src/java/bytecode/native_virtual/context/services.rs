@@ -31,6 +31,21 @@ pub(super) fn missing_binding(key: &[u16]) -> Error {
 }
 
 impl Engine {
+    pub(in crate::java) fn bind_cached_service_factory(
+        &mut self,
+        name: &str,
+        slot: i32,
+        factory: ServiceFactory,
+    ) -> Result<(), Error> {
+        self.bind_cached_service_index(name, slot)?;
+        if let Err(error) = self.register_cached_service_factory(name, factory) {
+            self.cached_service_indices
+                .remove(&name.encode_utf16().collect::<Vec<_>>());
+            return Err(error);
+        }
+        Ok(())
+    }
+
     /// Register a constructor once for an explicitly bound cache slot.
     pub fn register_cached_service_factory(
         &mut self,

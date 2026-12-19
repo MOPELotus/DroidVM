@@ -1,6 +1,6 @@
 //! ActivityManager.java:259–280, IpcDataCache.java:342–345 and
 //! PropertyInvalidatedCache.java:403–474,1257–1329,1410–1417.
-mod nonce;
+pub(super) mod nonce;
 use super::{
     super::{process, weak_map},
     new_default, required, CACHES, DISABLED, OBJECT, PIC,
@@ -119,64 +119,93 @@ impl Engine {
             return Err(invalid());
         }
         classes::initialize_engine(self, IPC, self.current_tid)?;
-        let flags = self.java_methods.ipc_cache_flags.ok_or_else(invalid)?;
-        let isolate = required(flags.pic_isolate_cache_by_uid, "pic_isolate_cache_by_uid")?;
-        let statistics = required(
-            flags.pic_isolated_cache_statistics,
-            "pic_isolated_cache_statistics",
-        )? && isolate;
-        self.application_uid
-            .ok_or_else(|| Error::DeviceProfile("missing application UID".into()))?;
+        let settings = Settings::read(self)?;
         let name =
             self.intern_utf16_string(&"CurrentUserIdCache".encode_utf16().collect::<Vec<_>>())?;
         construct(self, &[PIC, IPC], |e, id, owner| {
             if owner != PIC {
                 return Ok(());
             }
-            let lock = new_default(e, PIC, OBJECT)?;
-            assign(e, id, PIC, "mLock", OBJECT, Value::Reference(lock))?;
-            let skips = arrays::allocate(e, PIC, "[J", 4)?;
-            assign(e, id, PIC, "mSkips", "[J", Value::Reference(skips))?;
-            // The Args record has maxEntries=1, isolateUids=true,
-            // cacheNulls=false, testMode=false and no escaping reference.
-            let property = nonce::system_key(e, "getCurrentUserId")?;
-            assign(
-                e,
-                id,
-                PIC,
-                "mPropertyName",
-                STRING,
-                Value::Reference(property),
-            )?;
-            assign(e, id, PIC, "mCacheName", STRING, Value::Reference(name))?;
-            let nonce = nonce::handler(e, property)?;
-            assign(
-                e,
-                id,
-                PIC,
-                "mNonce",
-                "Landroid/app/PropertyInvalidatedCache$NonceHandler;",
-                Value::Reference(nonce),
-            )?;
-            assign(e, id, PIC, "mMaxEntries", "I", Value::Int(1))?;
-            let map = uid_map(e, id, isolate, statistics)?;
-            assign(
-                e,
-                id,
-                PIC,
-                "mCache",
-                "Landroid/app/PropertyInvalidatedCache$CacheMap;",
-                Value::Reference(map),
-            )?;
-            assign(
-                e,
-                id,
-                PIC,
-                "mComputer",
-                "Landroid/app/PropertyInvalidatedCache$QueryHandler;",
-                Value::Reference(query),
-            )?;
-            register(e, id, lock, name)
+            settings.init(e, id, name, "getCurrentUserId", 1, |_, _| Ok(query))
         })
+    }
+}
+
+// Both framework callers keep the default Args for isolation, nulls and test mode.
+pub(super) struct Settings {
+    isolate: bool,
+    statistics: bool,
+}
+impl Settings {
+    pub(super) fn read(e: &Engine) -> Result<Self, Error> {
+        let flags = e.java_methods.ipc_cache_flags.ok_or_else(invalid)?;
+        let isolate = required(flags.pic_isolate_cache_by_uid, "pic_isolate_cache_by_uid")?;
+        let statistics = required(
+            flags.pic_isolated_cache_statistics,
+            "pic_isolated_cache_statistics",
+        )? && isolate;
+        e.application_uid
+            .ok_or_else(|| Error::DeviceProfile("missing application UID".into()))?;
+        Ok(Self {
+            isolate,
+            statistics,
+        })
+    }
+    pub(super) fn init(
+        &self,
+        e: &mut Engine,
+        id: u64,
+        name: u64,
+        api: &str,
+        max: i32,
+        computer: impl FnOnce(&mut Engine, u64) -> Result<u64, Error>,
+    ) -> Result<(), Error> {
+        let Self {
+            isolate,
+            statistics,
+        } = *self;
+        let lock = new_default(e, PIC, OBJECT)?;
+        assign(e, id, PIC, "mLock", OBJECT, Value::Reference(lock))?;
+        let skips = arrays::allocate(e, PIC, "[J", 4)?;
+        assign(e, id, PIC, "mSkips", "[J", Value::Reference(skips))?;
+        let property = nonce::system_key(e, api)?;
+        assign(
+            e,
+            id,
+            PIC,
+            "mPropertyName",
+            STRING,
+            Value::Reference(property),
+        )?;
+        assign(e, id, PIC, "mCacheName", STRING, Value::Reference(name))?;
+        let nonce = nonce::handler(e, property)?;
+        assign(
+            e,
+            id,
+            PIC,
+            "mNonce",
+            "Landroid/app/PropertyInvalidatedCache$NonceHandler;",
+            Value::Reference(nonce),
+        )?;
+        assign(e, id, PIC, "mMaxEntries", "I", Value::Int(max))?;
+        let map = uid_map(e, id, isolate, statistics)?;
+        assign(
+            e,
+            id,
+            PIC,
+            "mCache",
+            "Landroid/app/PropertyInvalidatedCache$CacheMap;",
+            Value::Reference(map),
+        )?;
+        let query = computer(e, id)?;
+        assign(
+            e,
+            id,
+            PIC,
+            "mComputer",
+            "Landroid/app/PropertyInvalidatedCache$QueryHandler;",
+            Value::Reference(query),
+        )?;
+        register(e, id, lock, name)
     }
 }

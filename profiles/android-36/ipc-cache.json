@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 IPC class initialization, query handler construction and the initial current user ID cache with lazy nonce backing. No cache query or service calls.",
+  "coverage": "Android 16 IPC class initialization, query handler construction and the current user ID and profile type caches with lazy nonce backing. No cache query or service calls.",
   "classes": [
     {
       "name": "android/app/PropertyInvalidatedCache",
@@ -485,6 +485,40 @@
           "name": "mShortName",
           "descriptor": "Ljava/lang/String;",
           "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/PropertyInvalidatedCache$DefaultComputer",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/PropertyInvalidatedCache.java",
+      "source_sha256": "1edb80711340947858fee2ce8f46d45b84fb9427a7b96bae11c74922fa106826",
+      "parent": "android/app/PropertyInvalidatedCache$QueryHandler",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "mCache",
+          "descriptor": "Landroid/app/PropertyInvalidatedCache;",
+          "flags": 16
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/UserManager$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/UserManager.java",
+      "source_sha256": "d10487fe3d1e48ca30ddafb5861140a1d689711716de0e0451960dde6f2b599e",
+      "parent": "android/app/PropertyInvalidatedCache",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/os/UserManager;",
+          "flags": 4112
         }
       ],
       "initializer": "empty"

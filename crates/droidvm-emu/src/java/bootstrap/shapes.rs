@@ -60,6 +60,7 @@ pub(in crate::java) enum Initializer {
     CleanerAccess,
     SystemCleaner,
     ActivityManager,
+    UserManager,
     ServiceManager,
     BinderHolder,
     PaintHolder,
@@ -160,6 +161,7 @@ pub(in crate::java) enum ApplicationInit {
     Uri,
     IntentFilter,
     IpcCache,
+    UserManagerCache,
     SqliteConfiguration,
     ContentResolver,
     ActivityThread,
@@ -203,6 +205,7 @@ fn application_dispatch(
         ApplicationInit::Uri => super::uri::initialize(engine, name),
         ApplicationInit::SqliteConfiguration => super::sqlite_configuration::initialize(engine),
         ApplicationInit::IpcCache => super::ipc_cache::initialize(engine),
+        ApplicationInit::UserManagerCache => super::user_manager_cache::initialize(engine),
         ApplicationInit::IntentFilter => super::intent_filter::initialize(engine),
         ApplicationInit::ContentResolver => super::content_resolver::initialize(engine),
         ApplicationInit::ActivityThread => super::activity_thread::initialize(engine),
@@ -348,6 +351,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/concurrent-map.json"),
     include_str!("../../../../../profiles/android-36/read-write-lock.json"),
     include_str!("../../../../../profiles/android-36/ipc-cache.json"),
+    include_str!("../../../../../profiles/android-36/user-manager-cache.json"),
     include_str!("../../../../../profiles/android-36/runtime.json"),
     include_str!("../../../../../profiles/android-36/invoke-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/unsafe-bootstrap.json"),
@@ -439,7 +443,10 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/binder.json"),
     include_str!("../../../../../profiles/android-36/binder-internal.json"),
     include_str!("../../../../../profiles/android-36/activity-manager.json"),
+    include_str!("../../../../../profiles/android-36/user-manager.json"),
+    include_str!("../../../../../profiles/android-36/user-service.json"),
     include_str!("../../../../../profiles/android-36/activity-service.json"),
+    include_str!("../../../../../profiles/android-36/launcher-apps.json"),
     include_str!("../../../../../profiles/android-36/service.json"),
     include_str!("../../../../../profiles/android-36/service-manager.json"),
     include_str!("../../../../../profiles/android-36/service-manager-native.json"),
@@ -678,6 +685,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::CleanerAccess => super::system_cleaner::install_access(engine),
         Initializer::SystemCleaner => super::system_cleaner::initialize(engine),
         Initializer::ActivityManager => super::activity_manager::initialize(engine),
+        Initializer::UserManager => super::user_profile_cache::initialize(engine),
         Initializer::ServiceManager => super::service_manager::initialize(engine),
         Initializer::BinderHolder => super::binder_holder::initialize(engine),
         Initializer::PaintHolder => super::native_paint::initialize(engine),
@@ -2370,7 +2378,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 649);
+        assert_eq!(count, 660);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

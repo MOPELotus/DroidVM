@@ -619,3 +619,4 @@ mod cache_dir;
 mod database_path;
 mod foreground;
 mod services;
+mod user_manager;

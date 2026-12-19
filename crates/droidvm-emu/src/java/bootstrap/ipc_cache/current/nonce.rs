@@ -13,7 +13,10 @@ const SHARED: &str = "android/app/PropertyInvalidatedCache$NonceSharedMem";
 const PREFIX: &str = "cache_key.system_server.";
 
 // PropertyInvalidatedCache.java:169–198 for the fixed ASCII framework APIs.
-pub(super) fn system_key(e: &mut Engine, api: &str) -> Result<u64, Error> {
+pub(in crate::java::bootstrap::ipc_cache) fn system_key(
+    e: &mut Engine,
+    api: &str,
+) -> Result<u64, Error> {
     let mut key = String::from(PREFIX);
     for (i, c) in api.chars().enumerate() {
         if !c.is_ascii_alphanumeric() && c != '_' && c != '$' {

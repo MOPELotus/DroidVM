@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "coverage": "Generated Android 16 UserManagerCache lock initialization only. The generated query and invalidation methods are outside this profile.",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/tools/processors/property_cache/src/java/android/processor/property_cache/CachedPropertyProcessor.java",
+      "sha256": "5bb84b84a69787bfacd2e638ff5a6a1f3b84e0d8761a2f63c11f1b35dd8066fe"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/tools/processors/property_cache/src/java/android/processor/property_cache/CacheModifiers.java",
+      "sha256": "323bcf215c4c0b598593f936bb1ffab5442d08b73fe3793a00ec0ff1cb8d3781"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/tools/processors/property_cache/src/java/android/processor/property_cache/CacheConfig.java",
+      "sha256": "cc53fea5e4383641163333d17530f6e5785678fa13e8aa7e04c3781a44953720"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/tools/processors/property_cache/src/java/android/processor/property_cache/IpcDataCacheComposer.java",
+      "sha256": "0531d4a1dd9093d18d39fcd49a1bb39d152b8bff35492f0e6c727703bd07f9d9"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/tools/processors/property_cache/test/resources/Default.java",
+      "sha256": "473cdad54666b78c728155af882a0186b9de12965e063d7ce0d05102276a2352"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/tools/processors/property_cache/test/resources/DefaultCache.java",
+      "sha256": "9e8553121aee2c6a1705a1217498a689acaefd1b343eb42324df36bf7b5d337b"
+    }
+  ],
+  "classes": [
+    {
+      "name": "android/os/UserManagerCache",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/UserManager.java",
+      "source_sha256": "d10487fe3d1e48ca30ddafb5861140a1d689711716de0e0451960dde6f2b599e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "sUserUnlockedLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sUserUnlocked",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sUserUnlockingOrUnlockedLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sUserUnlockingOrUnlocked",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sUserInfoLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sUserInfo",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sUserPropertiesFromQueryLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sUserPropertiesFromQuery",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sUserRestrictionFromQueryLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sUserRestrictionFromQuery",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sProfilesLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sProfiles",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sProfileIdsWithDisabledLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sProfileIdsWithDisabled",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sEnabledProfileIdsLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sEnabledProfileIds",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "sProfileParentLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 26
+        },
+        {
+          "name": "sProfileParent",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 10
+        },
+        {
+          "name": "mQuietModeEnabledLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mQuietModeEnabled",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 2
+        },
+        {
+          "name": "mUserSerialNumberLock",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 18
+        },
+        {
+          "name": "mUserSerialNumber",
+          "descriptor": "Landroid/os/IpcDataCache;",
+          "flags": 2
+        }
+      ],
+      "initializer": "user_manager_cache"
+    }
+  ]
+}

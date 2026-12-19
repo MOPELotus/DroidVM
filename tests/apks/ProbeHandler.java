@@ -63,4 +63,36 @@ public final class ProbeHandler extends Handler implements Runnable {
     public static int trace() {
         return calls;
     }
+
+    public static int cancel() {
+        ProbeHandler first = new ProbeHandler();
+        ProbeHandler other = new ProbeHandler();
+        if (first.hasMessages(0) || first.hasCallbacks(first)) return 1;
+        if (!first.postAtFrontOfQueue(first)
+                || !first.postDelayed(first, "later", 5L)
+                || !first.post(other)
+                || !other.post(first)) return 2;
+        if (!first.hasCallbacks(first) || !first.hasMessages(0, "later")) return 3;
+        first.removeCallbacks(first, "later");
+        if (!first.hasCallbacks(first) || first.hasMessages(0, "later")) return 4;
+        first.removeCallbacks(first);
+        if (first.hasCallbacks(first) || !first.hasCallbacks(other)) return 5;
+        first.removeMessages(0);
+        if (first.hasCallbacks(other) || !other.hasCallbacks(first)) return 6;
+
+        Message msg = Message.obtain();
+        msg.what = 2;
+        msg.obj = first;
+        if (!first.sendMessage(msg) || !first.sendEmptyMessage(3)) return 7;
+        first.removeMessages(2, other);
+        if (!first.hasMessages(2, first) || first.hasMessages(2, other)) return 8;
+        first.removeMessages(2, first);
+        if (first.hasMessages(2) || Message.obtain() != msg) return 9;
+        if (!first.postDelayed(first, "later", 7L)) return 10;
+        first.removeCallbacksAndMessages("later");
+        if (!first.hasMessages(3) || first.hasCallbacks(first)) return 11;
+        other.removeCallbacksAndMessages(null);
+        if (other.hasCallbacks(first) || !first.hasMessages(3)) return 12;
+        return 0;
+    }
 }

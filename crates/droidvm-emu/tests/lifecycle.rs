@@ -1054,6 +1054,25 @@ fn raw_query_exposes_guest_rows_types_and_bindings_through_cursor() -> Result<()
     Ok(())
 }
 
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn handler_cancellation_only_dispatches_surviving_messages() -> Result<()> {
+    use std::time::Duration;
+    const PROBE: &str = "org/droidvm/lifecycle/ProbeHandler";
+    let (mut e, _) = attached("lifecycle.apk")?;
+    e.configure_clock(Duration::from_secs(123), Duration::from_millis(42))?;
+    e.configure_perfetto_sdk_tracing_v2(false)?;
+    e.configure_message_queue_tail_tracking(true)?;
+    let result = e.call_static_java(PROBE, "cancel", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    assert!(e.dispatch_one_due_message()?);
+    let result = e.call_static_java(PROBE, "trace", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(3)), "{result:?}");
+    e.configure_clock(Duration::from_secs(123), Duration::from_millis(49))?;
+    assert!(!e.dispatch_one_due_message()?);
+    Ok(())
+}
+
 fn creation_inputs(e: &mut Engine) -> Result<()> {
     use std::time::Duration;
     e.configure_clock(Duration::from_secs(123), Duration::from_millis(42))?;

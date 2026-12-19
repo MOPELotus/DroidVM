@@ -1056,6 +1056,42 @@ fn raw_query_exposes_guest_rows_types_and_bindings_through_cursor() -> Result<()
 
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
+fn handler_posts_keep_guest_deadlines_and_preserve_supplied_messages() -> Result<()> {
+    use std::time::Duration;
+    const PROBE: &str = "org/droidvm/lifecycle/ProbeHandler";
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let set_clock =
+        |e: &mut Engine, ms| e.configure_clock(Duration::from_secs(300), Duration::from_millis(ms));
+    set_clock(&mut e, 42)?;
+    e.configure_perfetto_sdk_tracing_v2(false)?;
+    e.configure_message_queue_tail_tracking(true)?;
+    let NativeReturn::Reference(front) =
+        e.call_static_java(PROBE, "schedule", "()Landroid/os/Message;", &[])?
+    else {
+        panic!("unexpected schedule result")
+    };
+    assert_ne!(front, 0);
+    assert_eq!(e.take_due_looper_message()?, Some(front));
+    let first = e.take_due_looper_message()?.unwrap();
+    let second = e.take_due_looper_message()?.unwrap();
+    assert_ne!(first, second);
+    assert_eq!(e.take_due_looper_message()?, None);
+    set_clock(&mut e, 49)?;
+    assert_eq!(e.take_due_looper_message()?, None);
+    for ms in [50, 51] {
+        set_clock(&mut e, ms)?;
+        assert!(e.take_due_looper_message()?.is_some());
+        assert_eq!(e.take_due_looper_message()?, None);
+    }
+    let result = e.call_static_java(PROBE, "sendAgain", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    assert!(e.take_due_looper_message()?.is_some());
+    assert_eq!(e.take_due_looper_message()?, None);
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
 fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result<()> {
     const PROBE: &str = "org/droidvm/lifecycle/ProbeThread";
     let (mut e, _) = attached("lifecycle.apk")?;

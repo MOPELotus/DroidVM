@@ -1594,3 +1594,66 @@ fn jni_long_value_of_reads_all_bits_and_shares_only_cached_identities() {
         );
     }
 }
+
+#[test]
+fn jni_map_interface_ids_dispatch_to_hash_map_storage() {
+    let mut e = Engine::new().unwrap();
+    e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)
+        .unwrap();
+    let interface = e.intern_class("java/util/Map").unwrap();
+    let map = crate::java::bootstrap::new_default(&mut e, STRING, "Ljava/util/HashMap;").unwrap();
+    let key = e.new_string("key").unwrap();
+    let value = e.new_string("value").unwrap();
+    let one = "(Ljava/lang/Object;)Ljava/lang/Object;";
+    let get = lookup(&mut e, interface, "get", one).unwrap();
+    let put = lookup(
+        &mut e,
+        interface,
+        "put",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+    )
+    .unwrap();
+    let contains = lookup(&mut e, interface, "containsKey", "(Ljava/lang/Object;)Z").unwrap();
+    let remove = lookup(&mut e, interface, "remove", one).unwrap();
+    e.uc.reg_write(RegisterARM64::X4, value).unwrap();
+    assert_eq!(dispatch(&mut e, 34, map, put, key).unwrap(), 0);
+    with_argument(&mut e, 34, map, get, key, Some(value));
+    with_argument(&mut e, 37, map, contains, key, Some(1));
+    assert_eq!(dispatch(&mut e, 34, map, remove, key).unwrap(), value);
+    assert_eq!(dispatch(&mut e, 37, map, contains, key).unwrap(), 0);
+    assert!(dispatch(&mut e, 34, key, get, key).is_err());
+    assert!(dispatch(&mut e, 64, map, interface, get).is_err());
+}
+
+#[test]
+fn jni_char_sequence_resolves_the_actual_string_implementation() {
+    let mut e = Engine::new().unwrap();
+    let interface = e.intern_class("java/lang/CharSequence").unwrap();
+    let s = e.new_utf16_string(&UNITS).unwrap();
+    let length = lookup(&mut e, interface, "length", "()I").unwrap();
+    let char_at = lookup(&mut e, interface, "charAt", "(I)C").unwrap();
+    let to_string = lookup(&mut e, interface, "toString", "()Ljava/lang/String;").unwrap();
+    assert_eq!(
+        dispatch(&mut e, 49, s, length, 0).unwrap(),
+        UNITS.len() as u64
+    );
+    with_argument(&mut e, 43, s, char_at, 2, Some(u64::from(UNITS[2])));
+    assert_eq!(dispatch(&mut e, 34, s, to_string, 0).unwrap(), s);
+    let slice = lookup(
+        &mut e,
+        interface,
+        "subSequence",
+        "(II)Ljava/lang/CharSequence;",
+    )
+    .unwrap();
+    e.uc.reg_write(RegisterARM64::X4, 4).unwrap();
+    let result = dispatch(&mut e, 34, s, slice, 1).unwrap();
+    assert_eq!(
+        strings::contents(&e, result).unwrap().as_ref(),
+        &UNITS[1..4]
+    );
+    let name = text(&mut e, "length");
+    let sig = text(&mut e, "()I");
+    assert!(dispatch(&mut e, 113, interface, name, sig).is_err());
+    assert!(dispatch(&mut e, 79, s, interface, length).is_err());
+}

@@ -1,5 +1,9 @@
 //! JNI virtual dispatch to bootstrap handlers and managed DEX methods.
-use super::{jni_static, Register, Returned};
+use super::{
+    jni_static,
+    native_virtual::{MAP, SEQUENCE},
+    Register, Returned,
+};
 use crate::java::{
     assignability, bootstrap::binder, boxed, linking::Dispatch, native_methods, Descriptor,
 };
@@ -33,6 +37,9 @@ pub(in crate::java) fn profile_method(e: &Engine, key: &crate::java::Key) -> Res
         key.descriptor.as_str(),
     );
     match owner {
+        MAP | SEQUENCE if !key.is_static => {
+            super::native_virtual::interface_declared(e, owner, name, desc)
+        }
         binder::OWNER | binder::INTERFACE if !key.is_static => {
             binder::declared(e, owner, name, desc)
         }
@@ -264,6 +271,26 @@ fn dispatch_resolved(
     mirror: Option<u64>,
     args: Vec<Register>,
 ) -> Result<Returned, Error> {
+    if matches!(class, MAP | SEQUENCE) {
+        if mirror.is_some() {
+            return Err(invalid("nonvirtual abstract interface method"));
+        }
+        let mut arguments = vec![Reference(receiver)];
+        arguments.extend(args);
+        let mut pending = None;
+        return match super::native_virtual::invoke_known_interface(
+            e,
+            class,
+            class,
+            target,
+            receiver,
+            &arguments,
+            &mut pending,
+        )? {
+            Some(frame) => super::execute_entry(frame, Some(e)),
+            None => pending.ok_or_else(|| invalid("missing interface method result")),
+        };
+    }
     let dispatch = match mirror {
         Some(class) => Dispatch::Nonvirtual(class),
         None if e.java_methods.classes[class].definition.access_flags & 0x200 != 0 => {
@@ -333,7 +360,12 @@ fn dispatch_virtual(
         });
         return jni_static::publish_managed(e, base, result);
     }
-    if managed || matches!(key.class.as_str(), binder::OWNER | binder::INTERFACE) {
+    if managed
+        || matches!(
+            key.class.as_str(),
+            binder::OWNER | binder::INTERFACE | MAP | SEQUENCE
+        )
+    {
         let result = dispatch_resolved(e, &key.class, &target, receiver, mirror, args);
         return jni_static::publish_managed(e, base, result);
     }

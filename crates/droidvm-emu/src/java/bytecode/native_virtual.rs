@@ -10,6 +10,94 @@ mod thread_start_tests;
 use super::{Frame, Register};
 use crate::java::linking::Dispatch;
 use crate::{Engine, Error};
+pub(super) const MAP: &str = "java/util/Map";
+pub(super) const SEQUENCE: &str = "java/lang/CharSequence";
+
+pub(super) fn interface_declared(
+    e: &Engine,
+    interface: &str,
+    name: &str,
+    descriptor: &str,
+) -> Result<bool, Error> {
+    if (interface == MAP
+        && !crate::java::bootstrap::hash_map::definitions(MAP)
+            .any(|m| m.name == name && m.descriptor == descriptor))
+        || (interface == SEQUENCE
+            && !crate::java::native_methods::CHAR_SEQUENCE.contains(&(name, descriptor)))
+    {
+        return Ok(false);
+    }
+    if !e.java_methods.classes.get(interface).is_some_and(|c| {
+        c.source.is_none()
+            && c.bootstrap_shape.is_some()
+            && c.definition.methods.iter().any(|m| {
+                m.name == name
+                    && m.descriptor == descriptor
+                    && m.access_flags == 0x401
+                    && m.code.is_none()
+            })
+    }) {
+        return Err(Error::InvalidJavaMethod(format!(
+            "invalid {interface} declaration"
+        )));
+    }
+
+    Ok(true)
+}
+
+pub(super) fn invoke_known_interface(
+    e: &mut Engine,
+    caller: &str,
+    interface: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    receiver: u64,
+    args: &[Register],
+    pending: &mut Option<super::Returned>,
+) -> Result<Option<Frame<'static>>, Error> {
+    use crate::java::{constructors::throwable, linking, types};
+    if receiver == 0 {
+        let method = types::pretty_method(target)?;
+        let msg =
+            format!("Attempt to invoke interface method '{method}' on a null object reference");
+        return Err(Error::UncaughtJavaException {
+            object: throwable::null_with_message(e, &msg)?,
+        });
+    }
+    // CharSequence.java:67 and String.java:797–811. String references
+    // use the UTF-16 string store instead of java_instances. Builders
+    // and user-defined implementations still require virtual lookup.
+    let owner = if interface == SEQUENCE && crate::strings::is_string(e, receiver) {
+        "java/lang/String".to_owned()
+    } else {
+        let (owner, index) =
+            linking::virtual_method(e, caller, target, receiver, Dispatch::Interface)?;
+        if e.java_methods.classes[&owner].source.is_some() {
+            return resolved_frame(e, owner, index, args).map(Some);
+        }
+        owner
+    };
+    if interface != MAP && interface != SEQUENCE {
+        *pending = Some(crate::java::preferences::invoke(
+            e,
+            receiver,
+            &target.name,
+            &args[1..],
+        )?);
+        return Ok(None);
+    }
+    let implementation = droidvm_apk::dex::MemberReference {
+        owner: format!("L{owner};"),
+        name: target.name.clone(),
+        descriptor: target.descriptor.clone(),
+    };
+    let result =
+        super::jni_virtual::invoke(e, &implementation, receiver, &args[1..])?.ok_or_else(|| {
+            Error::JavaLinkingUnavailable(format!("unsupported {interface} implementation"))
+        })?;
+    *pending = Some(result);
+    Ok(None)
+}
+
 pub(super) fn equals(
     engine: &mut Engine,
     caller: &str,
@@ -138,9 +226,6 @@ impl<'a> Frame<'a> {
         receiver: u64,
         args: &[Register],
     ) -> Result<Option<Frame<'a>>, Error> {
-        const MAP: &str = "java/util/Map";
-        const SEQUENCE: &str = "java/lang/CharSequence";
-        use crate::java::{bootstrap::hash_map, constructors::throwable, linking, types};
         if target.name == "run" && target.descriptor == "()V" {
             return self.invoke_run(e, Dispatch::Interface, target, receiver);
         }
@@ -151,18 +236,8 @@ impl<'a> Frame<'a> {
             return Ok(None);
         }
         let interface = match target.owner.as_str() {
-            "Ljava/lang/CharSequence;"
-                if crate::java::native_methods::CHAR_SEQUENCE
-                    .contains(&(target.name.as_str(), target.descriptor.as_str())) =>
-            {
-                SEQUENCE
-            }
-            "Ljava/util/Map;"
-                if hash_map::definitions(MAP)
-                    .any(|m| m.name == target.name && m.descriptor == target.descriptor) =>
-            {
-                MAP
-            }
+            "Ljava/lang/CharSequence;" => SEQUENCE,
+            "Ljava/util/Map;" => MAP,
             _ => match crate::java::preferences::interface(target) {
                 Some(class) => class,
                 None => {
@@ -170,61 +245,18 @@ impl<'a> Frame<'a> {
                 }
             },
         };
-        if !e.java_methods.classes.get(interface).is_some_and(|c| {
-            c.source.is_none()
-                && c.bootstrap_shape.is_some()
-                && c.definition.methods.iter().any(|m| {
-                    m.name == target.name
-                        && m.descriptor == target.descriptor
-                        && m.access_flags == 0x401
-                        && m.code.is_none()
-                })
-        }) {
-            return Err(Error::InvalidJavaMethod(format!(
-                "invalid {interface} declaration"
-            )));
+        if !interface_declared(e, interface, &target.name, &target.descriptor)? {
+            return managed(e, &self.class, target, args, Dispatch::Interface).map(Some);
         }
-        if receiver == 0 {
-            let method = types::pretty_method(target)?;
-            let msg =
-                format!("Attempt to invoke interface method '{method}' on a null object reference");
-            return Err(Error::UncaughtJavaException {
-                object: throwable::null_with_message(e, &msg)?,
-            });
-        }
-        // CharSequence.java:67 and String.java:797–811. String references
-        // use the UTF-16 string store instead of java_instances. Builders
-        // and user-defined implementations still require virtual lookup.
-        let owner = if interface == SEQUENCE && crate::strings::is_string(e, receiver) {
-            "java/lang/String".to_owned()
-        } else {
-            let (owner, index) =
-                linking::virtual_method(e, &self.class, target, receiver, Dispatch::Interface)?;
-            if e.java_methods.classes[&owner].source.is_some() {
-                return resolved_frame(e, owner, index, args).map(Some);
-            }
-            owner
-        };
-        if interface != MAP && interface != SEQUENCE {
-            self.pending_result = Some(crate::java::preferences::invoke(
-                e,
-                receiver,
-                &target.name,
-                &args[1..],
-            )?);
-            return Ok(None);
-        }
-        let implementation = droidvm_apk::dex::MemberReference {
-            owner: format!("L{owner};"),
-            name: target.name.clone(),
-            descriptor: target.descriptor.clone(),
-        };
-        let result = super::jni_virtual::invoke(e, &implementation, receiver, &args[1..])?
-            .ok_or_else(|| {
-                Error::JavaLinkingUnavailable(format!("unsupported {interface} implementation"))
-            })?;
-        self.pending_result = Some(result);
-        Ok(None)
+        invoke_known_interface(
+            e,
+            &self.class,
+            interface,
+            target,
+            receiver,
+            args,
+            &mut self.pending_result,
+        )
     }
     fn invoke_factory(
         &mut self,

@@ -759,6 +759,17 @@
       ]
     },
     {
+      "class": "android/net/Uri$Builder",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "effects": [
+        "Uri.java:1370–1382. Leave all six references null after Object construction."
+      ]
+    },
+    {
       "class": "android/content/UriMatcher",
       "descriptor": "(I)V",
       "access_flags": 1,

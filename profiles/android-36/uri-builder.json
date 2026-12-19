@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Uri.java:1184–1211,1370–1396,1421–1449,1477–1479,1571–1599,1883–1976,2046–2059,2090–2147,2236–2271. Hierarchical URI construction with a decoded authority and individual path segments.",
+  "classes": [
+    {
+      "name": "android/net/Uri$Builder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        { "name": "scheme", "descriptor": "Ljava/lang/String;", "flags": 2 },
+        { "name": "opaquePart", "descriptor": "Landroid/net/Uri$Part;", "flags": 2 },
+        { "name": "authority", "descriptor": "Landroid/net/Uri$Part;", "flags": 2 },
+        { "name": "path", "descriptor": "Landroid/net/Uri$PathPart;", "flags": 2 },
+        { "name": "query", "descriptor": "Landroid/net/Uri$Part;", "flags": 2 },
+        { "name": "fragment", "descriptor": "Landroid/net/Uri$Part;", "flags": 2 }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

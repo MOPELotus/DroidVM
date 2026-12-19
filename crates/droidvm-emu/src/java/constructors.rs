@@ -308,6 +308,7 @@ fn apply_body(
         "java/lang/Object"
         | "android/database/DefaultDatabaseErrorHandler"
         | "android/os/Process"
+        | "android/net/Uri$Builder"
         | "android/app/PropertyInvalidatedCache$QueryHandler"
         | "android/os/IpcDataCache$QueryHandler"
         | "java/text/Format"

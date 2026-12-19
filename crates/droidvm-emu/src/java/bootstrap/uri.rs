@@ -117,6 +117,7 @@ pub(super) fn initialize(e: &mut Engine, owner: &str) -> Result<(), Error> {
 }
 
 pub(in crate::java) mod accessors;
+pub(in crate::java) mod builder;
 mod codec;
 mod components;
 pub(in crate::java) use components::authority;

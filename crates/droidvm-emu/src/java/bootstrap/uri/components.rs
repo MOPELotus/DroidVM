@@ -102,7 +102,7 @@ pub(super) fn host(e: &mut Engine, id: u64) -> Result<u64, Error> {
         return Ok(cached);
     }
     let p = part(e, id, false)?;
-    let encoded = field(e, p, BASE, "encoded", STRING)?;
+    let encoded = super::builder::encoded(e, p)?;
     let value = if encoded == 0 {
         0
     } else {

@@ -958,6 +958,15 @@
       ]
     },
     {
+      "class": "android/content/pm/LauncherApps$Callback",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/Object",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/LauncherApps.java",
+      "source_sha256": "8c76a0f76c6e09197afc65c248e8332f11b6fa1a9644de6e8731469ee3012925",
+      "effects": []
+    },
+    {
       "class": "android/content/BroadcastReceiver",
       "descriptor": "()V",
       "access_flags": 1,

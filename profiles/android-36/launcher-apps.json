@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 LauncherApps.java:114\u2013204,677\u2013689,2038, ILauncherApps.aidl and system/tools/aidl generate_java_binder.cpp:282\u2013283,326\u2013400,1087\u20131113,1311\u20131320. Stub.DESCRIPTOR placement follows the Android 16 hidden API member list. Constants and constructor state only. No transaction methods.",
+  "coverage": "Android 16 LauncherApps.java:114\u2013210,677\u2013689,2038, ILauncherApps.aidl and system/tools/aidl generate_java_binder.cpp:282\u2013283,326\u2013400,1087\u20131113,1311\u20131320. Stub.DESCRIPTOR placement follows the Android 16 hidden API member list. Constants and constructor state only. No transaction methods. Callback is abstract and has an implicit public constructor.",
   "classes": [
     {
       "name": "android/content/pm/ILauncherApps",
@@ -158,6 +158,17 @@
           "flags": 18
         }
       ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/LauncherApps$Callback",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/LauncherApps.java",
+      "source_sha256": "8c76a0f76c6e09197afc65c248e8332f11b6fa1a9644de6e8731469ee3012925",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
       "initializer": "empty"
     }
   ]

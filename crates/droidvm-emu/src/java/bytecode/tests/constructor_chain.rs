@@ -876,6 +876,23 @@ fn factory_loader_override_may_delegate_but_cannot_replace_the_bound_loader() {
 }
 
 #[test]
+fn launcher_callback_subclass_runs_the_implicit_public_constructor() {
+    const CALLBACK: &str = "android/content/pm/LauncherApps$Callback";
+    let mut e = Engine::new().unwrap();
+    install_boot_parent(&mut e, CALLBACK, "V", 0);
+    assert_ne!(
+        e.java_methods.classes[CALLBACK].definition.access_flags & 0x400,
+        0
+    );
+    let id = new_child(&mut e).unwrap();
+    let instance = &e.java_instances.values[&id];
+    assert_eq!(instance.construction, Construction::Complete);
+    for owner in [OBJECT, CALLBACK, CHILD] {
+        assert!(instance.constructed_owners.contains(owner));
+    }
+}
+
+#[test]
 fn broadcast_receiver_subclass_runs_the_base_constructor_with_explicit_debug_flag() {
     use crate::java::values::Value;
     const RECEIVER: &str = "android/content/BroadcastReceiver";

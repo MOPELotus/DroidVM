@@ -331,7 +331,8 @@ fn apply_body(
         | "java/util/concurrent/atomic/AtomicReference"
         | loader::BOOT
         | "android/app/AppComponentFactory"
-        | "android/content/BroadcastReceiver" // BroadcastReceiver.java:366–367.
+        // BroadcastReceiver.java:366–367 and LauncherApps.java:210 (implicit).
+        | "android/content/BroadcastReceiver" | "android/content/pm/LauncherApps$Callback"
         | "android/util/DisplayMetrics"
         | "java/util/AbstractMap" => {} // Their source bodies have no assignments.
         "java/io/Reader" | "java/io/InputStreamReader" | "java/io/BufferedReader" =>

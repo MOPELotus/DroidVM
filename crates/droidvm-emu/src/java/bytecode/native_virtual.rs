@@ -468,6 +468,21 @@ impl<'a> Frame<'a> {
             }
             return Ok(result);
         }
+        if crate::java::bootstrap::uri::accessors::matches(&target) {
+            if receiver == 0 {
+                check_null_virtual(engine, &target)?;
+            }
+            let (owner, index) = crate::java::linking::virtual_method(
+                engine,
+                &self.class,
+                &target,
+                receiver,
+                dispatch,
+            )?;
+            let id = crate::java::bootstrap::uri::accessors::read(engine, receiver, &owner, index)?;
+            self.pending_result = Some(super::Returned::Reference(id));
+            return Ok(None);
+        }
         if sqlite::matches(&target) {
             return sqlite::invoke(self, engine, &target, receiver, args, dispatch);
         }

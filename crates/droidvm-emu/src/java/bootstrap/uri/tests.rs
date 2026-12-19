@@ -96,3 +96,61 @@ fn parse_keeps_original_utf16_delays_decoding_and_rejects_null() {
         );
     }
 }
+
+fn parsed(e: &mut Engine, text: &str) -> u64 {
+    use crate::java::bytecode::Register;
+    let s = e.new_string(text).unwrap();
+    invoke(e, URI, &definition(URI).unwrap(), &[Register::Reference(s)])
+        .unwrap()
+        .unwrap()
+}
+
+fn call(e: &mut Engine, id: u64, name: &str, descriptor: &str) -> u64 {
+    use crate::java::linking::{virtual_method, Dispatch};
+    let target = droidvm_apk::dex::MemberReference {
+        owner: "Landroid/net/Uri;".into(),
+        name: name.into(),
+        descriptor: descriptor.into(),
+    };
+    assert!(accessors::matches(&target));
+    let (owner, index) =
+        virtual_method(e, "java/lang/Object", &target, id, Dispatch::Virtual).unwrap();
+    accessors::read(e, id, &owner, index).unwrap()
+}
+
+fn text(e: &Engine, id: u64) -> String {
+    String::from_utf16(&crate::strings::contents(e, id).unwrap()).unwrap()
+}
+
+#[test]
+fn encoded_authority_and_host_cache_independently_and_keep_plus_signs() {
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let id = parsed(&mut e, "content://u@p@%E6%B1%89+a:8080/path?x");
+    let host = call(&mut e, id, "getHost", "()Ljava/lang/String;");
+    assert_eq!(text(&e, host), "汉+a");
+    let p = components::part(&mut e, id, false).unwrap();
+    assert_eq!(
+        field(&e, p, BASE, "decoded", STRING),
+        sentinel(&mut e).unwrap()
+    );
+    let auth = call(&mut e, id, "getAuthority", "()Ljava/lang/String;");
+    assert_eq!(text(&e, auth), "u@p@汉+a:8080");
+    assert_eq!(auth, authority(&mut e, id).unwrap());
+    assert_eq!(host, components::host(&mut e, id).unwrap());
+    for (uri, expected) in [
+        ("x://[::1]:9/path", "[::1]"),
+        ("x://a:b?c", "a:b"),
+        ("x://h\\more", "h"),
+        ("x://", ""),
+        ("x://a%F", "a�"),
+        ("x://b%zz", "b�\0z"),
+    ] {
+        let id = parsed(&mut e, uri);
+        let host = components::host(&mut e, id).unwrap();
+        assert_eq!(text(&e, host), expected);
+    }
+    let id = parsed(&mut e, "opaque:host/a");
+    assert_eq!(authority(&mut e, id).unwrap(), 0);
+    assert_eq!(components::host(&mut e, id).unwrap(), 0);
+}

@@ -116,6 +116,10 @@ pub(super) fn initialize(e: &mut Engine, owner: &str) -> Result<(), Error> {
     store(e, URI, "HEX_DIGITS", "[C", Operand::Reference(digits))
 }
 
+pub(in crate::java) mod accessors;
+mod codec;
+mod components;
+pub(in crate::java) use components::authority;
 mod parse;
 pub(in crate::java) use parse::{definition, invoke};
 

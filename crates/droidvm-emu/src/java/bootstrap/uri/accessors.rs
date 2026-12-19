@@ -1,0 +1,51 @@
+//! Android 16 Uri.java:228,270,619–621,1115–1119,1282–1284.
+use super::{
+    authority,
+    components::{host, RAW},
+    Engine, Error, ABSTRACT, HIER, URI,
+};
+use droidvm_apk::dex::{MemberReference, Method};
+const METHODS: &[(&str, &str)] = &[
+    ("getAuthority", "()Ljava/lang/String;"),
+    ("getHost", "()Ljava/lang/String;"),
+];
+pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
+    METHODS.iter().filter_map(move |&(name, descriptor)| {
+        let body = if name == "getHost" {
+            owner == ABSTRACT
+        } else {
+            matches!(owner, RAW | HIER)
+        };
+        (body || owner == URI).then(|| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags: if body { 1 } else { 1025 },
+            code: None,
+        })
+    })
+}
+pub(in crate::java) fn matches(target: &MemberReference) -> bool {
+    target.owner == "Landroid/net/Uri;"
+        && METHODS.contains(&(target.name.as_str(), target.descriptor.as_str()))
+}
+pub(in crate::java) fn read(
+    e: &mut Engine,
+    id: u64,
+    owner: &str,
+    index: usize,
+) -> Result<u64, Error> {
+    let class = &e.java_methods.classes[owner];
+    let method = &class.definition.methods[index];
+    if class.source.is_some()
+        || class.bootstrap_shape.is_none()
+        || method.code.is_some()
+        || method.access_flags != 1
+    {
+        return Err(Error::InvalidJavaMethod("invalid Uri accessor".into()));
+    }
+    match (owner, method.name.as_str()) {
+        (RAW | HIER, "getAuthority") => authority(e, id),
+        (ABSTRACT, "getHost") => host(e, id),
+        _ => Err(Error::InvalidJavaMethod("unexpected Uri accessor".into())),
+    }
+}

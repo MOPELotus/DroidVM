@@ -439,6 +439,7 @@ fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Metho
         .chain(super::bootstrap::process::definitions(class))
         .chain(super::bootstrap::settings::definition(class))
         .chain(super::bootstrap::uri::definition(class))
+        .chain(super::bootstrap::uri::accessors::definitions(class))
         .chain(super::bootstrap::log::definitions(class))
         .chain(super::bootstrap::base64::definitions(class))
         .chain(super::system_clock::definitions(class))

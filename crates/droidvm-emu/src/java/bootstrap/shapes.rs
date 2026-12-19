@@ -1979,6 +1979,7 @@ mod tests {
             .chain(crate::java::bootstrap::sqlite_database::definitions(name))
             .chain(crate::java::bootstrap::cursor::sqlite::definitions(name))
             .chain(crate::java::bootstrap::uri::definition(name))
+            .chain(crate::java::bootstrap::uri::accessors::definitions(name))
             .count()
             + crate::java::array_list::definition(name)
                 .into_iter()

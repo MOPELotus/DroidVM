@@ -1,4 +1,6 @@
 //! Exercise a real javac/D8 application through the public host interface.
+#[path = "lifecycle/resources.rs"]
+mod resources;
 use droidvm_emu::{Engine, JavaStartupInputs, NativeReturn, QueueBuild};
 use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};

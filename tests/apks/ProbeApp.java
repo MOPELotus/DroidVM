@@ -285,6 +285,21 @@ public final class ProbeApp extends Application implements Application.ActivityL
         }
     }
 
+    public static int resourceCookie(TypedValue value, int resource) {
+        if (value.type != TypedValue.TYPE_STRING || value.resourceId != resource
+                || value.string == null) {
+            return -1;
+        }
+        return value.assetCookie;
+    }
+
+    @SuppressWarnings("deprecation")
+    public String preferenceLabel(int resource) {
+        android.preference.PreferenceManager.setDefaultValues(this, resource, false);
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .getString("caption", null);
+    }
+
     public String readAppString(int id) {
         return getString(id);
     }

@@ -221,26 +221,45 @@ fn ftello(engine: &mut Engine) -> Result<(), Error> {
     crate::files::seek(engine, fd, 0, 1, crate::syscall::Abi::Libc)
 }
 
-fn fread(engine: &mut Engine) -> Result<(), Error> {
+// Android 16 stdio.cpp:1102–1193 and local.h:149–150. The guest
+// descriptor path is unbuffered. Short transfers can include part of
+// another element, so retain the bytes and count only whole elements.
+fn block_io(engine: &mut Engine, write: bool) -> Result<(), Error> {
     ensure(engine)?;
     let buffer = engine.reg(0)?;
     let size = engine.reg(1)?;
     let count = engine.reg(2)?;
-    let pointer = engine.reg(3)?;
-    let fd = stream_fd(engine, pointer)?;
-    let Some(total) = size
-        .checked_mul(count)
-        .filter(|total| i32::try_from(*total).is_ok())
-    else {
-        return clocks::failure(engine, 22);
+    let file = engine.reg(3)?;
+    let fd = stream_fd(engine, file)?;
+    let flags = u32::from_le_bytes(engine.read(file + 16, 4)?.try_into().unwrap());
+    let Some(total) = size.checked_mul(count) else {
+        clocks::set_errno(engine, 75)?; // EOVERFLOW
+        engine.write_u32(file + 16, flags | 0x40)?;
+        return engine.set_ret(0);
     };
-    crate::files::read(engine, fd, buffer, total)?;
-    // fread reports whole elements, not bytes.
-    let read = engine.reg(0)?;
-    if size == 0 {
+    if total == 0 || (!write && flags & 0x20 != 0) {
         return engine.set_ret(0);
     }
-    engine.set_ret(read / size)
+    let mut done = 0;
+    while done < total {
+        let chunk = (total - done).min(i32::MAX as u64);
+        let address = buffer
+            .checked_add(done)
+            .ok_or_else(|| Error::Allocation("stdio buffer address overflow".into()))?;
+        if write {
+            crate::files::write(engine, fd, address, chunk)?;
+        } else {
+            crate::files::read(engine, fd, address, chunk)?;
+        }
+        let bytes = engine.reg(0)?;
+        if bytes == u64::MAX || bytes == 0 {
+            let indicator = if !write && bytes == 0 { 0x20 } else { 0x40 };
+            engine.write_u32(file + 16, flags | indicator)?;
+            break;
+        }
+        done += bytes;
+    }
+    engine.set_ret(done / size)
 }
 
 // Android 16 stdio.cpp: n <= 0 is a fortify fatal; n == 1 writes NUL.
@@ -279,27 +298,6 @@ fn fgets(engine: &mut Engine) -> Result<(), Error> {
     engine.write(buffer + used, &[0])?;
     engine.set_ret(buffer)
 }
-fn fwrite(engine: &mut Engine) -> Result<(), Error> {
-    ensure(engine)?;
-    let buffer = engine.reg(0)?;
-    let size = engine.reg(1)?;
-    let count = engine.reg(2)?;
-    let pointer = engine.reg(3)?;
-    let fd = stream_fd(engine, pointer)?;
-    let Some(total) = size
-        .checked_mul(count)
-        .filter(|total| i32::try_from(*total).is_ok())
-    else {
-        return clocks::failure(engine, 22);
-    };
-    crate::files::write(engine, fd, buffer, total)?;
-    let written = engine.reg(0)?;
-    if size == 0 {
-        return engine.set_ret(0);
-    }
-    engine.set_ret(written / size)
-}
-
 fn fflush(engine: &mut Engine) -> Result<(), Error> {
     ensure(engine)?;
     let pointer = engine.reg(0)?;
@@ -386,8 +384,8 @@ pub fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
             "fseeko" => fseeko(engine),
             "ftello" => ftello(engine),
             "fgets" => fgets(engine),
-            "fread" => fread(engine),
-            "fwrite" => fwrite(engine),
+            "fread" => block_io(engine, false),
+            "fwrite" => block_io(engine, true),
             _ => fflush(engine),
         };
     }
@@ -1326,5 +1324,39 @@ mod fgets_tests {
         assert_eq!(run(&mut e, "fseeko", &[file, u64::MAX, 1]).unwrap(), 0);
         assert_eq!(run(&mut e, "ftello", &[file]).unwrap(), 2);
         assert_eq!(run(&mut e, "fclose", &[file]).unwrap(), 0);
+    }
+    #[test]
+    fn block_reads_mark_end_after_partial_elements_and_keep_errors_distinct() {
+        let mut e = Engine::new().unwrap();
+        let file = data(&mut e, "__sF").unwrap();
+        let buf = e.alloc_data(8, 1).unwrap();
+        e.stdio.as_mut().unwrap().input.extend(b"abc");
+        assert_eq!(run(&mut e, "fread", &[buf, 2, 2, file]).unwrap(), 1);
+        assert_eq!(e.read(buf, 3).unwrap(), b"abc");
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 1);
+        assert_eq!(run(&mut e, "ferror", &[file]).unwrap(), 0);
+        run(&mut e, "clearerr", &[file]).unwrap();
+        assert_eq!(run(&mut e, "fread", &[buf, 1, 0, file]).unwrap(), 0);
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 0);
+        assert_eq!(run(&mut e, "fread", &[buf, 1, 1, file]).unwrap(), 0);
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 1);
+    }
+    #[test]
+    fn block_io_errors_never_report_unsigned_failure_as_an_element_count() {
+        let mut e = Engine::new().unwrap();
+        let input = data(&mut e, "__sF").unwrap();
+        let output = input + FILE_SIZE;
+        let buf = e.alloc_data(8, 1).unwrap();
+        let errno = clocks::errno_cell(&e).unwrap();
+        for (op, file) in [("fread", output), ("fwrite", input)] {
+            assert_eq!(run(&mut e, op, &[buf, 2, 1, file]).unwrap(), 0);
+            assert_eq!(e.read(errno, 4).unwrap(), 9u32.to_le_bytes());
+            assert_eq!(run(&mut e, "ferror", &[file]).unwrap(), 1);
+            assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 0);
+            run(&mut e, "clearerr", &[file]).unwrap();
+            assert_eq!(run(&mut e, op, &[buf, u64::MAX, 2, file]).unwrap(), 0);
+            assert_eq!(e.read(errno, 4).unwrap(), 75u32.to_le_bytes());
+            assert_eq!(run(&mut e, "ferror", &[file]).unwrap(), 1);
+        }
     }
 }

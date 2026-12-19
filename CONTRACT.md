@@ -347,13 +347,19 @@ DEX 单精度和双精度指令支持比较、取负、数值转换及两种编�
 ```rust
 Engine::new() -> Result<Self, Error>
 Engine::from_profile(contract: &Path, apk: &Path, device: &Path) -> Result<Self, Error>
-Engine::initialize_profile(lib_dir: &Path, contract: &Path, apk: &Path, device: &Path) -> Result<Self, Error>
+Engine::initialize_profile(lib_dir: &Path, contract: &Path, apk: &Path, device: &Path, libraries: &[&str]) -> Result<Self, Error>
+Engine::capture_with_java(lib_dir: &Path, contract: &Path, apk: &Path, libraries: &[&str]) -> Result<Registry, Error>
+Engine::capture(lib_dir: &Path, libraries: &[&str]) -> Result<Registry, Error>
 Engine::load_library(name: &str, bytes: &[u8]) -> Result<Module, Error>
 Engine::load_jni_library(name: &str, bytes: &[u8]) -> Result<Module, Error>
 Engine::run_onload(module: &Module) -> Result<(), Error>
 Engine::bound_natives() -> Result<Registry, Error>
 Engine::bound_native_declarations() -> Vec<(String, String, String, bool)>
 ```
+
+三个批量加载入口都先从 `lib_dir` 加载 `libc++_shared.so`，再依次加载 `libraries` 中的其他库。列表中可以省略预加载库。例如，加载应用库 `libprobe.v1.so` 时传入 `&["libprobe.v1.so"]`。
+
+`initialize_profile` 和 `capture_with_java` 要求列表中的每一项都是单个文件名。库名可以包含多个点，扩展名按 ASCII 忽略大小写，实际匹配 APK 的 `lib/arm64-v8a/` 条目时区分大小写。运行构造函数前，运行时逐一核对预加载库和应用库的内容。前者保留初始化后的引擎，后者只返回注册表。`capture` 用于不绑定 APK 的独立采集。
 
 ### 3.2 宿主进入 Java
 

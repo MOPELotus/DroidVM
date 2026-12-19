@@ -1322,6 +1322,13 @@ impl Engine {
             .copied()
             .filter(|name| *name != RUNTIME)
             .collect();
+        // Check the entire list before joining any caller-supplied name to
+        // the directory, including when the preload is absent.
+        if self.java_methods.source_apk.is_some() {
+            for name in &names {
+                elf::validate_library_name(name)?;
+            }
+        }
         // Read and verify every input before any constructor runs, so no file
         // is reopened after its comparison. The buffers must outlive the
         // borrowed `elf::Input` values, hence the two explicit phases.

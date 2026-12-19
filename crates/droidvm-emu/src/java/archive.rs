@@ -273,15 +273,7 @@ impl Archive {
     /// verified snapshot. Only the standard `lib/arm64-v8a/<name>` layout is
     /// accepted; no other ABI, directory or host path is searched.
     pub(super) fn verified_library(&self, name: &str, candidate: &[u8]) -> Result<(), Error> {
-        if name.contains(['/', '\\', '\0'])
-            || !name
-                .rsplit_once('.')
-                .is_some_and(|(stem, ext)| !stem.is_empty() && ext.eq_ignore_ascii_case("so"))
-        {
-            return Err(Error::DeviceProfile(
-                "runtime library name is not a bare .so file".into(),
-            ));
-        }
+        crate::elf::validate_library_name(name)?;
         let source = format!("lib/arm64-v8a/{name}");
         let mismatch = || Error::DeviceProfile(format!("{name} differs from the verified APK"));
         let mut contents = self.contents.lock();

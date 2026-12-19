@@ -294,15 +294,14 @@ fn jni_library_without_onload_runs_only_its_own_constructors_once() {
     assert_eq!(e.read_u64(other_trace).unwrap(), 0x1234);
 }
 
-#[test]
-#[ignore = "requires DROIDVM_TEST_CLANG and DROIDVM_TEST_LD (AArch64 ELF linker)"]
-fn verified_apk_library_reaches_constructors_and_jni_onload() {
+fn apk_contract(
+    dir: &Path,
+    libraries: &[(&str, &[u8])],
+) -> (std::path::PathBuf, std::path::PathBuf) {
     use sha2::{Digest, Sha256};
     use std::{fs, io::Write};
-    let dir = tempfile::tempdir().unwrap();
-    let bytes = startup_fixture(dir.path(), "verified");
-    let apk = dir.path().join("client.apk");
-    let contract = dir.path().join("contract.json");
+    let apk = dir.join("client.apk");
+    let contract = dir.join("contract.json");
     // Empty DEX class table for a contract without pinned Java declarations.
     let mut dex = [0u8; 112];
     dex[..8].copy_from_slice(b"dex\n039\0");
@@ -310,10 +309,11 @@ fn verified_apk_library_reaches_constructors_and_jni_onload() {
     dex[36..40].copy_from_slice(&112_u32.to_le_bytes());
     dex[40..44].copy_from_slice(&0x1234_5678_u32.to_le_bytes());
     let mut zip = zip::ZipWriter::new(fs::File::create(&apk).unwrap());
-    for (path, data) in [
-        ("classes.dex", dex.as_slice()),
-        ("lib/arm64-v8a/libverified.so", &bytes),
-    ] {
+    zip.start_file("classes.dex", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(&dex).unwrap();
+    for (name, data) in libraries {
+        let path = format!("lib/arm64-v8a/{name}");
         zip.start_file(path, zip::write::SimpleFileOptions::default())
             .unwrap();
         zip.write_all(data).unwrap();
@@ -325,6 +325,15 @@ fn verified_apk_library_reaches_constructors_and_jni_onload() {
         "dex_sha256":format!("{:x}",Sha256::digest(dex))
     });
     fs::write(&contract, json.to_string()).unwrap();
+    (apk, contract)
+}
+
+#[test]
+#[ignore = "requires DROIDVM_TEST_CLANG and DROIDVM_TEST_LD (AArch64 ELF linker)"]
+fn verified_apk_library_reaches_constructors_and_jni_onload() {
+    let dir = tempfile::tempdir().unwrap();
+    let bytes = startup_fixture(dir.path(), "verified");
+    let (apk, contract) = apk_contract(dir.path(), &[("libverified.so", &bytes)]);
     let mut engine = Engine::new().unwrap();
     engine.load_java_contract(&contract, &apk).unwrap();
     let mut changed = bytes.clone();
@@ -335,4 +344,85 @@ fn verified_apk_library_reaches_constructors_and_jni_onload() {
     engine.load_jni_library("libverified.so", &bytes).unwrap();
     let trace = engine.find_symbol("verified_trace").unwrap();
     assert_eq!(engine.read_u64(trace).unwrap(), 0x1234);
+}
+
+#[test]
+fn verified_batch_rejects_non_bare_names_before_reading_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let (apk, contract) = apk_contract(dir.path(), &[]);
+    for invalid in [
+        "../outside.so",
+        "/absolute.so",
+        "subdir\\lib.so",
+        "missing.a",
+        "no\0name.so",
+    ] {
+        let result = Engine::capture_with_java(dir.path(), &contract, &apk, &[invalid]);
+        assert!(
+            matches!(result,Err(Error::DeviceProfile(ref s)) if s.contains("bare .so")),
+            "{invalid:?}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires DROIDVM_TEST_CLANG and DROIDVM_TEST_LD (AArch64 ELF linker)"]
+fn verified_batch_preloads_the_runtime_and_its_apk_dependency() {
+    use std::fs;
+    const NDK: &str = "libndk_compat.so";
+    const RUNTIME: &str = "libc++_shared.so";
+    const APP: &str = "libplugin.v2.so";
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let ld = std::env::var("DROIDVM_TEST_LD").unwrap();
+    // Reuse the fixture's object file and set the SONAME and DT_NEEDED
+    // entries explicitly. The NDK dependency exists only inside the APK.
+    startup_fixture_with_entry(dir, "compat", None);
+    run(
+        &ld,
+        &[
+            "-flavor",
+            "gnu",
+            "-shared",
+            "-soname",
+            NDK,
+            "startup.o",
+            "-o",
+            "compat.elf",
+        ],
+        dir,
+    );
+    let dependency = fs::read(dir.join("compat.elf")).unwrap();
+    startup_fixture_with_entry(dir, "runtime", None);
+    run(
+        &ld,
+        &[
+            "-flavor",
+            "gnu",
+            "-shared",
+            "-soname",
+            RUNTIME,
+            "startup.o",
+            "--no-as-needed",
+            "compat.elf",
+            "-o",
+            RUNTIME,
+        ],
+        dir,
+    );
+    let runtime = fs::read(dir.join(RUNTIME)).unwrap();
+    let app = startup_fixture(dir, "plugin");
+    let (apk, contract) =
+        apk_contract(dir, &[(NDK, &dependency), (RUNTIME, &runtime), (APP, &app)]);
+    let capture = || Engine::capture_with_java(dir, &contract, &apk, &[RUNTIME, APP]);
+    fs::write(dir.join(APP), &runtime).unwrap();
+    assert!(
+        matches!(capture(),Err(Error::DeviceProfile(s)) if s.contains(APP) && s.contains("differs"))
+    );
+    fs::write(dir.join(APP), &app).unwrap();
+    capture().unwrap();
+    fs::write(dir.join(RUNTIME), &app).unwrap();
+    assert!(
+        matches!(capture(),Err(Error::DeviceProfile(s)) if s.contains(RUNTIME) && s.contains("differs"))
+    );
 }

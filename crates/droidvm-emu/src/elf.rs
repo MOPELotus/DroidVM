@@ -22,6 +22,21 @@ pub fn load(engine: &mut Engine, name: &str, bytes: &[u8]) -> Result<(), Error> 
     map(engine, input)
 }
 
+// Accept one filename, including embedded dots in the stem. The ZIP lookup
+// still compares the exact spelling, including the case of the extension.
+pub(crate) fn validate_library_name(name: &str) -> Result<(), Error> {
+    if name.contains(['/', '\\', '\0'])
+        || !name
+            .rsplit_once('.')
+            .is_some_and(|(stem, ext)| !stem.is_empty() && ext.eq_ignore_ascii_case("so"))
+    {
+        return Err(Error::DeviceProfile(
+            "runtime library name is not a bare .so file".into(),
+        ));
+    }
+    Ok(())
+}
+
 // Checks precede ELF parsing and refer to the same immutable bytes that
 // will be mapped. Unconfigured engines can still run synthetic fixtures.
 pub(super) struct Input<'a> {

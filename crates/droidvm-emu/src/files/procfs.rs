@@ -80,31 +80,20 @@ pub(super) fn status(e: &Engine) -> Result<Vec<u8>, Error> {
     Ok(out)
 }
 
-/// The process command line, as the kernel exposes it: every argument
-/// including the trailing one is followed by a NUL, so a reader sees
-/// `argv[0]\0argv[1]\0...argv[n-1]\0`.
-///
-/// The bytes come from the guest's own argv block, which the kernel reads from
-/// `mm->arg_start`. That is deliberately **not** the thread name: Linux caps a
-/// task's `comm` at `TASK_COMM_LEN`, so an application whose package name is
-/// longer than 15 bytes has a truncated `/proc/self/comm` while its cmdline
-/// still carries the full name.
-pub(super) fn cmdline(e: &Engine) -> Result<Vec<u8>, Error> {
-    let [count, argv, _] = e
-        .arguments
-        .ok_or_else(|| Error::Scheduler("process arguments are not published".into()))?;
-    let mut out = Vec::new();
-    for index in 0..count {
-        let slot = argv
-            .checked_add(index * 8)
-            .ok_or_else(|| Error::Allocation("argv address overflow".into()))?;
-        let pointer = e.read_u64(slot)?;
-        if pointer == 0 {
-            break;
-        }
-        // Each argument is already NUL-terminated in guest memory.
-        out.extend_from_slice(e.read_cstr(pointer)?.as_bytes());
-        out.push(0);
+/// Android common android16-6.12 fs/proc/base.c:287–355. Snapshot the
+/// original argument range at open. Reassigning argv[0] or renaming a
+/// thread does not move this range. Embedded NULs and non-UTF8 bytes
+/// written into the original memory are visible to subsequent opens.
+pub(super) fn cmdline(e: &mut Engine) -> Result<Vec<u8>, Error> {
+    e.process_arguments()?;
+    let (text, len) = e
+        .argument_span
+        .ok_or_else(|| Error::Scheduler("missing argument span".into()))?;
+    let bytes = e.read(text, len)?;
+    if bytes.last() != Some(&0) {
+        return Err(Error::UnsupportedImport(
+            "proc cmdline setproctitle layout".into(),
+        ));
     }
-    Ok(out)
+    Ok(bytes)
 }

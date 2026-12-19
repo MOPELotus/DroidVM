@@ -1075,6 +1075,8 @@ fn system_load_library_uses_the_installed_apk_once() -> Result<()> {
         e.call_static_java(CLASS, "loadProbeLibrary", "()V", &[])?;
         let trace = e.find_symbol("probe_trace").ok_or("missing probe trace")?;
         assert_eq!(e.read_u64(trace)?, 12);
+        let slot = e.find_symbol("probe_process").ok_or("missing argv probe")?;
+        assert_eq!(e.read_cstr(e.read_u64(slot)?)?, PACKAGE);
     }
     Ok(())
 }

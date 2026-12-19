@@ -353,6 +353,8 @@ pub struct Engine {
     modules: Vec<Module>,
     startup: HashMap<u64, startup::Image>,
     sqlite: Option<sqlite::Library>,
+    process_name: Option<String>,
+    argument_span: Option<(u64, usize)>,
     arguments: Option<[u64; 3]>,
     auxv: Option<auxv::Vector>,
     properties: properties::Store,
@@ -453,6 +455,8 @@ impl Engine {
             modules: Vec::new(),
             startup: HashMap::new(),
             sqlite: None,
+            process_name: None,
+            argument_span: None,
             arguments: None,
             auxv: None,
             properties: properties::Store::default(),
@@ -1254,7 +1258,9 @@ impl Engine {
         let (properties, app_prefix) =
             properties::Store::verified(&contract.with_file_name("profile.json"), device, digest)?;
         engine.properties = properties;
+        let package = app_prefix.trim_end_matches('/').replace('/', ".");
         engine.java_methods.bind_application(app_prefix)?;
+        engine.configure_process_name(&package)?;
         jni::start_main(&mut engine)?;
         Ok(engine)
     }

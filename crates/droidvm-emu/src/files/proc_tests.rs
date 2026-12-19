@@ -128,3 +128,41 @@ fn version_can_be_explicitly_absent() {
     assert_eq!(super::open_path(&mut e, name, 0).unwrap(), Err(2));
     assert_eq!(super::access_path(&e, name, 4).unwrap(), Err(2));
 }
+
+#[test]
+fn cmdline_can_open_before_native_constructors_and_tracks_the_original_argument_bytes() {
+    let mut e = Engine::new().unwrap();
+    let path = e.alloc_data(32, 8).unwrap();
+    let buf = e.alloc_data(128, 8).unwrap();
+    e.write(path, b"/proc/self/cmdline\0").unwrap();
+    assert!(matches!(
+        super::open_path(&mut e, b"/proc/self/cmdline", 0),
+        Err(crate::Error::Scheduler(_))
+    ));
+    let name = "org.example.long.process:worker";
+    e.configure_process_name(name).unwrap();
+    let fd = call(&mut e, "open", &[path, 0]);
+    assert_eq!(fd, 3);
+    assert_eq!(rest(&mut e, fd, buf, 7), format!("{name}\0").as_bytes());
+    let link = e.alloc_data(32, 8).unwrap();
+    e.write(link, b"/proc/self/fd/3\0").unwrap();
+    let n = call(&mut e, "readlink", &[link, buf, 128]);
+    assert_eq!(e.read(buf, n as usize).unwrap(), b"/proc/self/cmdline");
+    assert_eq!(call(&mut e, "close", &[fd]), 0);
+
+    let [count, argv, _] = e.process_arguments().unwrap();
+    assert_eq!(count, 1);
+    let start = e.read_u64(argv).unwrap();
+    e.write_u64(argv, buf).unwrap();
+    e.write(start, b"\xff\0").unwrap();
+    let fd = call(&mut e, "open", &[path, 0]);
+    let mut expected = format!("{name}\0").into_bytes();
+    expected[..2].copy_from_slice(b"\xff\0");
+    assert_eq!(rest(&mut e, fd, buf, 11), expected);
+    assert_eq!(call(&mut e, "close", &[fd]), 0);
+    e.write(start + name.len() as u64, b"x").unwrap();
+    assert!(matches!(
+        super::open_path(&mut e, b"/proc/self/cmdline", 0),
+        Err(crate::Error::UnsupportedImport(_))
+    ));
+}

@@ -1045,6 +1045,12 @@ pub(crate) fn open_path(
     } else if path == b"/proc/meminfo" {
         let bytes = procfs::meminfo(engine)?;
         engine.descriptors.open_named_snapshot(flags, bytes, path)
+    } else if path == b"/proc/self/cmdline" {
+        if matches!(flags & 3, 1 | 2) || flags & 0x200 != 0 {
+            return Ok(Err(13));
+        }
+        let bytes = procfs::cmdline(engine)?;
+        engine.descriptors.open_named_snapshot(flags, bytes, path)
     } else if path == b"/proc/self/status" {
         let bytes = procfs::status(engine)?;
         engine.descriptors.open_named_snapshot(flags, bytes, path)
@@ -1063,9 +1069,6 @@ pub(crate) fn open_path(
             Ok(droidvm_fs::Mounted::Lazy(source)) => source.read()?,
         };
         engine.descriptors.open_named_regular(flags, bytes, path)
-    } else if path == b"/proc/self/cmdline" {
-        let bytes = procfs::cmdline(engine)?;
-        engine.descriptors.open_snapshot(flags, bytes)
     } else {
         // Diagnostics never echo arbitrary application paths.
         let target = match path {

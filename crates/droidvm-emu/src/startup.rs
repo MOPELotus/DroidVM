@@ -287,22 +287,55 @@ impl Engine {
         result
     }
 
-    // Current main-process profile: argc=1 with the package name as argv[0].
-    // No host arguments or environment are copied into guest memory.
-    fn process_arguments(&mut self) -> Result<[u64; 3], Error> {
+    /// Supply argv[0] for a standalone guest before any library constructors run.
+    /// Main-process profiles already supply their verified package name.
+    pub fn configure_process_name(&mut self, name: &str) -> Result<(), Error> {
+        if self.arguments.is_some()
+            || self.process_name.is_some()
+            || name.is_empty()
+            || name.contains('\0')
+        {
+            return Err(Error::DeviceProfile(
+                "invalid or already configured process name".into(),
+            ));
+        }
+        self.process_name = Some(name.to_owned());
+        Ok(())
+    }
+
+    pub(crate) fn process_arguments(&mut self) -> Result<[u64; 3], Error> {
+        if self.process_name.is_none() {
+            return Err(Error::Scheduler(
+                "process arguments are not published".into(),
+            ));
+        }
+        self.constructor_arguments()
+    }
+
+    fn constructor_arguments(&mut self) -> Result<[u64; 3], Error> {
         if let Some(values) = self.arguments {
             return Ok(values);
         }
-        let name = b"example.app\0";
-        let text = self.alloc_data(name.len() as u64, 1)?;
-        self.write(text, name)?;
+        // Standalone ELF fixtures without an application have an empty argv.
+        let name = self.process_name.clone();
+        let text = if let Some(name) = name.as_deref() {
+            let addr = self.alloc_data(name.len() as u64 + 1, 1)?;
+            self.write(addr, name.as_bytes())?;
+            self.write(addr + name.len() as u64, &[0])?;
+            addr
+        } else {
+            0
+        };
         let argv = self.alloc_data(16, 8)?;
         self.write_u64(argv, text)?;
         self.write_u64(argv + 8, 0)?;
         let environ = self.data_import("environ")?;
-        let values = [1, argv, self.read_u64(environ)?];
-        self.thread_names
-            .initialize_process(self.process_id, &name[..name.len() - 1]);
+        let values = [u64::from(name.is_some()), argv, self.read_u64(environ)?];
+        if let Some(name) = name {
+            self.argument_span = Some((text, name.len() + 1));
+            self.thread_names
+                .initialize_process(self.process_id, name.as_bytes());
+        }
         self.arguments = Some(values);
         Ok(values)
     }
@@ -317,11 +350,45 @@ impl Engine {
         if std::env::var_os("DROIDVM_TRACE").is_some() {
             eprintln!("constructor {}", self.locate(pc));
         }
-        let [count, argv, envp] = self.process_arguments()?;
+        let [count, argv, envp] = self.constructor_arguments()?;
         self.uc.reg_write(RegisterARM64::X0, count)?;
         self.uc.reg_write(RegisterARM64::X1, argv)?;
         self.uc.reg_write(RegisterARM64::X2, envp)?;
         self.execute_entry(hooks, pc, BUDGET)?;
         self.check_guest_return(BUDGET)
+    }
+}
+
+#[cfg(test)]
+mod argument_tests {
+    use super::*;
+
+    #[test]
+    fn guest_process_arguments_are_stable_and_keep_the_full_name() {
+        let mut e = Engine::new().unwrap();
+        assert!(e.process_arguments().is_err());
+        assert!(e.configure_process_name("").is_err());
+        assert!(e.configure_process_name("a\0b").is_err());
+        let name = "org.example.process:worker";
+        e.configure_process_name(name).unwrap();
+        assert!(e.configure_process_name("other").is_err());
+        let [count, argv, envp] = e.process_arguments().unwrap();
+        assert_eq!(count, 1);
+        assert_eq!(e.read_u64(argv + 8).unwrap(), 0);
+        assert_eq!(e.read_cstr(e.read_u64(argv).unwrap()).unwrap(), name);
+        assert_eq!(
+            e.thread_names.bytes(e.process_id),
+            Some(&name.as_bytes()[name.len() - 15..])
+        );
+        assert_eq!(e.process_arguments().unwrap(), [count, argv, envp]);
+    }
+    #[test]
+    fn standalone_elf_constructors_without_a_name_have_no_application_argument() {
+        let mut e = Engine::new().unwrap();
+        let [count, argv, _] = e.constructor_arguments().unwrap();
+        assert_eq!(count, 0);
+        assert_eq!(e.read_u64(argv).unwrap(), 0);
+        assert!(e.configure_process_name("late").is_err());
+        assert!(e.process_arguments().is_err());
     }
 }

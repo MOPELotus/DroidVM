@@ -7,6 +7,7 @@ use droidvm_apk::dex::{MemberReference, Method};
 pub(super) mod integer_parse;
 
 pub(super) const BOOLEAN: &str = "java/lang/Boolean";
+pub(super) const DOUBLE: &str = "java/lang/Double";
 pub(super) const LONG: &str = "java/lang/Long";
 pub(super) const LONG_CACHE: &str = "java/lang/Long$LongCache";
 pub(super) const LONG_ARRAY: &str = "[Ljava/lang/Long;";
@@ -30,6 +31,7 @@ const METHODS: [(&str, &str); 11] = [
 fn methods(owner: &str) -> &'static [(&'static str, &'static str)] {
     match owner {
         INTEGER => &METHODS,
+        DOUBLE => &[("valueOf", "(D)Ljava/lang/Double;")],
         LONG => &[("valueOf", "(J)Ljava/lang/Long;"), ("longValue", "()J")],
         BOOLEAN => &[
             ("valueOf", "(Z)Ljava/lang/Boolean;"),
@@ -76,7 +78,7 @@ pub(super) fn declared(
     if class.source.is_some()
         || class.definition.name != format!("L{owner};")
         || class.definition.parent.as_deref()
-            != Some(if matches!(owner, INTEGER | LONG) {
+            != Some(if matches!(owner, INTEGER | LONG | DOUBLE) {
                 "Ljava/lang/Number;"
             } else {
                 "Ljava/lang/Object;"
@@ -84,7 +86,7 @@ pub(super) fn declared(
         || class.definition.access_flags != 0x11
         || !matches!(
             (owner, class.bootstrap_shape.as_ref().map(|s| s.initializer)),
-            (LONG, Some(Initializer::WideNumber))
+            (LONG | DOUBLE, Some(Initializer::WideNumber))
                 | (INTEGER, Some(Initializer::Integer))
                 | (BOOLEAN, Some(Initializer::Boolean))
         )
@@ -100,6 +102,25 @@ pub(super) fn declared(
         ));
     }
     Ok(true)
+}
+
+// Android 16 Double.java:642–644,723–725. Each valueOf constructs a fresh
+// wrapper and preserves the raw double bits, including signed zero and NaNs.
+pub(super) fn double_value_of(e: &mut Engine, bits: u64) -> Result<u64, Error> {
+    use super::constructors::{assign, class_value::construct};
+    construct(e, &["java/lang/Number", DOUBLE], |e, id, owner| {
+        if owner == DOUBLE {
+            assign(
+                e,
+                id,
+                DOUBLE,
+                "value",
+                "D",
+                super::values::Value::DoubleBits(bits),
+            )?;
+        }
+        Ok(())
+    })
 }
 
 pub(super) fn new_long(e: &mut Engine, value: i64) -> Result<u64, Error> {

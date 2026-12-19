@@ -187,3 +187,32 @@ fn long_value_of_preserves_signed_words_and_initializes_only_on_cache_hit() {
         cache.fields[&("archivedCache".into(), LONG_ARRAY.into())]
     );
 }
+
+#[test]
+fn double_value_of_allocates_each_time_and_preserves_raw_bits() {
+    use crate::java::{boxed::DOUBLE, values::Value};
+    let mut e = crate::Engine::new().unwrap();
+    let source = boxing_source(["D", "LD", "Ljava/lang/Double;", "doubleValue", "valueOf"]);
+    for bits in [0_u64, (-0.0f64).to_bits(), 0x7ff8_0001_0000_0042] {
+        let mut previous = None;
+        for (call, args, first) in [(0x2071, 0x10, 0), (0x0277, 16, 16)] {
+            let mut m = method(18, &[call, 1, args, 0x000c, 0x000e]);
+            m.code.as_mut().unwrap().outgoing = 2;
+            let mut f = frame(&m);
+            f.source = Some(SourceRef::Borrowed(&source));
+            f.set_wide(first, bits).unwrap();
+            f.run_with_engine(Some(&mut e)).unwrap();
+            let Register::Reference(id) = f.get(0).unwrap() else {
+                panic!("missing boxed double")
+            };
+            assert_ne!(previous.replace(id), Some(id));
+            let instance = &e.java_instances.values[&id];
+            assert_eq!(instance.class, DOUBLE);
+            assert_eq!(instance.construction, Construction::Complete);
+            assert_eq!(
+                instance.fields[&(DOUBLE.into(), "value".into(), "D".into())],
+                Value::DoubleBits(bits)
+            );
+        }
+    }
+}

@@ -12,24 +12,7 @@ pub(in crate::java) const OWNER: &str = "org/json/JSONObject";
 const MAP: &str = "Ljava/util/LinkedHashMap;";
 
 pub(super) fn initialize(e: &mut Engine) -> Result<(), Error> {
-    // Double.java:642–644,723–725. valueOf allocates a new Double.
-    let negative_zero = class_value::construct(
-        e,
-        &["java/lang/Number", "java/lang/Double"],
-        |e, id, owner| {
-            if owner == "java/lang/Double" {
-                assign(
-                    e,
-                    id,
-                    owner,
-                    "value",
-                    "D",
-                    Value::DoubleBits((-0.0_f64).to_bits()),
-                )?;
-            }
-            Ok(())
-        },
-    )?;
+    let negative_zero = crate::java::boxed::double_value_of(e, (-0.0_f64).to_bits())?;
     store(
         e,
         OWNER,

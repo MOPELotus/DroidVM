@@ -395,13 +395,17 @@ fn primitive_method(
         return integer_parse::invoke(e, &method.descriptor, arguments)
             .map(|v| Some(Returned::Word(v as u32)));
     }
-    if class == crate::java::boxed::LONG {
+    if matches!(class, crate::java::boxed::LONG | crate::java::boxed::DOUBLE) {
         let [super::Register::Word(lo), super::Register::Word(hi)] = arguments else {
-            return Err(invalid("expected a long for Long.valueOf"));
+            return Err(invalid("expected a wide primitive for valueOf"));
         };
         let value = u64::from(*lo) | (u64::from(*hi) << 32);
-        return crate::java::boxed::long_value_of(e, value as i64)
-            .map(|id| Some(Returned::Reference(id)));
+        let id = if class == crate::java::boxed::DOUBLE {
+            crate::java::boxed::double_value_of(e, value)?
+        } else {
+            crate::java::boxed::long_value_of(e, value as i64)?
+        };
+        return Ok(Some(Returned::Reference(id)));
     }
     let [super::Register::Word(word)] = arguments else {
         return Err(invalid("expected one primitive argument for valueOf"));

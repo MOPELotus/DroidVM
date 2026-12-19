@@ -2028,8 +2028,15 @@ mod tests {
         let expected = crate::java::object_equals::definition(name);
         assert_eq!(
             class.definition.methods.len(),
-            usize::from(expected.is_some())
+            usize::from(expected.is_some()) + usize::from(name == "java/lang/Double")
         );
+        if name == "java/lang/Double" {
+            let method = &class.definition.methods[1];
+            assert_eq!(method.name, "valueOf");
+            assert_eq!(method.descriptor, "(D)Ljava/lang/Double;");
+            assert_eq!(method.access_flags, 9);
+            assert!(method.code.is_none());
+        }
         if let Some(expected) = expected {
             let actual = &class.definition.methods[0];
             assert_eq!(

@@ -1,4 +1,6 @@
 //! Exercise a real javac/D8 application through the public host interface.
+#[path = "lifecycle/native.rs"]
+mod native;
 #[path = "lifecycle/resources.rs"]
 mod resources;
 use droidvm_emu::{Engine, JavaStartupInputs, NativeReturn, QueueBuild};
@@ -11,15 +13,11 @@ const APK: &str = "/data/app/org.droidvm.lifecycle/base.apk";
 const DATA: &str = "/data/user/0/org.droidvm.lifecycle";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn engine(filename: impl AsRef<Path>) -> Result<Engine> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let apk = root.join("target/apks").join(filename);
-    let device = root.join("device/device.json");
-    let dir = tempfile::tempdir()?;
-    let contract = dir.path().join("contract.json");
-    let apk_hash = format!("{:x}", Sha256::digest(fs::read(&apk)?));
+fn write_profile(apk: &Path, device: &Path, dir: &Path) -> Result<std::path::PathBuf> {
+    let contract = dir.join("contract.json");
+    let apk_hash = format!("{:x}", Sha256::digest(fs::read(apk)?));
     let mut dex = Vec::new();
-    zip::ZipArchive::new(fs::File::open(&apk)?)?
+    zip::ZipArchive::new(fs::File::open(apk)?)?
         .by_name("classes.dex")?
         .read_to_end(&mut dex)?;
     fs::write(
@@ -32,12 +30,21 @@ fn engine(filename: impl AsRef<Path>) -> Result<Engine> {
         }))?,
     )?;
     fs::write(
-        dir.path().join("profile.json"),
+        dir.join("profile.json"),
         serde_json::to_vec(&serde_json::json!({
             "schema":1,"package":PACKAGE,"apk_sha256":apk_hash,
-            "device_sha256":format!("{:x}", Sha256::digest(fs::read(&device)?))
+            "device_sha256":format!("{:x}", Sha256::digest(fs::read(device)?))
         }))?,
     )?;
+    Ok(contract)
+}
+
+fn engine(filename: impl AsRef<Path>) -> Result<Engine> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let apk = root.join("target/apks").join(filename);
+    let device = root.join("device/device.json");
+    let dir = tempfile::tempdir()?;
+    let contract = write_profile(&apk, &device, dir.path())?;
     let mut e = Engine::from_profile(&contract, &apk, &device)?;
     e.configure_clock(std::time::Duration::ZERO, std::time::Duration::ZERO)?;
     e.configure_application_uid(10_000)?;
@@ -1019,79 +1026,6 @@ fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result
     let exit = e.call_static_java(PROBE, "checkExit", "()I", &[])?;
     assert!(matches!(exit, NativeReturn::Int(0)), "{exit:?}");
     assert_eq!(e.run_pending_java_threads(1)?, 0);
-    Ok(())
-}
-
-#[test]
-#[ignore = "run tests/apks/build.sh and install Android NDK 28.2 or set DROIDVM_TEST_CLANG"]
-fn system_load_library_uses_the_installed_apk_once() -> Result<()> {
-    use std::{io::Write, process::Command};
-    const LIB: &str = "/data/app/org.droidvm.lifecycle/lib/arm64";
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let dir = tempfile::tempdir()?;
-    let so = dir.path().join("libprobe.v1.so");
-    let clang = match std::env::var_os("DROIDVM_TEST_CLANG") {
-        Some(path) => path.into(),
-        None => std::path::PathBuf::from(std::env::var("ANDROID_HOME")?)
-            .join("ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"),
-    };
-    assert!(Command::new(clang)
-        .args([
-            "--target=aarch64-linux-android28",
-            "-fPIC",
-            "-shared",
-            "-nostdlib",
-            "-Wl,-soname,libprobe.v1.so"
-        ])
-        .arg(root.join("tests/apks/probe.c"))
-        .arg("-o")
-        .arg(&so)
-        .status()?
-        .success());
-    let apk = dir.path().join("installed.apk");
-    fs::copy(root.join("target/apks/native.apk"), &apk)?;
-    let bytes = fs::read(&so)?;
-    let mut zip =
-        zip::ZipWriter::new_append(fs::OpenOptions::new().read(true).write(true).open(&apk)?)?;
-    zip.start_file(
-        "lib/arm64-v8a/libprobe.v1.so",
-        zip::write::SimpleFileOptions::default(),
-    )?;
-    zip.write_all(&bytes)?;
-    zip.finish()?;
-    let mut archive = droidvm_apk::Apk::open(&apk)?;
-    let entry = "lib/arm64-v8a/libprobe.v1.so";
-    assert!(archive.entry_matches(entry, &bytes)?);
-    assert!(!archive.entry_matches(entry, &bytes[..bytes.len() - 1])?);
-    let mut changed = bytes.clone();
-    *changed.last_mut().unwrap() ^= 1;
-    assert!(!archive.entry_matches(entry, &changed)?);
-    assert!(matches!(
-        archive.entry_matches("lib/x86_64/libprobe.v1.so", &bytes),
-        Err(droidvm_apk::ApkError::Missing(_))
-    ));
-    drop(archive);
-    let mut e = engine(&apk)?;
-    fs::write(&apk, b"replacement")?;
-    assert_eq!(e.mount_apk_libraries(LIB.as_bytes())?, 1);
-    assert!(e
-        .installed_library_bytes(b"/system/lib64/libprobe.v1.so")
-        .is_err());
-    assert_eq!(
-        &*e.installed_library_bytes(format!("{LIB}/libprobe.v1.so").as_bytes())?,
-        &bytes
-    );
-    let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, Some(LIB), DATA)?;
-    e.bind_apk_class_loader(loader, dex)?;
-    e.enable_installed_jni_loading(loader)?;
-    assert_eq!(e.find_symbol("probe_trace"), None);
-    for _ in 0..2 {
-        e.call_static_java(CLASS, "loadProbeLibrary", "()V", &[])?;
-        let trace = e.find_symbol("probe_trace").ok_or("missing probe trace")?;
-        assert_eq!(e.read_u64(trace)?, 12);
-        let slot = e.find_symbol("probe_process").ok_or("missing argv probe")?;
-        assert_eq!(e.read_cstr(e.read_u64(slot)?)?, PACKAGE);
-    }
     Ok(())
 }
 

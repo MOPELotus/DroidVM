@@ -89,15 +89,21 @@ impl Engine {
             .application_uid
             .ok_or_else(|| Error::DeviceProfile("missing application UID".into()))?;
         let (prefix, entry) = self.application_entry()?;
-        if entry.process.is_some() {
-            return Err(Error::DeviceProfile(
-                "explicit application process unsupported".into(),
-            ));
-        }
         let package = prefix
             .strip_suffix('/')
             .ok_or_else(|| Error::DeviceProfile("invalid application prefix".into()))?
             .replace('/', ".");
+        // An explicit package name and an empty declaration both select
+        // the same default process as an omitted android:process.
+        if entry
+            .process
+            .as_deref()
+            .is_some_and(|p| !p.is_empty() && p != package)
+        {
+            return Err(Error::DeviceProfile(
+                "non-default application process unsupported".into(),
+            ));
+        }
         let component = |name: Option<String>| {
             name.map(|s| super::manifest_name(prefix, Some(&s)).map(|n| n.replace('/', ".")))
                 .transpose()

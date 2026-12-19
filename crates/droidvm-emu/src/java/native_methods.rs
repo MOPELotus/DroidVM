@@ -432,6 +432,7 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::bootstrap::work_source::definitions(class))
         .chain(super::bootstrap::process::definitions(class))
         .chain(super::bootstrap::settings::definition(class))
+        .chain(super::bootstrap::uri::definition(class))
         .chain(super::bootstrap::log::definitions(class))
         .chain(super::bootstrap::base64::definitions(class))
         .chain(super::system_clock::definitions(class))

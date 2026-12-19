@@ -242,6 +242,9 @@ fn collection_or_path(
     if class == crate::java::bootstrap::work_source::OWNER {
         return crate::java::bootstrap::work_source::invoke(e, method, arguments).map(Some);
     }
+    if let Some(id) = crate::java::bootstrap::uri::invoke(e, class, method, arguments)? {
+        return Ok(Some(Returned::Reference(id)));
+    }
     if let Some(result) = preference_manager::invoke(e, class, method, arguments)? {
         return Ok(Some(result));
     }

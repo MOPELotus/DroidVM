@@ -1976,6 +1976,7 @@ mod tests {
             .chain(crate::java::bootstrap::sqlite_open_helper::definition(name))
             .chain(crate::java::bootstrap::sqlite_database::definitions(name))
             .chain(crate::java::bootstrap::cursor::sqlite::definitions(name))
+            .chain(crate::java::bootstrap::uri::definition(name))
             .chain(crate::java::array_list::definition(name))
             .chain(crate::java::bootstrap::enum_access::definitions(name))
             .chain(crate::java::bootstrap::reference::definition(name))

@@ -1,5 +1,5 @@
 //! Android 16 Handler.java:782–791, CombinedMessageQueue/MessageQueue.java:
-//! 234–256,1284–1402. Asynchronous sends on an unblocked legacy queue.
+//! 234–256,1284–1402. Timed sends on an unblocked legacy queue.
 use super::{assign, Engine, Error, Value, ATOMIC, OWNER};
 use crate::java::{
     bootstrap::{message, perfetto, work_source},
@@ -133,27 +133,26 @@ fn trace_count(e: &mut Engine, queue: u64, msg: u64) -> Result<(), Error> {
     )
 }
 
-fn ready(e: &Engine, queue: u64) -> Result<bool, Error> {
+pub(super) fn ready(e: &Engine, queue: u64) -> Result<(), Error> {
     if !matches!(e.queue_build(), Some(QueueBuild::Combined { .. }))
         || e.queue_mode() != Some(QueueMode::Legacy)
     {
         return Err(Error::JavaLinkingUnavailable(
-            "enqueue requires a combined legacy MessageQueue".into(),
+            "operation requires a combined legacy MessageQueue".into(),
         ));
     }
     for name in ["mUseConcurrent", "mQuitting", "mBlocked"] {
         if field(e, queue, OWNER, name, "Z")? != Value::Boolean(false) {
             return Err(Error::JavaLinkingUnavailable(format!(
-                "MessageQueue enqueue with {name}"
+                "MessageQueue operation with {name}"
             )));
         }
     }
-    e.queue_tail_tracking
-        .ok_or_else(|| Error::DeviceProfile("missing messageQueueTailTracking".into()))
+    Ok(())
 }
 
-// A fresh or pooled Message is obtained for each asynchronous send. No queue
-// links are published until the counter, attribution and trace inputs exist.
+// Choreographer sends explicitly asynchronous messages even if the
+// receiving handler itself was constructed synchronous.
 pub(in crate::java::bootstrap) fn send_async(
     e: &mut Engine,
     handler: u64,
@@ -162,6 +161,39 @@ pub(in crate::java::bootstrap) fn send_async(
     obj: u64,
     when: i64,
 ) -> Result<(), Error> {
+    send(e, handler, what, [arg, 0], obj, when, true).map(|_| ())
+}
+
+impl Engine {
+    /// Obtain and enqueue a fresh or pooled framework Message at guest uptime
+    /// on a prepared Handler. Return its in-use guest ID without dispatching.
+    pub fn enqueue_handler_message_at(
+        &mut self,
+        handler: u64,
+        what: i32,
+        arg1: i32,
+        arg2: i32,
+        object: u64,
+        uptime_ms: i64,
+    ) -> Result<u64, Error> {
+        send(self, handler, what, [arg1, arg2], object, uptime_ms, false)
+    }
+}
+
+fn send(
+    e: &mut Engine,
+    handler: u64,
+    what: i32,
+    args: [i32; 2],
+    obj: u64,
+    when: i64,
+    force_async: bool,
+) -> Result<u64, Error> {
+    const HANDLER: &str = "android/os/Handler";
+    let Value::Boolean(handler_async) = field(e, handler, HANDLER, "mAsynchronous", "Z")? else {
+        return Err(invalid());
+    };
+    let asynchronous = force_async || handler_async;
     let queue = reference(
         e,
         handler,
@@ -169,11 +201,18 @@ pub(in crate::java::bootstrap) fn send_async(
         "mQueue",
         "Landroid/os/MessageQueue;",
     )?;
-    let track = ready(e, queue)?;
+    ready(e, queue)?;
+    let track = e
+        .queue_tail_tracking
+        .ok_or_else(|| Error::DeviceProfile("missing messageQueueTailTracking".into()))?;
+    // incAndTraceMessageCount evaluates the delay even with tracing disabled.
+    crate::java::system_clock::sample_engine(e, "uptimeMillis")?;
     classes::initialize_engine(e, MESSAGE, e.current_tid)?;
     let msg = message::obtain(e, Some((handler, what, obj)))?;
-    assign(e, msg, MESSAGE, "arg1", "I", Value::Int(arg))?;
-    assign(e, msg, MESSAGE, "flags", "I", Value::Int(2))?;
+    assign(e, msg, MESSAGE, "arg1", "I", Value::Int(args[0]))?;
+    assign(e, msg, MESSAGE, "arg2", "I", Value::Int(args[1]))?;
+    let flags = if asynchronous { 2 } else { 0 };
+    assign(e, msg, MESSAGE, "flags", "I", Value::Int(flags))?;
     let uid = work_source::uid(e)?;
     assign(e, msg, MESSAGE, "workSourceUid", "I", Value::Int(uid))?;
     monitor::synchronized(e, queue, |e| {
@@ -181,17 +220,20 @@ pub(in crate::java::bootstrap) fn send_async(
             return Err(invalid());
         };
         let at = position(e, queue, when, track)?;
-        assign(e, msg, MESSAGE, "flags", "I", Value::Int(3))?;
+        assign(e, msg, MESSAGE, "flags", "I", Value::Int(flags | 1))?;
         assign(e, msg, MESSAGE, "when", "J", Value::Long(when))?;
         trace_count(e, queue, msg)?;
         link(e, queue, msg, track, at)?;
-        assign(
-            e,
-            queue,
-            OWNER,
-            "mAsyncMessageCount",
-            "I",
-            Value::Int(count.wrapping_add(1)),
-        )
+        if asynchronous {
+            assign(
+                e,
+                queue,
+                OWNER,
+                "mAsyncMessageCount",
+                "I",
+                Value::Int(count.wrapping_add(1)),
+            )?;
+        }
+        Ok(msg)
     })
 }

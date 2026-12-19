@@ -1,7 +1,10 @@
 //! Android 16 CombinedMessageQueue/MessageQueue.java:637,2481–2499,
 //! 2568–2631,2639–2659 and 2722–2733.
+mod dequeue;
 pub(super) mod enqueue;
 mod instance;
+#[cfg(test)]
+mod mixed_tests;
 use super::{class_value::store, invoke};
 use crate::java::{
     constructors::{assign, class_value::construct},

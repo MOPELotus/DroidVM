@@ -33,6 +33,10 @@ public final class ProbeApp extends Application implements Application.ActivityL
         @Override public void doFrame(long time) { calls++; }
     }
 
+    public static void loadProbeLibrary() {
+        System.loadLibrary("probe.v1");
+    }
+
     public static int postFrames() {
         android.view.Choreographer c = android.view.Choreographer.getInstance();
         if (c != android.view.Choreographer.getInstance()) return -1;

@@ -9,7 +9,7 @@ const APK: &str = "/data/app/org.droidvm.lifecycle/base.apk";
 const DATA: &str = "/data/user/0/org.droidvm.lifecycle";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn engine(filename: &str) -> Result<Engine> {
+fn engine(filename: impl AsRef<Path>) -> Result<Engine> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let apk = root.join("target/apks").join(filename);
     let device = root.join("device/device.json");
@@ -1017,5 +1017,64 @@ fn thread_start_queues_one_worker_and_restores_the_parent_after_exit() -> Result
     let exit = e.call_static_java(PROBE, "checkExit", "()I", &[])?;
     assert!(matches!(exit, NativeReturn::Int(0)), "{exit:?}");
     assert_eq!(e.run_pending_java_threads(1)?, 0);
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh and install Android NDK 28.2 or set DROIDVM_TEST_CLANG"]
+fn system_load_library_uses_the_installed_apk_once() -> Result<()> {
+    use std::{io::Write, process::Command};
+    const LIB: &str = "/data/app/org.droidvm.lifecycle/lib/arm64";
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = tempfile::tempdir()?;
+    let so = dir.path().join("libprobe.v1.so");
+    let clang = match std::env::var_os("DROIDVM_TEST_CLANG") {
+        Some(path) => path.into(),
+        None => std::path::PathBuf::from(std::env::var("ANDROID_HOME")?)
+            .join("ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"),
+    };
+    assert!(Command::new(clang)
+        .args([
+            "--target=aarch64-linux-android28",
+            "-fPIC",
+            "-shared",
+            "-nostdlib",
+            "-Wl,-soname,libprobe.v1.so"
+        ])
+        .arg(root.join("tests/apks/probe.c"))
+        .arg("-o")
+        .arg(&so)
+        .status()?
+        .success());
+    let apk = dir.path().join("installed.apk");
+    fs::copy(root.join("target/apks/native.apk"), &apk)?;
+    let bytes = fs::read(&so)?;
+    let mut zip =
+        zip::ZipWriter::new_append(fs::OpenOptions::new().read(true).write(true).open(&apk)?)?;
+    zip.start_file(
+        "lib/arm64-v8a/libprobe.v1.so",
+        zip::write::SimpleFileOptions::default(),
+    )?;
+    zip.write_all(&bytes)?;
+    zip.finish()?;
+    let mut e = engine(&apk)?;
+    fs::write(&apk, b"replacement")?;
+    assert_eq!(e.mount_apk_libraries(LIB.as_bytes())?, 1);
+    assert!(e
+        .installed_library_bytes(b"/system/lib64/libprobe.v1.so")
+        .is_err());
+    assert_eq!(
+        &*e.installed_library_bytes(format!("{LIB}/libprobe.v1.so").as_bytes())?,
+        &bytes
+    );
+    let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, Some(LIB), DATA)?;
+    e.bind_apk_class_loader(loader, dex)?;
+    e.enable_installed_jni_loading(loader)?;
+    assert_eq!(e.find_symbol("probe_trace"), None);
+    for _ in 0..2 {
+        e.call_static_java(CLASS, "loadProbeLibrary", "()V", &[])?;
+        let trace = e.find_symbol("probe_trace").ok_or("missing probe trace")?;
+        assert_eq!(e.read_u64(trace)?, 12);
+    }
     Ok(())
 }

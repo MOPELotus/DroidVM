@@ -145,3 +145,13 @@ of a second start both before and after the worker exits.
 
 The lock probe obtains the same read and write views through the class and
 its interface. It checks downgrade, failed upgrade, and unmatched unlock.
+
+## Native library loading
+
+The lifecycle test `system_load_library_uses_the_installed_apk_once`
+also needs Android NDK 28.2.13676358 under `ANDROID_HOME` or
+`DROIDVM_TEST_CLANG` pointing to an Android NDK Clang executable.
+It packages an ARM64 library in a temporary copy of `native.apk` and
+calls `System.loadLibrary("probe.v1")` twice through DEX. The constructor
+appends 1 and `JNI_OnLoad` appends 2 to a trace. The value stays at 12
+after the second call.

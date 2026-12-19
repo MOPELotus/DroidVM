@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Service.java:318–484,1035–1057,1095–1104, StackTrace.java:23–26 and ContentCaptureManager.java:525–531. Static foreground-start traces only. No Service construction or lifecycle. Service launch denial exception types, messages and Parcelable creator initialization.",
+  "coverage": "Android 16 Service.java:318–484,1035–1057,1095–1104, StackTrace.java:23–26 and ContentCaptureManager.java:525–531. Service construction with a null base and static foreground-start traces. No callback delivery here. Service launch denial exception types, messages and Parcelable creator initialization.",
   "classes": [
     {
       "name": "android/view/contentcapture/ContentCaptureManager$ContentCaptureClient",

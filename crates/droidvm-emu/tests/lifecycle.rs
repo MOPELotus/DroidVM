@@ -1209,6 +1209,33 @@ fn handler_posts_keep_guest_deadlines_and_preserve_supplied_messages() -> Result
     Ok(())
 }
 
+const PROBE_SERVICE: &str = "org/droidvm/lifecycle/ProbeService";
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_service_constructor_runs_the_framework_chain_on_each_receiver() -> Result<()> {
+    let (mut e, _) = attached("service.apk")?;
+    let mut last = None;
+    for count in 1..=2 {
+        let NativeReturn::Reference(id) = e.call_static_java(
+            PROBE_SERVICE,
+            "create",
+            "()Lorg/droidvm/lifecycle/ProbeService;",
+            &[],
+        )?
+        else {
+            panic!("expected a Service")
+        };
+        assert_ne!(id, 0);
+        assert_ne!(last, Some(id));
+        last = Some(id);
+        assert!(
+            matches!(e.call_static_java(PROBE_SERVICE,"constructed","()I",&[])?,NativeReturn::Int(n) if n==count)
+        );
+    }
+    Ok(())
+}
+
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn handler_dispatch_routes_callbacks_before_handle_message_and_respects_uptime() -> Result<()> {

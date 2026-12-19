@@ -17,6 +17,7 @@ const INFO: &str = "android/content/pm/ApplicationInfo";
 pub(super) const ITEM: &str = "android/content/pm/PackageItemInfo";
 pub(super) const CONTEXT: &str = "android/content/Context";
 pub(super) const APP: &str = "android/app/Application";
+pub(super) const APP_SERVICE: &str = "android/app/Service";
 pub(super) const WRAPPER: &str = "android/content/ContextWrapper";
 pub(super) const WRAPPER_CTOR: &str = "(Landroid/content/Context;)V";
 pub(super) const CONTROLLER: &str = "android/content/ComponentCallbacksController";
@@ -28,7 +29,8 @@ const CALLBACKS: &str = "Landroid/content/ComponentCallbacksController;";
 pub(super) fn handles(owner: &str) -> bool {
     matches!(
         owner,
-        APP | WRAPPER
+        APP | APP_SERVICE
+            | WRAPPER
             | CONTEXT
             | CONTROLLER
             | ITEM
@@ -97,6 +99,8 @@ pub(super) fn initialize(
             assign(e, id, owner, "mBase", BASE, Value::Reference(base))
         }
         (CONTROLLER, None) => create(e, "mLock", OBJ),
+        // Service.java:354–356,1035–1055. Other fields keep Java defaults.
+        (APP_SERVICE, None) => create(e, "mForegroundServiceTraceTitleLock", OBJ),
         (APP, None) => {
             create(e, "mActivityLifecycleCallbacks", LIST)?;
             assign(e, id, owner, "mAssistCallbacks", LIST, Value::Reference(0))?;

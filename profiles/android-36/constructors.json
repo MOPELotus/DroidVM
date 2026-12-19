@@ -682,6 +682,17 @@
       ]
     },
     {
+      "class": "android/app/Service",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "android/content/ContextWrapper",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/Service.java",
+      "source_sha256": "dc090e0785d02d1fb58548c19f5da9d0baf170e3f8fecfdf98432e5dfe5123dc",
+      "effects": [
+        "Service.java:354–356,1035–1055. Pass null to ContextWrapper and allocate a private foreground trace title lock."
+      ]
+    },
+    {
       "class": "android/app/Application",
       "descriptor": "()V",
       "access_flags": 1,

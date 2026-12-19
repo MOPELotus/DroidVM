@@ -163,7 +163,10 @@ fn super_arguments(
             "java/io/InputStreamReader" | "java/io/BufferedReader" | "java/lang/ref/WeakReference"
         ) {
             ("(Ljava/lang/Object;)V", argument.cloned())
-        } else if declaration.class == application::APP {
+        } else if matches!(
+            declaration.class.as_str(),
+            application::APP | application::APP_SERVICE
+        ) {
             (application::WRAPPER_CTOR, Some(Value::Reference(0)))
         } else if declaration.class == loader::BOOT {
             (loader::PARENT_CTOR, Some(Value::Reference(0)))

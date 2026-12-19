@@ -91,6 +91,20 @@ fn system_load_library_uses_the_installed_apk_once() -> Result<()> {
     );
     let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, Some(LIB), DATA)?;
     e.bind_apk_class_loader(loader, dex)?;
+    let Err(droidvm_emu::Error::JavaNativeLoadUnavailable {
+        filename,
+        loader: requested,
+        caller,
+    }) = e.call_static_java(CLASS, "loadProbeLibrary", "()V", &[])
+    else {
+        panic!("expected the disabled native load boundary");
+    };
+    assert_eq!(requested, loader);
+    assert_eq!(caller, e.intern_class(CLASS)?);
+    let expected =
+        e.intern_utf16_string(&format!("{LIB}/{APP}").encode_utf16().collect::<Vec<_>>())?;
+    assert_eq!(e.intern_string_object(filename)?, expected);
+    assert_eq!(e.find_symbol("probe_trace"), None);
     e.enable_installed_jni_loading(loader)?;
     assert_eq!(e.find_symbol("probe_trace"), None);
     for _ in 0..2 {

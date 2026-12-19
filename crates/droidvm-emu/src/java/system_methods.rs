@@ -245,13 +245,6 @@ fn native_load_return(
 }
 
 #[cfg(test)]
-#[allow(dead_code)]
-pub(super) fn diagnostic_native_load(e: &mut Engine, filename: u64) -> Result<(), Error> {
-    assert!(e.managed_native_loader.is_some());
-    load_installed(e, filename)
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use crate::java::{bootstrap::concurrent_map::tests::fixture, classes};

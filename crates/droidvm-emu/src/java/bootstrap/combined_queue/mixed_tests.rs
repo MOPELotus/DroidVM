@@ -52,6 +52,93 @@ fn counts(e: &mut Engine, q: u64, total: i64, asynchronous: i32) {
 }
 
 #[test]
+fn handler_posts_copy_tokens_and_senders_without_losing_async_flags() {
+    use crate::java::bootstrap::{handler::send, work_source};
+    use crate::java::bytecode::Register::{Reference, Word};
+    let (mut e, queue, s, a) = queue(false);
+    let runnable = crate::java::thread_current::current(&e).unwrap();
+    let token = e.new_string("dispatch-token").unwrap();
+    let timed = [Reference(runnable), Reference(token), Word(8), Word(0)];
+    let (msg, when) = send::prepare(&mut e, "postDelayed", &timed).unwrap();
+    assert_eq!(when, 50);
+    work_source::restore(&mut e, 137).unwrap();
+    send::deliver(&mut e, a, msg, when).unwrap();
+    assert_eq!(
+        reference(&e, msg, MESSAGE, "callback", "Ljava/lang/Runnable;").unwrap(),
+        runnable
+    );
+    assert_eq!(
+        reference(&e, msg, MESSAGE, "obj", "Ljava/lang/Object;").unwrap(),
+        token
+    );
+    assert_eq!(
+        field(&e, msg, MESSAGE, "workSourceUid", "I").unwrap(),
+        Value::Int(137)
+    );
+    assert_eq!(
+        field(&e, msg, MESSAGE, "flags", "I").unwrap(),
+        Value::Int(3)
+    );
+    let manual = message::obtain(&mut e, None).unwrap();
+    assign(&mut e, manual, MESSAGE, "flags", "I", Value::Int(2)).unwrap();
+    work_source::restore(&mut e, 314).unwrap();
+    send::deliver(&mut e, s, manual, 42).unwrap();
+    counts(&mut e, queue, 2, 2);
+    assert_eq!(e.take_due_looper_message().unwrap(), Some(manual));
+    assert_eq!(
+        field(&e, manual, MESSAGE, "flags", "I").unwrap(),
+        Value::Int(3)
+    );
+    assert_eq!(
+        field(&e, manual, MESSAGE, "workSourceUid", "I").unwrap(),
+        Value::Int(314)
+    );
+    assert_eq!(e.take_due_looper_message().unwrap(), None);
+    clock(&mut e, 50);
+    assert_eq!(e.take_due_looper_message().unwrap(), Some(msg));
+    counts(&mut e, queue, 0, 0);
+}
+
+#[test]
+fn handler_delay_wraps_as_java_long_and_duplicate_sends_never_relink() {
+    use crate::java::bootstrap::handler::send;
+    use crate::java::bytecode::Register::Word;
+    use crate::java::constructors::throwable;
+    use crate::Error;
+    let (mut e, queue, s, _) = queue(true);
+    let args = [Word(8), Word(u32::MAX), Word(i32::MAX as u32)];
+    let (_, when) = send::prepare(&mut e, "sendEmptyMessageDelayed", &args).unwrap();
+    assert_eq!(when, i64::MAX.wrapping_add(42));
+    let (msg, when) = send::prepare(
+        &mut e,
+        "sendEmptyMessageAtTime",
+        &[Word(7), Word(60_044), Word(0)],
+    )
+    .unwrap();
+    send::deliver(&mut e, s, msg, when).unwrap();
+    let Err(Error::UncaughtJavaException { object }) = send::deliver(&mut e, s, msg, 0) else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        throwable::ILLEGAL_STATE
+    );
+    let text = throwable::message(&mut e, object).unwrap();
+    let expected =
+        "{ when=+1m0s2ms what=7 target=android.os.Handler } This message is already in use.";
+    assert!(crate::strings::contents(&e, text)
+        .unwrap()
+        .iter()
+        .copied()
+        .eq(expected.encode_utf16()));
+    counts(&mut e, queue, 1, 0);
+    assert_eq!(e.take_due_looper_message().unwrap(), None);
+    clock(&mut e, 60_044);
+    assert_eq!(e.take_due_looper_message().unwrap(), Some(msg));
+    counts(&mut e, queue, 0, 0);
+}
+
+#[test]
 fn mixed_due_messages_keep_payload_order_and_in_use_state() {
     for track in [false, true] {
         let (mut e, q, s, a) = queue(track);

@@ -777,6 +777,16 @@ pub(super) fn modeled_collection_call(
             return Ok(Some(value));
         }
     }
+    if let Some(value) = crate::java::bootstrap::uri::list::query(
+        engine,
+        class,
+        target,
+        receiver,
+        &args[1..],
+        interface,
+    )? {
+        return Ok(Some(value));
+    }
     if let Some(value) = super::network_interface::invoke(engine, target, receiver, &args[1..])? {
         return Ok(Some(value));
     }

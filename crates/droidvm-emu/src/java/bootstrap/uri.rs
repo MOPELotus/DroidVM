@@ -72,6 +72,7 @@ fn hierarchy(e: &mut Engine, id: u64) -> Result<(), Error> {
 
 pub(super) fn initialize(e: &mut Engine, owner: &str) -> Result<(), Error> {
     match owner {
+        segments::LIST => return segments::initialize(e),
         PART | PATH => return parts(e, owner),
         HOLDER => {
             let pending = e.new_string("NOT CACHED")?;
@@ -120,7 +121,10 @@ pub(in crate::java) mod accessors;
 pub(in crate::java) mod builder;
 mod codec;
 mod components;
+pub(in crate::java) mod list;
 pub(in crate::java) use components::authority;
+pub(in crate::java) mod segments;
+pub(in crate::java) use segments::{path_segments, segment_at, segment_count};
 mod parse;
 pub(in crate::java) use parse::{definition, invoke};
 

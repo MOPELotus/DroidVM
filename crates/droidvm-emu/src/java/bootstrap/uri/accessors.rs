@@ -7,6 +7,7 @@ use super::{
 use droidvm_apk::dex::{MemberReference, Method};
 const METHODS: &[(&str, &str)] = &[
     ("getAuthority", "()Ljava/lang/String;"),
+    ("getPathSegments", "()Ljava/util/List;"),
     ("getHost", "()Ljava/lang/String;"),
 ];
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
@@ -45,6 +46,7 @@ pub(in crate::java) fn read(
     }
     match (owner, method.name.as_str()) {
         (RAW | HIER, "getAuthority") => authority(e, id),
+        (RAW | HIER, "getPathSegments") => super::path_segments(e, id),
         (ABSTRACT, "getHost") => host(e, id),
         _ => Err(Error::InvalidJavaMethod("unexpected Uri accessor".into())),
     }

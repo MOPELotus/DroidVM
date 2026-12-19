@@ -154,3 +154,66 @@ fn encoded_authority_and_host_cache_independently_and_keep_plus_signs() {
     assert_eq!(authority(&mut e, id).unwrap(), 0);
     assert_eq!(components::host(&mut e, id).unwrap(), 0);
 }
+
+fn via_list(
+    e: &mut Engine,
+    id: u64,
+    index: Option<i32>,
+) -> Result<crate::java::bytecode::Returned, Error> {
+    use crate::java::bytecode::Register;
+    let (name, desc) = if index.is_some() {
+        ("get", "(I)Ljava/lang/Object;")
+    } else {
+        ("size", "()I")
+    };
+    let target = droidvm_apk::dex::MemberReference {
+        owner: "Ljava/util/List;".into(),
+        name: name.into(),
+        descriptor: desc.into(),
+    };
+    let arg = index.map(|i| Register::Word(i as u32));
+    Ok(list::query(e, "java/lang/Object", &target, id, arg.as_slice(), true)?.unwrap())
+}
+
+#[test]
+fn path_segments_split_before_decoding_preserve_storage_and_report_real_list_bounds() {
+    use crate::java::bytecode::Returned;
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let id = parsed(
+        &mut e,
+        "content://host//a%2Fb/+/%F0%9F%98%80/z/last/?x/y#tail",
+    );
+    let list = call(&mut e, id, "getPathSegments", "()Ljava/util/List;");
+    assert_eq!(path_segments(&mut e, id).unwrap(), list);
+    assert_eq!(
+        arrays::length(&e, segments::data(&e, list).unwrap()).unwrap(),
+        8
+    );
+    assert_eq!(via_list(&mut e, list, None).unwrap(), Returned::Word(5));
+    for (i, value) in ["a/b", "+", "😀", "z", "last"].into_iter().enumerate() {
+        let segment = segment_at(&e, list, i as i32).unwrap();
+        assert_eq!(text(&e, segment), value);
+        assert_eq!(
+            via_list(&mut e, list, Some(i as i32)).unwrap(),
+            Returned::Reference(segment)
+        );
+    }
+    for (i, class) in [
+        (5, "java/lang/IndexOutOfBoundsException"),
+        (-1, "java/lang/ArrayIndexOutOfBoundsException"),
+    ] {
+        let err = via_list(&mut e, list, Some(i)).unwrap_err();
+        let Error::UncaughtJavaException { object } = err else {
+            panic!("{err:?}")
+        };
+        assert_eq!(e.java_instances.values[&object].class, class);
+    }
+    let empty = reference(&mut e, URI, "EMPTY", "Landroid/net/Uri;").unwrap();
+    let zero = path_segments(&mut e, empty).unwrap();
+    assert_eq!(segment_count(&e, zero).unwrap(), 0);
+    for uri in ["opaque:path", "content://host?x/y", "////", ""] {
+        let parsed = parsed(&mut e, uri);
+        assert_eq!(path_segments(&mut e, parsed).unwrap(), zero);
+    }
+}

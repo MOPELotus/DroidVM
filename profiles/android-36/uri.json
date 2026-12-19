@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Uri initialization, the EMPTY object graph and StringUri storage. Parcel I/O and component decoding are outside this profile.",
+  "coverage": "Android 16 Uri initialization, StringUri parsing, authority, host and path segment access. Parcel I/O is outside this profile.",
   "classes": [
     {
       "name": "android/net/Uri",
@@ -318,6 +318,57 @@
           "name": "cachedFsi",
           "descriptor": "I",
           "flags": 66
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/net/Uri$PathSegments",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/util/AbstractList",
+      "interfaces": [
+        "java/util/RandomAccess"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/net/Uri$PathSegments;",
+          "flags": 24
+        },
+        {
+          "name": "segments",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 16
+        },
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 16
+        }
+      ],
+      "initializer": "uri"
+    },
+    {
+      "name": "android/net/Uri$PathSegmentsBuilder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "segments",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 0
         }
       ],
       "initializer": "empty"

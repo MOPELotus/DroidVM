@@ -873,6 +873,8 @@ fn start_policy(
         statsd_queue_depth: None,
         battery_stats_handler: None,
         user_started: None,
+        component_use: None,
+        pending_finish_attach: None,
     }
 }
 
@@ -1645,6 +1647,55 @@ fn bring_up_checks_trace_then_started_user_before_notifying_package_manager() ->
         let state = pending.bring_up.as_ref().unwrap();
         assert!(!state.was_stopped && !state.first_launch);
         assert_eq!(state.start_elapsed_ns, (!trace).then_some(42_000_000));
+        assert!(pending.host.is_none());
+        assert_eq!(pending.item.delivery_count, 0);
+        assert_eq!(e.take_due_looper_message()?, None);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn component_use_posts_to_package_handler_before_process_readiness() -> Result<()> {
+    use droidvm_emu::service_start::{BatteryStatsHandler, ComponentUse, ProcessMemory, StartOp};
+    for (quarantined, stopped, idle, waiting, expected) in [
+        (true, false, true, None, "quarantined package"),
+        (false, true, true, None, "package unstop"),
+        (false, false, false, None, "non-idle package"),
+        (false, false, true, None, "missing pending finish attach"),
+        (false, false, true, Some(true), "tempAllowlistUidLocked"),
+        (false, false, true, Some(false), "realStartServiceLocked"),
+    ] {
+        let (mut e, app) = service_fixture()?;
+        creation_inputs(&mut e)?;
+        e.configure_activity_manager_trace_enabled(false)?;
+        let mut policy = start_policy(StartOp::Allowed);
+        policy.process_memory = Some(ProcessMemory::Unset {});
+        policy.start_operation = Some(app_ops_policy());
+        policy.statsd_queue_depth = Some(0);
+        policy.battery_stats_handler = Some(BatteryStatsHandler::Idle {});
+        policy.user_started = Some(true);
+        policy.component_use = Some(ComponentUse {
+            quarantined,
+            stopped,
+            package_handler_idle: idle,
+        });
+        policy.pending_finish_attach = waiting;
+        e.configure_local_service_start(policy)?;
+        let err = start_probe(&mut e, app).unwrap_err();
+        assert!(err.to_string().contains(expected), "{err:?}");
+        let pending = e.pending_service_start().unwrap();
+        let state = pending.bring_up.as_ref().unwrap();
+        if quarantined || stopped || !idle {
+            assert!(state.hibernation_check.is_none() && state.candidate.is_none());
+        } else {
+            let check = state.hibernation_check.as_ref().unwrap();
+            assert_eq!(
+                (check.package.as_str(), check.user_id, check.when_ms),
+                (PACKAGE, 0, 42)
+            );
+            assert_eq!(state.candidate.as_ref(), Some(&pending.item.caller));
+        }
         assert!(pending.host.is_none());
         assert_eq!(pending.item.delivery_count, 0);
         assert_eq!(e.take_due_looper_message()?, None);

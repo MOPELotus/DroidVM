@@ -45,6 +45,9 @@ pub struct StartPolicy {
     pub battery_stats_handler: Option<BatteryStatsHandler>,
     /// Membership in the service user controller started-user map.
     pub user_started: Option<bool>,
+    pub component_use: Option<ComponentUse>,
+    /// ProcessRecord.mPendingFinishAttach at the service lookup.
+    pub pending_finish_attach: Option<bool>,
 }
 
 /// ServiceRecord.java:502–535,585,1553–1560. Only the first request for
@@ -203,4 +206,25 @@ pub struct BringUp {
     pub was_stopped: bool,
     pub first_launch: bool,
     pub start_elapsed_ns: Option<u64>,
+    pub hibernation_check: Option<HibernationCheck>,
+    /// Existing candidate selected by UID and process name, before attachment.
+    pub candidate: Option<Process>,
+}
+
+/// Current installed package user state, independent of cached application flags.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentUse {
+    pub quarantined: bool,
+    pub stopped: bool,
+    pub package_handler_idle: bool,
+}
+
+/// A pending system package handler callback. Hibernation is checked on
+/// dispatch, so enqueueing alone never changes the package's state.
+#[derive(Clone, Debug)]
+pub struct HibernationCheck {
+    pub package: String,
+    pub user_id: u32,
+    pub when_ms: u64,
 }

@@ -406,6 +406,12 @@ fn report_local_services(e: &Engine) {
             }
         }
         if let Some(state) = &start.bring_up {
+            if let Some(work) = &state.hibernation_check {
+                println!(
+                    "local package hibernation check queued package={} user={} whenMs={}",
+                    work.package, work.user_id, work.when_ms
+                );
+            }
             println!(
                 "local service bring-up stopped={} firstLaunch={} startElapsedNs={:?}",
                 state.was_stopped, state.first_launch, state.start_elapsed_ns

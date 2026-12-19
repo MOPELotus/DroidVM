@@ -1,5 +1,6 @@
 //! ActiveServices.java:1525–1536,5740–5816. One first same-package
 //! service request. An already running caller does not set ServiceRecord.app.
+mod component;
 use super::{field, invalid, start::unsupported, Engine, Error, Value};
 use crate::java::{bootstrap::trace, system_clock};
 use crate::service_start::BringUp;
@@ -10,6 +11,8 @@ fn snapshot(flags: i32, extended: i32) -> BringUp {
         was_stopped: flags & (1 << 21) != 0,
         first_launch: extended & (1 << 6) != 0,
         start_elapsed_ns: None,
+        hibernation_check: None,
+        candidate: None,
     }
 }
 
@@ -73,7 +76,8 @@ pub(super) fn start(e: &mut Engine) -> Result<u64, Error> {
     }
     // ActiveServices.java:5065,5803–5815. The verified calling package
     // equals the service package, so no cross-package usage event is posted.
-    Err(unsupported("PackageManagerInternal.notifyComponentUsed"))
+    component::notify(e)?;
+    component::lookup(e, app)
 }
 
 #[test]

@@ -74,7 +74,31 @@ pub(in crate::java) fn declared(
     name: &str,
     desc: &str,
 ) -> Result<bool, Error> {
-    let Some(method) = definitions(owner).find(|m| m.name == name && m.descriptor == desc) else {
+    matches_method(e, owner, name, desc, None)
+}
+
+pub(in crate::java) fn jni_declared(e: &Engine, key: &crate::java::Key) -> Result<bool, Error> {
+    matches_method(
+        e,
+        &key.class,
+        &key.name,
+        &key.descriptor,
+        Some(key.is_static),
+    )
+}
+
+fn matches_method(
+    e: &Engine,
+    owner: &str,
+    name: &str,
+    desc: &str,
+    is_static: Option<bool>,
+) -> Result<bool, Error> {
+    let Some(method) = definitions(owner).find(|m| {
+        m.name == name
+            && m.descriptor == desc
+            && is_static.is_none_or(|expected| (m.access_flags & 8 != 0) == expected)
+    }) else {
         return Ok(false);
     };
     if !e.java_methods.classes.get(owner).is_some_and(|c| {

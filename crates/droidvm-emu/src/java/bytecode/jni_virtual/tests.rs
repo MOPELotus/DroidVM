@@ -1080,11 +1080,7 @@ fn package_queries_through_guest_jni() {
 
 #[test]
 fn enumeration_delegates_in_order_and_rejects_hidden_constructor() {
-    use crate::java::{
-        bytecode::cow::{AS_LIST, COLLECTIONS, ENUM},
-        constructors::class_value::construct,
-        fields,
-    };
+    use crate::java::bytecode::cow::{AS_LIST, COLLECTIONS, ENUM};
     let mut e = Engine::new().unwrap();
     let class = e.intern_class(ENUM).unwrap();
     let more = lookup(&mut e, class, "hasMoreElements", "()Z").unwrap();
@@ -1102,33 +1098,14 @@ fn enumeration_delegates_in_order_and_rejects_hidden_constructor() {
     for (i, v) in elements.iter().enumerate() {
         arrays::put_reference(&mut e, array, i as i32, *v).unwrap();
     }
-    let list = construct(
-        &mut e,
-        &[
-            "java/util/AbstractCollection",
-            "java/util/AbstractList",
-            AS_LIST,
-        ],
-        |e, id, owner| {
-            if owner == AS_LIST {
-                fields::write_instance(
-                    e,
-                    owner,
-                    "<init>",
-                    &droidvm_apk::dex::MemberReference {
-                        owner: format!("L{owner};"),
-                        name: "a".into(),
-                        descriptor: "[Ljava/lang/Object;".into(),
-                    },
-                    2,
-                    id,
-                    fields::Operand::Reference(array),
-                )?;
-            }
-            Ok(())
-        },
-    )
-    .unwrap();
+    let arrays = e.intern_class("java/util/Arrays").unwrap();
+    let name = text(&mut e, "asList");
+    let desc = text(&mut e, "([Ljava/lang/Object;)Ljava/util/List;");
+    let as_list = dispatch(&mut e, 113, arrays, name, desc).unwrap();
+    assert_ne!(as_list, 0);
+    let list = dispatch(&mut e, 114, arrays, as_list, array).unwrap();
+    assert_ne!(list, 0);
+    assert!(dispatch(&mut e, 33, arrays, name, desc).is_err());
     let owner = e.intern_class(COLLECTIONS).unwrap();
     let name = text(&mut e, "enumeration");
     let desc = text(&mut e, "(Ljava/util/Collection;)Ljava/util/Enumeration;");

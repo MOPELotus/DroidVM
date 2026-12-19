@@ -53,7 +53,7 @@ pub(in crate::java) fn profile_method(e: &Engine, key: &crate::java::Key) -> Res
 }
 
 fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Result<bool, Error> {
-    if super::cow::declared(e, &key.class, &key.name, &key.descriptor)? {
+    if super::cow::jni_declared(e, key)? {
         if mirror.is_some()
             && matches!(
                 key.class.as_str(),

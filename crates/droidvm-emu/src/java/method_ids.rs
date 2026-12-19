@@ -112,8 +112,6 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::atomic::declared(e, class, name, signature)?
         || super::bootstrap::random::declared(e, class, name, signature)?
         || super::file_descriptor::declared(e, class, name, signature)?
-        || (class != super::bytecode::cow::COLLECTIONS
-            && super::bytecode::cow::declared(e, class, name, signature)?)
         || super::native_methods::check_context_declaration(e, class, name, signature)?)
 }
 
@@ -133,9 +131,7 @@ fn bootstrap_method(engine: &Engine, key: &Key) -> Result<bool, Error> {
     )? || super::monitor::object::declared(engine, key)?
         || super::bytecode::jni_virtual::profile_method(engine, key)?
         || bootstrap_instance(engine, key)?
-        || (key.is_static
-            && key.class == super::bytecode::cow::COLLECTIONS
-            && super::bytecode::cow::declared(engine, &key.class, &key.name, &key.descriptor)?)
+        || super::bytecode::cow::jni_declared(engine, key)?
         || static_android_method(engine, key)?
         || throwable_method(engine, key)?
         || super::constructors::declared(engine, key)?
@@ -903,5 +899,29 @@ mod tests {
         assert!(crate::jni::call(&mut engine, 33).is_err());
         assert_eq!(engine.java_methods.ids.len(), 1);
         assert_eq!(query(&mut engine, "数😀", false).unwrap(), id);
+    }
+}
+
+#[test]
+fn bootstrap_lookup_rejects_the_opposite_method_kind() {
+    let e = Engine::new().unwrap();
+    for (owner, class) in &e.java_methods.classes {
+        if class.source.is_some() {
+            continue;
+        }
+        for method in &class.definition.methods {
+            let wrong = Key {
+                class: owner.clone(),
+                name: method.name.clone(),
+                descriptor: method.descriptor.clone(),
+                is_static: method.access_flags & 8 == 0,
+            };
+            assert!(
+                !bootstrap_method(&e, &wrong).unwrap(),
+                "incorrect JNI lookup for {owner}.{}{}",
+                method.name,
+                method.descriptor
+            );
+        }
     }
 }

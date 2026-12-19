@@ -100,7 +100,10 @@ pub(in crate::java) fn declared(
     name: &str,
     desc: &str,
 ) -> Result<bool, Error> {
-    let Some(m) = definitions(owner).find(|m| m.name == name && m.descriptor == desc) else {
+    let Some(m) = definitions(owner)
+        .chain(crate::java::array_list::definition(owner))
+        .find(|m| m.name == name && m.descriptor == desc)
+    else {
         return Ok(false);
     };
     if !e.java_methods.classes.get(owner).is_some_and(|c| {

@@ -128,3 +128,24 @@ fn mixed_declarations_reject_the_wrong_jni_lookup_kind() {
         assert!(!e.java_methods.ids.contains_key(&key));
     }
 }
+
+#[test]
+fn array_list_methods_dispatch_on_concrete_and_interface_ids() {
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let list = crate::java::array_list::new(&mut e).unwrap();
+    let item = e.new_string("first").unwrap();
+    for (index, owner) in ["java/util/ArrayList", "java/util/List"]
+        .into_iter()
+        .enumerate()
+    {
+        let class = e.intern_class(owner).unwrap();
+        let add = method(&mut e, class, "add", "(Ljava/lang/Object;)Z");
+        let size = method(&mut e, class, "size", "()I");
+        let get = method(&mut e, class, "get", "(I)Ljava/lang/Object;");
+        assert_eq!(call(&mut e, 37, &[list, add, item]), 1);
+        assert_eq!(call(&mut e, 49, &[list, size]), index as u64 + 1);
+        let got = call(&mut e, 34, &[list, get, index as u64]);
+        assert_eq!(jni::resolve_reference(&e, got).unwrap(), item);
+    }
+}

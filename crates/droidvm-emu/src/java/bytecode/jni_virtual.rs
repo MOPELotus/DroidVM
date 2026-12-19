@@ -31,6 +31,9 @@ pub(in crate::java) fn profile_method(e: &Engine, key: &crate::java::Key) -> Res
         key.descriptor.as_str(),
     );
     match owner {
+        "java/util/ArrayList" | "java/util/List" if !key.is_static => {
+            super::synchronized_list::declared(e, owner, name, desc)
+        }
         super::network_interface::CLASS => {
             if !super::network_interface::definitions(owner).any(|m| {
                 m.name == name && m.descriptor == desc && (m.access_flags & 8 != 0) == key.is_static
@@ -228,6 +231,26 @@ fn dispatch_virtual(
         };
         let frame = super::native_virtual::managed(e, &key.class, &target, &arguments, dispatch)?;
         let result = super::execute_entry(frame, Some(e));
+        return jni_static::publish_managed(e, base, result);
+    }
+    if matches!(key.class.as_str(), "java/util/ArrayList" | "java/util/List") {
+        let interface = key.class == "java/util/List";
+        if mirror.is_some()
+            && (interface
+                || e.java_instances
+                    .values
+                    .get(&receiver)
+                    .is_none_or(|o| o.class != key.class))
+        {
+            return Err(invalid("unsupported nonvirtual list receiver"));
+        }
+        let mut arguments = Vec::with_capacity(args.len() + 1);
+        arguments.push(Reference(receiver));
+        arguments.extend(args);
+        let result = super::native_virtual::modeled_collection_call(
+            e, &key.class, &target, receiver, &arguments, interface,
+        )
+        .and_then(|v| v.ok_or_else(|| invalid("unsupported list receiver")));
         return jni_static::publish_managed(e, base, result);
     }
     if key.class == super::network_interface::CLASS {

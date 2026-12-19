@@ -188,10 +188,29 @@ fn stream_fd(engine: &Engine, pointer: u64) -> Result<i32, Error> {
 fn fseeko(engine: &mut Engine) -> Result<(), Error> {
     ensure(engine)?;
     let pointer = engine.reg(0)?;
-    let offset = engine.reg(1)? as i64;
-    let whence = engine.reg(2)? as u32;
+    let mut offset = engine.reg(1)? as i64;
+    let mut whence = engine.reg(2)? as u32;
     let fd = stream_fd(engine, pointer)?;
-    crate::files::seek(engine, fd, offset, whence, crate::syscall::Abi::Libc)
+    // Bionic stdio.cpp:592–635. Convert SEEK_CUR using the stream position
+    // and reject lseek-only whence values before attempting the seek.
+    if whence == 1 {
+        ftello(engine)?;
+        let current = engine.reg(0)?;
+        if current == u64::MAX {
+            return Ok(());
+        }
+        offset = offset.wrapping_add(current as i64);
+        whence = 0;
+    } else if whence != 0 && whence != 2 {
+        return clocks::failure(engine, 22);
+    }
+    crate::files::seek(engine, fd, offset, whence, crate::syscall::Abi::Libc)?;
+    if engine.reg(0)? == u64::MAX {
+        return Ok(());
+    }
+    let flags = u32::from_le_bytes(engine.read(pointer + 16, 4)?.try_into().unwrap());
+    engine.write_u32(pointer + 16, flags & !0x20)?;
+    engine.set_ret(0)
 }
 
 fn ftello(engine: &mut Engine) -> Result<(), Error> {
@@ -1276,5 +1295,36 @@ mod fgets_tests {
             );
             assert_eq!(run(&mut e, "fclose", &[file]).unwrap(), 0);
         }
+    }
+    #[test]
+    fn seek_clears_eof_only_on_success_and_reports_status_instead_of_offset() {
+        let mut e = Engine::new().unwrap();
+        e.mount_writable(b"/guest").unwrap();
+        e.seed_writable_file("/guest/file", b"abc").unwrap();
+        let path = e.alloc_data(32, 1).unwrap();
+        let mode = e.alloc_data(8, 1).unwrap();
+        let buf = e.alloc_data(8, 1).unwrap();
+        e.write(path, b"/guest/file\0").unwrap();
+        e.write(mode, b"rb\0").unwrap();
+        let file = run(&mut e, "fopen", &[path, mode]).unwrap();
+        assert_eq!(run(&mut e, "fgets", &[buf, 8, file]).unwrap(), buf);
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 1);
+        assert_eq!(
+            run(&mut e, "fseeko", &[file, u64::MAX, 0]).unwrap(),
+            u64::MAX
+        );
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 1);
+        assert_eq!(run(&mut e, "fseeko", &[file, 0, 0]).unwrap(), 0);
+        assert_eq!(run(&mut e, "fgets", &[buf, 8, file]).unwrap(), buf);
+        assert_eq!(run(&mut e, "fseeko", &[file, 1, 0]).unwrap(), 0);
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 0);
+        assert_eq!(run(&mut e, "ftello", &[file]).unwrap(), 1);
+        assert_eq!(run(&mut e, "fgets", &[buf, 8, file]).unwrap(), buf);
+        assert_eq!(e.read(buf, 3).unwrap(), b"bc\0");
+        assert_eq!(run(&mut e, "fseeko", &[file, 0, 3]).unwrap(), u64::MAX);
+        assert_eq!(run(&mut e, "feof", &[file]).unwrap(), 1);
+        assert_eq!(run(&mut e, "fseeko", &[file, u64::MAX, 1]).unwrap(), 0);
+        assert_eq!(run(&mut e, "ftello", &[file]).unwrap(), 2);
+        assert_eq!(run(&mut e, "fclose", &[file]).unwrap(), 0);
     }
 }

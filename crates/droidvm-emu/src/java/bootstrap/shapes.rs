@@ -1985,6 +1985,7 @@ mod tests {
             .chain(crate::java::bootstrap::handler::send::definitions(name))
             .chain(crate::java::bootstrap::hash_map::definitions(name))
             .chain(crate::java::bootstrap::intent_filter::definitions(name))
+            .chain(crate::java::bootstrap::launcher_callbacks::definition(name))
             .chain(crate::java::bootstrap::uri_matcher::definitions(name))
             .chain(crate::java::bootstrap::uri::builder::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))
@@ -2379,7 +2380,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 664);
+        assert_eq!(count, 665);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

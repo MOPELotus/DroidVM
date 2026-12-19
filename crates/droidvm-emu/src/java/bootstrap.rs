@@ -58,6 +58,7 @@ mod integer;
 mod intent;
 pub(super) mod intent_filter;
 pub(crate) mod ipc_cache;
+pub(super) mod launcher_callbacks;
 pub(super) mod launcher_listener;
 pub(super) mod local_activity;
 mod locale;

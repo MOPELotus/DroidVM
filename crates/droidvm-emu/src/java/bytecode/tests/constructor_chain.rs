@@ -985,3 +985,115 @@ fn context_get_string_dispatches_overridden_resources_and_dereferences_the_resul
 mod activity_service;
 mod ipc_cache;
 mod receiver;
+
+#[test]
+fn launcher_registration_adds_one_async_handler_before_requesting_the_transaction() {
+    use crate::java::{
+        array_list,
+        bytecode::{jni_virtual, Register, Returned},
+        monitor,
+        values::Value,
+    };
+    use droidvm_apk::dex::MemberReference;
+    let (mut e, ctx, key) = launcher_fixture();
+    let target = MemberReference {
+        owner: "Landroid/content/Context;".into(),
+        name: "getSystemService".into(),
+        descriptor: "(Ljava/lang/String;)Ljava/lang/Object;".into(),
+    };
+    let lookup = |e: &mut Engine| {
+        let Returned::Reference(id) = crate::java::bytecode::native_virtual::context::jni_query(
+            e,
+            &target,
+            ctx,
+            &[Register::Reference(key)],
+        )
+        .unwrap() else {
+            panic!()
+        };
+        id
+    };
+    let launcher = lookup(&mut e);
+    assert_eq!(launcher, lookup(&mut e));
+    install_boot_parent(&mut e, "android/content/pm/LauncherApps$Callback", "V", 0);
+    let callback = new_child(&mut e).unwrap();
+    let target = MemberReference {
+        owner: "Landroid/content/pm/LauncherApps;".into(),
+        name: "registerCallback".into(),
+        descriptor: "(Landroid/content/pm/LauncherApps$Callback;)V".into(),
+    };
+    let register =
+        |e: &mut Engine, id| jni_virtual::invoke(e, &target, launcher, &[Register::Reference(id)]);
+    assert!(matches!(register(&mut e, 0), Ok(Some(Returned::Void))));
+    let result = register(&mut e, callback);
+    assert!(
+        matches!(&result,Err(Error::JavaLinkingUnavailable(msg)) if msg.contains("addOnAppsChangedListener")),
+        "{result:?}"
+    );
+    assert!(monitor::unlocked(&e, launcher).unwrap());
+    assert!(matches!(
+        register(&mut e, callback),
+        Ok(Some(Returned::Void))
+    ));
+    let Value::Reference(list) = e.java_instances.values[&launcher].fields[&(
+        "android/content/pm/LauncherApps".into(),
+        "mCallbacks".into(),
+        "Ljava/util/List;".into(),
+    )] else {
+        panic!()
+    };
+    let items = array_list::contents(&e, list).unwrap();
+    assert_eq!(items.len(), 1);
+    let looper = e.my_looper().unwrap();
+    let obj = &e.java_instances.values[&items[0]];
+    for (owner, name, ty, value) in [
+        (
+            "android/os/Handler",
+            "mAsynchronous",
+            "Z",
+            Value::Boolean(true),
+        ),
+        (
+            "android/os/Handler",
+            "mLooper",
+            "Landroid/os/Looper;",
+            Value::Reference(looper),
+        ),
+        (
+            "android/content/pm/LauncherApps$CallbackMessageHandler",
+            "mCallback",
+            "Landroid/content/pm/LauncherApps$Callback;",
+            Value::Reference(callback),
+        ),
+    ] {
+        assert_eq!(obj.fields[&(owner.into(), name.into(), ty.into())], value);
+    }
+}
+
+fn launcher_fixture() -> (Engine, u64, u64) {
+    let (mut e, _, _, _, _, ctx) = crate::java::application::context_fixture();
+    std::mem::swap(
+        &mut e.properties,
+        &mut crate::java::bootstrap::concurrent_map::tests::fixture().properties,
+    );
+    e.configure_ipc_cache_flags(crate::IpcCacheFlags {
+        application_shared_memory_enabled: Some(true),
+        pic_uses_shared_memory: Some(true),
+        pic_isolate_cache_by_uid: Some(true),
+        pic_isolated_cache_statistics: Some(true),
+    })
+    .unwrap();
+    e.bind_launcher_apps_service(0).unwrap();
+    e.bind_user_manager_service(2).unwrap();
+    let mut entries = vec![];
+    for (name, desc) in [
+        ("launcherapps", "android.content.pm.ILauncherApps"),
+        ("user", "android.os.IUserManager"),
+    ] {
+        let key = e.new_string(name).unwrap();
+        let desc = e.new_string(desc).unwrap();
+        entries.push((key, e.new_local_binder(desc).unwrap()));
+    }
+    e.init_binder_service_cache(&entries).unwrap();
+    (e, ctx, entries[0].0)
+}

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 LauncherApps.java:114\u2013210,677\u2013689,2038, ILauncherApps.aidl and system/tools/aidl generate_java_binder.cpp:282\u2013283,326\u2013400,1087\u20131113,1311\u20131320. Stub.DESCRIPTOR placement follows the Android 16 hidden API member list. Constants and constructor state only. No transaction methods. Callback is abstract and has an implicit public constructor.",
+  "coverage": "Android 16 LauncherApps.java:114\u2013210,677\u2013689,1933\u20131971,2007\u20132038,2222\u20132249, ILauncherApps.aidl and system/tools/aidl generate_java_binder.cpp:282\u2013283,326\u2013400,1087\u20131113,1311\u20131320. Stub.DESCRIPTOR placement follows the Android 16 hidden API member list. One-argument registerCallback through local list insertion and the first service call boundary. No transaction methods. Callback is abstract and has an implicit public constructor.",
   "classes": [
     {
       "name": "android/content/pm/ILauncherApps",
@@ -169,6 +169,83 @@
       "flags": 1025,
       "default_method_headers": [],
       "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/content/pm/LauncherApps$CallbackMessageHandler",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/content/pm/LauncherApps.java",
+      "source_sha256": "8c76a0f76c6e09197afc65c248e8332f11b6fa1a9644de6e8731469ee3012925",
+      "parent": "android/os/Handler",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "MSG_ADDED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 1
+        },
+        {
+          "name": "MSG_REMOVED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 2
+        },
+        {
+          "name": "MSG_CHANGED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 3
+        },
+        {
+          "name": "MSG_AVAILABLE",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 4
+        },
+        {
+          "name": "MSG_UNAVAILABLE",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 5
+        },
+        {
+          "name": "MSG_SUSPENDED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 6
+        },
+        {
+          "name": "MSG_UNSUSPENDED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 7
+        },
+        {
+          "name": "MSG_SHORTCUT_CHANGED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 8
+        },
+        {
+          "name": "MSG_LOADING_PROGRESS_CHANGED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 9
+        },
+        {
+          "name": "MSG_USER_CONFIG_CHANGED",
+          "descriptor": "I",
+          "flags": 26,
+          "constant": 10
+        },
+        {
+          "name": "mCallback",
+          "descriptor": "Landroid/content/pm/LauncherApps$Callback;",
+          "flags": 18
+        }
+      ],
       "initializer": "empty"
     }
   ]

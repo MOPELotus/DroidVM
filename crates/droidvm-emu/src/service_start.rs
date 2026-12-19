@@ -182,6 +182,22 @@ pub enum ServiceStateWrite {
     },
 }
 
+/// On-battery time base at callback execution, in microseconds.
+/// A stopped time base has no current running interval.
+#[derive(Clone, Copy, Debug)]
+pub struct BatteryTimeBase {
+    pub past_uptime_us: i64,
+    pub running_since_uptime_us: Option<i64>,
+}
+
+/// First active service in a fresh, regular application UID's battery stats.
+#[derive(Clone, Debug)]
+pub struct RunningBatteryService {
+    pub source: BatteryStart,
+    pub starts: i32,
+    pub running_since_ms: i64,
+}
+
 /// Idle denotes a live system-server Handler with no outstanding work.
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]

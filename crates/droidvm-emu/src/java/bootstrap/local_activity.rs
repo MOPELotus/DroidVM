@@ -30,6 +30,7 @@ pub(in crate::java) struct Service {
     registry: Registry,
     policy: Option<crate::service_start::StartPolicy>,
     pending: Option<crate::service_start::PendingStart>,
+    battery_running: Option<crate::service_start::RunningBatteryService>,
 }
 
 fn invalid() -> Error {
@@ -213,6 +214,7 @@ impl Engine {
                     registry,
                     policy: None,
                     pending: None,
+                    battery_running: None,
                 });
                 Ok(id)
             }

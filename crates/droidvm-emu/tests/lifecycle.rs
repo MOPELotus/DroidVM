@@ -1587,7 +1587,9 @@ fn service_state_statsd_enqueues_or_records_loss_before_battery_stats() -> Resul
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
 fn battery_start_is_posted_to_the_system_handler_even_when_statsd_is_full() -> Result<()> {
+    use droidvm_emu::service_start::BatteryTimeBase;
     use droidvm_emu::service_start::{BatteryStatsHandler, ProcessMemory, StartOp};
+    use std::time::Duration;
     for depth in [0, 4800] {
         let (mut e, app) = service_fixture()?;
         creation_inputs(&mut e)?;
@@ -1611,6 +1613,30 @@ fn battery_start_is_posted_to_the_system_handler_even_when_statsd_is_full() -> R
             (work.elapsed_realtime_ms, work.uptime_ms, work.when_ms),
             (42, 42, 42)
         );
+        assert_eq!(pending.item.delivery_count, 0);
+
+        assert!(e.running_battery_service().is_none());
+        e.configure_clock(Duration::from_secs(456), Duration::from_millis(123))?;
+        let base = BatteryTimeBase {
+            past_uptime_us: 3_750,
+            running_since_uptime_us: if depth == 0 { Some(10_250) } else { None },
+        };
+        assert!(e
+            .dispatch_battery_service_start(BatteryTimeBase {
+                past_uptime_us: -1,
+                ..base
+            })
+            .is_err());
+        assert!(e.pending_service_start().unwrap().battery_start.is_some());
+        assert!(e.dispatch_battery_service_start(base)?);
+        assert!(!e.dispatch_battery_service_start(base)?);
+        let running = e.running_battery_service().unwrap();
+        assert_eq!(running.source.uid, 10000);
+        assert_eq!(running.source.uptime_ms, 42);
+        assert_eq!(running.starts, 1);
+        assert_eq!(running.running_since_ms, if depth == 0 { 35 } else { 3 });
+        let pending = e.pending_service_start().unwrap();
+        assert!(pending.battery_start.is_none());
         assert_eq!(pending.item.delivery_count, 0);
         assert_eq!(e.take_due_looper_message()?, None);
     }

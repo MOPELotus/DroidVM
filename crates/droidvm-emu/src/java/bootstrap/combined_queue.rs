@@ -2,6 +2,7 @@
 //! 2568–2631,2639–2659 and 2722–2733.
 mod dequeue;
 pub(super) mod enqueue;
+pub(super) mod filter;
 mod instance;
 #[cfg(test)]
 mod mixed_tests;

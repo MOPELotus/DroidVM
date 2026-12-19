@@ -45,6 +45,10 @@ pub(super) fn invoke(
         return resolved_frame(e, owner, index, args).map(Some);
     }
     verify(e, index)?;
+    if target.name.starts_with("has") || target.name.starts_with("remove") {
+        frame.pending_result = Some(send::filter_messages(e, handler, &target.name, &args[1..])?);
+        return Ok(None);
+    }
     let (msg, when) = send::prepare(e, &target.name, &args[1..])?;
     if target.name != "sendMessageAtTime" && !target.name.ends_with("AtFrontOfQueue") {
         let at = MemberReference {

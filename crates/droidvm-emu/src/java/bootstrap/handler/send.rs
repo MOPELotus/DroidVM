@@ -14,6 +14,17 @@ const RUN: &str = "Ljava/lang/Runnable;";
 const OBJECT: &str = "Ljava/lang/Object;";
 pub(in crate::java) const AT: &str = "(Landroid/os/Message;J)Z";
 pub(in crate::java) const METHODS: &[(&str, &str)] = &[
+    ("hasCallbacks", "(Ljava/lang/Runnable;)Z"),
+    ("hasMessages", "(I)Z"),
+    ("hasMessages", "(ILjava/lang/Object;)Z"),
+    ("removeCallbacks", "(Ljava/lang/Runnable;)V"),
+    (
+        "removeCallbacks",
+        "(Ljava/lang/Runnable;Ljava/lang/Object;)V",
+    ),
+    ("removeCallbacksAndMessages", "(Ljava/lang/Object;)V"),
+    ("removeMessages", "(I)V"),
+    ("removeMessages", "(ILjava/lang/Object;)V"),
     ("post", "(Ljava/lang/Runnable;)Z"),
     ("postAtTime", "(Ljava/lang/Runnable;J)Z"),
     ("postAtTime", "(Ljava/lang/Runnable;Ljava/lang/Object;J)Z"),
@@ -42,7 +53,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
 }
 
 fn invalid() -> Error {
-    Error::InvalidJavaMethod("invalid Handler send arguments".into())
+    Error::InvalidJavaMethod("invalid Handler arguments".into())
 }
 
 fn reference(e: &mut Engine, arg: Register, ty: &str) -> Result<u64, Error> {
@@ -114,4 +125,52 @@ pub(in crate::java) fn deliver(
     when: i64,
 ) -> Result<(), Error> {
     enqueue::send_existing(e, handler, msg, when)
+}
+
+// Handler.java:624–635,793–822,854–856,886–888,905–907,923–925.
+pub(in crate::java) fn filter_messages(
+    e: &mut Engine,
+    handler: u64,
+    name: &str,
+    args: &[Register],
+) -> Result<crate::java::bytecode::Returned, Error> {
+    use crate::java::{
+        bootstrap::combined_queue::filter::{self, Criterion},
+        bytecode::Returned,
+        constructors::throwable,
+    };
+    let (&first, rest) = args.split_first().ok_or_else(invalid)?;
+    let criterion = match (name, first) {
+        ("removeCallbacksAndMessages", _) => Criterion::Any,
+        ("removeMessages" | "hasMessages", Register::Word(n)) => Criterion::What(n as i32),
+        ("removeCallbacks" | "hasCallbacks", r) => Criterion::Callback(reference(e, r, RUN)?),
+        _ => return Err(invalid()),
+    };
+    let token = match rest {
+        [] if name == "removeCallbacksAndMessages" => reference(e, first, OBJECT)?,
+        [] => 0,
+        [arg] => reference(e, *arg, OBJECT)?,
+        _ => return Err(invalid()),
+    };
+    if token == 0
+        && (name == "removeCallbacksAndMessages" || (name == "removeMessages" && !rest.is_empty()))
+        && enqueue::field(e, handler, OWNER, "mIsShared", "Z")? == Value::Boolean(true)
+    {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::argument_with_message(
+                e,
+                concat!(
+                    "Null argument disallowed for shared handler. ",
+                    "Consider creating your own Handler instance."
+                ),
+            )?,
+        });
+    }
+    let delete = name.starts_with("remove");
+    let found = filter::apply(e, handler, &criterion, token, delete)?;
+    Ok(if delete {
+        Returned::Void
+    } else {
+        Returned::Word(u32::from(found))
+    })
 }

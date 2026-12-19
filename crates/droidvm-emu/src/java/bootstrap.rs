@@ -132,6 +132,7 @@ mod thread_group_tests;
 #[cfg(test)]
 mod thread_tests;
 mod unsafe_singleton;
+pub(in crate::java) mod uri;
 mod vm;
 pub(super) mod widget_listeners;
 use super::classes::{RuntimeClass, State};

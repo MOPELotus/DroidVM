@@ -157,6 +157,7 @@ pub(in crate::java) enum ApplicationInit {
     SqliteGlobal,
     SqliteDebug,
     Intent,
+    Uri,
     IntentFilter,
     IpcCache,
     SqliteConfiguration,
@@ -199,6 +200,7 @@ fn application_dispatch(
         ApplicationInit::SqliteGlobal => super::sqlite_global::initialize(engine),
         ApplicationInit::SqliteDebug => super::sqlite_debug::initialize(engine),
         ApplicationInit::Intent => super::intent::initialize(engine),
+        ApplicationInit::Uri => super::uri::initialize(engine, name),
         ApplicationInit::SqliteConfiguration => super::sqlite_configuration::initialize(engine),
         ApplicationInit::IpcCache => super::ipc_cache::initialize(engine),
         ApplicationInit::IntentFilter => super::intent_filter::initialize(engine),
@@ -401,6 +403,7 @@ const PROFILE_GROUPS: &[&str] = &[
     include_str!("../../../../../profiles/android-36/broadcast-receiver.json"),
     include_str!("../../../../../profiles/android-36/provider-bootstrap.json"),
     include_str!("../../../../../profiles/android-36/intent.json"),
+    include_str!("../../../../../profiles/android-36/uri.json"),
     include_str!("../../../../../profiles/android-36/intent-filter.json"),
     include_str!("../../../../../profiles/android-36/bundle.json"),
     include_str!("../../../../../profiles/android-36/math-random.json"),
@@ -2347,7 +2350,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 634);
+        assert_eq!(count, 644);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

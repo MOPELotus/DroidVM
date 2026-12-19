@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "coverage": "Android 16 Uri initialization, the EMPTY object graph and StringUri storage. Parcel I/O and component decoding are outside this profile.",
+  "classes": [
+    {
+      "name": "android/net/Uri",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable",
+        "java/lang/Comparable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "LOG",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26
+        },
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/net/Uri;",
+          "flags": 25
+        },
+        {
+          "name": "NOT_FOUND",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -1
+        },
+        {
+          "name": "NOT_CALCULATED",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": -2
+        },
+        {
+          "name": "NOT_HIERARCHICAL",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "This isn't a hierarchical URI."
+        },
+        {
+          "name": "DEFAULT_ENCODING",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 26,
+          "seed": "UTF-8"
+        },
+        {
+          "name": "NULL_TYPE_ID",
+          "descriptor": "I",
+          "flags": 26,
+          "seed": 0
+        },
+        {
+          "name": "CREATOR",
+          "descriptor": "Landroid/os/Parcelable$Creator;",
+          "flags": 25
+        },
+        {
+          "name": "HEX_DIGITS",
+          "descriptor": "[C",
+          "flags": 26
+        }
+      ],
+      "initializer": "uri"
+    },
+    {
+      "name": "android/net/Uri$1",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/Parcelable$Creator"
+      ],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/net/Uri$NotCachedHolder",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "NOT_CACHED",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 24
+        }
+      ],
+      "initializer": "uri"
+    },
+    {
+      "name": "android/net/Uri$AbstractPart",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "encoded",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 64
+        },
+        {
+          "name": "decoded",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 64
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/net/Uri$Part",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "android/net/Uri$AbstractPart",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "NULL",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 24
+        },
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 24
+        }
+      ],
+      "initializer": "uri"
+    },
+    {
+      "name": "android/net/Uri$PathPart",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "android/net/Uri$AbstractPart",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "NULL",
+          "descriptor": "Landroid/net/Uri$PathPart;",
+          "flags": 24
+        },
+        {
+          "name": "EMPTY",
+          "descriptor": "Landroid/net/Uri$PathPart;",
+          "flags": 24
+        },
+        {
+          "name": "pathSegments",
+          "descriptor": "Landroid/net/Uri$PathSegments;",
+          "flags": 2
+        }
+      ],
+      "initializer": "uri"
+    },
+    {
+      "name": "android/net/Uri$Part$EmptyPart",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "android/net/Uri$Part",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/net/Uri$AbstractHierarchicalUri",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "android/net/Uri",
+      "interfaces": [],
+      "flags": 1024,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "userInfo",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 2
+        },
+        {
+          "name": "host",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 66
+        },
+        {
+          "name": "port",
+          "descriptor": "I",
+          "flags": 66
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/net/Uri$HierarchicalUri",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "android/net/Uri$AbstractHierarchicalUri",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TYPE_ID",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 3
+        },
+        {
+          "name": "scheme",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "uriString",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 66
+        },
+        {
+          "name": "ssp",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 2
+        },
+        {
+          "name": "authority",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 18
+        },
+        {
+          "name": "path",
+          "descriptor": "Landroid/net/Uri$PathPart;",
+          "flags": 18
+        },
+        {
+          "name": "query",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 18
+        },
+        {
+          "name": "fragment",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/net/Uri$StringUri",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/net/Uri.java",
+      "source_sha256": "502053af8ed30b6c372a057266ad9e24a564aade65ae044953d198b67b5ffdb3",
+      "parent": "android/net/Uri$AbstractHierarchicalUri",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "TYPE_ID",
+          "descriptor": "I",
+          "flags": 24,
+          "seed": 1
+        },
+        {
+          "name": "scheme",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 66
+        },
+        {
+          "name": "uriString",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "ssp",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 2
+        },
+        {
+          "name": "authority",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 2
+        },
+        {
+          "name": "path",
+          "descriptor": "Landroid/net/Uri$PathPart;",
+          "flags": 2
+        },
+        {
+          "name": "query",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 2
+        },
+        {
+          "name": "fragment",
+          "descriptor": "Landroid/net/Uri$Part;",
+          "flags": 2
+        },
+        {
+          "name": "cachedSsi",
+          "descriptor": "I",
+          "flags": 66
+        },
+        {
+          "name": "cachedFsi",
+          "descriptor": "I",
+          "flags": 66
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

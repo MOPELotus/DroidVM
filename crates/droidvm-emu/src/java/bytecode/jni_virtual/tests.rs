@@ -70,6 +70,39 @@ fn with_argument(
     }
 }
 
+#[test]
+fn time_unit_conversions_accept_long_arguments_through_jni() {
+    use crate::java::{bootstrap::time_unit::UNIT, values::Value};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let class = e.intern_class(UNIT).unwrap();
+    for (name, expected) in [
+        ("toNanos", -86_401_123_000_000_i64),
+        ("toMicros", -86_401_123_000),
+        ("toMillis", -86_401_123),
+        ("toSeconds", -86_401),
+        ("toMinutes", -1440),
+        ("toHours", -24),
+        ("toDays", -1),
+    ] {
+        let method = lookup(&mut e, class, name, "(J)J").unwrap();
+        let Value::Reference(ms) =
+            e.java_methods.classes[UNIT].fields[&("MILLISECONDS".into(), format!("L{UNIT};"))]
+        else {
+            panic!()
+        };
+        with_argument(
+            &mut e,
+            52,
+            ms,
+            method,
+            (-86_401_123_i64) as u64,
+            Some(expected as u64),
+        );
+    }
+    assert!(lookup(&mut e, class, "toNanos", "(I)J").is_err());
+}
+
 fn atomic_accessors(owner: &str, ty: &str, get_slot: u32, initial: i32, updates: [i32; 3]) {
     use crate::java::values::Value;
 

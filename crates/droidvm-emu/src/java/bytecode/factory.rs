@@ -1,4 +1,4 @@
-//! Android 16 AppComponentFactory.java:56–59,73–76,144–148. Construction precedes attach.
+//! Android 16 AppComponentFactory.java:56–59,73–76,126–130,144–148. Construction precedes attach.
 use super::{execute_entry, native_virtual, new_public_instance, Register, Returned};
 use crate::java::{
     assignability, class_queries, classes, dex_file, instances::Construction, linking::Dispatch,
@@ -11,6 +11,10 @@ const METHOD: &str = "instantiateApplication";
 const SIGNATURE: &str = "(Ljava/lang/ClassLoader;Ljava/lang/String;)Landroid/app/Application;";
 const APP: &str = "Landroid/app/Application;";
 
+const SERVICE: &str = "Landroid/app/Service;";
+const SERVICE_METHOD: &str = "instantiateService";
+const SERVICE_SIGNATURE: &str =
+    "(Ljava/lang/ClassLoader;Ljava/lang/String;Landroid/content/Intent;)Landroid/app/Service;";
 const PROVIDER: &str = "Landroid/content/ContentProvider;";
 const PROVIDER_METHOD: &str = "instantiateProvider";
 const PROVIDER_SIGNATURE: &str =
@@ -25,6 +29,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
         (LOADER_METHOD, LOADER_SIGNATURE),
         (METHOD, SIGNATURE),
         (PROVIDER_METHOD, PROVIDER_SIGNATURE),
+        (SERVICE_METHOD, SERVICE_SIGNATURE),
     ]
     .into_iter()
     .filter(move |_| owner == FACTORY)
@@ -68,6 +73,7 @@ pub(super) fn matches_target(target: &MemberReference) -> bool {
         (METHOD, SIGNATURE)
             | (LOADER_METHOD, LOADER_SIGNATURE)
             | (PROVIDER_METHOD, PROVIDER_SIGNATURE)
+            | (SERVICE_METHOD, SERVICE_SIGNATURE)
     )
 }
 
@@ -85,13 +91,21 @@ pub(super) fn dispatch(
     if owner != FACTORY {
         return native_virtual::resolved_frame(e, owner, index, args).map(Invocation::Managed);
     }
-    let [_, loader, argument] = args else {
-        return Err(unavailable("invalid application factory arguments"));
-    };
+
     let reference = |reg: &Register| match reg {
         Register::Reference(id) => Ok(*id),
         Register::Word(0) => Ok(0),
         _ => Err(unavailable("expected factory reference argument")),
+    };
+    let (loader, argument) = match args {
+        [_, loader, argument] if target.name != SERVICE_METHOD => (loader, argument),
+        [_, loader, argument, intent] if target.name == SERVICE_METHOD => {
+            if !assignability::reference(e, reference(intent)?, "Landroid/content/Intent;")? {
+                return Err(unavailable("invalid service factory intent"));
+            }
+            (loader, argument)
+        }
+        _ => return Err(unavailable("invalid application factory arguments")),
     };
     let (loader, argument) = (reference(loader)?, reference(argument)?);
     let class = &e.java_methods.classes[&owner];
@@ -105,6 +119,7 @@ pub(super) fn dispatch(
     }
     let result = match (target.name.as_str(), target.descriptor.as_str()) {
         (METHOD, SIGNATURE) => framework(e, loader, argument, APP)?,
+        (SERVICE_METHOD, SERVICE_SIGNATURE) => framework(e, loader, argument, SERVICE)?,
         (PROVIDER_METHOD, PROVIDER_SIGNATURE) => framework(e, loader, argument, PROVIDER)?,
         (LOADER_METHOD, LOADER_SIGNATURE) => {
             if !assignability::reference(e, loader, "Ljava/lang/ClassLoader;")?
@@ -140,14 +155,15 @@ fn call(
         name: method.into(),
         descriptor: signature.into(),
     };
-    let args = [factory, loader, arg].map(Register::Reference);
-    match dispatch(
-        e,
-        "android/app/LoadedApk",
-        &target,
-        &args,
-        Dispatch::Virtual,
-    )? {
+    // ActivityThread passes CreateServiceData.intent, left null by
+    // scheduleCreateService even when a later start has an explicit Intent.
+    let registers = [factory, loader, arg, 0].map(Register::Reference);
+    let args = if method == SERVICE_METHOD {
+        &registers[..]
+    } else {
+        &registers[..3]
+    };
+    match dispatch(e, "android/app/LoadedApk", &target, args, Dispatch::Virtual)? {
         Invocation::Framework(id) => Ok(id),
         Invocation::Managed(frame) => match execute_entry(frame, Some(e))? {
             Returned::Reference(id) => Ok(id),
@@ -169,6 +185,37 @@ pub(in crate::java) fn select_loader(
 }
 
 impl Engine {
+    pub(in crate::java) fn instantiate_service(
+        &mut self,
+        factory: u64,
+        loader: u64,
+        name: u64,
+    ) -> Result<u64, Error> {
+        dex_file::check_bound_loader(self, loader)?;
+        if !crate::strings::is_string(self, name) {
+            return Err(unavailable("invalid service factory name"));
+        }
+        let id = call(
+            self,
+            factory,
+            SERVICE_METHOD,
+            SERVICE_SIGNATURE,
+            loader,
+            name,
+        )?;
+        if id == 0
+            || !assignability::reference(self, id, SERVICE)?
+            || !self
+                .java_instances
+                .values
+                .get(&id)
+                .is_some_and(|o| o.construction == Construction::Complete)
+        {
+            return Err(unavailable("factory did not return a constructed Service"));
+        }
+        Ok(id)
+    }
+
     pub(in crate::java) fn instantiate_provider(
         &mut self,
         factory: u64,

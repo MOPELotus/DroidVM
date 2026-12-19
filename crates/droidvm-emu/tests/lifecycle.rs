@@ -1238,6 +1238,33 @@ fn guest_service_constructor_runs_the_framework_chain_on_each_receiver() -> Resu
 
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
+fn selected_service_factory_receives_the_original_name_and_null_create_intent() -> Result<()> {
+    for (apk, overridden) in [("factory.apk", true), ("default.apk", false)] {
+        let (mut e, _, package) = published(apk)?;
+        let name = e.new_string("org.droidvm.lifecycle.ProbeService")?;
+        let service = e.instantiate_package_service(package, name)?;
+        assert_ne!(service, 0);
+        assert!(matches!(
+            e.call_static_java(PROBE_SERVICE, "constructed", "()I", &[])?,
+            NativeReturn::Int(1)
+        ));
+        let result = e.call_static_java(
+            "org/droidvm/lifecycle/ProbeFactory",
+            "receivedServiceName",
+            "(Ljava/lang/String;)Z",
+            &[droidvm_emu::NativeArgument::Reference(name)],
+        )?;
+        assert!(
+            matches!(result,NativeReturn::Boolean(value) if value==overridden),
+            "{result:?}"
+        );
+        assert!(e.instantiate_package_service(package, service).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
 fn handler_dispatch_routes_callbacks_before_handle_message_and_respects_uptime() -> Result<()> {
     use std::time::Duration;
     const PROBE: &str = "org/droidvm/lifecycle/ProbeHandler";

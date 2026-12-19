@@ -78,6 +78,15 @@ impl Engine {
         self.instantiate_provider(factory, loader, class_name)
     }
 
+    /// ActivityThread.java:5240–5256. Preserve the guest name reference
+    /// through the package's actual factory and pass the null creation Intent.
+    /// This constructor-only step does not attach or start the service.
+    pub fn instantiate_package_service(&mut self, pkg: u64, name: u64) -> Result<u64, Error> {
+        let loader = reference(self, pkg, PKG, "mClassLoader", LOADER)?;
+        let factory = reference(self, pkg, PKG, "mAppComponentFactory", FACTORY)?;
+        self.instantiate_service(factory, loader, name)
+    }
+
     /// Instantiate the application with the package's selected loader and
     /// factory. This stops before attach and package-cache publication.
     pub fn instantiate_package_application(&mut self, pkg: u64) -> Result<u64, Error> {

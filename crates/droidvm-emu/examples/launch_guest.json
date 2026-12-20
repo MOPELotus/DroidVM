@@ -24,6 +24,7 @@
   "emulator_density": null,
   "hardware_timeout": null,
   "service_cache_slots": 3,
+  "activity_cache_index": 0,
   "build_debuggable": false,
   "app_trace_enabled": false,
   "perfetto_sdk_tracing_v2": false,

@@ -48,3 +48,9 @@ jobs:
           cargo test --locked -p droidvm-emu --lib -- --ignored
           tests/apks/build.sh
           cargo test --locked -p droidvm-emu --test lifecycle -- --ignored
+          apk=target/apks/startup.apk
+          output=$(cargo run --locked -p droidvm-emu --example launch_apk -- \
+            "$apk" "$(sha256sum "$apk" | cut -d' ' -f1)" org.droidvm.lifecycle \
+            device/device.json crates/droidvm-emu/examples/launch_guest.json)
+          printf '%s\n' "$output"
+          grep -Fq 'Application.onCreate returned' <<< "$output"

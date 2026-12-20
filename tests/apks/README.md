@@ -170,3 +170,19 @@ It packages an ARM64 library in a temporary copy of `native.apk` and
 calls `System.loadLibrary("probe.v1")` twice through DEX. The constructor
 appends 1 and `JNI_OnLoad` appends 2 to a trace. The value stays at 12
 after the second call.
+
+## Service lookup and private field access during startup
+
+The startup fixture resolves the activity manager during attachment. In
+`onCreate` it reads the private field, checks that the same manager is
+cached after publication, then clears and restores it using reflection.
+Use the example guest profile with its explicit activity cache slot.
+
+```sh
+apk=target/apks/startup.apk
+cargo run --locked -p droidvm-emu --example launch_apk -- \
+  "$apk" "$(sha256sum "$apk" | cut -d' ' -f1)" org.droidvm.lifecycle \
+  device/device.json crates/droidvm-emu/examples/launch_guest.json
+```
+
+Expect both `Application.onCreate returned` and a zero exit status.

@@ -53,19 +53,26 @@ public final class StartupProbe extends Application {
     }
 
     public static class Parent {
+        private Object value;
         public Parent() {}
         public Parent(String value) {}
     }
 
     public static final class Child extends Parent {
-        public Child() {}
-        private Child(int number) {}
-        protected Child(Context base) {}
+        public final int number;
+        public final Context context;
+        public Child() { number = 0; context = null; }
+        public Child(Context context, int number) {
+            this.number = number;
+            this.context = context;
+        }
+        private Child(int number) { this(); }
+        protected Child(Context base) { this(); }
     }
 
-    private static void publicConstructors() throws ReflectiveOperationException {
+    private void publicConstructors() throws ReflectiveOperationException {
         Class<Child> type = Child.class;
-        if (type.getConstructors().length != 1 || type.getDeclaredConstructors().length != 3)
+        if (type.getConstructors().length != 2 || type.getDeclaredConstructors().length != 4)
             throw new IllegalStateException("constructor visibility");
         for (Class<?> arg : new Class<?>[]{String.class, int.class, Context.class}) {
             try {
@@ -80,6 +87,15 @@ public final class StartupProbe extends Application {
             throw new IllegalStateException("shared constructor access");
         if (!(first.newInstance() instanceof Child))
             throw new IllegalStateException("wrong constructed class");
+        java.lang.reflect.Constructor<Child> ctor = type.getConstructor(Context.class, int.class);
+        ctor.setAccessible(true);
+        Child child = ctor.newInstance(this, Integer.valueOf(37));
+        if (child.context != this || child.number != 37)
+            throw new IllegalStateException("constructor arguments");
+        Field value = Parent.class.getDeclaredField("value");
+        value.setAccessible(true);
+        value.set(child, this);
+        if (value.get(child) != this) throw new IllegalStateException("parent field");
     }
 
     @Override public void onCreate() {

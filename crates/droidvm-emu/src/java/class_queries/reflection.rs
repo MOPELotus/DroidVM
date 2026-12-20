@@ -556,8 +556,7 @@ fn box_result(
     }
 }
 
-// Constructor.java:338–355. Initial scope is ordinary public no-arg DEX
-// constructors. Only exceptions thrown by the constructor body are wrapped.
+// Constructor.java:338–355. Only exceptions thrown by the constructor body are wrapped.
 pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result<u64, Error> {
     let (key, _) = target(e, id)?;
     if key.name != "<init>" {
@@ -567,24 +566,25 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
     let class = &e.java_methods.classes[&owner].definition;
     if class.access_flags & 0x601 != 1
         || !class.methods.iter().any(|m| {
-            m.name == "<init>" && m.descriptor == "()V" && m.access_flags & 0x1050f == 0x10001
+            m.name == "<init>"
+                && m.descriptor == key.descriptor
+                && m.access_flags & 0x1050f == 0x10001
+                && m.code.is_some()
         })
     {
         return Err(Error::JavaLinkingUnavailable(
             "only public DEX constructor invocation supported".into(),
         ));
     }
-    if key.descriptor != "()V"
-        || (args != 0
-            && (!crate::java::assignability::reference(e, args, "[Ljava/lang/Object;")?
-                || arrays::length(e, args)? != 0))
-    {
-        return Err(Error::JavaLinkingUnavailable(
-            "reflective constructor arguments".into(),
-        ));
-    }
+    let target = MemberReference {
+        owner: format!("L{owner};"),
+        name: key.name.clone(),
+        descriptor: key.descriptor.clone(),
+    };
+    let signature = crate::java::Descriptor::parse(&target.descriptor)?;
+    let passed = unbox(e, args, &signature.parameters)?;
     classes::initialize_engine(e, &owner, e.current_tid)?;
-    match crate::java::bytecode::new_public_instance(e, &owner) {
+    match crate::java::bytecode::jni_new::new_managed_instance(e, &owner, &target, passed) {
         Err(Error::UncaughtJavaException { object }) => Err(Error::UncaughtJavaException {
             object: throwable::invocation_target(e, object)?,
         }),

@@ -918,6 +918,7 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 
 `Class.getDeclaredMethod` / `getMethod` / `getDeclaredConstructor` / `getField` / `newInstance`，
 `Method.invoke` / `setAccessible` / `isAccessible`，`Constructor.newInstance`。
+公开具体 DEX 类的公开构造器按反射句柄的精确签名执行，参数转换复用 `Method.invoke` 的引用检查和拆箱规则。
 
 约束：
 

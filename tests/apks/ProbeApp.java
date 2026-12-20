@@ -446,6 +446,7 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return 0;
     }
 
+    @SuppressWarnings("unchecked")
     public int reflectedContextFields() throws ReflectiveOperationException {
         Context base = super.getBaseContext();
         Class<?> type = base.getClass();
@@ -463,7 +464,16 @@ public final class ProbeApp extends Application implements Application.ActivityL
         if (app.get(thread) != this) return 3;
         java.lang.reflect.Field apps = thread.getClass().getDeclaredField("mAllApplications");
         apps.setAccessible(true);
-        if (apps.get(thread) == null) return 4;
+        List<Application> all = (List<Application>) apps.get(thread);
+        if (all.size() != 1) return 4;
+        all.clear();
+        if (!all.isEmpty() || !all.add(this) || all.size() != 1) return 7;
+        java.lang.reflect.Field pkg = type.getDeclaredField("mPackageInfo");
+        pkg.setAccessible(true);
+        Object loaded = pkg.get(base);
+        java.lang.reflect.Field linked = loaded.getClass().getDeclaredField("mActivityThread");
+        linked.setAccessible(true);
+        if (linked.get(loaded) != thread) return 8;
         try {
             type.getDeclaredField("mAttributionSource");
             return 5;

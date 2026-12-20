@@ -386,4 +386,25 @@ public final class ProbeApp extends Application implements Application.ActivityL
     public static String publishedName() {
         return published;
     }
+
+    public int reflectedPrivateFields() throws ReflectiveOperationException {
+        java.lang.reflect.Field text = ProbeApp.class.getDeclaredField("attached");
+        if (text.isAccessible()) return -1;
+        text.setAccessible(true);
+        if (!text.isAccessible() || text.get(this) != attached) return -2;
+        String previous = attached;
+        text.set(this, null);
+        if (attached != null) return -3;
+        text.set(this, previous);
+        if (attached != previous) return -4;
+        text.setAccessible(false);
+        if (text.isAccessible()) return -5;
+
+        java.lang.reflect.Field number = ProbeApp.class.getDeclaredField("comparisons");
+        number.setAccessible(true);
+        number.set(this, Integer.valueOf(37));
+        if (comparisons != 37) return -6;
+        comparisons = 42;
+        return ((Integer) number.get(this)).intValue();
+    }
 }

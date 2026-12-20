@@ -1093,6 +1093,17 @@ fn reflected_member(
             Returned::Void
         }
         ("isAccessible", []) => Returned::Word(u32::from(reflection::access(e, receiver)?)),
+        ("get", [target]) if owner == "java/lang/reflect/Field" => {
+            reflection::instance_field(e, receiver, reflection_reference(target)?, None)?
+        }
+        ("set", [target, value]) if owner == "java/lang/reflect/Field" => {
+            reflection::instance_field(
+                e,
+                receiver,
+                reflection_reference(target)?,
+                Some(reflection_reference(value)?),
+            )?
+        }
         ("newInstance", [Reference(a)]) if owner.ends_with("Constructor") => {
             Returned::Reference(reflection::instantiate(e, receiver, *a)?)
         }
@@ -1107,7 +1118,7 @@ fn reflected_member(
                 reflection_reference(arguments)?,
             )?)
         }
-        _ => return Err(invalid("invalid reflected executable arguments")),
+        _ => return Err(invalid("invalid reflected member arguments")),
     })
 }
 

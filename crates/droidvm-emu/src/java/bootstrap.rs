@@ -256,6 +256,8 @@ pub(super) fn class_query_declared(
             "isAccessible",
             "()Z",
         )
+        | ("java/lang/reflect/Field", "get", "(Ljava/lang/Object;)Ljava/lang/Object;")
+        | ("java/lang/reflect/Field", "set", "(Ljava/lang/Object;Ljava/lang/Object;)V")
         | (
             "java/lang/reflect/Constructor",
             "newInstance",

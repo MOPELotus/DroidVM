@@ -246,3 +246,44 @@ fn declared_fields_never_search_ancestors_or_publish_bootstrap_internals() {
         Err(Error::JavaLinkingUnavailable(_))
     ));
 }
+
+#[test]
+fn field_override_never_permits_unconstructed_receivers_or_final_writes() {
+    use crate::java::instances;
+    for flags in [2, 18] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, "test/C", "java/lang/Object", &[], 1, Some(flags));
+        let class = e.java_methods.classes.get_mut("test/C").unwrap();
+        Arc::make_mut(&mut class.definition).methods.clear();
+        let receiver = instances::allocate(&mut e, "test/C", "Ltest/C;").unwrap();
+        let mirror = e.intern_class("test/C").unwrap();
+        let name = e.new_string("value").unwrap();
+        let field = declared_field(&mut e, mirror, name).unwrap();
+        assert!(matches!(
+            instance_field(&mut e, field, receiver, None),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+        set_access(&mut e, field, true).unwrap();
+        assert!(matches!(
+            instance_field(&mut e, field, receiver, None),
+            Err(Error::InvalidJavaField(_))
+        ));
+        e.java_instances
+            .values
+            .get_mut(&receiver)
+            .unwrap()
+            .construction = instances::Construction::Complete;
+        let value = crate::java::boxed::box_word(&mut e, 17).unwrap();
+        let result = instance_field(&mut e, field, receiver, Some(value));
+        if flags == 2 {
+            result.unwrap();
+        } else {
+            assert!(matches!(result, Err(Error::JavaLinkingUnavailable(_))));
+        }
+        let key = ("test/C".into(), "value".into(), "I".into());
+        assert_eq!(
+            e.java_instances.values[&receiver].fields[&key],
+            Value::Int(if flags == 2 { 17 } else { 0 })
+        );
+    }
+}

@@ -616,6 +616,101 @@ fn lookup_field(e: &mut Engine, mirror: u64, name: u64, declared: bool) -> Resul
     e.java_methods.reflected_fields.insert(id, key);
     Ok(id)
 }
+// Field.get/set share the DEX instance slots, construction checks and volatile fences.
+// For non-public access without an override we lack the caller's access context.
+pub(in crate::java) fn instance_field(
+    e: &mut Engine,
+    field: u64,
+    receiver: u64,
+    write: Option<u64>,
+) -> Result<crate::java::bytecode::Returned, Error> {
+    use crate::java::{
+        assignability, boxed,
+        bytecode::Returned,
+        fields::{self, Operand},
+    };
+    let accessible = access(e, field)?;
+    let key = e
+        .java_methods
+        .reflected_fields
+        .get(&field)
+        .ok_or_else(|| invalid("unknown reflected field"))?;
+    let class = &e.java_methods.classes[&key.owner];
+    let declaration = class
+        .definition
+        .fields
+        .iter()
+        .find(|f| {
+            f.name == key.name && f.descriptor == key.descriptor && f.is_static == key.is_static
+        })
+        .ok_or_else(|| invalid("reflected field declaration disappeared"))?;
+    if key.is_static
+        || class.source.is_none()
+        || (write.is_some() && declaration.access_flags & 16 != 0)
+        || (!accessible
+            && (declaration.access_flags & 1 == 0 || class.definition.access_flags & 1 == 0))
+    {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "unsupported reflected field access: {}.{}",
+            key.owner, key.name
+        )));
+    }
+    let owner = key.owner.clone();
+    let target = MemberReference {
+        owner: format!("L{owner};"),
+        name: key.name.clone(),
+        descriptor: key.descriptor.clone(),
+    };
+    if receiver == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    if !assignability::reference(e, receiver, &target.owner)? {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::argument_without_message(e)?,
+        });
+    }
+    let descriptor = target.descriptor.as_str();
+    let kind = match descriptor {
+        "I" => 0,
+        "J" => 1,
+        "Z" => 3,
+        ty if ty.starts_with(['L', '[']) => 2,
+        _ => {
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "reflective field boxing for {descriptor}"
+            )))
+        }
+    };
+    if let Some(value) = write {
+        let operand = match descriptor {
+            "I" | "Z" | "J" if value == 0 => {
+                return Err(Error::UncaughtJavaException {
+                    object: throwable::argument_without_message(e)?,
+                })
+            }
+            "I" | "Z" => Operand::Word(boxed::unbox_primitive(e, value, descriptor.as_bytes()[0])?),
+            "J" => Operand::Wide(boxed::unbox_long(e, value)?),
+            _ if assignability::reference(e, value, descriptor)? => Operand::Reference(value),
+            _ => {
+                return Err(Error::UncaughtJavaException {
+                    object: throwable::argument_without_message(e)?,
+                })
+            }
+        };
+        fields::write_instance(e, &owner, "<reflection>", &target, kind, receiver, operand)?;
+        return Ok(Returned::Void);
+    }
+    let raw = match fields::read_instance(e, &owner, &target, kind, receiver)? {
+        Operand::Reference(id) => return Ok(Returned::Reference(id)),
+        Operand::Word(bits) => Returned::Word(bits),
+        Operand::Wide(bits) => Returned::Wide(bits),
+    };
+    let ty = crate::java::Type::Primitive(descriptor.as_bytes()[0]);
+    Ok(Returned::Reference(box_result(e, raw, Some(&ty))?))
+}
+
 #[cfg(test)]
 #[path = "field_tests.rs"]
 mod field_tests;

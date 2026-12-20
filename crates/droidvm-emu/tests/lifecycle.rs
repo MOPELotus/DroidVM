@@ -1872,3 +1872,12 @@ fn service_lru_distinguishes_activity_top_other_and_partition_changes() -> Resul
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn reflected_private_fields_share_dex_storage() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let result = e.call_instance_java(CLASS, "reflectedPrivateFields", "()I", app, &[])?;
+    assert!(matches!(result, NativeReturn::Int(42)), "{result:?}");
+    Ok(())
+}

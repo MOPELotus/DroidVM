@@ -183,7 +183,7 @@ pub(super) fn register(
 // context. Its constructor ignores the handler and leaves getService()
 // lazy until an operation actually needs the IActivityManager singleton.
 impl Engine {
-    /// Bind the per-context ActivityManager fetcher to an observed cache slot.
+    /// Bind the per-context `ActivityManager` fetcher to an observed cache slot.
     pub fn bind_activity_service(&mut self, slot: i32) -> Result<(), Error> {
         self.bind_cached_service_factory("activity", slot, |e, ctx| {
             let outer = read_ref(e, ctx, IMPL, "mOuterContext", super::BASE)?;

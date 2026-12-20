@@ -145,14 +145,7 @@ fn allocate_with(
         return Err(invalid("live instance count budget exceeded"));
     }
     let class_reference = engine.intern_class(&name)?;
-    // Object's VM class slot denotes the actual allocated class, not the declaring root.
-    if let Some(value) = fields.get_mut(&(
-        "java/lang/Object".into(),
-        "shadow$_klass_".into(),
-        "Ljava/lang/Class;".into(),
-    )) {
-        *value = Value::Reference(class_reference);
-    }
+    set_class_slot(&mut fields, class_reference);
     let object = engine.new_object(0)?;
     engine.java_instances.values.insert(
         object,
@@ -171,6 +164,17 @@ fn allocate_with(
         register_finalizer(engine, object)?;
     }
     Ok(object)
+}
+
+fn set_class_slot(fields: &mut HashMap<FieldKey, Value>, class_reference: u64) {
+    // Object's VM class slot denotes the actual allocated class, not the declaring root.
+    if let Some(value) = fields.get_mut(&(
+        "java/lang/Object".into(),
+        "shadow$_klass_".into(),
+        "Ljava/lang/Class;".into(),
+    )) {
+        *value = Value::Reference(class_reference);
+    }
 }
 
 fn register_finalizer(engine: &mut Engine, object: u64) -> Result<(), Error> {

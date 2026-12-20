@@ -186,3 +186,15 @@ cargo run --locked -p droidvm-emu --example launch_apk -- \
 ```
 
 Expect both `Application.onCreate returned` and a zero exit status.
+
+The startup fixture also has two independent DEX probes. The lifecycle
+tests run them with explicit guest inputs, including a named time zone
+and a read-only keystore alias. They check date parsing across the Unix
+epoch, integer formatting, SHA-256, HMAC, AES-GCM, keystore lookup and
+Ed25519 provider selection. The library tests verify signatures and
+compare full algorithm outputs against known answers.
+
+```sh
+cargo test --locked -p droidvm-emu --test lifecycle -- --ignored \
+  dex_formats_dates dex_uses_guest_security_providers
+```

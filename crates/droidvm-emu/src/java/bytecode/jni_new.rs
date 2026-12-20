@@ -359,6 +359,11 @@ fn pinned(
     receiver: Option<u64>,
 ) -> Result<u64, Error> {
     use crate::java::constructors::{filter_streams, path_element};
+    if crate::java::bootstrap::providers::resolve(e, &key.class, &key.name, &key.descriptor, false)?
+        .is_some()
+    {
+        return crate::java::bootstrap::providers::construct(e, &key.class, receiver, args);
+    }
     if key.class == crate::java::bootstrap::reentrant_lock::LOCK {
         return crate::java::bootstrap::reentrant_lock::constructor(e, receiver, args);
     }

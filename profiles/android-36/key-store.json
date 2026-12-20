@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "Read-only AndroidKeyStore alias metadata from an explicitly configured guest snapshot. No provider object, key material or certificate data.",
+  "classes": [
+    {
+      "name": "java/security/KeyStore",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/KeyStore.java",
+      "source_sha256": "36700abaa79fbb87b8af9549e00e38c3e7be5c6cb6f0e6827608b90363d1dd12",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {"name": "type", "descriptor": "Ljava/lang/String;", "flags": 2},
+        {"name": "initialized", "descriptor": "Z", "flags": 2}
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

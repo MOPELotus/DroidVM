@@ -668,6 +668,23 @@ impl<'a> Frame<'a> {
             engine.construct_local_binder(Some(receiver), descriptor)?;
             return Ok(true);
         }
+        if target.name == "<init>"
+            && super::bootstrap::providers::resolve(
+                engine,
+                owner,
+                &target.name,
+                &target.descriptor,
+                false,
+            )?
+            .is_some()
+        {
+            let args = registers[1..]
+                .iter()
+                .map(|i| self.get(*i))
+                .collect::<Result<Vec<_>, _>>()?;
+            super::bootstrap::providers::construct(engine, owner, Some(receiver), &args)?;
+            return Ok(true);
+        }
         if super::bootstrap::date_format::declared(engine, owner, &target.name, &target.descriptor)?
             && target.name == "<init>"
         {

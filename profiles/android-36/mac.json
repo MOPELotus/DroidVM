@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "SecretKeySpec storage and Mac lifecycle. Provider internals are held by the runtime.",
+  "classes": [
+    {
+      "name": "java/security/Key",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/Key.java",
+      "source_sha256": "af1507a4b68c8ca7e77b2557680f84a6b94e4b4f51575cef2d384a3e6cec55ff",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 25,
+          "constant": 6603384152749567654
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/spec/KeySpec",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/spec/KeySpec.java",
+      "source_sha256": "27cdb9c28ab21d92a1ce25077a4cbfeff6df0b4085e315b409d214b4d524d3c6",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "javax/security/auth/Destroyable",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/javax/security/auth/Destroyable.java",
+      "source_sha256": "d4878974a27a22b458057549d995ca8944cdc9b72c15f92c4bb3e8c7e3f07d09",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [
+        "public default void destroy ( ) throws DestroyFailedException",
+        "public default boolean isDestroyed ( )"
+      ],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "javax/crypto/SecretKey",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/javax/crypto/SecretKey.java",
+      "source_sha256": "9bac432dfc5f34df25ec8b57d73049086b310a4055cfa3de00fb02bd0903e5ad",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/security/Key",
+        "javax/security/auth/Destroyable"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 25,
+          "constant": -4795878709595146952
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "javax/crypto/spec/SecretKeySpec",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/javax/crypto/spec/SecretKeySpec.java",
+      "source_sha256": "4cbd9fd73d57d22bb95e0170a2f62fdab61677ad3f7ec2145c92cd7120c7e46b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/security/spec/KeySpec",
+        "javax/crypto/SecretKey"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "constant": 6577238317307289933
+        },
+        {
+          "name": "key",
+          "descriptor": "[B",
+          "flags": 2
+        },
+        {
+          "name": "algorithm",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "javax/crypto/Mac",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/javax/crypto/Mac.java",
+      "source_sha256": "c045568fe12d2ea4d0b4eced06f71a117ce51a4c8cd7c460865f19601cfa31b5",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "algorithm",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        },
+        {
+          "name": "initialized",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

@@ -858,6 +858,20 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 `SimpleDateFormat` 的格式化和解析共用已编译模式、日历及显式的语言数据。`DateFormatSymbols` 返回独立数组。
 `NumberFormat.getIntegerInstance` 支持 long、分组开关与整数位数限制。超出实现范围的格式显式失败。
 
+### 3.8 客体安全接口
+
+每个 Engine 独立保存摘要、MAC、加解密和验签状态。通过 `ring` 执行下列已接入算法，未实现的算法或参数显式失败。
+
+| 入口 | 支持范围 |
+| --- | --- |
+| `MessageDigest` | SHA-256、SHA-384、SHA-512，支持分段输入、取摘要和重置 |
+| `Mac` | HmacSHA256，使用显式构造的 SecretKeySpec |
+| `Cipher` | AES/GCM/NoPadding 单次加解密，128 或 256 位密钥、96 位 IV、128 位认证标签，可提供附加认证数据。同一引擎拒绝重复使用相同密钥和 IV 加密 |
+| `KeyStore` | AndroidKeyStore 只读别名和条目类别。宿主调用 `configure_android_key_store(key_aliases, certificate_aliases)` 后，客体以 `load(null, null)` 初始化。未绑定与显式空集合有区别 |
+| `Signature` | Ed25519 验签。宿主通过 `import_ed25519_public_key` 提供 32 字节公钥，客体按 initVerify、update、verify 调用 |
+
+不导入宿主密钥库，不提供私钥签名、硬件证明或证书对象。密钥和 IV 的跨引擎管理由调用方负责。
+
 ## 4. 反射
 
 `PathClassLoader.loadClass` 委托引导加载器后，按绑定 APK 的 DEX 顺序查找库类。包名前缀不限制类的定义位置。不为未找到的类创建镜像。

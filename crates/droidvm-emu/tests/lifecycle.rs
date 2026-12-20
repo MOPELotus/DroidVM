@@ -1906,3 +1906,18 @@ fn dex_formats_dates_with_both_default_and_named_zones() -> Result<()> {
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_uses_guest_security_providers() -> Result<()> {
+    let mut e = engine("startup.apk")?;
+    e.configure_android_key_store(&["probe"], &[])?;
+    let result = e.call_static_java(
+        "org/droidvm/lifecycle/StartupProbe",
+        "algorithms",
+        "()I",
+        &[],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

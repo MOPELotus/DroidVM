@@ -13,6 +13,7 @@ mod assignability;
 mod atomic;
 mod bootstrap;
 pub use bootstrap::ipc_cache::IpcCacheFlags;
+pub(crate) use bootstrap::providers::SecurityState;
 pub use bootstrap::sqlite_debug::SqliteDebugFlags;
 mod dex_file;
 mod dex_path;

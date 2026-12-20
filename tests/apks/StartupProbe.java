@@ -32,6 +32,26 @@ public final class StartupProbe extends Application {
         return 0;
     }
 
+    public static int algorithms() throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(new byte[0]);
+        if (digest.length != 32 || digest[0] != (byte) 0xe3) return 1;
+        byte[] key = new byte[16];
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(key, "HmacSHA256"));
+        byte[] tag = mac.doFinal(new byte[0]);
+        if (tag.length != 32 || tag[0] != (byte) 0xb6) return 2;
+        javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"),
+                    new javax.crypto.spec.GCMParameterSpec(128, new byte[12]));
+        byte[] sealed = cipher.doFinal(new byte[0]);
+        if (sealed.length != 16 || sealed[0] != 0x58) return 3;
+        java.security.KeyStore store = java.security.KeyStore.getInstance("AndroidKeyStore");
+        store.load(null, null);
+        if (!store.containsAlias("probe") || store.size() != 1) return 4;
+        if (java.security.Signature.getInstance("Ed25519") == null) return 5;
+        return 0;
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         try {

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "Explicit GCM parameters and AES/GCM/NoPadding with guest key material.",
+  "classes": [
+    {
+      "name": "java/security/spec/AlgorithmParameterSpec",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/spec/AlgorithmParameterSpec.java",
+      "source_sha256": "9ddb2929ac0423f11196f889fce2fff51bb6ece484c549378ec967e449449079",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "javax/crypto/spec/GCMParameterSpec",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/javax/crypto/spec/GCMParameterSpec.java",
+      "source_sha256": "1619cba44397f62b177b73ac0ae9429d2858e5e9a561ca500f9c44e65d73389d",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/security/spec/AlgorithmParameterSpec"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "iv",
+          "descriptor": "[B",
+          "flags": 2
+        },
+        {
+          "name": "tLen",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "javax/crypto/Cipher",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/javax/crypto/Cipher.java",
+      "source_sha256": "ade0446fd23282fcbcd81eded2b15aaf4ea61f6d533f8be2400355ebcab54290",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "transformation",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 18
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

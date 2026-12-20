@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "android_api": 36,
+  "coverage": "Ed25519 verification with an explicitly imported public key. Provider state is scoped to the engine.",
+  "classes": [
+    {
+      "name": "java/security/PublicKey",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/PublicKey.java",
+      "source_sha256": "d6418882272d3129ddd8e80d81acaf9e7023a455713e8090c9ea6a7bd3a3e51a",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/security/Key"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "sun/security/x509/X509Key",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/sun/security/x509/X509Key.java",
+      "source_sha256": "435c5d0de5fd797ef554e9aaa6f346faa62dd15af25eb7d202224659c92b989b",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/security/PublicKey"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/SignatureSpi",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/SignatureSpi.java",
+      "source_sha256": "b2e58e2bd7d6d410b4a8f5bbbb49491ac4c12764de4bea24eb8dd32718d4c31e",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/Signature",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/Signature.java",
+      "source_sha256": "518438af5ecdb0879008476d581e5a0aef30e7c557a45561b33502513776194a",
+      "parent": "java/security/SignatureSpi",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "algorithm",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        },
+        {
+          "name": "state",
+          "descriptor": "I",
+          "flags": 4
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/Signature$Delegate",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/Signature.java",
+      "source_sha256": "518438af5ecdb0879008476d581e5a0aef30e7c557a45561b33502513776194a",
+      "parent": "java/security/Signature",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

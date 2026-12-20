@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "coverage": "SHA-2 message digest delegates with engine-local streaming contexts.",
+  "classes": [
+    {
+      "name": "java/security/MessageDigestSpi",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/MessageDigestSpi.java",
+      "source_sha256": "7d2aa66c95cc90b9f0c424a4aa8f672673d4b2356a4540a0dec131a3da78aad9",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/MessageDigest",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/MessageDigest.java",
+      "source_sha256": "fa5a6a2c7fc3d28315efbff765b5572d19d08aa691b62a111f49a84d76814904",
+      "parent": "java/security/MessageDigestSpi",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "algorithm",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/security/MessageDigest$Delegate",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/security/MessageDigest.java",
+      "source_sha256": "fa5a6a2c7fc3d28315efbff765b5572d19d08aa691b62a111f49a84d76814904",
+      "parent": "java/security/MessageDigest",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

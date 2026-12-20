@@ -52,6 +52,11 @@ pub(super) fn declared(engine: &Engine, key: &super::Key) -> Result<bool, Error>
     if key.is_static || key.name != "<init>" || key.class == "java/lang/Integer" {
         return Ok(false);
     }
+    if super::bootstrap::providers::resolve(engine, &key.class, &key.name, &key.descriptor, false)?
+        .is_some()
+    {
+        return Ok(true);
+    }
     if key.class == super::bootstrap::reentrant_lock::LOCK {
         return super::bootstrap::reentrant_lock::declared(
             engine,

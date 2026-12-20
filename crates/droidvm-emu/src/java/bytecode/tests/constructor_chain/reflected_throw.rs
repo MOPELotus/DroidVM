@@ -183,3 +183,36 @@ fn invocation_target_has_no_string_only_constructor() {
     assert!(!method_ids::discover(&mut e, &key).unwrap());
     assert!(!e.java_methods.ids.contains_key(&key));
 }
+
+#[test]
+fn jni_declared_members_have_fresh_typed_arrays_and_independent_access() {
+    use crate::java::{arrays, class_queries::reflection};
+    let (mut e, _, _) = throwing(true);
+    let class = e.intern_class("java/lang/Class").unwrap();
+    let child = e.intern_class(CHILD).unwrap();
+    for (query, component, count) in [
+        (
+            "getDeclaredConstructors",
+            "[Ljava/lang/reflect/Constructor;",
+            1,
+        ),
+        ("getDeclaredFields", "[Ljava/lang/reflect/Field;", 0),
+    ] {
+        let method = lookup(&mut e, class, query, &format!("(){component}"));
+        let mut fetch = || {
+            let handle = call(&mut e, 34, &[child, method]);
+            jni::resolve_reference(&e, handle).unwrap()
+        };
+        let a = fetch();
+        let b = fetch();
+        assert_ne!(a, b);
+        assert_eq!(arrays::descriptor(&e, a), Some(component));
+        assert_eq!(arrays::length(&e, a).unwrap(), count);
+        if count == 1 {
+            let first = arrays::get_reference(&e, a, 0).unwrap();
+            let second = arrays::get_reference(&e, b, 0).unwrap();
+            reflection::set_access(&mut e, first, true).unwrap();
+            assert!(!reflection::access(&e, second).unwrap());
+        }
+    }
+}

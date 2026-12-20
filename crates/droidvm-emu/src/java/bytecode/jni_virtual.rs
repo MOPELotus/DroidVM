@@ -987,6 +987,8 @@ fn reflection_call(
             | "getClassLoader"
             | "loadClass"
             | "getDeclaredConstructor"
+            | "getDeclaredConstructors"
+            | "getDeclaredFields"
             | "getDeclaredMethod"
             | "getMethod"
             | "getField"
@@ -1017,6 +1019,13 @@ fn reflection_call(
                 ("getClass", []) => crate::java::object_class(e, receiver)?,
                 ("getName", []) => crate::java::class_queries::binary_name(e, receiver)?,
                 ("getClassLoader", []) => crate::java::class_queries::class_loader(e, receiver)?,
+                ("getDeclaredConstructors" | "getDeclaredFields", []) => {
+                    crate::java::class_queries::reflection::declared_members(
+                        e,
+                        receiver,
+                        target.name == "getDeclaredConstructors",
+                    )?
+                }
                 ("getField" | "getDeclaredField", [name]) => {
                     let lookup = if target.name == "getField" {
                         crate::java::class_queries::reflection::public_field
@@ -1038,11 +1047,12 @@ fn reflection_call(
                         reflection_reference(params)?,
                     )?
                 }
-                ("getDeclaredConstructor", [Reference(parameters)]) => {
-                    crate::java::class_queries::declared_constructor(e, receiver, *parameters)?
-                }
-                ("getDeclaredConstructor", [Word(0)]) => {
-                    crate::java::class_queries::declared_constructor(e, receiver, 0)?
+                ("getDeclaredConstructor", [parameters]) => {
+                    crate::java::class_queries::declared_constructor(
+                        e,
+                        receiver,
+                        reflection_reference(parameters)?,
+                    )?
                 }
                 ("loadClass", [Reference(name)]) => {
                     crate::java::class_queries::load_class(e, receiver, *name)?
@@ -1052,6 +1062,15 @@ fn reflection_call(
             return Ok(Some(Returned::Reference(id)));
         }
     }
+    reflected_call(e, target, receiver, args)
+}
+
+fn reflected_call(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
     // Access overrides belong to each individual reflected member.
     for owner in [
         "java/lang/reflect/Constructor",

@@ -8,6 +8,9 @@ import java.lang.reflect.Field;
 public final class StartupProbe extends Application {
     private ActivityManager manager;
 
+    public StartupProbe() {}
+    private StartupProbe(int unused) {}
+
     @Override protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
         manager = (ActivityManager) base.getSystemService(Context.ACTIVITY_SERVICE);
@@ -17,9 +20,15 @@ public final class StartupProbe extends Application {
     @Override public void onCreate() {
         super.onCreate();
         try {
+            Field[] fields = StartupProbe.class.getDeclaredFields();
+            if (fields.length != 1 || StartupProbe.class.getDeclaredConstructors().length != 2) {
+                throw new IllegalStateException("unexpected declared members");
+            }
             Field field = StartupProbe.class.getDeclaredField("manager");
             field.setAccessible(true);
-            Object original = field.get(this);
+            if (fields[0].isAccessible()) throw new IllegalStateException("shared access flag");
+            fields[0].setAccessible(true);
+            Object original = fields[0].get(this);
             if (original != getSystemService(Context.ACTIVITY_SERVICE)) {
                 throw new IllegalStateException("manager changed after publication");
             }

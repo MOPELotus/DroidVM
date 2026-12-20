@@ -1097,3 +1097,72 @@ fn launcher_fixture() -> (Engine, u64, u64) {
     e.init_binder_service_cache(&entries).unwrap();
     (e, ctx, entries[0].0)
 }
+
+#[test]
+fn public_method_prefers_the_subinterface_and_rejects_null_parameters() {
+    use crate::java::{arrays, class_queries::reflection::public_method, values::Value};
+
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    install(&mut e, PARENT, 1);
+    for (owner, parents) in [
+        ("test/Root", vec![]),
+        ("test/Specific", vec!["Ltest/Root;".into()]),
+        ("test/Leaf", vec!["Ltest/Specific;".into()]),
+    ] {
+        let mut declaration = ordinary("()I", 1, 1, &[0x1012, 0x000f]);
+        declaration.name = "example".into();
+        declaration.access_flags = 0x401;
+        declaration.code = None;
+        let mut class = RuntimeClass::new(Class {
+            name: format!("L{owner};"),
+            parent: Some("Ljava/lang/Object;".into()),
+            interfaces: parents,
+            access_flags: 0x601,
+            static_values_offset: 0,
+            fields: vec![],
+            methods: if owner == "test/Leaf" {
+                vec![]
+            } else {
+                vec![declaration]
+            },
+        })
+        .unwrap();
+        class.source = Some(Arc::new(bootstrap_method_source(
+            &format!("L{owner};"),
+            "example",
+            "I",
+            "I",
+        )));
+        e.java_methods.classes.insert(owner.into(), class);
+    }
+    for (owner, interface) in [(PARENT, "Ltest/Root;"), (CHILD, "Ltest/Leaf;")] {
+        Arc::make_mut(&mut e.java_methods.classes.get_mut(owner).unwrap().definition)
+            .interfaces
+            .push(interface.into());
+    }
+    let child = e.intern_class(CHILD).unwrap();
+    let name = e.new_string("example").unwrap();
+    let method = public_method(&mut e, child, name, 0).unwrap();
+    let specific = e.intern_class("test/Specific").unwrap();
+    assert_eq!(
+        e.java_instances.values[&method].fields[&(
+            "java/lang/reflect/Executable".into(),
+            "declaringClass".into(),
+            "Ljava/lang/Class;".into()
+        )],
+        Value::Reference(specific)
+    );
+
+    let params = arrays::allocate(&mut e, CHILD, "[Ljava/lang/Class;", 1).unwrap();
+    for (key, types, exception) in [
+        (name, params, "java/lang/NoSuchMethodException"),
+        (0, 0, "java/lang/NullPointerException"),
+    ] {
+        let Err(Error::UncaughtJavaException { object }) = public_method(&mut e, child, key, types)
+        else {
+            panic!("expected {exception}");
+        };
+        assert_eq!(e.java_instances.values[&object].class, exception);
+    }
+}

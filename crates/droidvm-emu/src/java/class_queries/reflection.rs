@@ -89,38 +89,63 @@ fn method(e: &mut Engine, mirror: u64, name: u64, params: u64, public: bool) -> 
     lookup(e, mirror, params, Some(&name), public)
 }
 
-// Search the class chain before walking the transitive interfaces.
+// Android 16 Class.getPublicMethodRecursive searches classes first, then
+// findInterfaceMethod scans the interface table in reverse. Build the table
+// in superclass-first, superinterface-before-subinterface order.
 fn public_owner(
     e: &mut Engine,
     start: String,
     name: &str,
     params: &str,
 ) -> Result<Option<String>, Error> {
-    let mut seen = std::collections::HashSet::new();
-    let mut pending = vec![start];
-    while let Some(owner) = pending.pop() {
-        if !seen.insert(owner.clone()) {
-            continue;
-        }
-        crate::java::archive::ensure_loaded(e, &owner)?;
-        let class = &e.java_methods.classes[&owner];
-        let d = &class.definition;
-        if d.methods
+    let declares = |owner: &str, e: &Engine| {
+        e.java_methods.classes[owner]
+            .definition
+            .methods
             .iter()
             .any(|m| m.access_flags & 1 != 0 && m.name == name && m.descriptor.starts_with(params))
-        {
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut pending = Vec::new();
+    let mut current = Some(start);
+    while let Some(owner) = current {
+        if !seen.insert(owner.clone()) {
+            return Err(invalid("cyclic class hierarchy in getMethod"));
+        }
+        crate::java::archive::ensure_loaded(e, &owner)?;
+        if declares(&owner, e) {
             return Ok(Some(owner));
         }
+        let d = &e.java_methods.classes[&owner].definition;
         for interface in d.interfaces.iter().rev() {
-            pending.push(classes::name(interface)?);
+            pending.push((classes::name(interface)?, false));
         }
-        if d.access_flags & 0x200 == 0 {
-            if let Some(parent) = &d.parent {
-                pending.push(classes::name(parent)?);
+        current = if d.access_flags & 0x200 == 0 {
+            d.parent.as_deref().map(classes::name).transpose()?
+        } else {
+            None
+        };
+    }
+    let mut interfaces = Vec::new();
+    while let Some((owner, expanded)) = pending.pop() {
+        if expanded {
+            interfaces.push(owner);
+        } else if seen.insert(owner.clone()) {
+            crate::java::archive::ensure_loaded(e, &owner)?;
+            let d = &e.java_methods.classes[&owner].definition;
+            if d.access_flags & 0x200 == 0 {
+                return Err(invalid("non-interface in getMethod hierarchy"));
+            }
+            pending.push((owner, true));
+            for parent in d.interfaces.iter().rev() {
+                pending.push((classes::name(parent)?, false));
             }
         }
     }
-    Ok(None)
+    Ok(interfaces
+        .into_iter()
+        .rev()
+        .find(|owner| declares(owner, e)))
 }
 
 fn lookup(
@@ -155,7 +180,8 @@ fn lookup(
             "bootstrap executable metadata for {owner}"
         )));
     }
-    let mut found = class.definition.methods.iter().filter(|m| {
+    let definition = class.definition.clone();
+    let mut found = definition.methods.iter().filter(|m| {
         (!public || m.access_flags & 1 != 0)
             && m.name == requested
             && m.descriptor.starts_with(&parameters)
@@ -168,21 +194,32 @@ fn lookup(
             "ambiguous reflected signature".into(),
         ));
     }
+    executable(e, mirror, owner, ty, method)
+}
+
+fn executable(
+    e: &mut Engine,
+    mirror: u64,
+    owner: String,
+    ty: String,
+    method: &droidvm_apk::dex::Method,
+) -> Result<u64, Error> {
+    let class = &e.java_methods.classes[&owner];
     let flags = method.access_flags;
-    let reflected = if method_name.is_some() {
-        if flags & 0x10000 != 0 {
-            return Err(invalid("unexpected constructor flag"));
-        }
-        "java/lang/reflect/Method"
-    } else {
+    let reflected = if method.name == "<init>" {
         if flags & 0x10008 != 0x10000 || !method.descriptor.ends_with(")V") {
             return Err(invalid("invalid DEX constructor declaration"));
         }
         CTOR
+    } else {
+        if flags & 0x10000 != 0 {
+            return Err(invalid("unexpected constructor flag"));
+        }
+        METHOD
     };
     let target = MemberReference {
         owner: ty,
-        name: requested.into(),
+        name: method.name.clone(),
         descriptor: method.descriptor.clone(),
     };
     let index = if let Some(source) = &class.source {
@@ -223,6 +260,57 @@ fn lookup(
         }
         Ok(())
     })
+}
+
+// Android Class returns a fresh typed array and fresh access overrides on each
+// call. Never expose the partial fields or constructors of a bootstrap shape.
+pub(in crate::java) fn declared_members(
+    e: &mut Engine,
+    mirror: u64,
+    constructors: bool,
+) -> Result<u64, Error> {
+    let ty = descriptor(e, mirror)?;
+    let component = if constructors {
+        "[Ljava/lang/reflect/Constructor;"
+    } else {
+        "[Ljava/lang/reflect/Field;"
+    };
+    if !ty.starts_with('L') {
+        return arrays::allocate(e, "java/lang/Class", component, 0);
+    }
+    let owner = classes::name(&ty)?;
+    let class = &e.java_methods.classes[&owner];
+    if class.source.is_none() {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "incomplete bootstrap member metadata/policy for {owner}"
+        )));
+    }
+    let definition = class.definition.clone();
+    let mut members = Vec::new();
+    if constructors {
+        for method in definition.methods.iter().filter(|m| m.name == "<init>") {
+            members.push(executable(e, mirror, owner.clone(), ty.clone(), method)?);
+        }
+    } else {
+        // ART resolves all declared field types before returning the array.
+        for field in &definition.fields {
+            types::resolve(e, &owner, &field.descriptor)?;
+        }
+        for field in &definition.fields {
+            let key = crate::java::field_ids::Key {
+                owner: owner.clone(),
+                name: field.name.clone(),
+                descriptor: field.descriptor.clone(),
+                is_static: field.is_static,
+            };
+            members.push(reflect_field(e, key, field.access_flags)?);
+        }
+    }
+    let array = arrays::allocate(e, "java/lang/Class", component, members.len() as i32)?;
+    for (index, member) in members.into_iter().enumerate() {
+        arrays::put_reference(e, array, index as i32, member)?;
+    }
+    Ok(array)
 }
 
 const ACCESS: &str = "java/lang/reflect/AccessibleObject";
@@ -597,6 +685,14 @@ fn lookup_field(e: &mut Engine, mirror: u64, name: u64, declared: bool) -> Resul
             object: throwable::missing_field(e, &name)?,
         });
     };
+    reflect_field(e, key, flags)
+}
+
+fn reflect_field(
+    e: &mut Engine,
+    key: crate::java::field_ids::Key,
+    flags: u32,
+) -> Result<u64, Error> {
     let declaring = e.intern_class(&key.owner)?;
     let id = construct(e, &[ACCESS, "java/lang/reflect/Field"], |e, id, c| {
         if c == "java/lang/reflect/Field" {

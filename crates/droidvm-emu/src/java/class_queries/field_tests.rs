@@ -287,3 +287,31 @@ fn field_override_never_permits_unconstructed_receivers_or_final_writes() {
         );
     }
 }
+
+#[test]
+fn declared_members_exclude_inheritance_and_do_not_initialize_classes() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, "test/P", "java/lang/Object", &[], 1, Some(9));
+    install(&mut e, "test/C", "test/P", &[], 1, Some(2));
+    let child = e.intern_class("test/C").unwrap();
+    let fields = declared_members(&mut e, child, false).unwrap();
+    assert_eq!(arrays::length(&e, fields).unwrap(), 1);
+    let field = arrays::get_reference(&e, fields, 0).unwrap();
+    assert_eq!(e.java_methods.reflected_fields[&field].owner, "test/C");
+    let ctors = declared_members(&mut e, child, true).unwrap();
+    assert_eq!(arrays::length(&e, ctors).unwrap(), 0);
+    assert_eq!(e.java_methods.classes["test/C"].state, State::Uninitialized);
+    let object = e.intern_class("java/lang/Object").unwrap();
+    let primitive = types::resolve(&mut e, "test/C", "I").unwrap();
+    let array = types::resolve(&mut e, "test/C", "[Ltest/C;").unwrap();
+    for constructors in [false, true] {
+        assert!(matches!(
+            declared_members(&mut e, object, constructors),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+        for ty in [primitive, array] {
+            let empty = declared_members(&mut e, ty, constructors).unwrap();
+            assert_eq!(arrays::length(&e, empty).unwrap(), 0);
+        }
+    }
+}

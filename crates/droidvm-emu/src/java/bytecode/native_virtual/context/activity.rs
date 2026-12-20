@@ -178,3 +178,77 @@ pub(super) fn register(
     }
     Ok(Returned::Reference(result))
 }
+
+// SystemServiceRegistry.java:358–363. The manager receives the outer
+// context. Its constructor ignores the handler and leaves getService()
+// lazy until an operation actually needs the IActivityManager singleton.
+impl Engine {
+    /// Bind the per-context ActivityManager fetcher to an observed cache slot.
+    pub fn bind_activity_service(&mut self, slot: i32) -> Result<(), Error> {
+        self.bind_cached_service_factory("activity", slot, |e, ctx| {
+            let outer = read_ref(e, ctx, IMPL, "mOuterContext", super::BASE)?;
+            let thread = read_ref(e, ctx, IMPL, "mMainThread", "Landroid/app/ActivityThread;")?;
+            read_ref(
+                e,
+                thread,
+                "android/app/ActivityThread",
+                "mH",
+                "Landroid/app/ActivityThread$H;",
+            )?;
+            e.new_activity_manager(outer)
+        })
+    }
+}
+
+#[cfg(test)]
+mod manager_tests {
+    use super::*;
+    use crate::java::bootstrap;
+
+    #[test]
+    fn manager_is_cached_per_context_before_application_publication() {
+        let (mut e, _, other, _, ctx, _) = bootstrap::process_name::bound_context();
+        e.configure_ipc_cache_flags(crate::IpcCacheFlags {
+            application_shared_memory_enabled: Some(true),
+            pic_uses_shared_memory: Some(true),
+            pic_isolate_cache_by_uid: Some(true),
+            pic_isolated_cache_statistics: Some(true),
+        })
+        .unwrap();
+        let key = e.new_string("activity").unwrap();
+        let lookup =
+            |e: &mut Engine, id| super::super::cached_service(e, id, &[Register::Reference(key)]);
+        assert!(lookup(&mut e, ctx).is_err());
+        e.bind_activity_service(0).unwrap();
+        let first = lookup(&mut e, ctx).unwrap();
+        assert_eq!(lookup(&mut e, ctx).unwrap(), first);
+        let second = lookup(&mut e, other).unwrap();
+        assert_ne!(first, second);
+        let owner = "android/app/ActivityManager";
+        for (id, outer) in [(first, ctx), (second, other)] {
+            assert_eq!(
+                read_ref(&mut e, id, owner, "mContext", super::super::BASE).unwrap(),
+                outer
+            );
+            let callback = read_ref(
+                &mut e,
+                id,
+                owner,
+                "mFrozenStateChangedCallback",
+                "Landroid/app/IUidFrozenStateChangedCallback;",
+            )
+            .unwrap();
+            assert_eq!(
+                read_ref(
+                    &mut e,
+                    callback,
+                    "android/app/ActivityManager$2",
+                    "this$0",
+                    "Landroid/app/ActivityManager;"
+                )
+                .unwrap(),
+                id
+            );
+        }
+    }
+}

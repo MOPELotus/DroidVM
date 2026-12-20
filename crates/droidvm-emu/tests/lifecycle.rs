@@ -519,6 +519,17 @@ fn dex_posts_immediate_and_delayed_callbacks_without_running_a_frame() -> Result
     Ok(())
 }
 
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_activity_manager_is_cached_without_a_remote_service() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    configure_ipc_cache(&mut e)?;
+    e.bind_activity_service(0)?;
+    let result = e.call_instance_java(CLASS, "cachedActivityManager", "()I", app, &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}
+
 const MANAGER: &str = "org/droidvm/lifecycle/ProbeActivityManager";
 
 fn configure_ipc_cache(e: &mut Engine) -> Result<()> {

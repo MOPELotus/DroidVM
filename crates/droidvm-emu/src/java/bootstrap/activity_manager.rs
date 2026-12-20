@@ -1,4 +1,5 @@
 //! Android 16 ActivityManager.java:154,159,232–281,1270,1343–1344,5779–5796.
+mod instance;
 mod service;
 use super::{class_value::store, new_default};
 use crate::java::{

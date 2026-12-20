@@ -28,6 +28,12 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    public int cachedActivityManager() {
+        Object first = getSystemService(Context.ACTIVITY_SERVICE);
+        if (!(first instanceof android.app.ActivityManager)) return 1;
+        return first == getSystemService(Context.ACTIVITY_SERVICE) ? 0 : 2;
+    }
+
     private static final class ProbeFrame implements android.view.Choreographer.FrameCallback {
         int calls;
         @Override public void doFrame(long time) { calls++; }

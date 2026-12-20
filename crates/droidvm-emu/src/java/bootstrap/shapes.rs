@@ -2142,7 +2142,7 @@ mod tests {
         ) {
             assert_eq!(class.definition.methods.len(), 1);
         } else if name == "java/lang/Throwable" {
-            assert_eq!(class.definition.methods.len(), 3);
+            assert_eq!(class.definition.methods.len(), 4);
         } else if name == "java/lang/reflect/InvocationTargetException" {
             assert_eq!(class.definition.methods.len(), 2);
         } else if name == "java/lang/StringBuilder" {
@@ -2380,7 +2380,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 666);
+        assert_eq!(count, 669);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("android/os/Build"));

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 ActivityManager.java:154,159,232–281,1270,1343–1344,5779–5796 and Singleton.java:29–49. Static state and internal service lookup through the guest service cache. Anonymous class names follow the Android 16 member list. No AIDL proxy or system service implementation.",
+  "coverage": "Android 16 ActivityManager.java:154–159,229–311,1263–1270,4357–4360,1343–1344,5779–5796 and Singleton.java:29–49. Context service construction, frozen-state listener construction, static state and internal service lookup through the guest service cache. Anonymous class names follow the Android 16 member list. No AIDL proxy or system service implementation.",
   "classes": [
     {
       "name": "android/app/ActivityManager",
@@ -75,6 +75,41 @@
           "name": "IActivityManagerSingleton",
           "descriptor": "Landroid/util/Singleton;",
           "flags": 26
+        },
+        {
+          "name": "mContext",
+          "descriptor": "Landroid/content/Context;",
+          "flags": 18
+        },
+        {
+          "name": "mImportanceListeners",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 16
+        },
+        {
+          "name": "mFrozenStateChangedCallbacks",
+          "descriptor": "Landroid/util/ArrayMap;",
+          "flags": 18
+        },
+        {
+          "name": "mFrozenStateChangedCallback",
+          "descriptor": "Landroid/app/IUidFrozenStateChangedCallback;",
+          "flags": 18
+        },
+        {
+          "name": "mAppTaskThumbnailSize",
+          "descriptor": "Landroid/graphics/Point;",
+          "flags": 0
+        },
+        {
+          "name": "mAppStartInfoCallbacks",
+          "descriptor": "Ljava/util/ArrayList;",
+          "flags": 18
+        },
+        {
+          "name": "mAppStartInfoCompleteListener",
+          "descriptor": "Landroid/app/IApplicationStartInfoCompleteListener;",
+          "flags": 2
         }
       ],
       "initializer": "activity_manager"
@@ -114,6 +149,56 @@
           "name": "mInstance",
           "descriptor": "Ljava/lang/Object;",
           "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/IUidFrozenStateChangedCallback",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/IUidFrozenStateChangedCallback.aidl",
+      "source_sha256": "fc29fcc37d18717db7ca89521505938d4507186c572f80eeb1686a5042f45ab7",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "android/os/IInterface"
+      ],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/IUidFrozenStateChangedCallback$Stub",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/IUidFrozenStateChangedCallback.aidl",
+      "source_sha256": "fc29fcc37d18717db7ca89521505938d4507186c572f80eeb1686a5042f45ab7",
+      "parent": "android/os/Binder",
+      "interfaces": [
+        "android/app/IUidFrozenStateChangedCallback"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "DESCRIPTOR",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 25,
+          "constant": "android.app.IUidFrozenStateChangedCallback"
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/app/ActivityManager$2",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "source_sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "parent": "android/app/IUidFrozenStateChangedCallback$Stub",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "this$0",
+          "descriptor": "Landroid/app/ActivityManager;",
+          "flags": 4112
         }
       ],
       "initializer": "empty"

@@ -89,6 +89,7 @@ struct Guest {
     database_trace_enabled: Option<bool>,
     #[serde(default)]
     detached_cached_binders: Vec<DetachedBinder>,
+    activity_cache_index: Option<i32>,
     launcher_apps_cache_index: Option<i32>,
     user_manager_cache_index: Option<i32>,
     missing_appops_cache_index: Option<i32>,
@@ -234,6 +235,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     }
     if let Some(debuggable) = g.build_debuggable {
         e.configure_build_debuggable(debuggable)?;
+    }
+    if let Some(slot) = g.activity_cache_index {
+        e.bind_activity_service(slot)?;
     }
     if let Some(slot) = g.launcher_apps_cache_index {
         e.bind_launcher_apps_service(slot)?;

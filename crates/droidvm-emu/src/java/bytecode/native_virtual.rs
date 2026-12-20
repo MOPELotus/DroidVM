@@ -522,7 +522,10 @@ impl<'a> Frame<'a> {
         if sqlite::matches(&target) {
             return sqlite::invoke(self, engine, &target, receiver, args, dispatch);
         }
-        if context::is_query(&target) {
+        if context::is_query(&target)
+            || (target.name == "getSystemService"
+                && target.descriptor == "(Ljava/lang/String;)Ljava/lang/Object;")
+        {
             return context::query(self, engine, &target, receiver, &args[1..], dispatch);
         }
         if is_super {

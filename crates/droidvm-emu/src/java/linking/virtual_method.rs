@@ -75,12 +75,15 @@ fn receiver_class(
     engine: &Engine,
     receiver: u64,
     dispatch: Dispatch,
+    caller: &str,
+    target: &MemberReference,
 ) -> Result<(String, bool), Error> {
-    let instance = engine
-        .java_instances
-        .values
-        .get(&receiver)
-        .ok_or_else(|| Error::InvalidJavaObject("null or unknown virtual receiver".into()))?;
+    let instance = engine.java_instances.values.get(&receiver).ok_or_else(|| {
+        Error::InvalidJavaObject(format!(
+            "null or unknown virtual receiver: {}->{}{} (caller={caller}, receiver={receiver})",
+            target.owner, target.name, target.descriptor
+        ))
+    })?;
     // A JNI entry on an explicit host allocation grants no construction
     // privileges to nested DEX calls, even when they reuse the same receiver.
     let native_entry = matches!(dispatch, Dispatch::JniVirtual | Dispatch::JniInterface)
@@ -107,7 +110,7 @@ pub(in crate::java) fn resolve(
         return Err(invalid("virtual constructor invocation"));
     }
     let owner = classes::name(&target.owner)?;
-    let (class, native_entry) = receiver_class(engine, receiver, dispatch)?;
+    let (class, native_entry) = receiver_class(engine, receiver, dispatch, caller, target)?;
     if native_entry
         && matches!(dispatch, Dispatch::JniInterface)
         && engine.java_methods.classes[&class].definition.access_flags & 0x200 != 0
@@ -241,4 +244,22 @@ fn dispatch_start(
             .ok_or_else(|| invalid("invoke-super requires a strict ancestor of the caller"))?,
         _ => 0,
     })
+}
+
+#[test]
+fn unknown_virtual_receiver_identifies_call_and_raw_value() {
+    let mut e = Engine::new().unwrap();
+    let target = MemberReference {
+        owner: "Ltest/Target;".into(),
+        name: "read".into(),
+        descriptor: "(I)Z".into(),
+    };
+    for receiver in [0, u64::MAX] {
+        let err = resolve(&mut e, "test/Caller", &target, receiver, Dispatch::Virtual).unwrap_err();
+        assert!(
+            matches!(err, Error::InvalidJavaObject(message) if message == format!(
+                "null or unknown virtual receiver: Ltest/Target;->read(I)Z (caller=test/Caller, receiver={receiver})"
+            ))
+        );
+    }
 }

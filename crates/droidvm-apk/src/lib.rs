@@ -207,6 +207,20 @@ pub struct ApkMeta {
     pub target_sdk_version: u32,
     pub apk_sha256: String,
 }
+
+/// Read manifest metadata from the caller's already hashed APK snapshot.
+/// The supplied digest must be the SHA-256 of the same immutable ZIP bytes.
+/// Use [`Apk::open`] to compute the digest when opening a file by path.
+pub fn snapshot_metadata<R: Read + std::io::Seek>(
+    archive: &mut ZipArchive<R>,
+    apk_sha256: String,
+) -> Result<ApkMeta, ApkError> {
+    let manifest = metadata_read::read(archive, "AndroidManifest.xml", MAX_MANIFEST)?;
+    let mut meta = axml::parse(&manifest)?;
+    meta.apk_sha256 = apk_sha256;
+    Ok(meta)
+}
+
 #[derive(Debug)]
 pub struct Apk {
     archive: ZipArchive<fs::File>,
@@ -219,9 +233,7 @@ impl Apk {
         let apk_sha256 = hash_reader(&mut file)?.1;
         file.seek(SeekFrom::Start(0))?;
         let mut archive = open_unique(file)?;
-        let manifest = metadata_read::read(&mut archive, "AndroidManifest.xml", MAX_MANIFEST)?;
-        let mut meta = axml::parse(&manifest)?;
-        meta.apk_sha256 = apk_sha256;
+        let meta = snapshot_metadata(&mut archive, apk_sha256)?;
         Ok(Self { archive, meta })
     }
 

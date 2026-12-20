@@ -12,10 +12,11 @@ tmp=$(mktemp -d "$out/build.XXXXXXXX")
 trap 'rm -r "$tmp"' EXIT
 
 javac --release 11 -g:none -classpath "$android" -d "$tmp/platform" "$src"/hidden/android/app/*.java "$src"/hidden/android/content/*.java
-javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/ProbeHandler.java" "$src/ProbeCursor.java" "$src/ProbeThread.java" "$src/ProbeActivityManager.java" "$src/ProbeApp.java" "$src/ProbeFactory.java" "$src/ProbeProvider.java" "$src/LibraryProvider.java" "$src/ProbeService.java" "$src/StartupProbe.java"
+javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/ProbeHandler.java" "$src/ProbeCursor.java" "$src/ProbeThread.java" "$src/ProbeActivityManager.java" "$src/ProbeApp.java" "$src/ProbeFactory.java" "$src/ProbeProvider.java" "$src/LibraryProvider.java" "$src/ProbeService.java" "$src/StartupProbe.java" "$src/ProbePackage.java"
 "$tools/d8" --release --min-api 28 --lib "$android" --classpath "$tmp/platform" --output "$tmp" \
     "$tmp/org/droidvm/lifecycle/ProbeHandler.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe.class" \
+    "$tmp/org/droidvm/lifecycle/ProbePackage.class" \
     "$tmp/org/droidvm/lifecycle/ProbeCursor.class" \
     "$tmp/org/droidvm/lifecycle/ProbeThread.class" \
     "$tmp/org/droidvm/lifecycle/ProbeActivityManager\$ProbeReceiver.class" \
@@ -54,3 +55,5 @@ sed 's|<application |<application android:extractNativeLibs="true" |' "$src/Andr
 build_apk native "$tmp/AndroidManifest.xml" "$tmp/resources.zip"
 sed 's|android:name=".ProbeApp"|android:name=".StartupProbe"|' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
 build_apk startup "$tmp/AndroidManifest.xml" "$tmp/resources.zip"
+sed 's|android:versionCode="1"|android:versionCode="918" android:versionCodeMajor="7"|;s|android:versionName="1.0"|android:versionName="5.3-preview"|' "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
+build_apk package "$tmp/AndroidManifest.xml" "$tmp/resources.zip"

@@ -1881,3 +1881,17 @@ fn reflected_private_fields_share_dex_storage() -> Result<()> {
     assert!(matches!(result, NativeReturn::Int(42)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn package_info_uses_installed_manifest_and_throws_for_unknown_names() -> Result<()> {
+    let (mut e, app) = attached("package.apk")?;
+    let result = e.call_static_java(
+        "org/droidvm/lifecycle/ProbePackage",
+        "query",
+        "(Landroid/content/Context;)I",
+        &[droidvm_emu::NativeArgument::Reference(app)],
+    )?;
+    assert!(matches!(result, NativeReturn::Int(918)), "{result:?}");
+    Ok(())
+}

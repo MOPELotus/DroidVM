@@ -126,17 +126,10 @@ impl Archive {
             entries.truncate(gap);
         }
         Ok(Self {
-            // Only retain manifest data for the same verified bytes.
-            // DEX-only archives need no package metadata.
-            package_meta: droidvm_apk::Apk::open(path)
-                .map_err(|err| err.to_string())
-                .and_then(|apk| {
-                    if apk.meta.apk_sha256 == expected_sha256 {
-                        Ok(apk.meta)
-                    } else {
-                        Err("APK metadata hash mismatch".into())
-                    }
-                }),
+            // Read the same bytes we just hashed, even if the original APK path
+            // has changed. DEX-only archives need no package metadata.
+            package_meta: droidvm_apk::snapshot_metadata(&mut zip, expected_sha256.to_owned())
+                .map_err(|err| err.to_string()),
             entries: entries.into_iter().map(|(_, name)| name).collect(),
             index: Mutex::default(),
             contents: Mutex::new(Contents {

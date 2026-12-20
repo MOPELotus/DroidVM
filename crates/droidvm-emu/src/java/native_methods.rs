@@ -182,6 +182,7 @@ pub(super) fn activity_service_methods(owner: &str) -> impl Iterator<Item = Meth
 pub(super) const START_FOREGROUND: &str =
     "(Landroid/content/Intent;)Landroid/content/ComponentName;";
 const CONTEXT_METHODS: &[(&str, &str)] = &[
+    ("getClassLoader", "()Ljava/lang/ClassLoader;"),
     (
         "getApplicationInfo",
         "()Landroid/content/pm/ApplicationInfo;",

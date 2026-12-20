@@ -2012,3 +2012,31 @@ fn intent_extras_share_values_but_copy_the_bundle_map() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn context_loader_matches_bound_apk_before_and_after_attachment() -> Result<()> {
+    let mut e = engine("lifecycle.apk")?;
+    e.prepare_main_looper()?;
+    let at = e.new_detached_activity_thread()?;
+    e.attach_activity_thread(at)?;
+    let (loader, dex) = e.open_installed_path_class_loader_without_oat(APK, None, DATA)?;
+    e.bind_apk_class_loader(loader, dex)?;
+    let pkg = e.bind_primary_application(at, loader)?;
+    let base = e.new_detached_context(at, pkg, 0)?;
+    e.configure_build_debuggable(false)?;
+    e.initialize_default_instrumentation(at, pkg, base)?;
+    let app = e.instantiate_package_application(pkg)?;
+    let check = |e: &mut Engine, context| {
+        e.call_static_java(
+            CLASS,
+            "contextLoader",
+            "(Landroid/content/Context;)Ljava/lang/ClassLoader;",
+            &[droidvm_emu::NativeArgument::Reference(context)],
+        )
+    };
+    assert_eq!(check(&mut e, base)?, NativeReturn::Reference(loader));
+    e.attach_application_context(app, base)?;
+    assert_eq!(check(&mut e, app)?, NativeReturn::Reference(loader));
+    Ok(())
+}

@@ -28,6 +28,13 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    public static ClassLoader contextLoader(Context context) throws ClassNotFoundException {
+        ClassLoader loader = context.getClassLoader();
+        if (loader != ProbeApp.class.getClassLoader()) return null;
+        if (loader.loadClass("org.droidvm.lifecycle.ProbeApp") != ProbeApp.class) return null;
+        return loader;
+    }
+
     public int observedProcesses(boolean missing) {
         android.app.ActivityManager manager =
             (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);

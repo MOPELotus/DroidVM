@@ -193,6 +193,9 @@ pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
         || (target.name == "getPackageName" && target.descriptor == "()Ljava/lang/String;")
         || (target.name == "getResources"
             && target.descriptor == "()Landroid/content/res/Resources;")
+        || (target.name == "getClassLoader"
+            && target.descriptor == "()Ljava/lang/ClassLoader;"
+            && target.owner != "Ljava/lang/Class;")
         || (target.name == "getApplicationInfo"
             && target.descriptor == "()Landroid/content/pm/ApplicationInfo;")
         || (target.name == "getSharedPreferences"
@@ -525,6 +528,35 @@ mod packages;
 mod receiver;
 mod text;
 mod theme;
+// Android 16 ContextImpl.java:520–522. The package owns the loader
+// selected by its factory. An explicit context loader takes precedence.
+fn context_loader(e: &mut Engine, id: u64) -> Result<u64, Error> {
+    const LOADER: &str = "Ljava/lang/ClassLoader;";
+    let mut loader = read_ref(e, id, IMPL, "mClassLoader", LOADER)?;
+    if loader == 0 {
+        let pkg = read_ref(e, id, IMPL, "mPackageInfo", "Landroid/app/LoadedApk;")?;
+        if pkg == 0 {
+            return Err(Error::JavaLinkingUnavailable(
+                "ContextImpl without a modeled system class loader".into(),
+            ));
+        }
+        loader = read_ref(e, pkg, PKG, "mClassLoader", LOADER)?;
+    }
+    if loader == 0
+        || !crate::java::assignability::reference(e, loader, LOADER)?
+        || !e
+            .java_instances
+            .values
+            .get(&loader)
+            .is_some_and(|v| v.construction == Construction::Complete)
+    {
+        return Err(Error::JavaLinkingUnavailable(
+            "ContextImpl without an initialized class loader".into(),
+        ));
+    }
+    Ok(loader)
+}
+
 fn impl_query(
     e: &mut Engine,
     id: u64,
@@ -533,6 +565,9 @@ fn impl_query(
 ) -> Result<Returned, Error> {
     if target.name == "registerReceiver" {
         return receiver::register(e, id, &target.descriptor, args);
+    }
+    if target.name == "getClassLoader" {
+        return context_loader(e, id).map(Returned::Reference);
     }
     if target.name == "getPackageManager" {
         return packages::manager(e, id);

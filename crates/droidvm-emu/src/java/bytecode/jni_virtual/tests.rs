@@ -1686,3 +1686,26 @@ fn jni_char_sequence_resolves_the_actual_string_implementation() {
     assert!(dispatch(&mut e, 113, interface, name, sig).is_err());
     assert!(dispatch(&mut e, 79, s, interface, length).is_err());
 }
+
+#[test]
+fn context_loader_jni_uses_an_explicit_override_even_without_a_package_loader() {
+    use super::super::file_jni_tests::{call, method as guest_method};
+    use crate::java::{application::context_fixture, constructors::assign, values::Value};
+    let (mut e, _, _, _, _, context) = context_fixture();
+    let owner = e.intern_class("android/content/Context").unwrap();
+    let method = guest_method(&mut e, owner, "getClassLoader", "()Ljava/lang/ClassLoader;");
+    let loader = e.boot_class_loader().unwrap();
+    assign(
+        &mut e,
+        context,
+        "android/app/ContextImpl",
+        "mClassLoader",
+        "Ljava/lang/ClassLoader;",
+        Value::Reference(loader),
+    )
+    .unwrap();
+    for slot in 34..=36 {
+        let result = call(&mut e, slot, &[context, method, 0]);
+        assert_eq!(jni::resolve_reference(&e, result).unwrap(), loader);
+    }
+}

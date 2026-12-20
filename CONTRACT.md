@@ -591,6 +591,7 @@ ServiceManagerNative 使用客体上下文构造代理，原生后端缺失时�
 
 `setDefaultValues` 两种重载从当前包的编译设置 XML 读取显式默认值。支持 PreferenceScreen、PreferenceCategory 内的 CheckBoxPreference、ListPreference 和 EditTextPreference，批量补齐缺失值并写入独立标记。readAgain 重读也保留已有值。仅建模持久化行为，不创建设置界面。未覆盖的构造器、属性和重复持久化键报错。
 
+`Context.getClassLoader()` 由包装器委托给基类上下文。ContextImpl 优先返回自身指定的加载器，否则返回 LoadedApk 选定的加载器。无包且缺少系统加载器模型时显式失败。
 `Context.getApplicationContext()` 通过包装器委托到 ContextImpl。有包时返回该包的应用引用，发布前为 null。仅无包时读取主线程的初始应用。
 
 客体可写目录保留创建时的权限，重复声明已有目录不改变权限。普通 mkdir 默认 0700，stat 与 newfstatat 读取相同元数据。 File.exists、isDirectory 与权限检查读取同一挂载状态，可写目录按所有者权限判断，可写普通文件权限为 0600。

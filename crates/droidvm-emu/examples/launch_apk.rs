@@ -72,6 +72,8 @@ struct Guest {
     application_gid: Option<u32>,
     primary_storage_path: Option<String>,
     proc_version: Option<String>,
+    #[serde(default)]
+    proc_self_files: std::collections::BTreeMap<String, String>,
     ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
     debug_store_enabled: bool,
     concurrent_open_helper: Option<bool>,
@@ -179,6 +181,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     for (path, stats) in &g.filesystem_statistics {
         e.configure_filesystem_statistics(path, *stats)
             .context("configure_filesystem_statistics")?;
+    }
+    for (path, text) in &g.proc_self_files {
+        e.configure_guest_proc_file(path.as_bytes(), text.as_bytes())?;
     }
     if let Some(line) = &g.proc_version {
         e.configure_proc_version(line)?;

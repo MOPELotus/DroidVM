@@ -427,6 +427,7 @@ Engine::mount_apk_libraries(dir: &[u8]) -> Result<usize, Error>
 Engine::seed_writable_file(path: &str, bytes: &[u8]) -> Result<(), Error>
 Engine::seed_writable_directory(path: &str) -> Result<(), Error>
 Engine::writable_file_bytes(path: &str) -> Option<Vec<u8>>
+Engine::configure_guest_proc_file(path: &[u8], bytes: &[u8]) -> Result<(), Error>
 Engine::declare_absent_paths(paths: impl IntoIterator<Item = Vec<u8>>) -> Result<(), Error>
 ```
 
@@ -434,6 +435,8 @@ Engine::declare_absent_paths(paths: impl IntoIterator<Item = Vec<u8>>) -> Result
 
 - 未声明的路径 → 未建模错误。
 - `declare_absent_paths` 声明的路径 → `ENOENT`（内核对不存在名字的答案）。
+
+仅 `/proc/self/maps`、`/proc/self/smaps`、`/proc/self/mountinfo` 接受 `configure_guest_proc_file` 的只读快照。`launch_apk` 的可选 `proc_self_files` 对象以完整路径为键、客体文件文本为值。每次打开时取最新内容，已打开的描述符保留原内容。空文件须显式提供，未配置时按未建模处理，声明不存在与提供内容互斥。引擎不读取宿主的 `/proc`。
 
 ### 3.5 对象构造辅助
 

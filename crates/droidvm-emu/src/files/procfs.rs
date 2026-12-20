@@ -97,3 +97,102 @@ pub(super) fn cmdline(e: &mut Engine) -> Result<Vec<u8>, Error> {
     }
     Ok(bytes)
 }
+
+pub(crate) fn snapshot_path(path: &[u8]) -> bool {
+    matches!(
+        path,
+        b"/proc/self/maps" | b"/proc/self/smaps" | b"/proc/self/mountinfo"
+    )
+}
+
+impl Engine {
+    /// Supply guest bytes for /proc/self/{maps,smaps,mountinfo}. Each open
+    /// captures the current bytes. Existing descriptors retain their snapshot.
+    pub fn configure_guest_proc_file(&mut self, path: &[u8], bytes: &[u8]) -> Result<(), Error> {
+        if !snapshot_path(path) || self.absent_paths.iter().any(|p| p == path) {
+            return Err(Error::DeviceProfile(format!(
+                "invalid or absent guest proc path: {}",
+                String::from_utf8_lossy(path)
+            )));
+        }
+        self.proc_self_files.insert(path.to_vec(), bytes.to_vec());
+        Ok(())
+    }
+
+    pub(crate) fn guest_proc_file(&self, path: &[u8]) -> Result<&[u8], Error> {
+        self.proc_self_files
+            .get(path)
+            .map(Vec::as_slice)
+            .ok_or_else(|| {
+                Error::UnsupportedImport(format!(
+                    "unbound guest proc file: {}",
+                    String::from_utf8_lossy(path)
+                ))
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::files::{access_path, open_path};
+    use crate::syscall::{newfstatat::node, stat::Node};
+
+    #[test]
+    fn proc_inputs_are_explicit_read_only_and_stable_per_open() {
+        let mut e = Engine::new().unwrap();
+        for path in [
+            b"/proc/self/maps".as_slice(),
+            b"/proc/self/smaps",
+            b"/proc/self/mountinfo",
+        ] {
+            assert!(matches!(
+                open_path(&mut e, path, 0),
+                Err(Error::UnsupportedImport(_))
+            ));
+            assert!(access_path(&e, path, 4).is_err());
+            assert!(node(&e, path).is_err());
+            e.configure_guest_proc_file(path, b"abc\n").unwrap();
+            assert!(e.declare_absent_paths([path.to_vec()]).is_err());
+            assert_eq!(access_path(&e, path, 4).unwrap(), Ok(()));
+            assert_eq!(access_path(&e, path, 2).unwrap(), Err(13));
+            for flags in [1, 2, 0x200] {
+                assert_eq!(open_path(&mut e, path, flags).unwrap(), Err(13));
+            }
+            assert_eq!(open_path(&mut e, path, 0x10000).unwrap(), Err(20));
+            let fd = open_path(&mut e, path, 0).unwrap().unwrap();
+            assert_eq!(e.descriptors.link_target(fd), Some(path));
+            let old = Some(Node::Regular {
+                size: 4,
+                permissions: 0o400,
+            });
+            assert_eq!(node(&e, path).unwrap(), old);
+            e.configure_guest_proc_file(path, b"").unwrap();
+            assert_eq!(
+                node(&e, format!("/proc/self/fd/{fd}").as_bytes()).unwrap(),
+                old
+            );
+            assert_eq!(e.descriptors.snapshot_at(fd, 1), Some(b"bc\n".as_slice()));
+            let next = open_path(&mut e, path, 0).unwrap().unwrap();
+            assert_eq!(e.descriptors.snapshot_at(next, 0), Some(b"".as_slice()));
+        }
+    }
+
+    #[test]
+    fn proc_inputs_reject_other_and_declared_absent_paths() {
+        let mut e = Engine::new().unwrap();
+        let path = b"/proc/self/maps";
+        e.declare_absent_paths([path.to_vec()]).unwrap();
+        for name in [
+            path.as_slice(),
+            b"/proc/1/maps",
+            b"/proc/self/status",
+            b"/proc/self/../maps",
+        ] {
+            assert!(e.configure_guest_proc_file(name, b"x").is_err());
+        }
+        assert_eq!(open_path(&mut e, path, 0).unwrap(), Err(2));
+        assert_eq!(access_path(&e, path, 0).unwrap(), Err(2));
+        assert_eq!(node(&e, path).unwrap(), None);
+    }
+}

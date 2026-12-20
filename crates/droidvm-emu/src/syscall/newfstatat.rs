@@ -96,6 +96,29 @@ pub(crate) fn readlink(engine: &mut Engine, base: u32, abi: super::Abi) -> Resul
     engine.set_ret(bytes.len() as u64)
 }
 
+fn snapshot_node(engine: &Engine, fd: i32) -> Result<super::stat::Node, Error> {
+    use super::stat::Node;
+    let size = engine
+        .descriptors
+        .snapshot_at(fd, 0)
+        .map(<[u8]>::len)
+        .ok_or_else(|| Error::UnsupportedImport(format!("unknown size for fd {fd}")))?;
+    Ok(
+        if engine
+            .descriptors
+            .link_target(fd)
+            .is_some_and(crate::files::procfs::snapshot_path)
+        {
+            Node::Regular {
+                size: size as u64,
+                permissions: 0o400,
+            }
+        } else {
+            Node::regular(size as u64)
+        },
+    )
+}
+
 pub(crate) fn lookup(
     engine: &Engine,
     path: &[u8],
@@ -103,6 +126,15 @@ pub(crate) fn lookup(
 ) -> Result<Option<super::stat::Node>, Error> {
     use super::stat::Node;
     use droidvm_fs::Target;
+    if crate::files::procfs::snapshot_path(path) {
+        if engine.absent_paths.iter().any(|p| p == path) {
+            return Ok(None);
+        }
+        return Ok(Some(Node::Regular {
+            size: engine.guest_proc_file(path)?.len() as u64,
+            permissions: 0o400,
+        }));
+    }
     if let Some(data) = engine.properties.cpu_node(path)? {
         return Ok(Some(Node::regular(data.len() as u64)));
     }
@@ -129,14 +161,7 @@ pub(crate) fn lookup(
                     permissions,
                 }
             }
-            Target::Regular | Target::Snapshot => {
-                let size = engine
-                    .descriptors
-                    .snapshot_at(fd, 0)
-                    .map(<[u8]>::len)
-                    .ok_or_else(|| Error::UnsupportedImport(format!("unknown size for fd {fd}")))?;
-                Node::regular(size as u64)
-            }
+            Target::Regular | Target::Snapshot => snapshot_node(engine, fd)?,
         };
         return Ok(Some(node));
     }

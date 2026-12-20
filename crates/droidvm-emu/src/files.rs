@@ -709,6 +709,11 @@ impl Engine {
             if !path.starts_with(b"/") || path.len() >= PATH_MAX {
                 return Err(Error::DeviceProfile("invalid absent guest path".into()));
             }
+            if self.proc_self_files.contains_key(&path) {
+                return Err(Error::DeviceProfile(
+                    "guest proc file is already bound".into(),
+                ));
+            }
             if path == b"/proc/version" && self.proc_version().is_ok() {
                 return Err(Error::DeviceProfile(
                     "guest /proc/version is already bound".into(),
@@ -927,6 +932,10 @@ pub(crate) fn path_kind(engine: &Engine, path: &[u8]) -> Result<Result<PathKind,
     }
     let kind = match path {
         b"/dev/null" | b"/dev/urandom" => PathKind::Device,
+        p if procfs::snapshot_path(p) => {
+            engine.guest_proc_file(p)?;
+            PathKind::Regular
+        }
         b"/proc/self/fd" => PathKind::Directory,
         b"/proc/meminfo"
         | b"/proc/self/status"
@@ -1040,8 +1049,8 @@ pub(crate) fn open_path(
     } else if matches!(path, b"/proc/mounts" | b"/proc/self/mounts") {
         let bytes = procfs::mounts(engine);
         engine.descriptors.open_named_snapshot(flags, bytes, path)
-    } else if path == b"/proc/version" {
-        return open_proc_version(engine, path, flags);
+    } else if path == b"/proc/version" || procfs::snapshot_path(path) {
+        return open_proc_snapshot(engine, path, flags);
     } else if path == b"/proc/meminfo" {
         let bytes = procfs::meminfo(engine)?;
         engine.descriptors.open_named_snapshot(flags, bytes, path)
@@ -1072,7 +1081,6 @@ pub(crate) fn open_path(
     } else {
         // Diagnostics never echo arbitrary application paths.
         let target = match path {
-            b"/proc/self/maps" => "proc maps",
             b"/proc/self/auxv" => "proc auxiliary vector",
             b"/proc/cpuinfo" => "proc cpuinfo",
             // The path is part of the report: an unmodeled path is an engine
@@ -1129,7 +1137,7 @@ fn open_writable(
     )
 }
 
-fn open_proc_version(
+fn open_proc_snapshot(
     engine: &mut Engine,
     path: &[u8],
     flags: u32,
@@ -1137,7 +1145,14 @@ fn open_proc_version(
     if engine.absent_paths.iter().any(|p| p == path) {
         return Ok(Err(2));
     }
-    let bytes = engine.proc_version()?;
+    let bytes = if path == b"/proc/version" {
+        engine.proc_version()?
+    } else {
+        engine.guest_proc_file(path)?
+    };
+    if flags & 0x10000 != 0 {
+        return Ok(Err(20));
+    }
     if matches!(flags & 3, 1 | 2) || flags & 0x200 != 0 {
         return Ok(Err(13));
     }
@@ -1630,6 +1645,27 @@ mod tests {
             updated.len() as u64
         );
         assert_eq!(e.read(buf, updated.len()).unwrap(), updated);
+    }
+
+    #[test]
+    fn proc_self_snapshots_are_readable_through_libc() {
+        let mut e = Engine::new().unwrap();
+        let buf = e.alloc_data(32, 8).unwrap();
+        for leaf in ["maps", "smaps", "mountinfo"] {
+            let name = format!("/proc/self/{leaf}");
+            e.configure_guest_proc_file(name.as_bytes(), leaf.as_bytes())
+                .unwrap();
+            let p = path(&mut e, format!("{name}\0").as_bytes());
+            let fd = invoke(&mut e, "open", &[p, 0]).unwrap();
+            assert_eq!(invoke(&mut e, "read", &[fd, buf, 1]).unwrap(), 1);
+            assert_eq!(
+                invoke(&mut e, "read", &[fd, buf + 1, 31]).unwrap(),
+                leaf.len() as u64 - 1
+            );
+            assert_eq!(e.read(buf, leaf.len()).unwrap(), leaf.as_bytes());
+            assert_eq!(invoke(&mut e, "read", &[fd, buf, 1]).unwrap(), 0);
+            assert_eq!(invoke(&mut e, "close", &[fd]).unwrap(), 0);
+        }
     }
 
     #[test]

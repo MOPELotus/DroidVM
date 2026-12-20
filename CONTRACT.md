@@ -76,6 +76,7 @@ ftruncate 与 ftruncate64 通过描述符调整可写普通文件长度，扩展
 | API | 语义 |
 | --- | --- |
 | `configure_clock(realtime, monotonic)` | 客体墙钟与单调钟。未配置则 `nanoTime`/`currentTimeMillis` 不得走宿主 |
+| `configure_guest_named_timezone(name)` | 使用内置 IANA 2025b 数据按时间点求偏移，未知名称报错。与固定偏移互相替换 |
 | `configure_guest_fixed_timezone(seconds)` | 客体时区，±18h 固定偏移。未配置读取报 `JavaDateEnvironmentUnavailable` |
 | `configure_java_format_locale(constant)` | `Locale.getDefault(Category.FORMAT)`。只接受内建常量，未知常量报错 |
 | `configure_use_round_icon(enabled)` | 配置一次系统圆形图标策略。仅在选择会改变应用图标时必需，两个原始资源 ID 保留 |
@@ -847,6 +848,16 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 
 ---
 
+### 3.7 客体日期时间
+
+宿主显式绑定时钟、格式化 Locale 和时区。`launch_apk` 配置必须在 `timezone_seconds` 和 `timezone_name` 中选一项。
+`Engine::guest_timezone_offset(seconds)` 输入 Unix 秒，返回该时刻向东的偏移秒数。
+`TimeZone.getOffset(long)` 使用 Java 毫秒单位。日历和格式器保存自己的时区，后续修改默认时区不改变已创建对象。
+
+`Calendar.getInstance` 支持默认及指定 Locale、TimeZone 的重载。支持字段查询、常用日期时间字段设置、清空、宽松模式、Date 与毫秒互换。
+`SimpleDateFormat` 的格式化和解析共用已编译模式、日历及显式的语言数据。`DateFormatSymbols` 返回独立数组。
+`NumberFormat.getIntegerInstance` 支持 long、分组开关与整数位数限制。超出实现范围的格式显式失败。
+
 ## 4. 反射
 
 `PathClassLoader.loadClass` 委托引导加载器后，按绑定 APK 的 DEX 顺序查找库类。包名前缀不限制类的定义位置。不为未找到的类创建镜像。
@@ -857,6 +868,9 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 `Class.isAssignableFrom` 使用与 JNI 相同的类型关系，参数方向按 Java 调用约定处理。查询不触发目标初始化，空参数抛出客体 NullPointerException。
 
 `android.text.InputFilter` 和 `android.text.Spanned` 按接口声明参与解析。抽象方法须由实际接收者实现。
+
+`Class.getDeclaredFields` 和 `getDeclaredConstructors` 返回本类 DEX 声明的新数组，包含非公开成员，查询不初始化目标类。
+`getMethod` 先查公开类方法，再按接口层次查找，方法句柄记录实际声明类。
 
 `Class.getDeclaredMethod` / `getMethod` / `getDeclaredConstructor` / `getField` / `newInstance`，
 `Method.invoke` / `setAccessible` / `isAccessible`，`Constructor.newInstance`。
@@ -992,11 +1006,9 @@ ResourcesImpl 初始化主题原生分配注册表。小额 malloc 分配只累�
 | --- | --- |
 | **Application 生命周期** | §3.6。已验证多个第三方 APK 的默认和自定义 onCreate。已支持本地 Provider 回调，系统发布及更多应用依赖仍待实现 |
 | 引导类反射 | 未支持的实例方法、构造器及无实现的静态方法仍显式失败 |
-| `java/text/DateFormatSymbols` | 符号数据未实现，存储槽已移除（不是 null 占位） |
-| `java/text/NumberFormat` | 整数格式器未实现，存储槽已移除 |
-| `java/util/Calendar` | 公开 API 未声明也未实现 |
-| `java/util/TimeZone` 命名时区 | 目前只支持固定偏移；有历史偏移或夏令时的时区需补 tzdb |
-| `SimpleDateFormat.format` / `parse` | 未实现（构造已接通） |
+| 日期和数字格式 | 支持内置 Locale 的日期符号和整数格式化。未覆盖任意 Locale、货币及小数格式 |
+| 日历和时区 | 支持 1583 年起的公历日期和命名时区。按周、纪元、偏移量等字段设置时间仍有限制 |
+| `SimpleDateFormat` | 支持常用日期、时间、毫秒和数字偏移模式。未覆盖文本时区名和周日期模式 |
 | `DateFormat` 样式工厂 | 未声明也未实现 |
 | 非空路径的 `struct stat` 输出 | 已支持已建模路径的类型、权限和大小，缺失的元数据仍待补齐 |
 | 进程工作目录、设备路径、持久化 | 未实现 |

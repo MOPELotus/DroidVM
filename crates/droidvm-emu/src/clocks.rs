@@ -1,6 +1,8 @@
 //! Android LP64 timespec and per-guest-thread errno; explicit libc time and host CPU accounting.
+mod zone;
 use crate::{syscall::Abi, Engine, Error};
 use std::{collections::HashMap, time::Duration};
+pub(crate) use zone::GuestZone;
 
 /// Host thread CPU consumed during native guest invocations (including JNI dispatch).
 /// Idle time and work outside an invocation are excluded. This measures emulator
@@ -77,6 +79,7 @@ impl Engine {
             ));
         }
         self.guest_fixed_timezone = Some(seconds);
+        self.guest_named_timezone = None;
         Ok(())
     }
 
@@ -84,7 +87,7 @@ impl Engine {
     pub fn guest_fixed_timezone(&self) -> Result<i32, Error> {
         self.guest_fixed_timezone.ok_or_else(|| {
             Error::JavaDateEnvironmentUnavailable(
-                "default timezone requires Engine::configure_guest_fixed_timezone".into(),
+                "default timezone requires Engine::configure_guest_fixed_timezone or configure_guest_named_timezone".into(),
             )
         })
     }

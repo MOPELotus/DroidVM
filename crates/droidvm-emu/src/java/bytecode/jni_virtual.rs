@@ -83,8 +83,10 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         }
         return Ok(true);
     }
-    let pinned = (class == "java/lang/Object"
-        && crate::java::object_equals::declared(e, class, name, descriptor)?)
+    let pinned = crate::java::bootstrap::providers::resolve(e, class, name, descriptor, false)?
+        .is_some()
+        || (class == "java/lang/Object"
+            && crate::java::object_equals::declared(e, class, name, descriptor)?)
         || crate::java::bootstrap::class_query_declared(e, class, name, descriptor)?
         || crate::java::bootstrap::reference::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::enum_access::declared(e, class, name, descriptor)?
@@ -543,6 +545,11 @@ fn platform_method(
         .strip_prefix('L')
         .and_then(|s| s.strip_suffix(';'))
     {
+        let (name, desc) = (&target.name, &target.descriptor);
+        if let Some(call) = crate::java::bootstrap::providers::resolve(e, owner, name, desc, false)?
+        {
+            return call(e, Some(receiver), name, desc, args).map(Some);
+        }
         if crate::java::bootstrap::date_format::declared(
             e,
             owner,

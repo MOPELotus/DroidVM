@@ -115,6 +115,11 @@ Set `activity_cache_index` to a free service cache slot to enable
 construction requires IPC cache flags and does not connect to a remote
 activity service.
 
+The guest profile must specify exactly one time zone. Use `"timezone_seconds": 0`
+for fixed UTC or replace that field with `"timezone_name": "America/New_York"`
+for date-dependent IANA rules. An unknown profile zone fails configuration.
+The guest clock and `format_locale` are independent settings.
+
 ### Local launcher subscriptions
 
 To let an application register a `LauncherApps.Callback`, merge these

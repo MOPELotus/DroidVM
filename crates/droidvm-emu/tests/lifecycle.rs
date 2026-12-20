@@ -1895,3 +1895,14 @@ fn package_info_uses_installed_manifest_and_throws_for_unknown_names() -> Result
     assert!(matches!(result, NativeReturn::Int(918)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_formats_dates_with_both_default_and_named_zones() -> Result<()> {
+    let mut e = engine("startup.apk")?;
+    e.configure_guest_named_timezone("Asia/Shanghai")?;
+    e.configure_java_format_locale("US")?;
+    let result = e.call_static_java("org/droidvm/lifecycle/StartupProbe", "dates", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

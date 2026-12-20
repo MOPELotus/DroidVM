@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "coverage": "Integer factories, integral formatting, and built-in Locale symbols.",
+  "classes": [
+    {
+      "name": "java/text/NumberFormat",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/NumberFormat.java",
+      "source_sha256": "bf60d1466b3266ecc3526ce6ac6a794ae5be6dc851df9b0d2a098b842ff99b02",
+      "parent": "java/text/Format",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "groupingUsed",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "parseIntegerOnly",
+          "descriptor": "Z",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/text/DecimalFormat",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/DecimalFormat.java",
+      "source_sha256": "b3ebd007b94bc592181d171a8669163d0ef7a9ac4cedd43c21499d8db7ff8f2d",
+      "parent": "java/text/NumberFormat",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "symbols",
+          "descriptor": "Ljava/text/DecimalFormatSymbols;",
+          "flags": 2
+        },
+        {
+          "name": "minimumIntegerDigits",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "maximumIntegerDigits",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "minimumFractionDigits",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "maximumFractionDigits",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/text/DecimalFormatSymbols",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/DecimalFormatSymbols.java",
+      "source_sha256": "a48520c8d49fae466d792939fedb02f84f00cc28e62691b79ad6e94b42076d14",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "groupingSeparator",
+          "descriptor": "C",
+          "flags": 2
+        },
+        {
+          "name": "locale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

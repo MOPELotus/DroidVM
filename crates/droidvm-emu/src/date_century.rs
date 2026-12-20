@@ -1,5 +1,5 @@
 //! Gregorian YEAR subtraction for the date formatter's internal century window.
-//! Fixed guest offsets only; no host calendar, timezone or clock is consulted.
+//! No host calendar, timezone or clock is consulted.
 use crate::{Engine, Error};
 
 const DAY: i128 = 86_400_000;
@@ -25,8 +25,8 @@ fn civil(day: i128) -> (i128, i128, i128) {
     (y + i128::from(m <= 2), m, d)
 }
 
-fn subtract(realtime: i64, offset: i32) -> Result<(i64, i32), Error> {
-    let offset = i128::from(offset) * 1000;
+fn subtract(realtime: i64, zone: crate::clocks::GuestZone) -> Result<(i64, i32), Error> {
+    let offset = i128::from(zone.offset(realtime.div_euclid(1000))?) * 1000;
     let local = i128::from(realtime) + offset;
     let (year, month, mut day) = civil(local.div_euclid(DAY));
     let year = year - 80;
@@ -34,11 +34,14 @@ fn subtract(realtime: i64, offset: i32) -> Result<(i64, i32), Error> {
     if month == 2 && day == 29 && !leap {
         day = 28;
     }
-    let millis = days(year, month, day) * DAY + local.rem_euclid(DAY) - offset;
+    let millis = days(year, month, day) * DAY + local.rem_euclid(DAY);
     let unavailable =
         || Error::JavaDateEnvironmentUnavailable("century window out of range".into());
+    let seconds =
+        zone.instant(i64::try_from(millis.div_euclid(1000)).map_err(|_| unavailable())?)?;
     Ok((
-        i64::try_from(millis).map_err(|_| unavailable())?,
+        i64::try_from(i128::from(seconds) * 1000 + millis.rem_euclid(1000))
+            .map_err(|_| unavailable())?,
         i32::try_from(year).map_err(|_| unavailable())?,
     ))
 }
@@ -47,7 +50,7 @@ impl Engine {
     /// Internal Gregorian century-window arithmetic exposed for environment validation.
     /// Returns the instant in milliseconds and the local Gregorian year.
     pub fn java_gregorian_century_start(&self) -> Result<(i64, i32), Error> {
-        let offset = self.guest_fixed_timezone()?;
+        let zone = self.guest_timezone()?;
         let (realtime, _) = self.guest_clock.ok_or_else(|| {
             Error::JavaDateEnvironmentUnavailable(
                 "century window requires Engine::configure_clock realtime".into(),
@@ -56,7 +59,7 @@ impl Engine {
         let millis = i64::try_from(realtime.as_millis()).map_err(|_| {
             Error::JavaDateEnvironmentUnavailable("realtime exceeds jlong milliseconds".into())
         })?;
-        subtract(millis, offset)
+        subtract(millis, zone)
     }
 }
 
@@ -87,6 +90,21 @@ mod tests {
             e.configure_java_format_locale("US").unwrap();
             assert_eq!(e.java_gregorian_century_start().unwrap(), (expected, year));
         }
+    }
+
+    #[test]
+    fn named_zone_recomputes_the_historical_offset_without_losing_millis() {
+        // JDK 21 GregorianCalendar.add(YEAR, -80): New York kept war time
+        // in January 1944, an hour ahead of the January 2024 standard offset.
+        let mut e = Engine::new().unwrap();
+        e.configure_guest_named_timezone("America/New_York")
+            .unwrap();
+        e.configure_clock(Duration::from_millis(1_704_110_400_123), Duration::ZERO)
+            .unwrap();
+        assert_eq!(
+            e.java_gregorian_century_start().unwrap(),
+            (-820_501_199_877, 1944)
+        );
     }
 
     #[test]

@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "coverage": "TimeZone IDs, fixed offsets and named transition lookup via pinned guest tzdb.",
+  "classes": [
+    {
+      "name": "java/util/TimeZone",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/TimeZone.java",
+      "source_sha256": "7b1778926de892b688e3b17aabfddf3d4bc49aa8cf9eb570af4b1fe3ae864a57",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Cloneable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "constant": 3581463369166924961
+        },
+        {
+          "name": "ID",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/SimpleTimeZone",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/SimpleTimeZone.java",
+      "source_sha256": "04a68ce57c54a885f9aef1bd4ce03e82662ec9eeed1cdc5d3f43aa058c7bb58f",
+      "parent": "java/util/TimeZone",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "constant": -403250971215465050
+        },
+        {
+          "name": "rawOffset",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "libcore/util/ZoneInfo",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/luni/src/main/java/libcore/util/ZoneInfo.java",
+      "source_sha256": "241929ebe2ea22a8c4a77ac5b6ffe9cfb0cb910a1f979c10dde22a0947fa2599",
+      "parent": "java/util/TimeZone",
+      "interfaces": [],
+      "flags": 17,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "constant": -4598738130123921552
+        }
+      ],
+      "initializer": "empty"
+    }
+  ]
+}

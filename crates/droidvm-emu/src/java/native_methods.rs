@@ -441,6 +441,7 @@ fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Metho
         .chain(super::bootstrap::read_write_lock::definitions(class))
         .chain(super::bootstrap::reentrant_lock::definitions(class))
         .chain(super::bootstrap::time_unit::definitions(class))
+        .chain(super::bootstrap::providers::definitions(class))
         .chain(super::bootstrap::uuid::definitions(class))
         .chain(super::bootstrap::choreographer::definitions(class))
         .chain(super::bootstrap::trace::definitions(class))

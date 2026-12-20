@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Pattern construction and century window; localized symbols and number formatting remain explicitly unavailable.",
+  "coverage": "Date and pattern-based SimpleDateFormat, localized symbols for built-in locales, ParseException.",
   "classes": [
     {
       "name": "java/text/Format",
@@ -388,6 +388,73 @@
         }
       ],
       "initializer": "locale_category"
+    },
+    {
+      "name": "java/text/DateFormatSymbols",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/DateFormatSymbols.java",
+      "source_sha256": "acf5af9cecdf65944fcaf269b1aaeb26c896d1731336e36dec5293cfa6243884",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Cloneable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "eras",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "months",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "shortMonths",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "weekdays",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "shortWeekdays",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "ampms",
+          "descriptor": "[Ljava/lang/String;",
+          "flags": 0
+        },
+        {
+          "name": "locale",
+          "descriptor": "Ljava/util/Locale;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/text/ParseException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/text/ParseException.java",
+      "source_sha256": "3ad90e71557f2f38bd6c874499038313eadf94fcc944f59fdc60836d7235ff76",
+      "parent": "java/lang/Exception",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "errorOffset",
+          "descriptor": "I",
+          "flags": 2
+        }
+      ],
+      "initializer": "empty"
     }
   ]
 }

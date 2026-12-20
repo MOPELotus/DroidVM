@@ -18,6 +18,8 @@ parking_lot.workspace = true
 unicorn-engine.workspace = true
 goblin.workspace = true
 sha2.workspace = true
+chrono = { version = "=0.4.45", default-features = false, features = ["std"] }
+chrono-tz = "=0.10.4"
 getrandom = "0.2"
 zip.workspace = true
 tempfile = "=3.15.0"

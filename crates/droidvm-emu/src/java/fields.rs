@@ -233,14 +233,6 @@ pub(super) fn read_instance(
     receiver: u64,
 ) -> Result<Operand, Error> {
     let (key, flags) = instance_key(engine, caller, target, kind, receiver)?;
-    if engine.java_instances.values[&receiver].class == crate::java::bootstrap::date_format::OWNER
-        && matches!(key.1.as_str(), "calendar" | "numberFormat" | "formatData")
-    {
-        return Err(Error::JavaDateEnvironmentUnavailable(format!(
-            "{} is not implemented",
-            key.1
-        )));
-    }
     let value = engine.java_instances.values[&receiver]
         .fields
         .get(&key)

@@ -1,0 +1,365 @@
+{
+  "schema": 1,
+  "coverage": "Gregorian Calendar instances with explicit guest clock, week data and timezone. Modern dates after the Gregorian cutover.",
+  "classes": [
+    {
+      "name": "java/util/Calendar",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/Calendar.java",
+      "source_sha256": "41538c1e9e91ff83b09b9216478c5f81c5fc1fd43238b4db43fe3d194ba12f67",
+      "parent": "java/lang/Object",
+      "interfaces": [
+        "java/io/Serializable",
+        "java/lang/Cloneable",
+        "java/lang/Comparable"
+      ],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "fields",
+          "descriptor": "[I",
+          "flags": 4
+        },
+        {
+          "name": "isSet",
+          "descriptor": "[Z",
+          "flags": 4
+        },
+        {
+          "name": "stamp",
+          "descriptor": "[I",
+          "flags": 130
+        },
+        {
+          "name": "time",
+          "descriptor": "J",
+          "flags": 4
+        },
+        {
+          "name": "isTimeSet",
+          "descriptor": "Z",
+          "flags": 4
+        },
+        {
+          "name": "areFieldsSet",
+          "descriptor": "Z",
+          "flags": 4
+        },
+        {
+          "name": "lenient",
+          "descriptor": "Z",
+          "flags": 2
+        },
+        {
+          "name": "zone",
+          "descriptor": "Ljava/util/TimeZone;",
+          "flags": 2
+        },
+        {
+          "name": "firstDayOfWeek",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "minimalDaysInFirstWeek",
+          "descriptor": "I",
+          "flags": 2
+        },
+        {
+          "name": "ERA",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "YEAR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "MONTH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "WEEK_OF_YEAR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "WEEK_OF_MONTH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "DATE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "DAY_OF_MONTH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "DAY_OF_YEAR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "DAY_OF_WEEK",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "DAY_OF_WEEK_IN_MONTH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "AM_PM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "HOUR",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "HOUR_OF_DAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "MINUTE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "SECOND",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 13
+        },
+        {
+          "name": "MILLISECOND",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 14
+        },
+        {
+          "name": "ZONE_OFFSET",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 15
+        },
+        {
+          "name": "DST_OFFSET",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 16
+        },
+        {
+          "name": "FIELD_COUNT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 17
+        },
+        {
+          "name": "SUNDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "MONDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "TUESDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "WEDNESDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "THURSDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "FRIDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "SATURDAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "JANUARY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "FEBRUARY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "MARCH",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "APRIL",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 3
+        },
+        {
+          "name": "MAY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "JUNE",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 5
+        },
+        {
+          "name": "JULY",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 6
+        },
+        {
+          "name": "AUGUST",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 7
+        },
+        {
+          "name": "SEPTEMBER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 8
+        },
+        {
+          "name": "OCTOBER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 9
+        },
+        {
+          "name": "NOVEMBER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 10
+        },
+        {
+          "name": "DECEMBER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 11
+        },
+        {
+          "name": "UNDECIMBER",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 12
+        },
+        {
+          "name": "AM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "PM",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "ALL_STYLES",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 0
+        },
+        {
+          "name": "SHORT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "LONG",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        },
+        {
+          "name": "NARROW_FORMAT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 4
+        },
+        {
+          "name": "SHORT_FORMAT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 1
+        },
+        {
+          "name": "LONG_FORMAT",
+          "descriptor": "I",
+          "flags": 25,
+          "seed": 2
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/GregorianCalendar",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/GregorianCalendar.java",
+      "source_sha256": "6e3f4e4a6cb0b86692151c7da60ee97c3f4031e579276944f5992f670cc9d544",
+      "parent": "java/util/Calendar",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    }
+  ]
+}

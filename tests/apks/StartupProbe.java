@@ -17,6 +17,20 @@ public final class StartupProbe extends Application {
         if (manager == null) throw new IllegalStateException("missing activity manager");
     }
 
+    public static int dates() throws Exception {
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        fmt.setTimeZone(java.util.TimeZone.getTimeZone("America/New_York"));
+        String text = fmt.format(new java.util.Date(0L));
+        if (!"1969-12-31 19:00:00".equals(text)) return 1;
+        if (fmt.parse(text).getTime() != 0L) return 2;
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        calendar.setTimeInMillis(0L);
+        if (calendar.get(java.util.Calendar.YEAR) != 1970) return 3;
+        if (!"January".equals(fmt.getDateFormatSymbols().getMonths()[0])) return 4;
+        if (!"12,345".equals(java.text.NumberFormat.getIntegerInstance().format(12345L))) return 5;
+        return 0;
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         try {

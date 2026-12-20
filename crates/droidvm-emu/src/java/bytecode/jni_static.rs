@@ -154,6 +154,15 @@ pub(super) fn bootstrap(
     method: &droidvm_apk::dex::Method,
     arguments: &[super::Register],
 ) -> Result<Option<Returned>, Error> {
+    if let Some(call) = crate::java::bootstrap::providers::resolve(
+        e,
+        class,
+        &method.name,
+        &method.descriptor,
+        true,
+    )? {
+        return call(e, None, &method.name, &method.descriptor, arguments).map(Some);
+    }
     if let Some(result) = base64_call(e, class, method, arguments)? {
         return Ok(Some(result));
     }
@@ -212,6 +221,15 @@ pub(super) fn bootstrap(
     if settings::declared(e, class, &method.name, &method.descriptor)? {
         return setting_value(e, arguments).map(Some);
     }
+    log_or_system(e, class, method, arguments)
+}
+
+fn log_or_system(
+    e: &mut Engine,
+    class: &str,
+    method: &droidvm_apk::dex::Method,
+    arguments: &[super::Register],
+) -> Result<Option<Returned>, Error> {
     if crate::java::bootstrap::log::declared(e, class, &method.name, &method.descriptor)? {
         let reference = |r: &super::Register| match r {
             super::Register::Reference(id) => Ok(*id),
@@ -288,7 +306,8 @@ fn collection_or_path(
         return Ok(Some(Returned::Reference(id)));
     }
     if crate::java::bootstrap::date_format::declared(e, class, &method.name, &method.descriptor)? {
-        return crate::java::bootstrap::date_format::default_locale(e, arguments).map(Some);
+        return crate::java::bootstrap::date_format::static_call(e, class, &method.name, arguments)
+            .map(Some);
     }
     if class == super::network_interface::CLASS
         && super::network_interface::declared(e, class, &method.name, &method.descriptor)?

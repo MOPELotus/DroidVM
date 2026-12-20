@@ -101,7 +101,8 @@ struct Guest {
     robolectric_present: Option<bool>,
     realtime_ms: u64,
     monotonic_ms: u64,
-    timezone_seconds: i32,
+    timezone_seconds: Option<i32>,
+    timezone_name: Option<String>,
     format_locale: String,
     #[serde(with = "Startup")]
     java: JavaStartupInputs,
@@ -262,16 +263,24 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
         Some(Some(package)),
     )
     .context("configure_queue_mode")?;
+    configure_guest_time(e, g)?;
+    e.bind_java_startup(&g.java).context("bind_java_startup")?;
+    Ok(())
+}
+
+fn configure_guest_time(e: &mut Engine, g: &Guest) -> Result<()> {
     e.configure_clock(
         Duration::from_millis(g.realtime_ms),
         Duration::from_millis(g.monotonic_ms),
     )
     .context("configure_clock")?;
-    e.configure_guest_fixed_timezone(g.timezone_seconds)
-        .context("configure_guest_fixed_timezone")?;
+    match (g.timezone_seconds, g.timezone_name.as_deref()) {
+        (Some(seconds), None) => e.configure_guest_fixed_timezone(seconds)?,
+        (None, Some(name)) => e.configure_guest_named_timezone(name)?,
+        _ => anyhow::bail!("expected exactly one of timezone_seconds and timezone_name"),
+    }
     e.configure_java_format_locale(&g.format_locale)
         .context("configure_java_format_locale")?;
-    e.bind_java_startup(&g.java).context("bind_java_startup")?;
     Ok(())
 }
 
@@ -831,5 +840,20 @@ fn local_launcher_requires_the_restart_flag_and_a_unique_binder() -> Result<()> 
     .unwrap_err();
     assert!(error.to_string().contains("both local and detached"));
     assert!(e.local_launcher_subscriptions().is_none());
+    Ok(())
+}
+
+#[test]
+fn guest_time_requires_one_explicit_timezone() -> Result<()> {
+    let mut g: Guest = serde_json::from_str(include_str!("launch_guest.json"))?;
+    let mut e = Engine::new()?;
+    configure_guest_time(&mut e, &g)?;
+    g.timezone_name = Some("America/New_York".into());
+    assert!(configure_guest_time(&mut e, &g).is_err());
+    g.timezone_seconds = None;
+    configure_guest_time(&mut e, &g)?;
+    assert_eq!(e.guest_timezone_offset(0)?, -18_000);
+    g.timezone_name = None;
+    assert!(configure_guest_time(&mut e, &g).is_err());
     Ok(())
 }

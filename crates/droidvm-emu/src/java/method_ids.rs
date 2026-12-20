@@ -26,13 +26,15 @@ fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
                 &key.descriptor,
             )?
             || super::bootstrap::base64::declared(e, &key.class, &key.name, &key.descriptor)?
-            || (key.class == "java/util/Locale"
-                && super::bootstrap::date_format::declared(
-                    e,
-                    &key.class,
-                    &key.name,
-                    &key.descriptor,
-                )?)
+            || (matches!(
+                (key.class.as_str(), key.name.as_str()),
+                ("java/util/Locale", "getDefault") | ("java/text/DateFormatSymbols", "getInstance")
+            ) && super::bootstrap::date_format::declared(
+                e,
+                &key.class,
+                &key.name,
+                &key.descriptor,
+            )?)
             || super::bootstrap::choreographer::declared(
                 e,
                 &key.class,
@@ -109,8 +111,10 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
         || super::bootstrap::uri::builder::declared(e, class, name, signature)?
         || super::map_lookup::declared(e, class, name, signature)?
         || super::builder::declared(e, class, name, signature)?
-        || (class != "java/util/Locale"
-            && super::bootstrap::date_format::declared(e, class, name, signature)?)
+        || (!matches!(
+            (class.as_str(), name.as_str()),
+            ("java/util/Locale", "getDefault") | ("java/text/DateFormatSymbols", "getInstance")
+        ) && super::bootstrap::date_format::declared(e, class, name, signature)?)
         || super::atomic::declared(e, class, name, signature)?
         || super::bootstrap::random::declared(e, class, name, signature)?
         || super::file_descriptor::declared(e, class, name, signature)?
@@ -118,19 +122,29 @@ fn bootstrap_instance(e: &Engine, key: &Key) -> Result<bool, Error> {
 }
 
 fn bootstrap_method(engine: &Engine, key: &Key) -> Result<bool, Error> {
-    Ok(super::bootstrap::reentrant_lock::declared(
+    Ok(super::bootstrap::providers::resolve(
         engine,
         &key.class,
         &key.name,
         &key.descriptor,
         key.is_static,
-    )? || super::bootstrap::uuid::declared(
-        engine,
-        &key.class,
-        &key.name,
-        &key.descriptor,
-        key.is_static,
-    )? || super::monitor::object::declared(engine, key)?
+    )?
+    .is_some()
+        || super::bootstrap::reentrant_lock::declared(
+            engine,
+            &key.class,
+            &key.name,
+            &key.descriptor,
+            key.is_static,
+        )?
+        || super::bootstrap::uuid::declared(
+            engine,
+            &key.class,
+            &key.name,
+            &key.descriptor,
+            key.is_static,
+        )?
+        || super::monitor::object::declared(engine, key)?
         || super::bytecode::jni_virtual::profile_method(engine, key)?
         || bootstrap_instance(engine, key)?
         || super::bytecode::cow::jni_declared(engine, key)?

@@ -237,7 +237,12 @@ pub(super) fn read_instance(
     let value = engine.java_instances.values[&receiver]
         .fields
         .get(&key)
-        .ok_or_else(|| invalid("instance field storage unavailable"))?;
+        .ok_or_else(|| {
+            Error::InvalidJavaField(format!(
+                "instance field storage unavailable: {}->{}:{}",
+                target.owner, target.name, target.descriptor
+            ))
+        })?;
     decode(&target.descriptor, &load_slot(value, flags))
 }
 pub(super) fn write_instance(
@@ -265,7 +270,12 @@ pub(super) fn write_instance(
         .unwrap()
         .fields
         .get_mut(&key)
-        .ok_or_else(|| invalid("instance field storage unavailable"))?;
+        .ok_or_else(|| {
+            Error::InvalidJavaField(format!(
+                "instance field storage unavailable: {}->{}:{}",
+                target.owner, target.name, target.descriptor
+            ))
+        })?;
     store_slot(slot, flags, value);
     Ok(())
 }

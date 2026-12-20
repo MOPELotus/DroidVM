@@ -72,6 +72,7 @@ struct Guest {
     application_gid: Option<u32>,
     primary_storage_path: Option<String>,
     proc_version: Option<String>,
+    running_app_processes: Option<Vec<droidvm_emu::RunningAppProcess>>,
     #[serde(default)]
     proc_self_files: std::collections::BTreeMap<String, String>,
     ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
@@ -181,6 +182,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     for (path, stats) in &g.filesystem_statistics {
         e.configure_filesystem_statistics(path, *stats)
             .context("configure_filesystem_statistics")?;
+    }
+    if let Some(rows) = &g.running_app_processes {
+        e.configure_running_app_processes(rows.clone())?;
     }
     for (path, text) in &g.proc_self_files {
         e.configure_guest_proc_file(path.as_bytes(), text.as_bytes())?;

@@ -104,6 +104,9 @@ fn pinned_method(e: &Engine, key: &crate::java::Key, mirror: Option<u64>) -> Res
         || crate::java::bootstrap::uuid::declared(e, class, name, descriptor, false)?
         || crate::java::atomic::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::intent_filter::declared(e, class, name, descriptor)?
+        || crate::java::bootstrap::activity_manager::processes::declared(
+            e, class, name, descriptor,
+        )?
         || crate::java::bootstrap::launcher_callbacks::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::uri_matcher::declared(e, class, name, descriptor)?
         || crate::java::bootstrap::uri::builder::declared(e, class, name, descriptor)?
@@ -1241,6 +1244,17 @@ pub(super) fn invoke(
         )?
     {
         return crate::java::bootstrap::enum_access::invoke(e, receiver, &target.name, args)
+            .map(Some);
+    }
+    if target.owner == "Landroid/app/ActivityManager;"
+        && crate::java::bootstrap::activity_manager::processes::declared(
+            e,
+            "android/app/ActivityManager",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        return crate::java::bootstrap::activity_manager::processes::invoke(e, receiver, args)
             .map(Some);
     }
     if target.owner == "Landroid/content/pm/LauncherApps;"

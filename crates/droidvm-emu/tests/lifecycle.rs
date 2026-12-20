@@ -1940,3 +1940,53 @@ fn host_static_write_is_visible_to_dex_without_a_setter() -> Result<()> {
     ));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_running_processes_use_only_explicit_observations() -> Result<()> {
+    use droidvm_emu::{Error, NativeArgument, RunningAppProcess};
+    let (mut e, app) = attached("lifecycle.apk")?;
+    configure_ipc_cache(&mut e)?;
+    e.bind_activity_service(0)?;
+    let read = |e: &mut Engine, missing| {
+        e.call_instance_java(
+            CLASS,
+            "observedProcesses",
+            "(Z)I",
+            app,
+            &[NativeArgument::Boolean(missing)],
+        )
+    };
+    let err = read(&mut e, false).unwrap_err();
+    assert!(
+        matches!(&err,Error::DeviceProfile(msg) if msg.contains("missing guest running app processes")),
+        "{err:?}"
+    );
+    let row = RunningAppProcess {
+        process_name: PACKAGE.into(),
+        pid: 42,
+        uid: 10000,
+        importance: 100,
+    };
+    let worker = RunningAppProcess {
+        process_name: format!("{PACKAGE}:worker"),
+        pid: 43,
+        importance: 300,
+        ..row.clone()
+    };
+    e.configure_running_app_processes(vec![row.clone(), worker])?;
+    assert!(e
+        .configure_running_app_processes(vec![row.clone(), row])
+        .is_err());
+    for _ in 0..2 {
+        assert_eq!(read(&mut e, false)?, NativeReturn::Int(2));
+    }
+    let err = read(&mut e, true).unwrap_err();
+    assert!(
+        matches!(&err, Error::InvalidJavaField(msg) if msg.contains("RunningAppProcessInfo;->importanceReasonCode:I")),
+        "{err:?}"
+    );
+    e.configure_running_app_processes(vec![])?;
+    assert_eq!(read(&mut e, false)?, NativeReturn::Int(0));
+    Ok(())
+}

@@ -1995,6 +1995,7 @@ mod tests {
             .chain(crate::java::bootstrap::hash_map::definitions(name))
             .chain(crate::java::bootstrap::intent_filter::definitions(name))
             .chain(crate::java::bootstrap::launcher_callbacks::definition(name))
+            .chain(crate::java::bootstrap::activity_manager::processes::definition(name))
             .chain(crate::java::bootstrap::uri_matcher::definitions(name))
             .chain(crate::java::bootstrap::uri::builder::definitions(name))
             .chain(crate::java::map_lookup::definitions(name))

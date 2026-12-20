@@ -57,6 +57,7 @@ struct Cpu {
 
 #[derive(Default)]
 pub(crate) struct Store {
+    pub(crate) running_app_processes: Option<std::sync::Arc<[crate::RunningAppProcess]>>,
     frequencies: Option<(u32, u32)>,
     memory: Option<Memory>,
     proc_version: Option<Vec<u8>>,

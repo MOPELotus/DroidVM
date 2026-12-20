@@ -393,6 +393,9 @@ fn additional_definitions(class: &str) -> impl Iterator<Item = Method> + '_ {
         .chain(super::bootstrap::hash_map::definitions(class))
         .chain(super::bootstrap::intent_filter::definitions(class))
         .chain(super::bootstrap::launcher_callbacks::definition(class))
+        .chain(super::bootstrap::activity_manager::processes::definition(
+            class,
+        ))
         .chain(super::bootstrap::uri_matcher::definitions(class))
         .chain(super::bootstrap::uri::builder::definitions(class))
         .chain(super::map_lookup::definitions(class))

@@ -29,6 +29,20 @@ pub(crate) struct Store {
     live_fields: usize,
 }
 impl Store {
+    pub(super) fn retain_fields(
+        &mut self,
+        id: u64,
+        keep: impl Fn(&FieldKey) -> bool,
+    ) -> Result<(), Error> {
+        let instance = self
+            .values
+            .get_mut(&id)
+            .ok_or_else(|| invalid("missing observation object"))?;
+        let before = instance.fields.len();
+        instance.fields.retain(|key, _| keep(key));
+        self.live_fields -= before - instance.fields.len();
+        Ok(())
+    }
     pub(super) fn discard_unpublished(&mut self, id: u64) -> bool {
         // Already reachable from FinalizerReference.head even if <init> failed.
         if self.values.get(&id).is_some_and(|v| v.finalizer.is_some()) {

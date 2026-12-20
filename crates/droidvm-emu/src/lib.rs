@@ -43,7 +43,8 @@ pub mod regex;
 pub mod service_start;
 pub use java::{
     dex_static_field_accesses, ApplicationContextInputs, ApplicationDirectories,
-    HostCallbackResult, IpcCacheFlags, NativeArgument, NativeReturn, SqliteDebugFlags,
+    HostCallbackResult, IpcCacheFlags, NativeArgument, NativeReturn, RunningAppProcess,
+    SqliteDebugFlags,
 };
 pub use java_properties::{JavaPropertyOperation, JavaPropertyPlan, JavaStartupInputs};
 pub use properties::Inet6Interface;

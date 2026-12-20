@@ -505,7 +505,22 @@ Choreographer 使用客体提供的刷新率、帧间隔除数和时钟建立主
 `mBoundApplication` 和包引用。发布后的失败保留已写入的客体状态，拒绝重复绑定。
 此入口只处理默认进程，不连接系统的 ActivityManager。
 
-`ActivityManager.MemoryInfo` 与 `RunningAppProcessInfo` 支持空构造和各自的 CREATOR 初始化。实例只包含构造默认值，不查询系统进程或内存。
+`ActivityManager.MemoryInfo` 与 `RunningAppProcessInfo` 支持空构造和各自的 CREATOR 初始化。直接构造的实例保留构造默认值。
+
+`Engine::configure_running_app_processes(Vec<RunningAppProcess>)` 提供客体可见的有序进程表。调用方自行列出当前进程和可见的其他进程，虚拟机不读取宿主进程。每次调用 `ActivityManager.getRunningAppProcesses()` 都返回独立的 Java 列表和条目。未配置时返回设备配置错误，显式空数组表示观测到空列表。进程名不能为空或含 NUL，PID 必须为正且唯一，UID 必须非负。
+
+`launch_apk` 的客体 JSON 可加入以下字段。示例数字仅用于演示。
+
+```json
+{
+  "running_app_processes": [
+    {"process_name":"example.app","pid":42,"uid":10000,"importance":100},
+    {"process_name":"example.app:worker","pid":43,"uid":10000,"importance":300}
+  ]
+}
+```
+
+四项均必填，对应 Java 的 `processName`、`pid`、`uid` 和 `importance`。读取观测条目中未提供的字段会报告字段签名。
 
 `PropertyInvalidatedCache` 按显式客体标志初始化共享内存开关、缓存登记表和处理器表，缺少实际读取的标志时报错。 `Engine::new_current_user_cache` 以给定 QueryHandler 建立当前用户缓存，按标志配置 UID 隔离与统计，登记失效处理器。尚不执行服务查询。
 清单未指定应用类时，默认工厂通过框架构造器创建 `android.app.Application`。APK 子类仍执行自身的公开 DEX 构造器。

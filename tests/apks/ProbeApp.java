@@ -28,6 +28,23 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    public int observedProcesses(boolean missing) {
+        android.app.ActivityManager manager =
+            (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        int count = 0;
+        for (android.app.ActivityManager.RunningAppProcessInfo row : manager.getRunningAppProcesses()) {
+            if (missing) return row.importanceReasonCode;
+            if (count == 0) {
+                if (!"org.droidvm.lifecycle".equals(row.processName) || row.pid != 42
+                        || row.uid != 10000 || row.importance != 100) return -1;
+            } else if (!"org.droidvm.lifecycle:worker".equals(row.processName)
+                    || row.pid != 43 || row.uid != 10000 || row.importance != 300) return -2;
+            row.pid = 0;
+            count++;
+        }
+        return count;
+    }
+
     public int cachedActivityManager() {
         Object first = getSystemService(Context.ACTIVITY_SERVICE);
         if (!(first instanceof android.app.ActivityManager)) return 1;

@@ -12,6 +12,7 @@ mod asset_tables;
 mod assignability;
 mod atomic;
 mod bootstrap;
+pub use bootstrap::activity_manager::processes::RunningAppProcess;
 pub use bootstrap::ipc_cache::IpcCacheFlags;
 pub(crate) use bootstrap::providers::SecurityState;
 pub use bootstrap::sqlite_debug::SqliteDebugFlags;

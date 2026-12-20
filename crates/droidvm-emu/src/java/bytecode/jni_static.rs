@@ -163,6 +163,16 @@ pub(super) fn bootstrap(
     )? {
         return call(e, None, &method.name, &method.descriptor, arguments).map(Some);
     }
+    if class == "java/lang/Class"
+        && method.name == "forName"
+        && matches!(
+            method.descriptor.as_str(),
+            super::super::class_queries::EXPLICIT | super::super::class_queries::WITH_LOADER
+        )
+    {
+        return super::super::class_queries::explicit_for_name(e, &method.descriptor, arguments)
+            .map(|id| Some(Returned::Reference(id)));
+    }
     if let Some(result) = base64_call(e, class, method, arguments)? {
         return Ok(Some(result));
     }
@@ -939,5 +949,34 @@ fn environment_directory(e: &mut Engine, name: &str) -> Result<u64, Error> {
     match name {
         "getExternalStorageDirectory" => environment::external(e),
         _ => environment::directory(e, name),
+    }
+}
+
+#[test]
+fn explicit_class_lookup_through_jni_defers_then_initializes() {
+    use super::file_jni_tests::call;
+    use crate::java::{class_queries, classes::State};
+    let mut e = Engine::new().unwrap();
+    crate::jni::start_main(&mut e).unwrap();
+    let mirror = e.intern_class("java/lang/Class").unwrap();
+    let name = e.new_string("java.util.ArrayList").unwrap();
+    let expected = e.intern_class("java/util/ArrayList").unwrap();
+    for desc in [class_queries::EXPLICIT, class_queries::WITH_LOADER] {
+        let [method, signature] = ["forName", desc].map(|s| {
+            let text = format!("{s}\0");
+            let ptr = e.alloc_data(text.len() as u64, 8).unwrap();
+            e.write(ptr, text.as_bytes()).unwrap();
+            ptr
+        });
+        let id = call(&mut e, 113, &[mirror, method, signature]);
+        assert_ne!(id, 0);
+        let result = call(&mut e, 114, &[mirror, id, name, 0, 0]);
+        assert_eq!(crate::jni::resolve_reference(&e, result).unwrap(), expected);
+        let state = if desc == class_queries::EXPLICIT {
+            State::Uninitialized
+        } else {
+            State::Initialized
+        };
+        assert_eq!(e.java_methods.classes["java/util/ArrayList"].state, state);
     }
 }

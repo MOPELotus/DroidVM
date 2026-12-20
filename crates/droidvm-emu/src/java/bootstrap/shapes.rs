@@ -2284,17 +2284,24 @@ mod tests {
                 ));
             }
         } else if name == "java/lang/Class" {
-            let [method, assignable] = class.definition.methods.as_slice() else {
+            let [methods @ .., assignable] = class.definition.methods.as_slice() else {
                 panic!("expected Class.forName and Class.isAssignableFrom")
             };
             assert_eq!(assignable.name, "isAssignableFrom");
             assert_eq!(assignable.descriptor, "(Ljava/lang/Class;)Z");
             assert_eq!(assignable.access_flags, 1);
             assert!(assignable.code.is_none());
-            assert_eq!(method.name, "forName");
-            assert_eq!(method.descriptor, "(Ljava/lang/String;)Ljava/lang/Class;");
-            assert_eq!(method.access_flags, 9);
-            assert!(method.code.is_none());
+            assert_eq!(methods.len(), 3);
+            for (method, desc) in methods.iter().zip([
+                "(Ljava/lang/String;)Ljava/lang/Class;",
+                "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;",
+                "(Ljava/lang/String;Ljava/lang/ClassLoader;)Ljava/lang/Class;",
+            ]) {
+                assert_eq!(method.name, "forName");
+                assert_eq!(method.descriptor, desc);
+                assert_eq!(method.access_flags, 9);
+                assert!(method.code.is_none());
+            }
         } else if matches!(name, "java/util/HashSet" | "java/util/Set") {
             // The modeled element methods; every one answers from the engine's
             // own element table rather than from bytecode.

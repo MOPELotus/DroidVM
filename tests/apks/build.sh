@@ -22,7 +22,7 @@ javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/P
     "$tmp/org/droidvm/lifecycle/ProbeThread.class" \
     "$tmp/org/droidvm/lifecycle/ProbeActivityManager\$ProbeReceiver.class" \
     "$tmp/org/droidvm/lifecycle/ProbeActivityManager.class" \
-    "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeFrame.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeFrame.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$LazyTarget.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeDatabase.class" \
     "$tmp/org/droidvm/lifecycle/ProbeFactory.class" "$tmp/org/droidvm/lifecycle/ProbeProvider.class" "$tmp/org/droidvm/library/LibraryProvider.class" \
     "$tmp/org/droidvm/lifecycle/ProbeService.class" "$tmp/org/droidvm/lifecycle/ProbeService\$Disabled.class"

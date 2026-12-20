@@ -511,7 +511,7 @@ impl<'a> Frame<'a> {
         // This overload is caller-sensitive. Preserve the actual DEX frame.
         if owner == "java/lang/Class"
             && target.name == "forName"
-            && target.descriptor == "(Ljava/lang/String;)Ljava/lang/Class;"
+            && target.descriptor == super::class_queries::FOR_NAME
         {
             let name = match arguments.as_slice() {
                 [Register::Reference(id)] => *id,

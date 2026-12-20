@@ -316,7 +316,7 @@ pub enum State {
 `bootstrap_shape.is_none()` 表示 APK 类。这个区分被大量逻辑依赖，不要合并。
 
 类初始化必须走真实状态机。声明查询（`getDeclaredMethod` 等）**不初始化类**；
-`Class.forName` 是主动使用，**必须初始化**。
+`Class.forName(String)` 使用调用方加载器并初始化普通类。三参版按 initialize 决定是否初始化，显式 null 加载器仅查引导类。数组查询不初始化组件类。两参 `(String, ClassLoader)` 为兼容扩展，等价于三参版传 true。
 
 ### 2.5 寄存器
 

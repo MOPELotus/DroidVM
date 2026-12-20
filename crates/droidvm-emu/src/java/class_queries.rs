@@ -1,5 +1,5 @@
 //! Android 16 ART `runtime/jni/jni_internal.cc`, lines 354–371, 673–686 and 734–765.
-//! Declaration queries leave classes uninitialized. Class.forName is an active use.
+//! Declaration queries leave classes uninitialized. Class.forName can request initialization.
 pub(super) mod reflection;
 use super::{archive, assignability, classes, Descriptor, Type};
 use crate::{Engine, Error};
@@ -142,12 +142,47 @@ pub(super) fn load_class(e: &mut Engine, loader: u64, name: u64) -> Result<u64, 
     e.intern_class(&internal)
 }
 
+pub(super) const FOR_NAME: &str = "(Ljava/lang/String;)Ljava/lang/Class;";
+pub(super) const EXPLICIT: &str = "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;";
+// Compatibility extension for callers that omit initialize.
+pub(super) const WITH_LOADER: &str = "(Ljava/lang/String;Ljava/lang/ClassLoader;)Ljava/lang/Class;";
+
+pub(super) const FOR_NAME_SIGNATURES: [&str; 3] = [FOR_NAME, EXPLICIT, WITH_LOADER];
+
+pub(super) fn explicit_for_name(
+    e: &mut Engine,
+    desc: &str,
+    args: &[super::bytecode::Register],
+) -> Result<u64, Error> {
+    use super::bytecode::Register::{Reference, Word};
+    let reference = |arg| match arg {
+        Reference(id) => Ok(id),
+        Word(0) => Ok(0),
+        _ => Err(invalid("Class.forName expects references")),
+    };
+    let (name, initialize, loader) = match (desc, args) {
+        (EXPLICIT, [n, Word(flag @ 0..=1), l]) => (*n, *flag != 0, *l),
+        (WITH_LOADER, [n, l]) => (*n, true, *l),
+        _ => return Err(invalid("invalid Class.forName arguments")),
+    };
+    let loader = reference(loader)?;
+    let loader = if loader == 0 {
+        e.boot_class_loader()?
+    } else {
+        loader
+    };
+    for_loader(e, reference(name)?, initialize, loader)
+}
+
 // Class.java:499–502,592–605 and ART java_lang_Class.cc Class_classForName.
-// Only a bound APK can establish absence within its own package.
 pub(super) fn for_name(e: &mut Engine, caller: &str, name: u64) -> Result<u64, Error> {
-    use super::constructors::throwable;
     let mirror = e.intern_class(caller)?;
     let loader = class_loader(e, mirror)?;
+    for_loader(e, name, true, loader)
+}
+
+fn for_loader(e: &mut Engine, name: u64, initialize: bool, loader: u64) -> Result<u64, Error> {
+    use super::constructors::throwable;
     if name == 0 {
         return Err(Error::UncaughtJavaException {
             object: throwable::throw_null(e)?,
@@ -162,22 +197,20 @@ pub(super) fn for_name(e: &mut Engine, caller: &str, name: u64) -> Result<u64, E
             object: throwable::class_not_found(e, &format!("Invalid name: {binary}"))?,
         });
     }
+    let boot = loader == e.boot_class_loader()?;
+    if !boot {
+        super::dex_file::check_bound_loader(e, loader)?;
+    }
     if let Some(owner) = leaf? {
-        if loader != e.boot_class_loader()?
-            && !super::bootstrap::owns(&owner)
-            && !e.java_methods.classes.contains_key(&owner)
-        {
-            super::dex_file::check_bound_loader(e, loader)?;
-            if !archive::load_if_present(e, &owner)? {
-                let cause = missing_class(e, &owner)?;
-                return Err(Error::UncaughtJavaException {
-                    object: throwable::lookup_failure(e, name, cause)?,
-                });
-            }
+        if !super::bootstrap::owns(&owner) && (boot || !archive::load_if_present(e, &owner)?) {
+            let cause = throwable::class_not_found(e, &binary)?;
+            return Err(Error::UncaughtJavaException {
+                object: throwable::lookup_failure(e, name, cause)?,
+            });
         }
     }
     let target = load_class(e, loader, name)?;
-    if !internal.starts_with('[') {
+    if initialize && !internal.starts_with('[') {
         classes::initialize_engine(e, &internal, e.current_tid)?;
     }
     Ok(target)

@@ -28,6 +28,36 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    private static int initialized;
+    public static final class LazyTarget {
+        static { initialized++; }
+    }
+
+    public static int explicitClassLookup(Context context) throws ClassNotFoundException {
+        ClassLoader loader = context.getClassLoader();
+        String name = "org.droidvm.lifecycle.ProbeApp$LazyTarget";
+        Class<?> loaded = Class.forName(name, false, loader);
+        if (initialized != 0 || loaded.getClassLoader() != loader) return 1;
+        Class.forName("[Lorg.droidvm.lifecycle.ProbeApp$LazyTarget;", true, loader);
+        if (initialized != 0) return 2;
+        try {
+            Class.forName(name, true, null);
+            return 3;
+        } catch (ClassNotFoundException expected) {
+            if (initialized != 0) return 4;
+        }
+        if (Class.forName("java.lang.String", false, null) != String.class) return 5;
+        try {
+            Class.forName("absent.example.Missing", false, loader);
+            return 6;
+        } catch (ClassNotFoundException expected) {
+            if (!"absent.example.Missing".equals(expected.getMessage())) return 7;
+        }
+        if (Class.forName(name, true, loader) != loaded || initialized != 1) return 8;
+        if (Class.forName(name) != loaded || initialized != 1) return 9;
+        return 0;
+    }
+
     public static ClassLoader contextLoader(Context context) throws ClassNotFoundException {
         ClassLoader loader = context.getClassLoader();
         if (loader != ProbeApp.class.getClassLoader()) return null;

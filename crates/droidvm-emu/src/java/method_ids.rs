@@ -3,6 +3,25 @@ use super::Key;
 use crate::{Engine, Error};
 fn static_android_method(e: &Engine, key: &Key) -> Result<bool, Error> {
     use super::bootstrap::{charset, environment, log, settings, text_utils};
+    if key.is_static
+        && key.class == "java/lang/Class"
+        && key.name == "forName"
+        && matches!(
+            key.descriptor.as_str(),
+            super::class_queries::EXPLICIT | super::class_queries::WITH_LOADER
+        )
+    {
+        return Ok(e.java_methods.classes.get(&key.class).is_some_and(|c| {
+            c.source.is_none()
+                && c.bootstrap_shape.is_some()
+                && c.definition.methods.iter().any(|m| {
+                    m.name == key.name
+                        && m.descriptor == key.descriptor
+                        && m.access_flags == 9
+                        && m.code.is_none()
+                })
+        }));
+    }
     Ok(key.is_static
         && (super::bytecode::synchronized_list::declared_static(
             e,

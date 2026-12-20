@@ -2056,3 +2056,19 @@ fn message_factories_preserve_payload_and_runnable_dispatch() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn explicit_class_lookup_honors_initialization_and_loader_identity() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    assert_eq!(
+        e.call_static_java(
+            CLASS,
+            "explicitClassLookup",
+            "(Landroid/content/Context;)I",
+            &[droidvm_emu::NativeArgument::Reference(app)]
+        )?,
+        NativeReturn::Int(0)
+    );
+    Ok(())
+}

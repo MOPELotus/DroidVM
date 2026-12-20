@@ -183,3 +183,25 @@ fn for_name_initializes_direct_classes_but_not_array_elements() {
         assert_eq!(e.java_instances.values[&object].class, class);
     }
 }
+
+#[test]
+fn explicit_loader_alias_initializes_and_unknown_loader_is_rejected() {
+    use super::super::bytecode::Register::{Reference, Word};
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let name = Reference(e.new_string("java.util.ArrayList").unwrap());
+    let loader = Reference(e.boot_class_loader().unwrap());
+    let unloaded =
+        super::explicit_for_name(&mut e, super::EXPLICIT, &[name, Word(0), loader]).unwrap();
+    assert_eq!(
+        e.java_methods.classes["java/util/ArrayList"].state,
+        State::Uninitialized
+    );
+    assert!(super::explicit_for_name(&mut e, super::WITH_LOADER, &[name, name]).is_err());
+    let active = super::explicit_for_name(&mut e, super::WITH_LOADER, &[name, loader]).unwrap();
+    assert_eq!(unloaded, active);
+    assert_eq!(
+        e.java_methods.classes["java/util/ArrayList"].state,
+        State::Initialized
+    );
+}

@@ -322,12 +322,17 @@ fn core_definitions(class: &str) -> Vec<Method> {
         .chain(activity_service_methods(class))
         .chain(super::bootstrap::text_utils::interface_methods(class))
         .chain(super::bootstrap::widget_listeners::definitions(class))
-        .chain((class == "java/lang/Class").then(|| Method {
-            name: "forName".into(),
-            descriptor: "(Ljava/lang/String;)Ljava/lang/Class;".into(),
-            access_flags: 9,
-            code: None,
-        }))
+        .chain(
+            super::class_queries::FOR_NAME_SIGNATURES
+                .into_iter()
+                .filter(move |_| class == "java/lang/Class")
+                .map(|desc| Method {
+                    name: "forName".into(),
+                    descriptor: desc.into(),
+                    access_flags: 9,
+                    code: None,
+                }),
+        )
         .chain((class == "java/lang/Class").then(|| Method {
             name: "isAssignableFrom".into(),
             descriptor: "(Ljava/lang/Class;)Z".into(),

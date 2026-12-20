@@ -5,6 +5,9 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
 public final class ProbePackage {
+    public static volatile int mode;
+    public static int readMode() { return mode; }
+
     public static int query(Context context) throws PackageManager.NameNotFoundException {
         PackageManager packages = context.getPackageManager();
         String name = context.getPackageName();

@@ -1921,3 +1921,22 @@ fn dex_uses_guest_security_providers() -> Result<()> {
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn host_static_write_is_visible_to_dex_without_a_setter() -> Result<()> {
+    let mut e = engine("package.apk")?;
+    let name = "org/droidvm/lifecycle/ProbePackage";
+    let value = droidvm_emu::NativeArgument::Int(42);
+    assert!(e.set_static_field(name, "mode", "I", value).is_err());
+    assert!(matches!(
+        e.call_static_java(name, "readMode", "()I", &[])?,
+        NativeReturn::Int(0)
+    ));
+    e.set_static_field(name, "mode", "I", value)?;
+    assert!(matches!(
+        e.call_static_java(name, "readMode", "()I", &[])?,
+        NativeReturn::Int(42)
+    ));
+    Ok(())
+}

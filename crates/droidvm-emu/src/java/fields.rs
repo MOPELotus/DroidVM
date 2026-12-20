@@ -1,4 +1,5 @@
 //! DEX field access. Resolve before checking the opcode and caller.
+mod host;
 mod search;
 use super::values::Value;
 use crate::{Engine, Error};
@@ -276,7 +277,7 @@ mod tests {
     use super::super::classes::State;
     use super::*;
     use droidvm_apk::dex::{Class, Field, InitialValue};
-    fn field(name: &str, descriptor: &str, flags: u32, seed: InitialValue) -> Field {
+    pub(super) fn field(name: &str, descriptor: &str, flags: u32, seed: InitialValue) -> Field {
         Field {
             name: name.into(),
             descriptor: descriptor.into(),

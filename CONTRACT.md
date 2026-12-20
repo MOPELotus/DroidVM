@@ -402,6 +402,8 @@ Engine::allocate_native_argument(class: &str, allow_abstract: bool) -> Result<u6
 - 反射 `Method.invoke` 抛出的目标异常必须包成 `InvocationTargetException`，
   不得泄漏目标自身类型给调用方的 catch。
 
+`Engine::set_static_field(class, name, descriptor, value: NativeArgument)` 仅允许已附加且无待处理异常的线程写入已初始化的公开应用类直接声明的 public static 非 final 字段。类名使用内部名，字段描述符必须精确匹配，引用必须可赋值。写入不会触发类初始化或创建字段。
+
 ### 3.3 宿主回调（显式注册）
 
 ```rust

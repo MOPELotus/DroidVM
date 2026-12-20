@@ -294,17 +294,21 @@ fn declared_members_exclude_inheritance_and_do_not_initialize_classes() {
     install(&mut e, "test/P", "java/lang/Object", &[], 1, Some(9));
     install(&mut e, "test/C", "test/P", &[], 1, Some(2));
     let child = e.intern_class("test/C").unwrap();
-    let fields = declared_members(&mut e, child, false).unwrap();
+    let fields = declared_members(&mut e, child, Members::Fields).unwrap();
     assert_eq!(arrays::length(&e, fields).unwrap(), 1);
     let field = arrays::get_reference(&e, fields, 0).unwrap();
     assert_eq!(e.java_methods.reflected_fields[&field].owner, "test/C");
-    let ctors = declared_members(&mut e, child, true).unwrap();
+    let ctors = declared_members(&mut e, child, Members::Constructors).unwrap();
     assert_eq!(arrays::length(&e, ctors).unwrap(), 0);
     assert_eq!(e.java_methods.classes["test/C"].state, State::Uninitialized);
     let object = e.intern_class("java/lang/Object").unwrap();
     let primitive = types::resolve(&mut e, "test/C", "I").unwrap();
     let array = types::resolve(&mut e, "test/C", "[Ltest/C;").unwrap();
-    for constructors in [false, true] {
+    for constructors in [
+        Members::Fields,
+        Members::Constructors,
+        Members::PublicConstructors,
+    ] {
         assert!(matches!(
             declared_members(&mut e, object, constructors),
             Err(Error::JavaLinkingUnavailable(_))

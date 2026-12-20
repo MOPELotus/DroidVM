@@ -996,6 +996,8 @@ fn reflection_call(
             | "getName"
             | "getClassLoader"
             | "loadClass"
+            | "getConstructor"
+            | "getConstructors"
             | "getDeclaredConstructor"
             | "getDeclaredConstructors"
             | "getDeclaredFields"
@@ -1029,12 +1031,14 @@ fn reflection_call(
                 ("getClass", []) => crate::java::object_class(e, receiver)?,
                 ("getName", []) => crate::java::class_queries::binary_name(e, receiver)?,
                 ("getClassLoader", []) => crate::java::class_queries::class_loader(e, receiver)?,
-                ("getDeclaredConstructors" | "getDeclaredFields", []) => {
-                    crate::java::class_queries::reflection::declared_members(
-                        e,
-                        receiver,
-                        target.name == "getDeclaredConstructors",
-                    )?
+                ("getDeclaredConstructors" | "getConstructors" | "getDeclaredFields", []) => {
+                    use crate::java::class_queries::reflection::{declared_members, Members};
+                    let kind = match target.name.as_str() {
+                        "getConstructors" => Members::PublicConstructors,
+                        "getDeclaredConstructors" => Members::Constructors,
+                        _ => Members::Fields,
+                    };
+                    declared_members(e, receiver, kind)?
                 }
                 ("getField" | "getDeclaredField", [name]) => {
                     let lookup = if target.name == "getField" {
@@ -1057,12 +1061,13 @@ fn reflection_call(
                         reflection_reference(params)?,
                     )?
                 }
-                ("getDeclaredConstructor", [parameters]) => {
-                    crate::java::class_queries::declared_constructor(
-                        e,
-                        receiver,
-                        reflection_reference(parameters)?,
-                    )?
+                ("getConstructor" | "getDeclaredConstructor", [parameters]) => {
+                    let lookup = if target.name == "getConstructor" {
+                        crate::java::class_queries::reflection::public_constructor
+                    } else {
+                        crate::java::class_queries::declared_constructor
+                    };
+                    lookup(e, receiver, reflection_reference(parameters)?)?
                 }
                 ("loadClass", [Reference(name)]) => {
                     crate::java::class_queries::load_class(e, receiver, *name)?

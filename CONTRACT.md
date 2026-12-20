@@ -909,6 +909,7 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 `android.text.InputFilter` 和 `android.text.Spanned` 按接口声明参与解析。抽象方法须由实际接收者实现。
 
 `Class.getDeclaredFields` 和 `getDeclaredConstructors` 返回本类 DEX 声明的新数组，包含非公开成员，查询不初始化目标类。
+`getConstructor` 与 `getConstructors` 仅匹配本类 DEX 公开构造器，不继承父类或接口声明。单项查找按参数类型精确匹配，缺失时抛 `NoSuchMethodException`。
 `getMethod` 先查公开类方法，再按接口层次查找，方法句柄记录实际声明类。
 
 应用类的 `getDeclaredField` 只查本类，包含非公开声明。每个 Field 的访问标记独立。

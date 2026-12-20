@@ -190,7 +190,17 @@ fn jni_declared_members_have_fresh_typed_arrays_and_independent_access() {
     let (mut e, _, _) = throwing(true);
     let class = e.intern_class("java/lang/Class").unwrap();
     let child = e.intern_class(CHILD).unwrap();
+    let id = lookup(
+        &mut e,
+        class,
+        "getConstructor",
+        "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;",
+    );
+    let handle = call(&mut e, 34, &[child, id, 0]);
+    let public = jni::resolve_reference(&e, handle).unwrap();
+    reflection::set_access(&mut e, public, true).unwrap();
     for (query, component, count) in [
+        ("getConstructors", "[Ljava/lang/reflect/Constructor;", 1),
         (
             "getDeclaredConstructors",
             "[Ljava/lang/reflect/Constructor;",

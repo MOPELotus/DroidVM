@@ -235,12 +235,16 @@ pub(super) fn class_query_declared(
         ("java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;")
         | ("java/lang/Class", "getName", "()Ljava/lang/String;")
         | ("java/lang/Class", "isPrimitive", "()Z")
-        | ("java/lang/Class", "getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;")
+        | (
+            "java/lang/Class",
+            "getDeclaredConstructors" | "getConstructors",
+            "()[Ljava/lang/reflect/Constructor;",
+        )
         | ("java/lang/Class", "getDeclaredFields", "()[Ljava/lang/reflect/Field;")
         | ("java/lang/Class", "isAssignableFrom", "(Ljava/lang/Class;)Z")
         | (
             "java/lang/Class",
-            "getDeclaredConstructor",
+            "getDeclaredConstructor" | "getConstructor",
             "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;",
         )
         | (

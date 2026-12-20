@@ -63,6 +63,14 @@ pub(in crate::java) fn declared_constructor(
     lookup(e, mirror, params, None, false)
 }
 
+pub(in crate::java) fn public_constructor(
+    e: &mut Engine,
+    mirror: u64,
+    params: u64,
+) -> Result<u64, Error> {
+    lookup(e, mirror, params, None, true)
+}
+
 pub(in crate::java) fn declared_method(
     e: &mut Engine,
     mirror: u64,
@@ -165,7 +173,8 @@ fn lookup(
         return missing(e, &message);
     }
     let owner = classes::name(&ty)?;
-    let (owner, mirror, ty) = if public {
+    // Only methods participate in inherited lookup. Constructors belong to one class.
+    let (owner, mirror, ty) = if public && method_name.is_some() {
         let Some(owner) = public_owner(e, owner, requested, &parameters)? else {
             return missing(e, &message);
         };
@@ -263,14 +272,22 @@ fn executable(
     })
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::java) enum Members {
+    Fields,
+    Constructors,
+    PublicConstructors,
+}
+
 // Android Class returns a fresh typed array and fresh access overrides on each
 // call. Never expose the partial fields or constructors of a bootstrap shape.
 pub(in crate::java) fn declared_members(
     e: &mut Engine,
     mirror: u64,
-    constructors: bool,
+    kind: Members,
 ) -> Result<u64, Error> {
     let ty = descriptor(e, mirror)?;
+    let constructors = kind != Members::Fields;
     let component = if constructors {
         "[Ljava/lang/reflect/Constructor;"
     } else {
@@ -289,7 +306,9 @@ pub(in crate::java) fn declared_members(
     let definition = class.definition.clone();
     let mut members = Vec::new();
     if constructors {
-        for method in definition.methods.iter().filter(|m| m.name == "<init>") {
+        for method in definition.methods.iter().filter(|m| {
+            m.name == "<init>" && (kind != Members::PublicConstructors || m.access_flags & 1 != 0)
+        }) {
             members.push(executable(e, mirror, owner.clone(), ty.clone(), method)?);
         }
     } else {

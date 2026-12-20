@@ -52,9 +52,40 @@ public final class StartupProbe extends Application {
         return 0;
     }
 
+    public static class Parent {
+        public Parent() {}
+        public Parent(String value) {}
+    }
+
+    public static final class Child extends Parent {
+        public Child() {}
+        private Child(int number) {}
+        protected Child(Context base) {}
+    }
+
+    private static void publicConstructors() throws ReflectiveOperationException {
+        Class<Child> type = Child.class;
+        if (type.getConstructors().length != 1 || type.getDeclaredConstructors().length != 3)
+            throw new IllegalStateException("constructor visibility");
+        for (Class<?> arg : new Class<?>[]{String.class, int.class, Context.class}) {
+            try {
+                type.getConstructor(arg);
+                throw new IllegalStateException("inherited or nonpublic constructor");
+            } catch (NoSuchMethodException expected) {}
+        }
+        type.getDeclaredConstructor(Context.class);
+        java.lang.reflect.Constructor<Child> first = type.getConstructor();
+        first.setAccessible(true);
+        if (type.getConstructor().isAccessible() || type.getConstructors()[0].isAccessible())
+            throw new IllegalStateException("shared constructor access");
+        if (!(first.newInstance() instanceof Child))
+            throw new IllegalStateException("wrong constructed class");
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         try {
+            publicConstructors();
             Field[] fields = StartupProbe.class.getDeclaredFields();
             if (fields.length != 2 || StartupProbe.class.getDeclaredConstructors().length != 2) {
                 throw new IllegalStateException("unexpected declared members");

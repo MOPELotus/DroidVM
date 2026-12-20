@@ -117,6 +117,16 @@ impl Element {
 }
 
 pub(super) fn convert(e: &mut Engine, trace: u64) -> Result<u64, Error> {
+    let frames = resolve_trace(e, trace)?;
+    let result = arrays::allocate(e, THROWABLE, STACK, frames.len() as i32)?;
+    for (index, frame) in frames.into_iter().enumerate() {
+        let object = frame.allocate(e)?;
+        arrays::put_reference(e, result, index as i32, object)?;
+    }
+    Ok(result)
+}
+
+pub(super) fn resolve_trace(e: &Engine, trace: u64) -> Result<Vec<Element>, Error> {
     let depth = arrays::length(e, trace)?
         .checked_sub(1)
         .filter(|n| *n <= 128)
@@ -126,7 +136,7 @@ pub(super) fn convert(e: &mut Engine, trace: u64) -> Result<u64, Error> {
         return Err(unsupported());
     }
     let depth = depth as i32;
-    let result = arrays::allocate(e, THROWABLE, STACK, depth)?;
+    let mut frames = Vec::new();
     for index in 0..depth {
         let slot = |i| -> Result<u64, Error> {
             let bytes = arrays::element(e, data, i)?.1;
@@ -136,10 +146,9 @@ pub(super) fn convert(e: &mut Engine, trace: u64) -> Result<u64, Error> {
         };
         let mirror = arrays::get_reference(e, trace, index + 1)?;
         let frame = Element::resolve(e, slot(index)?, slot(depth + index)?, mirror)?;
-        let object = frame.allocate(e)?;
-        arrays::put_reference(e, result, index, object)?;
+        frames.push(frame);
     }
-    Ok(result)
+    Ok(frames)
 }
 
 pub(super) fn append(
@@ -158,6 +167,11 @@ pub(super) fn append(
     let frames = (0..count)
         .map(|i| Element::read(e, arrays::get_reference(e, stack, i)?))
         .collect::<Result<Vec<_>, Error>>()?;
+    append_frames(&frames, enclosing, text);
+    Ok(frames)
+}
+
+pub(super) fn append_frames(frames: &[Element], enclosing: &[Element], text: &mut String) {
     let common = frames
         .iter()
         .rev()
@@ -179,5 +193,4 @@ pub(super) fn append(
     if common > 0 {
         writeln!(text, "\t... {common} more").unwrap();
     }
-    Ok(frames)
 }

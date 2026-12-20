@@ -28,6 +28,8 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public final class ProbeApp extends Application implements Application.ActivityLifecycleCallbacks, IInterface {
+    public static boolean failOnCreate;
+    private static void failStartup() { throw new IllegalStateException("startup probe"); }
     private static int initialized;
     public static final class LazyTarget {
         static { initialized++; }
@@ -211,6 +213,7 @@ public final class ProbeApp extends Application implements Application.ActivityL
     @Override
     public void onCreate() {
         super.onCreate();
+        if (failOnCreate) failStartup();
         if (getApplicationContext() != this) {
             throw new IllegalStateException("wrong application identity");
         }

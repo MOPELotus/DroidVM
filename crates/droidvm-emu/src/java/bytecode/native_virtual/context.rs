@@ -121,7 +121,8 @@ impl Engine {
             apply(self, app, &args[1..], true)?
         } else {
             let frame = super::resolved_frame(self, owner, index, &args)?;
-            super::super::execute_entry(frame, Some(self))?
+            super::super::execute_entry(frame, Some(self))
+                .map_err(|err| self.report_java_exception(err))?
         };
         if !matches!(result, Returned::Void) {
             return Err(Error::InvalidJavaMethod(

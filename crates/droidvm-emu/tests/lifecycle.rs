@@ -2072,3 +2072,32 @@ fn explicit_class_lookup_honors_initialization_and_loader_identity() -> Result<(
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn uncaught_startup_exception_keeps_pending_identity_and_trace() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    e.set_static_field(
+        CLASS,
+        "failOnCreate",
+        "Z",
+        droidvm_emu::NativeArgument::Boolean(true),
+    )?;
+    let err = e.call_application_on_create(app).unwrap_err();
+    let text = err.to_string();
+    assert!(
+        text.contains("java/lang/IllegalStateException: startup probe"),
+        "{text}"
+    );
+    assert!(
+        text.contains("failStartup") && text.contains("onCreate"),
+        "{text}"
+    );
+    let object = err.uncaught_java_object().unwrap();
+    assert!(text.contains(&format!("0x{object:x}")));
+    assert_eq!(
+        e.pending_exception_class(),
+        Some("java/lang/IllegalStateException")
+    );
+    Ok(())
+}

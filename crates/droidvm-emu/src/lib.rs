@@ -219,6 +219,14 @@ pub enum Error {
     InvalidJavaType(String),
     #[error("uncaught Java exception (VM object {object:#x})")]
     UncaughtJavaException { object: u64 },
+    #[error("uncaught Java exception: {summary} (VM object {object:#x}){trace}")]
+    JavaExceptionReport {
+        object: u64,
+        summary: String,
+        trace: String,
+        #[source]
+        source: Box<Error>,
+    },
     #[error(
         "{source} (failed to unwind {failed} DEX monitor entries, first at {object:#x}: {cleanup})"
     )]

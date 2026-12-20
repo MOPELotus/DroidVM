@@ -275,7 +275,7 @@ impl Engine {
     /// Nothing is written around the bytecode: the guest method performs its
     /// own `sput-object` under the same access rules it would have on a device.
     ///
-    /// A guest exception is returned as [`Error::UncaughtJavaException`] and
+    /// A guest exception is returned as an error with [`Error::uncaught_java_object`] and
     /// stays pending, exactly like a direct JNI call from an attached thread.
     pub fn call_static_java(
         &mut self,
@@ -310,7 +310,8 @@ impl Engine {
         // Link through the ordinary static resolution, so access control and
         // the declaration search are the guest's, not the host's.
         let owner = super::linking::static_method(self, class, &target)?;
-        classes::initialize_engine(self, &owner, self.current_tid)?;
+        classes::initialize_engine(self, &owner, self.current_tid)
+            .map_err(|err| self.report_java_exception(err))?;
         let entry = &self.java_methods.classes[&owner];
         let source = entry
             .source
@@ -328,7 +329,8 @@ impl Engine {
                 invalid("java argument differs from the declared parameter type")
             })?);
         }
-        let returned = super::bytecode::host_static_invoke(self, owner, index, source, &registers)?;
+        let returned = super::bytecode::host_static_invoke(self, owner, index, source, &registers)
+            .map_err(|err| self.report_java_exception(err))?;
         decode_java_return(signature.result.as_ref(), returned)
     }
 
@@ -344,7 +346,7 @@ impl Engine {
     /// unconstructed one is rejected rather than silently accepted, because the
     /// body may read fields a constructor would have set.
     ///
-    /// A guest exception is returned as [`Error::UncaughtJavaException`] and
+    /// A guest exception is returned as an error with [`Error::uncaught_java_object`] and
     /// stays pending, exactly like a direct JNI call from an attached thread.
     pub fn call_instance_java(
         &mut self,
@@ -402,7 +404,8 @@ impl Engine {
                 invalid("java argument differs from the declared parameter type")
             })?);
         }
-        let returned = super::bytecode::host_instance_invoke(self, class, &target, &registers)?;
+        let returned = super::bytecode::host_instance_invoke(self, class, &target, &registers)
+            .map_err(|err| self.report_java_exception(err))?;
         decode_java_return(signature.result.as_ref(), returned)
     }
 
@@ -457,7 +460,7 @@ impl Engine {
     /// native. A static method takes `None` and initializes its class first; an
     /// instance method takes a constructed receiver of the declaring class.
     ///
-    /// A guest exception is returned as [`Error::UncaughtJavaException`] and
+    /// A guest exception is returned as an error with [`Error::uncaught_java_object`] and
     /// stays pending, exactly like a direct JNI call from an attached thread.
     pub fn call_bound_native(
         &mut self,
@@ -513,7 +516,8 @@ impl Engine {
             }
             id
         } else {
-            classes::initialize_engine(self, class, self.current_tid)?;
+            classes::initialize_engine(self, class, self.current_tid)
+                .map_err(|err| self.report_java_exception(err))?;
             self.intern_class(class)?
         };
         jni::install_jvm(self)?;
@@ -537,7 +541,7 @@ impl Engine {
             Ok(())
         });
         let restore = self.uc.reg_write(RegisterARM64::SP, sp);
-        result?;
+        result.map_err(|err| self.report_java_exception(err))?;
         restore?;
         returned.ok_or_else(|| invalid("native entry produced no result"))
     }

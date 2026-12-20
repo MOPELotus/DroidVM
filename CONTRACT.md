@@ -397,8 +397,9 @@ Engine::allocate_native_argument(class: &str, allow_abstract: bool) -> Result<u6
 - `call_static_java` / `call_instance_java` 只接受应用类，引导类被拒。
 - 参数个数、类型必须与描述符精确匹配。不符则报错，不做隐式转换。
 - 返回值形状必须与声明一致。不符则报错，**不强制转换**。
-- 客体异常以 `Error::UncaughtJavaException { object }` 返回并保持 pending，
-  与附着线程的直接 JNI 调用一致。
+- 宿主方法调用与 Application attach/onCreate 入口对逃逸异常返回 `Error::JavaExceptionReport`，
+  保留原异常为 source 和既有 JNI pending 语义。只读提取实际类名、可用的 detailMessage 与栈，
+  不执行客体覆盖的 getMessage。对象不可读时保留原错误。统一使用 `Error::uncaught_java_object()` 获取身份。
 - 反射 `Method.invoke` 抛出的目标异常必须包成 `InvocationTargetException`，
   不得泄漏目标自身类型给调用方的 catch。
 
@@ -964,6 +965,7 @@ NativeBindingUnavailable { class, method, descriptor, is_static }
 
 // 客体异常
 UncaughtJavaException { object: u64 }
+JavaExceptionReport { object: u64, summary: String, trace: String, source: Box<Error> }
 ```
 
 ---

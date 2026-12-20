@@ -476,7 +476,11 @@ fn application_attach_dispatches_override_before_storing_package() {
         let result = e.attach_application_context(app, ctx);
         if fail {
             assert!(
-                matches!(result, Err(Error::UncaughtJavaException { .. })),
+                result
+                    .as_ref()
+                    .unwrap_err()
+                    .uncaught_java_object()
+                    .is_some(),
                 "{result:?}"
             );
         } else {
@@ -787,9 +791,9 @@ fn application_on_create_dispatches_inherited_dex_override_and_preserves_throw()
             Some(Arc::new(bootstrap_method_source(APP, "onCreate", "V", "V")));
         let result = e.call_application_on_create(app);
         if fail {
-            let Err(Error::UncaughtJavaException { object }) = result else {
-                panic!("{result:?}")
-            };
+            let err = result.unwrap_err();
+            let object = err.uncaught_java_object().unwrap();
+            assert!(err.to_string().contains("java/lang/NullPointerException"));
             assert_eq!(
                 e.java_instances.values[&object].class,
                 "java/lang/NullPointerException"

@@ -1,5 +1,5 @@
 //! Android 16 libcore Throwable.toString, printStackTrace and getOurStackTrace.
-//! Only pinned Throwable subclasses are supported. Output stays in the guest.
+//! Only pinned Throwable subclasses are supported. Guest printing and read-only host diagnostics are separate.
 mod elements;
 
 pub(in crate::java) fn current_thread_trace(e: &mut crate::Engine) -> Result<u64, crate::Error> {
@@ -167,6 +167,66 @@ fn materialize_trace(e: &mut Engine, object: u64) -> Result<u64, Error> {
     store(e, object, "stackTrace", STACK, materialized)?;
     store(e, object, "backtrace", "Ljava/lang/Object;", 0)?;
     Ok(materialized)
+}
+
+impl Error {
+    /// Identity of a Java exception, with or without a host diagnostic.
+    pub fn uncaught_java_object(&self) -> Option<u64> {
+        match self {
+            Self::UncaughtJavaException { object } | Self::JavaExceptionReport { object, .. } => {
+                Some(*object)
+            }
+            _ => None,
+        }
+    }
+}
+
+impl Engine {
+    // Snapshot only at host boundaries. Never reenter guest code or consume a pending exception.
+    pub(in crate::java) fn report_java_exception(&self, error: Error) -> Error {
+        use crate::java::values::Value;
+        let Error::UncaughtJavaException { object } = error else {
+            return error;
+        };
+        let Some(instance) = self.java_instances.values.get(&object) else {
+            return error;
+        };
+        let reference = |name: &str, descriptor: &str| match instance.fields.get(&(
+            THROWABLE.into(),
+            name.into(),
+            descriptor.into(),
+        )) {
+            Some(Value::Reference(id)) => *id,
+            _ => 0,
+        };
+        let mut summary = instance.class.clone();
+        let message = reference("detailMessage", "Ljava/lang/String;");
+        if message != 0 {
+            if let Ok(units) = crate::strings::contents(self, message) {
+                summary.push_str(": ");
+                summary.push_str(&String::from_utf16_lossy(&units));
+            }
+        }
+        let mut trace = String::new();
+        let raw = reference("backtrace", "Ljava/lang/Object;");
+        if raw != 0 {
+            if let Ok(frames) = elements::resolve_trace(self, raw) {
+                elements::append_frames(&frames, &[], &mut trace);
+            }
+        } else {
+            let _ = elements::append(self, reference("stackTrace", STACK), &[], &mut trace);
+        }
+        if !trace.is_empty() {
+            trace.pop();
+            trace.insert(0, '\n');
+        }
+        Error::JavaExceptionReport {
+            object,
+            summary,
+            trace,
+            source: Box::new(error),
+        }
+    }
 }
 
 #[cfg(test)]

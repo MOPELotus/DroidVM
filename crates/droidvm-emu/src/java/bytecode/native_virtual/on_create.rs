@@ -82,7 +82,7 @@ impl Engine {
             )),
             Err(Error::UncaughtJavaException { object }) => {
                 jni::raise(self, object)?;
-                Err(Error::UncaughtJavaException { object })
+                Err(self.report_java_exception(Error::UncaughtJavaException { object }))
             }
             Err(error) => Err(error),
         }

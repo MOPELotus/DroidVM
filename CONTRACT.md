@@ -807,6 +807,8 @@ SQLiteDatabaseConfiguration 使用客体默认语言，独立分配集合，并�
 `broadcast::receiver_flags` 对已校验调用方按框架受保护动作、系统包补充声明、兼容性变更和接收器状态计算注册标志。缺少动作保护信息时指出对应索引。此函数不注册接收器。
 
 DEX 可调用 `Intent()` 和 `Intent(String)` 创建空 Intent 或设置已驻留的动作名。
+`Intent.putExtra` 支持 String、int、long、boolean、byte[]、String[]、int[]、long[]、boolean[]，返回原 Intent。对应的 getXxxExtra 与 Bundle 的 putXxx/getXxx 使用同一套类型规则。第一次写入创建 Bundle，重复键覆盖原值，缺键返回调用方默认值或 null。
+`getExtras()` 无内容容器时返回 null，否则返回 Bundle 浅副本。副本有自己的键值表，数组等引用保留原对象。支持直接构造 `Bundle()`，未实现跨进程 Parcel 或惰性反序列化。
 
 显式 `Intent(Context, Class)` 和 `ComponentName(Context, Class)` 使用上下文的包名与类镜像的二进制名。直接 DEX 构造不启动服务。 ComponentName 也接受包名或上下文与类名字符串，保留原字符串，空引用按重载的检查顺序抛出异常。
 

@@ -332,7 +332,11 @@ pub(in crate::java::bootstrap) fn put_string(
     value: u64,
 ) -> Result<(), Error> {
     let mut table = Table::read(e, id)?;
-    let hash = crate::strings::hash_code(e, key)?;
+    let hash = if key == 0 {
+        0
+    } else {
+        crate::strings::hash_code(e, key)?
+    };
     let index = string_index(e, &table, key, hash as i32)?;
     if index >= 0 {
         return arrays::put_reference(e, table.entries, index * 2 + 1, value);

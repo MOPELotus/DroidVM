@@ -3,7 +3,10 @@ mod keys;
 mod methods;
 use super::{array_map, class_value::store, integer, parcelling};
 use crate::java::{
-    constructors::{assign, class_value::construct},
+    constructors::{
+        assign,
+        class_value::{construct, construct_on},
+    },
     fields::Operand,
     values::Value,
 };
@@ -23,7 +26,14 @@ fn backing(e: &Engine, id: u64) -> Result<u64, Error> {
 }
 
 fn create(e: &mut Engine) -> Result<u64, Error> {
-    construct(e, &[BASE, OWNER], |e, id, owner| {
+    construct_bundle(e, None)
+}
+
+pub(in crate::java) fn construct_bundle(
+    e: &mut Engine,
+    receiver: Option<u64>,
+) -> Result<u64, Error> {
+    construct_on(e, &[BASE, OWNER], receiver, |e, id, owner| {
         if owner == BASE {
             assign(e, id, BASE, "mOwnsLazyValues", "Z", Value::Boolean(true))?;
             let map = array_map::create(e, 0)?;

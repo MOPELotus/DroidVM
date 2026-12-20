@@ -2001,3 +2001,14 @@ fn reflected_context_fields_obey_the_android_member_list() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn intent_extras_share_values_but_copy_the_bundle_map() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    assert_eq!(
+        e.call_static_java(CLASS, "intentExtras", "()I", &[])?,
+        NativeReturn::Int(0)
+    );
+    Ok(())
+}

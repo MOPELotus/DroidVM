@@ -657,6 +657,10 @@ impl<'a> Frame<'a> {
         receiver: u64,
         registers: &[usize],
     ) -> Result<bool, Error> {
+        if owner == "android/os/Bundle" && target.descriptor == "()V" {
+            super::bootstrap::bundle::construct_bundle(engine, Some(receiver))?;
+            return Ok(true);
+        }
         if owner == super::bootstrap::binder::OWNER
             && matches!(target.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
         {

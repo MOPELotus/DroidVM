@@ -404,6 +404,48 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return published;
     }
 
+    public static int intentExtras() {
+        android.content.Intent intent = new android.content.Intent();
+        long wide = -4294967301L;
+        if (intent.getExtras() != null || intent.getIntExtra("i", -7) != -7
+                || intent.getLongExtra("w", wide) != wide) return 1;
+        String[] names = new String[]{"A", "B"};
+        byte[] bytes = new byte[]{-1, 2};
+        if (intent.putExtra("i", 2).putExtra("w", wide).putExtra("b", true)
+                .putExtra("s", "text").putExtra("bytes", bytes).putExtra("names", names)
+                .putExtra("i", 42) != intent) return 2;
+        if (intent.getIntExtra("i", -1) != 42 || intent.getLongExtra("w", 0) != wide
+                || !intent.getBooleanExtra("b", false) || !"text".equals(intent.getStringExtra("s"))
+                || intent.getByteArrayExtra("bytes") != bytes
+                || intent.getStringArrayExtra("names") != names) return 3;
+        android.os.Bundle copy = intent.getExtras();
+        if (copy.getByteArray("bytes") != bytes || copy.getStringArray("names") != names
+                || !copy.getBoolean("b") || copy.getLong("w") != wide) return 4;
+        copy.putInt("i", 3);
+        copy.putString("s", null);
+        if (copy.getInt("i") != 3 || copy.getString("s") != null
+                || intent.getIntExtra("i", 0) != 42 || intent.getStringExtra("s") == null) return 5;
+        android.os.Bundle fresh = new android.os.Bundle();
+        fresh.putByteArray("bytes", bytes);
+        fresh.putStringArray("names", names);
+        fresh.putLong("w", wide);
+        fresh.putBoolean("b", true);
+        fresh.putString(null, "null-key");
+        if (!fresh.getBoolean("b", false) || fresh.getLong("w", 0) != wide
+                || fresh.getByteArray("bytes") != bytes || fresh.getStringArray("names") != names
+                || !"null-key".equals(fresh.getString(null))) return 6;
+        int[] ints = new int[2];
+        long[] longs = new long[1];
+        boolean[] flags = new boolean[3];
+        intent.putExtra("ints", ints).putExtra("longs", longs).putExtra("flags", flags);
+        if (intent.getIntArrayExtra("ints") != ints || intent.getLongArrayExtra("longs") != longs
+                || intent.getBooleanArrayExtra("flags") != flags) return 7;
+        intent.putExtra("s", (String) null);
+        if (intent.getStringExtra("s") != null || intent.getExtras().getString("s") != null) return 8;
+        if (intent.getIntExtra("w", -4) != -4 || intent.getLongExtra("i", wide) != wide) return 9;
+        return 0;
+    }
+
     public int reflectedContextFields() throws ReflectiveOperationException {
         Context base = super.getBaseContext();
         Class<?> type = base.getClass();

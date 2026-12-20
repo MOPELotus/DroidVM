@@ -1,4 +1,5 @@
 //! Android 16 BaseBundle.java:810–812, 1147–1173, 1306–1331, 1444–1469.
+mod extras;
 use super::{array_map, backing, keys, Value, BASE, OWNER};
 use crate::java::{
     bootstrap::log,
@@ -30,12 +31,15 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
         keys::ITER => &[("hasNext", "()Z"), ("next", "()Ljava/lang/Object;")],
         _ => &[],
     };
-    entries.iter().map(|(name, ty)| Method {
-        name: (*name).into(),
-        descriptor: (*ty).into(),
-        access_flags: 1,
-        code: None,
-    })
+    entries
+        .iter()
+        .chain(extras::methods(owner))
+        .map(|(name, ty)| Method {
+            name: (*name).into(),
+            descriptor: (*ty).into(),
+            access_flags: 1,
+            code: None,
+        })
 }
 
 fn invalid() -> Error {
@@ -57,7 +61,9 @@ fn type_warning(
     expected: &str,
     default: &str,
 ) -> Result<(), Error> {
-    let name = if strings::is_string(e, value) {
+    let name = if let Some(array) = crate::java::arrays::descriptor(e, value) {
+        array.replace('/', ".")
+    } else if strings::is_string(e, value) {
         "java.lang.String".to_owned()
     } else {
         e.java_instances
@@ -158,6 +164,14 @@ pub(in crate::java) fn invoke(
     opcode: u8,
 ) -> Result<Option<Returned>, Error> {
     let (implementation, dispatch) = match target.owner.as_str() {
+        "Landroid/content/Intent;" => (extras::INTENT, Dispatch::Virtual),
+        "Landroid/os/Bundle;"
+            if extras::methods(OWNER)
+                .iter()
+                .any(|(n, d)| *n == target.name && *d == target.descriptor) =>
+        {
+            (OWNER, Dispatch::Virtual)
+        }
         "Landroid/os/BaseBundle;" | "Landroid/os/Bundle;" => (BASE, Dispatch::Virtual),
         "Ljava/util/Set;" => (keys::KEYS, Dispatch::Interface),
         "Ljava/util/Iterator;" => (keys::ITER, Dispatch::Interface),
@@ -168,7 +182,7 @@ pub(in crate::java) fn invoke(
     {
         return Ok(None);
     }
-    if implementation != BASE
+    if matches!(implementation, keys::KEYS | keys::ITER)
         && e.java_instances
             .values
             .get(&id)
@@ -201,6 +215,12 @@ pub(in crate::java) fn invoke(
         || method.code.is_some()
     {
         return Err(invalid());
+    }
+    if extras::methods(implementation)
+        .iter()
+        .any(|(n, d)| *n == target.name && *d == target.descriptor)
+    {
+        return extras::invoke(e, id, target, args, implementation == extras::INTENT).map(Some);
     }
     let result = match (implementation, target.name.as_str(), args) {
         (BASE, "getInt", [key]) => {

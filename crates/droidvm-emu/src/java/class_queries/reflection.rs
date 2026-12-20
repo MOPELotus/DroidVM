@@ -1,5 +1,6 @@
 //! Android 16 Class.getConstructor0 and ART mirror/executable.cc:25–38.
 //! Unique declarations from the single DEX loader and pinned bootstrap methods.
+mod policy;
 use super::{descriptor, invalid, Engine, Error};
 use crate::java::{
     arrays, classes,
@@ -589,7 +590,10 @@ fn field_search(
     }
     crate::java::archive::ensure_loaded(e, owner)?;
     let class = &e.java_methods.classes[owner];
-    if class.source.is_none() && (declared || owner != "java/lang/Object") {
+    if class.source.is_none()
+        && class.bootstrap_shape.is_none()
+        && (declared || owner != "java/lang/Object")
+    {
         return Err(Error::JavaLinkingUnavailable(format!(
             "incomplete bootstrap field metadata/policy for {owner}"
         )));
@@ -609,6 +613,11 @@ fn field_search(
         {
             return Err(invalid("ambiguous or invalid reflected field"));
         }
+        if class.source.is_none() && !policy::visible(e, owner, name, &f.descriptor)? {
+            return Err(Error::UncaughtJavaException {
+                object: throwable::missing_field(e, name)?,
+            });
+        }
         return Ok(Some((
             crate::java::field_ids::Key {
                 owner: owner.into(),
@@ -617,6 +626,11 @@ fn field_search(
                 is_static: f.is_static,
             },
             f.access_flags,
+        )));
+    }
+    if class.source.is_none() && (declared || owner != "java/lang/Object") {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "incomplete bootstrap field metadata for {owner}.{name}"
         )));
     }
     if declared {
@@ -794,7 +808,9 @@ pub(in crate::java) fn instance_field(
             f.name == key.name && f.descriptor == key.descriptor && f.is_static == key.is_static
         })
         .ok_or_else(|| invalid("reflected field declaration disappeared"))?;
-    if class.source.is_none()
+    if (class.source.is_none()
+        && (class.bootstrap_shape.is_none()
+            || !policy::visible(e, &key.owner, &key.name, &key.descriptor)?))
         || (write.is_some() && declaration.access_flags & 16 != 0)
         || (!accessible
             && (declaration.access_flags & 1 == 0 || class.definition.access_flags & 1 == 0))

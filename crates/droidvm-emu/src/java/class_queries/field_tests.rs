@@ -362,3 +362,26 @@ fn reflected_double_boxes_preserve_raw_bits_and_accept_widened_integers() {
         Operand::Wide((-17.0f64).to_bits())
     );
 }
+
+#[test]
+fn bootstrap_field_metadata_does_not_grant_private_access_or_prove_absence() {
+    let mut e = Engine::new().unwrap();
+    for (owner, name) in [
+        ("android/app/ContextImpl", "mOuterContext"),
+        ("android/app/LoadedApk", "mActivityThread"),
+    ] {
+        let mirror = e.intern_class(owner).unwrap();
+        let member = e.new_string(name).unwrap();
+        let field = declared_field(&mut e, mirror, member).unwrap();
+        assert!(!access(&e, field).unwrap());
+        assert!(matches!(
+            instance_field(&mut e, field, 0, None),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+        let missing = e.new_string("missing").unwrap();
+        assert!(matches!(
+            declared_field(&mut e, mirror, missing),
+            Err(Error::JavaLinkingUnavailable(_))
+        ));
+    }
+}

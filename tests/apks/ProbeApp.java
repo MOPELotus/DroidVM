@@ -404,6 +404,37 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return published;
     }
 
+    public int reflectedContextFields() throws ReflectiveOperationException {
+        Context base = super.getBaseContext();
+        Class<?> type = base.getClass();
+        java.lang.reflect.Field outer = type.getDeclaredField("mOuterContext");
+        outer.setAccessible(true);
+        if (outer.get(base) != this) return 1;
+        outer.set(base, base);
+        if (outer.get(base) != base) return 2;
+        outer.set(base, this);
+        java.lang.reflect.Field main = type.getDeclaredField("mMainThread");
+        main.setAccessible(true);
+        Object thread = main.get(base);
+        java.lang.reflect.Field app = thread.getClass().getDeclaredField("mInitialApplication");
+        app.setAccessible(true);
+        if (app.get(thread) != this) return 3;
+        java.lang.reflect.Field apps = thread.getClass().getDeclaredField("mAllApplications");
+        apps.setAccessible(true);
+        if (apps.get(thread) == null) return 4;
+        try {
+            type.getDeclaredField("mAttributionSource");
+            return 5;
+        } catch (NoSuchFieldException blocked) {
+            try {
+                type.getDeclaredField("mCacheDir");
+                return 6;
+            } catch (NoSuchFieldException targetRestricted) {
+                return 0;
+            }
+        }
+    }
+
     public int reflectedPrivateFields() throws ReflectiveOperationException {
         java.lang.reflect.Field text = ProbeApp.class.getDeclaredField("attached");
         if (text.isAccessible()) return -1;

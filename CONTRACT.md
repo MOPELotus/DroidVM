@@ -919,8 +919,10 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 - `Method` 句柄不得到达构造器，`Constructor` 句柄不得到达普通方法。
 - 引导类方法按已有声明和精确参数查询，查询不触发类初始化。执行静态方法时初始化声明类，
   复用已有的静态调用实现。无 DEX 的声明不暴露虚构的 dexMethodIndex。
-- 字段反射对引导类同样受限：没有完整字段元数据时显式报
-  `incomplete bootstrap field metadata/policy for {owner}`，不猜。
+- 引导类单字段反射仅解析 profile 已声明且 Android 16 成员清单允许的签名。
+  `profiles/android-36/field-policy.py` 从校验过的官方清单提取字段策略。
+  blocked 和超过 target SDK 限制的字段按 NoSuchFieldException 处理，缺少声明或策略时显式报告未建模。
+  非公开字段仍需 setAccessible，final 字段拒绝写入。批量枚举仍要求完整元数据。
 
 ---
 

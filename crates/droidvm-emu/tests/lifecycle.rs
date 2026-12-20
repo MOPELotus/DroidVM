@@ -1990,3 +1990,14 @@ fn dex_running_processes_use_only_explicit_observations() -> Result<()> {
     assert_eq!(read(&mut e, false)?, NativeReturn::Int(0));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn reflected_context_fields_obey_the_android_member_list() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    assert_eq!(
+        e.call_instance_java(CLASS, "reflectedContextFields", "()I", app, &[])?,
+        NativeReturn::Int(0)
+    );
+    Ok(())
+}

@@ -278,10 +278,28 @@ fn target(e: &Engine, id: u64) -> Result<(&Key, bool), Error> {
 
 // AccessibleObject.java:128–163. Framework constructors are excluded by target().
 pub(in crate::java) fn set_access(e: &mut Engine, id: u64, flag: bool) -> Result<(), Error> {
-    target(e, id)?;
+    access(e, id)?;
     assign(e, id, ACCESS, "override", "Z", Value::Boolean(flag))
 }
 pub(in crate::java) fn access(e: &Engine, id: u64) -> Result<bool, Error> {
+    if e.java_methods.reflected_fields.contains_key(&id) {
+        let object = e
+            .java_instances
+            .values
+            .get(&id)
+            .filter(|o| {
+                o.class == "java/lang/reflect/Field"
+                    && o.construction == crate::java::instances::Construction::Complete
+            })
+            .ok_or_else(|| invalid("expected a reflected field"))?;
+        return match object
+            .fields
+            .get(&(ACCESS.into(), "override".into(), "Z".into()))
+        {
+            Some(Value::Boolean(flag)) => Ok(*flag),
+            _ => Err(invalid("incomplete reflected field")),
+        };
+    }
     target(e, id).map(|(_, v)| v)
 }
 
@@ -467,6 +485,7 @@ fn field_search(
     e: &mut Engine,
     owner: &str,
     name: &str,
+    declared: bool,
     active: &mut std::collections::HashSet<String>,
     visited: &mut std::collections::HashSet<String>,
 ) -> Result<Option<(crate::java::field_ids::Key, u32)>, Error> {
@@ -478,7 +497,7 @@ fn field_search(
     }
     crate::java::archive::ensure_loaded(e, owner)?;
     let class = &e.java_methods.classes[owner];
-    if class.source.is_none() && owner != "java/lang/Object" {
+    if class.source.is_none() && (declared || owner != "java/lang/Object") {
         return Err(Error::JavaLinkingUnavailable(format!(
             "incomplete bootstrap field metadata/policy for {owner}"
         )));
@@ -490,7 +509,7 @@ fn field_search(
     let mut fields = d
         .fields
         .iter()
-        .filter(|f| f.name == name && f.access_flags & 1 != 0);
+        .filter(|f| f.name == name && (declared || f.access_flags & 1 != 0));
     if let Some(f) = fields.next() {
         if fields.next().is_some()
             || f.is_static != (f.access_flags & 8 != 0)
@@ -508,19 +527,24 @@ fn field_search(
             f.access_flags,
         )));
     }
+    if declared {
+        return Ok(None);
+    }
     for interface in &d.interfaces {
         let interface = classes::name(interface)?;
         crate::java::archive::ensure_loaded(e, &interface)?;
         if e.java_methods.classes[&interface].definition.access_flags & 0x200 == 0 {
             return Err(invalid("non-interface in reflected field hierarchy"));
         }
-        if let Some(found) = field_search(e, &interface, name, active, visited)? {
+        if let Some(found) = field_search(e, &interface, name, false, active, visited)? {
             return Ok(Some(found));
         }
     }
     if d.access_flags & 0x200 == 0 {
         if let Some(parent) = &d.parent {
-            if let Some(found) = field_search(e, &classes::name(parent)?, name, active, visited)? {
+            if let Some(found) =
+                field_search(e, &classes::name(parent)?, name, false, active, visited)?
+            {
                 return Ok(Some(found));
             }
         }
@@ -531,6 +555,18 @@ fn field_search(
 }
 
 pub(in crate::java) fn public_field(e: &mut Engine, mirror: u64, name: u64) -> Result<u64, Error> {
+    lookup_field(e, mirror, name, false)
+}
+
+pub(in crate::java) fn declared_field(
+    e: &mut Engine,
+    mirror: u64,
+    name: u64,
+) -> Result<u64, Error> {
+    lookup_field(e, mirror, name, true)
+}
+
+fn lookup_field(e: &mut Engine, mirror: u64, name: u64, declared: bool) -> Result<u64, Error> {
     if name == 0 {
         return Err(Error::UncaughtJavaException {
             object: throwable::throw_null(e)?,
@@ -539,19 +575,17 @@ pub(in crate::java) fn public_field(e: &mut Engine, mirror: u64, name: u64) -> R
     let name = String::from_utf16(&crate::strings::contents(e, name)?)
         .map_err(|_| invalid("unpaired field name surrogate"))?;
     let ty = descriptor(e, mirror)?;
-    let found = if ty.starts_with('L') {
+    let found = if ty.starts_with('L') || (!declared && ty.starts_with('[')) {
+        let owner = if ty.starts_with('[') {
+            "java/lang/Object".into()
+        } else {
+            classes::name(&ty)?
+        };
         field_search(
             e,
-            &classes::name(&ty)?,
+            &owner,
             &name,
-            &mut std::collections::HashSet::new(),
-            &mut std::collections::HashSet::new(),
-        )?
-    } else if ty.starts_with('[') {
-        field_search(
-            e,
-            "java/lang/Object",
-            &name,
+            declared,
             &mut std::collections::HashSet::new(),
             &mut std::collections::HashSet::new(),
         )?

@@ -199,3 +199,50 @@ fn lookup_does_not_run_throwing_class_initializer() {
         Err(Error::UncaughtJavaException { .. })
     ));
 }
+
+#[test]
+fn declared_fields_include_nonpublic_shadows_with_independent_access() {
+    for flags in [0, 2, 4, 10] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, "test/P", "java/lang/Object", &[], 1, Some(1));
+        install(&mut e, "test/C", "test/P", &[], 1, Some(flags));
+        let mirror = e.intern_class("test/C").unwrap();
+        let name = e.new_string("value").unwrap();
+        let first = declared_field(&mut e, mirror, name).unwrap();
+        let second = declared_field(&mut e, mirror, name).unwrap();
+        let key = &e.java_methods.reflected_fields[&first];
+        assert_eq!(key.owner, "test/C");
+        assert_eq!(key.is_static, flags & 8 != 0);
+        assert!(!access(&e, first).unwrap());
+        set_access(&mut e, first, true).unwrap();
+        assert!(access(&e, first).unwrap());
+        assert!(!access(&e, second).unwrap());
+        assert_eq!(e.java_methods.classes["test/C"].state, State::Uninitialized);
+    }
+}
+
+#[test]
+fn declared_fields_never_search_ancestors_or_publish_bootstrap_internals() {
+    let mut e = Engine::new().unwrap();
+    install(&mut e, "test/I", "java/lang/Object", &[], 0x601, Some(25));
+    install(&mut e, "test/P", "java/lang/Object", &[], 1, Some(1));
+    install(&mut e, "test/C", "test/P", &["test/I"], 1, None);
+    let mirror = e.intern_class("test/C").unwrap();
+    let name = e.new_string("value").unwrap();
+    for (arg, expected) in [
+        (name, "java/lang/NoSuchFieldException"),
+        (0, "java/lang/NullPointerException"),
+    ] {
+        let Err(Error::UncaughtJavaException { object }) = declared_field(&mut e, mirror, arg)
+        else {
+            panic!("expected {expected}")
+        };
+        assert_eq!(e.java_instances.values[&object].class, expected);
+    }
+    let object = e.intern_class("java/lang/Object").unwrap();
+    let shadow = e.new_string("shadow$_klass_").unwrap();
+    assert!(matches!(
+        declared_field(&mut e, object, shadow),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+}

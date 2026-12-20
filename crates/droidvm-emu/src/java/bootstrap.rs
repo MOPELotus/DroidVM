@@ -237,9 +237,25 @@ pub(super) fn class_query_declared(
             "getDeclaredMethod" | "getMethod",
             "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;",
         )
-        | ("java/lang/Class", "getField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;")
-        | ("java/lang/reflect/Constructor" | "java/lang/reflect/Method", "setAccessible", "(Z)V")
-        | ("java/lang/reflect/Constructor" | "java/lang/reflect/Method", "isAccessible", "()Z")
+        | (
+            "java/lang/Class",
+            "getField" | "getDeclaredField",
+            "(Ljava/lang/String;)Ljava/lang/reflect/Field;",
+        )
+        | (
+            "java/lang/reflect/Constructor"
+            | "java/lang/reflect/Method"
+            | "java/lang/reflect/Field",
+            "setAccessible",
+            "(Z)V",
+        )
+        | (
+            "java/lang/reflect/Constructor"
+            | "java/lang/reflect/Method"
+            | "java/lang/reflect/Field",
+            "isAccessible",
+            "()Z",
+        )
         | (
             "java/lang/reflect/Constructor",
             "newInstance",

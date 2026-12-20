@@ -988,6 +988,7 @@ fn reflection_call(
             | "getDeclaredMethod"
             | "getMethod"
             | "getField"
+            | "getDeclaredField"
             | "isPrimitive"
             | "isAssignableFrom"
     ) {
@@ -1014,13 +1015,13 @@ fn reflection_call(
                 ("getClass", []) => crate::java::object_class(e, receiver)?,
                 ("getName", []) => crate::java::class_queries::binary_name(e, receiver)?,
                 ("getClassLoader", []) => crate::java::class_queries::class_loader(e, receiver)?,
-                ("getField", [name]) => {
-                    let name = match name {
-                        Reference(id) => *id,
-                        Word(0) => 0,
-                        _ => return Err(invalid("expected field name reference")),
+                ("getField" | "getDeclaredField", [name]) => {
+                    let lookup = if target.name == "getField" {
+                        crate::java::class_queries::reflection::public_field
+                    } else {
+                        crate::java::class_queries::reflection::declared_field
                     };
-                    crate::java::class_queries::reflection::public_field(e, receiver, name)?
+                    lookup(e, receiver, reflection_reference(name)?)?
                 }
                 ("getDeclaredMethod" | "getMethod", [name, params]) => {
                     let lookup = if target.name == "getMethod" {
@@ -1049,10 +1050,12 @@ fn reflection_call(
             return Ok(Some(Returned::Reference(id)));
         }
     }
-    // AccessibleObject.setAccessible/isAccessible are shared by both reflected
-    // executables; the resolved member kind is checked against the receiver's
-    // own class inside `reflection::target`.
-    for owner in ["java/lang/reflect/Constructor", "java/lang/reflect/Method"] {
+    // Access overrides belong to each individual reflected member.
+    for owner in [
+        "java/lang/reflect/Constructor",
+        "java/lang/reflect/Method",
+        "java/lang/reflect/Field",
+    ] {
         if target.owner != format!("L{owner};")
             || !crate::java::bootstrap::class_query_declared(
                 e,
@@ -1063,7 +1066,7 @@ fn reflection_call(
         {
             continue;
         }
-        return Ok(Some(reflected_executable(
+        return Ok(Some(reflected_member(
             e,
             owner,
             &target.name,
@@ -1074,7 +1077,7 @@ fn reflection_call(
     Ok(None)
 }
 
-fn reflected_executable(
+fn reflected_member(
     e: &mut Engine,
     owner: &str,
     name: &str,

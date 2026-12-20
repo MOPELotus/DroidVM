@@ -106,6 +106,15 @@ Java threads (up to 32) and drains guest preference writes. Check the exit
 status as well as the callback line. Activity launch and display output
 are outside this check.
 
+The optional `application_gid` sets the primary guest group independently of
+`application_uid`. The process has no set-ID transitions, so `getresuid` and
+`getresgid` each publish the configured ID in all three output slots.
+
+Set `activity_cache_index` to a free service cache slot to enable
+`getSystemService("activity")`. The manager is cached per context. Its
+construction requires IPC cache flags and does not connect to a remote
+activity service.
+
 ### Local launcher subscriptions
 
 To let an application register a `LauncherApps.Callback`, merge these

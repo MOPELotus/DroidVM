@@ -6,6 +6,17 @@ const PER_USER_RANGE: u32 = 100_000;
 const APPLICATION_IDS: std::ops::RangeInclusive<u32> = 10_000..=19_999;
 
 impl Engine {
+    /// Bind the primary group of a guest process without credential transitions.
+    pub fn configure_application_gid(&mut self, gid: u32) -> Result<(), Error> {
+        if self.application_gid.is_some() || gid == u32::MAX {
+            return Err(Error::DeviceProfile(
+                "invalid or duplicate application GID".into(),
+            ));
+        }
+        self.application_gid = Some(gid);
+        Ok(())
+    }
+
     /// Bind a regular Android application UID once for the guest process.
     pub fn configure_application_uid(&mut self, uid: u32) -> Result<(), Error> {
         if self.application_uid.is_some() {

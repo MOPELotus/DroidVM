@@ -69,6 +69,7 @@ struct Guest {
     #[serde(default)]
     filesystem_statistics: std::collections::BTreeMap<String, droidvm_emu::FilesystemStatistics>,
     application_uid: u32,
+    application_gid: Option<u32>,
     primary_storage_path: Option<String>,
     proc_version: Option<String>,
     ipc_cache_flags: Option<droidvm_emu::IpcCacheFlags>,
@@ -183,6 +184,9 @@ fn configure_guest(e: &mut Engine, g: &Guest, package: &str) -> Result<()> {
     }
     e.configure_application_uid(g.application_uid)
         .context("configure_application_uid")?;
+    if let Some(gid) = g.application_gid {
+        e.configure_application_gid(gid)?;
+    }
     if let Some(path) = &g.primary_storage_path {
         let user = e
             .application_user_id()

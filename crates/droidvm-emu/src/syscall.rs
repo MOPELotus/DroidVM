@@ -1,4 +1,5 @@
 //! Android `AArch64` bionic wrappers and Linux SVC entry. No host syscall forwarding.
+mod credentials;
 mod futex;
 mod getdents;
 mod madvise;
@@ -72,6 +73,8 @@ pub fn supports(name: &str) -> bool {
             | "getpriority"
             | "getpid"
             | "getppid"
+            | "getresuid"
+            | "getresgid"
             | "getuid"
             | "geteuid"
             | "getgid"
@@ -90,6 +93,8 @@ pub fn call(engine: &mut Engine, name: &str) -> Result<(), Error> {
         "getpriority" => 141,
         "getpid" => 172,
         "getppid" => 173,
+        "getresuid" => 148,
+        "getresgid" => 149,
         "getuid" => 174,
         "geteuid" => 175,
         "getgid" => 176,
@@ -157,9 +162,9 @@ fn dispatch(engine: &mut Engine, number: u64, base: u32, abi: Abi, site: u64) ->
         113 => return crate::clocks::query(engine, "clock_gettime", base, abi),
         114 => return crate::clocks::query(engine, "clock_getres", base, abi),
         141 => return getpriority(engine, base, abi, site),
+        148 | 149 => return credentials::publish(engine, number, base, abi),
         172 => engine.process_id,
-        // No parent or primary group is bound. Leave 173, 176 and 177
-        // to UnsupportedSyscall until the guest has those identities.
+        176 | 177 if engine.application_gid.is_some() => engine.application_gid.unwrap(),
         174 | 175 => engine
             .application_uid
             .ok_or_else(|| Error::DeviceProfile("missing application UID".into()))?,
@@ -270,10 +275,10 @@ mod tests {
         engine.set_ret(178).unwrap();
         call(&mut engine, "syscall").unwrap();
         assert_eq!(engine.reg(0).unwrap(), u64::from(engine.current_tid));
-        engine.set_ret(148).unwrap(); // getresuid
+        engine.set_ret(999).unwrap();
         assert!(matches!(
             call(&mut engine, "syscall"),
-            Err(Error::UnsupportedSyscall { number: 148, .. })
+            Err(Error::UnsupportedSyscall { number: 999, .. })
         ));
     }
 

@@ -80,6 +80,7 @@ ftruncate 与 ftruncate64 通过描述符调整可写普通文件长度，扩展
 | `configure_java_format_locale(constant)` | `Locale.getDefault(Category.FORMAT)`。只接受内建常量，未知常量报错 |
 | `configure_use_round_icon(enabled)` | 配置一次系统圆形图标策略。仅在选择会改变应用图标时必需，两个原始资源 ID 保留 |
 | `configure_application_uid(uid)` | 客体 UID |
+| `configure_application_gid(gid)` | 客体主组，与 UID 独立。当前进程无身份切换，真实、有效和保存的组 ID 相同 |
 | `configure_android_id(id)` | `Settings.System` 的 android_id |
 | `configure_primary_storage(pkg, user, path)` | 主卷路径 |
 | `configure_memory(total_kb, available_kb)` | `/proc/meminfo` |

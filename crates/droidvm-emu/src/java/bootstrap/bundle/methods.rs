@@ -115,6 +115,19 @@ fn materialized_map(e: &Engine, id: u64) -> Result<u64, Error> {
     backing(e, id)
 }
 
+// Bundle(Bundle) preserves references but gives the copy its own map.
+pub(in crate::java) fn copy_bundle(e: &mut Engine, bundle: u64) -> Result<u64, Error> {
+    let src = materialized_map(e, bundle)?;
+    let copy = e.new_empty_bundle()?;
+    let dest = materialized_map(e, copy)?;
+    array_map::copy_into_fresh(e, dest, src)?;
+    for (name, ty) in [("mClassLoader", "Ljava/lang/ClassLoader;"), ("mFlags", "I")] {
+        let value = keys::field(e, bundle, BASE, name, ty)?;
+        super::assign(e, copy, BASE, name, ty, value)?;
+    }
+    Ok(copy)
+}
+
 pub(in crate::java) fn get_int(
     e: &mut Engine,
     id: u64,

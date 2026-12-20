@@ -494,8 +494,8 @@ impl<'a> Frame<'a> {
             }
             return Ok(result);
         }
-        if target.owner == "Landroid/os/Handler;"
-            && matches!(target.name.as_str(), "handleMessage" | "dispatchMessage")
+        // D8 can name a concrete subclass even for an inherited Handler body.
+        if matches!(target.name.as_str(), "handleMessage" | "dispatchMessage")
             && target.descriptor == crate::java::bootstrap::handler::HANDLE
         {
             let result = handler_frame(engine, &self.class, &target, args, dispatch)?;

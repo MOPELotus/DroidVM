@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Message initialization and no-arg construction. Anonymous Creator name and access inferred from source. Supports two obtain overloads and checked recycling into the shared pool. Parcel operations are outside this profile.",
+  "coverage": "Android 16 Message initialization and no-arg construction. Anonymous Creator name and access inferred from source. Supports all eight public obtain overloads and checked recycling into the shared pool. Parcel operations are outside this profile.",
   "classes": [
     {
       "name": "android/os/Message",

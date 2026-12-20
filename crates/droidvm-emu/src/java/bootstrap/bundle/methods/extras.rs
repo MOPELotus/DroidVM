@@ -192,11 +192,7 @@ pub(super) fn invoke(
         if bundle == 0 {
             return Ok(Returned::Reference(0));
         }
-        let src = materialized_map(e, bundle)?;
-        let copy = e.new_empty_bundle()?;
-        let dest = materialized_map(e, copy)?;
-        array_map::copy_into_fresh(e, dest, src)?;
-        return Ok(Returned::Reference(copy));
+        return super::copy_bundle(e, bundle).map(Returned::Reference);
     }
     let (first, rest) = args.split_first().ok_or_else(invalid)?;
     let key = string(e, *first)?;

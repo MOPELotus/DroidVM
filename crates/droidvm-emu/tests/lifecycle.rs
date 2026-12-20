@@ -2040,3 +2040,19 @@ fn context_loader_matches_bound_apk_before_and_after_attachment() -> Result<()> 
     assert_eq!(check(&mut e, app)?, NativeReturn::Reference(loader));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn message_factories_preserve_payload_and_runnable_dispatch() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    assert_eq!(
+        e.call_static_java(
+            "org/droidvm/lifecycle/ProbeHandler",
+            "factories",
+            "()I",
+            &[]
+        )?,
+        NativeReturn::Int(0)
+    );
+    Ok(())
+}

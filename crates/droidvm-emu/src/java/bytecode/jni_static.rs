@@ -188,7 +188,8 @@ pub(super) fn bootstrap(
         return charset_call(e, &method.name, arguments).map(Some);
     }
     if crate::java::bootstrap::message::declared(e, class, &method.name, &method.descriptor)? {
-        return message_obtain(e, &method.descriptor, arguments).map(Some);
+        return crate::java::bootstrap::message::invoke_obtain(e, &method.descriptor, arguments)
+            .map(|id| Some(Returned::Reference(id)));
     }
     if crate::java::bootstrap::process_name::declared(e, class, &method.name, &method.descriptor)? {
         if !arguments.is_empty() {
@@ -364,28 +365,6 @@ fn looper_lookup(e: &mut Engine, name: &str, args: &[super::Register]) -> Result
         _ => return Err(invalid("unknown Looper lookup")),
     };
     Ok(Returned::Reference(id))
-}
-
-fn message_obtain(
-    e: &mut Engine,
-    descriptor: &str,
-    args: &[super::Register],
-) -> Result<Returned, Error> {
-    use super::Register::{Reference, Word};
-    use crate::java::bootstrap::message;
-    let reference = |arg: &super::Register| match arg {
-        Reference(id) => Ok(*id),
-        Word(0) => Ok(0),
-        _ => Err(invalid("expected Message.obtain reference")),
-    };
-    let args = match (descriptor, args) {
-        (message::EMPTY, []) => None,
-        (message::WITH_OBJECT, [handler, Word(what), obj]) => {
-            Some((reference(handler)?, *what as i32, reference(obj)?))
-        }
-        _ => return Err(invalid("unexpected Message.obtain arguments")),
-    };
-    message::obtain(e, args).map(Returned::Reference)
 }
 
 fn path_method(e: &mut Engine, name: &str, args: &[super::Register]) -> Result<Returned, Error> {

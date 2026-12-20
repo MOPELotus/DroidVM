@@ -492,6 +492,7 @@ postFrameCallback 和延迟版本将操作按到期时间加入动画队列，�
 
 ThreadLocalWorkSource 按客体线程存取 UID，恢复令牌时取低 32 位。
 
+`Message.obtain` 的 8 个公开重载共用消息池，支持空参数、复制消息、指定 Handler、Runnable、what、arg1、arg2 和 obj 的标准组合。复制保留目标、回调、负载和来源 UID，data 使用独立的 Bundle 浅副本。调度时间、标志、队列链接和事件标识不从源消息复制。
 新建 Message 分别持有从零开始的 AtomicLong 事件标识。
 
 FrameCallback 接口只声明 doFrame(long)。解析接口不会初始化 Choreographer。

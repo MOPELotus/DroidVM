@@ -18,6 +18,43 @@ public final class ProbeHandler extends Handler implements Runnable {
         return super.sendMessageAtTime(message, when);
     }
 
+    public static int factories() throws ReflectiveOperationException {
+        ProbeHandler handler = new ProbeHandler();
+        java.lang.reflect.Field target = Message.class.getDeclaredField("target");
+        java.lang.reflect.Field callback = Message.class.getDeclaredField("callback");
+        target.setAccessible(true);
+        callback.setAccessible(true);
+        Message empty = Message.obtain();
+        empty.recycle();
+        Message simple = Message.obtain(handler, -7);
+        if (simple != empty || simple.what != -7 || simple.obj != null
+                || target.get(simple) != handler) return 1;
+        Message only = Message.obtain(handler);
+        if (only.what != 0 || target.get(only) != handler) return 2;
+        Message task = Message.obtain(handler, handler);
+        if (callback.get(task) != handler || target.get(task) != handler) return 3;
+        Message object = Message.obtain(handler, 9, task);
+        if (object.what != 9 || object.obj != task) return 4;
+        Message args = Message.obtain(handler, 5, -4, 3);
+        if (args.what != 5 || args.arg1 != -4 || args.arg2 != 3 || args.obj != null) return 5;
+        Message all = Message.obtain(handler, 7, 11, -20, handler);
+        Message copy = Message.obtain(all);
+        if (copy == all || copy.what != 7 || copy.arg1 != 11 || copy.arg2 != -20
+                || copy.obj != handler || target.get(copy) != handler) return 6;
+        all.recycle();
+        if (copy.arg1 != 11 || copy.obj != handler) return 7;
+        Message run = Message.obtain(task);
+        if (callback.get(run) != handler || target.get(run) != handler) return 8;
+        handler.dispatchMessage(run);
+        if (calls != 1) return 9;
+        try {
+            Message.obtain((Message) null);
+            return 10;
+        } catch (NullPointerException expected) {
+            return 0;
+        }
+    }
+
     public static Message schedule() {
         ProbeHandler handler = new ProbeHandler();
         if (handler.sendEmptyMessage(99)) return null;

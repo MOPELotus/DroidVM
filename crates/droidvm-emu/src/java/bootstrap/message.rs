@@ -1,4 +1,5 @@
 //! Android 16 Message.java:46,97–172, 554 and 634–644.
+mod factory;
 use super::{class_value::store, parcelling};
 use crate::java::{
     assignability,
@@ -9,6 +10,7 @@ use crate::java::{
 };
 use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
+pub(in crate::java) use factory::invoke_obtain;
 
 const OWNER: &str = "android/os/Message";
 const OBJECT: &str = "Ljava/lang/Object;";
@@ -53,8 +55,9 @@ pub(in crate::java) fn construct(e: &mut Engine, id: u64) -> Result<(), Error> {
 
 pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = droidvm_apk::dex::Method> {
     let matches = owner == OWNER;
-    [EMPTY, WITH_OBJECT, "()V"]
+    factory::OVERLOADS
         .into_iter()
+        .chain(["()V"])
         .filter(move |_| matches)
         .map(|descriptor| droidvm_apk::dex::Method {
             name: if descriptor == "()V" {
@@ -75,7 +78,7 @@ pub(in crate::java) fn declared(
     name: &str,
     desc: &str,
 ) -> Result<bool, Error> {
-    if owner != OWNER || name != "obtain" || !matches!(desc, EMPTY | WITH_OBJECT) {
+    if owner != OWNER || name != "obtain" || !factory::OVERLOADS.contains(&desc) {
         return Ok(false);
     }
     check_method(e, name, desc, 9)

@@ -292,6 +292,7 @@ public final class ProbeApp extends Application implements Application.ActivityL
             return 1;
         } catch (Resources.NotFoundException missing) {
             String message = missing.getMessage();
+            if (message != missing.getLocalizedMessage()) return 6;
             if (message == null || message.isEmpty()) return 5;
             Throwable cause = missing.getCause();
             if (cause == null) return 2;

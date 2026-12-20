@@ -701,7 +701,10 @@ pub(in crate::java) fn lookup_owner(
     if !matches!(
         (name, desc),
         ("getCause" | "getTargetException", "()Ljava/lang/Throwable;")
-            | ("getMessage" | "toString", "()Ljava/lang/String;")
+            | (
+                "getMessage" | "getLocalizedMessage" | "toString",
+                "()Ljava/lang/String;"
+            )
     ) {
         return Ok(None);
     }
@@ -735,7 +738,7 @@ pub(in crate::java) fn declares_string_method(
     desc: &str,
 ) -> Result<bool, Error> {
     if owner != THROWABLE
-        || !matches!(name, "getMessage" | "toString")
+        || !matches!(name, "getMessage" | "getLocalizedMessage" | "toString")
         || desc != "()Ljava/lang/String;"
     {
         return Ok(false);

@@ -299,6 +299,35 @@ fn throwable_get_message_preserves_the_original_string_or_null_on_illegal_state(
 }
 
 #[test]
+fn throwable_localized_message_inherits_the_original_utf16_reference() {
+    let mut e = Engine::new().unwrap();
+    let base = e.intern_class("java/lang/Throwable").unwrap();
+    let leaf = e.intern_class("java/lang/IllegalStateException").unwrap();
+    let localized = lookup(&mut e, base, "getLocalizedMessage", "()Ljava/lang/String;").unwrap();
+    assert_ne!(localized, 0);
+    assert_eq!(
+        lookup(&mut e, leaf, "getLocalizedMessage", "()Ljava/lang/String;").unwrap(),
+        localized
+    );
+    let init = lookup(&mut e, leaf, "<init>", "(Ljava/lang/String;)V").unwrap();
+    for message in [
+        0,
+        e.new_string("").unwrap(),
+        e.new_utf16_string(&UNITS).unwrap(),
+    ] {
+        let exception = dispatch(&mut e, 28, leaf, init, message).unwrap();
+        assert_ne!(exception, 0);
+        for slot in 34..=36 {
+            assert_eq!(
+                dispatch(&mut e, slot, exception, localized, 0).unwrap(),
+                message
+            );
+            assert_eq!(jni::pending(&e), None);
+        }
+    }
+}
+
+#[test]
 fn to_string_returns_the_receiver_and_char_arrays_are_fresh_copies() {
     let mut e = Engine::new().unwrap();
     let identity = method(&mut e, "toString", "()Ljava/lang/String;");

@@ -421,6 +421,10 @@ fn service_and_collection_definitions(class: &str) -> impl Iterator<Item = Metho
             "getMessage",
         ))
         .chain(super::constructors::throwable::string_method(
+            class,
+            "getLocalizedMessage",
+        ))
+        .chain(super::constructors::throwable::string_method(
             class, "toString",
         ))
         .chain(super::constructors::throwable::cause::definitions(class))

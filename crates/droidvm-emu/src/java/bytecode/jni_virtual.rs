@@ -739,14 +739,16 @@ fn throwable_string(
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
     use crate::java::constructors::throwable;
-    if matches!(target.name.as_str(), "getMessage" | "toString")
-        && throwable::lookup_owner(
-            e,
-            &crate::java::classes::name(&target.owner)?,
-            &target.name,
-            &target.descriptor,
-        )?
-        .is_some()
+    if matches!(
+        target.name.as_str(),
+        "getMessage" | "getLocalizedMessage" | "toString"
+    ) && throwable::lookup_owner(
+        e,
+        &crate::java::classes::name(&target.owner)?,
+        &target.name,
+        &target.descriptor,
+    )?
+    .is_some()
     {
         if !assignability::reference(e, receiver, &target.owner)? {
             return Err(invalid("wrong Throwable receiver"));

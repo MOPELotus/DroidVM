@@ -29,6 +29,7 @@ fn throwable(engine: &mut Engine) -> u64 {
         Instance {
             class: EX.into(),
             construction: Construction::Complete,
+            host_native_handle: false,
             finalizer: None,
             identity_hash: None,
             constructed_owners: std::collections::HashSet::new(),

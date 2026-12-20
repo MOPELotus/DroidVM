@@ -15,6 +15,8 @@ fn invalid(reason: &str) -> Error {
 pub(in crate::java) enum Dispatch {
     Virtual,
     Interface,
+    JniVirtual,
+    JniInterface,
     Super,
     Nonvirtual(u64),
 }
@@ -78,14 +80,20 @@ pub(in crate::java) fn resolve(
         .values
         .get(&receiver)
         .ok_or_else(|| Error::InvalidJavaObject("null or unknown virtual receiver".into()))?;
-    if instance.construction != Construction::Complete
+    // A JNI entry on an explicit host allocation grants no construction
+    // privileges to nested DEX calls, even when they reuse the same receiver.
+    let native_entry = matches!(dispatch, Dispatch::JniVirtual | Dispatch::JniInterface)
+        && instance.host_native_handle
+        && instance.construction == Construction::Allocated;
+    if !native_entry
+        && instance.construction != Construction::Complete
         && instance.construction != Construction::Running(engine.current_tid)
     {
         return Err(invalid("virtual receiver construction incomplete"));
     }
     let chain = hierarchy(engine, instance.class.clone(), target)?;
     match dispatch {
-        Dispatch::Interface => {
+        Dispatch::Interface | Dispatch::JniInterface => {
             return interface::resolve(engine, caller, &owner, target, &chain, None)
         }
         Dispatch::Nonvirtual(mirror) if !chain.iter().any(|level| level.class == owner) => {

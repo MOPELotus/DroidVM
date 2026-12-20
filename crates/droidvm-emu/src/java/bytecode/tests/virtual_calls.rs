@@ -492,3 +492,37 @@ fn instance_callback_rejects_wrong_receiver_and_nonvirtual_mirror() {
         assert_eq!(jni::call(&mut e, 79).is_ok(), name != "java/lang/String");
     }
 }
+
+#[test]
+fn jni_virtual_entry_only_accepts_explicit_host_allocations_without_completing_them() {
+    use crate::{jni, RegisterARM64};
+    let mut e = Engine::new().unwrap();
+    receiver(&mut e, Some(&[0x207b, 0x000f]));
+    let method = int_method_id(&mut e, "test/Class");
+    let source = invocation_result_source("I", true);
+    let invoke = caller(false, "I", &[0x000a, 0x000f]);
+    for object in [
+        e.allocate_native_receiver("test/Child").unwrap(),
+        e.allocate_native_argument("test/Child", true).unwrap(),
+    ] {
+        e.uc.reg_write(RegisterARM64::X1, object).unwrap();
+        e.uc.reg_write(RegisterARM64::X2, method).unwrap();
+        e.uc.reg_write(RegisterARM64::X3, 42).unwrap();
+        jni::call(&mut e, 49).unwrap();
+        assert_eq!(e.reg(0).unwrap() as u32, (-42_i32) as u32);
+        assert_eq!(
+            e.java_instances.values[&object].construction,
+            Construction::Allocated
+        );
+        let args = [Register::Reference(object), Register::Word(42)];
+        assert!(execute_static("Example", &invoke, Some(&source), &args, Some(&mut e)).is_err());
+        for state in [Construction::Running(99), Construction::Failed] {
+            e.java_instances
+                .values
+                .get_mut(&object)
+                .unwrap()
+                .construction = state;
+            assert!(jni::call(&mut e, 49).is_err());
+        }
+    }
+}

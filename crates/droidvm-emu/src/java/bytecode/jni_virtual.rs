@@ -294,9 +294,9 @@ fn dispatch_resolved(
     let dispatch = match mirror {
         Some(class) => Dispatch::Nonvirtual(class),
         None if e.java_methods.classes[class].definition.access_flags & 0x200 != 0 => {
-            Dispatch::Interface
+            Dispatch::JniInterface
         }
-        None => Dispatch::Virtual,
+        None => Dispatch::JniVirtual,
     };
     let (owner, index) =
         crate::java::linking::virtual_method(e, class, target, receiver, dispatch)?;

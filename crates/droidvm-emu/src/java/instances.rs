@@ -17,6 +17,7 @@ type FieldKey = (String, String, String);
 pub(super) struct Instance {
     pub class: String,
     pub construction: Construction,
+    pub host_native_handle: bool,
     pub finalizer: Option<u64>,
     pub identity_hash: Option<u32>,
     pub constructed_owners: HashSet<String>,
@@ -158,6 +159,7 @@ fn allocate_with(
         Instance {
             class: name,
             construction: Construction::Allocated,
+            host_native_handle: false,
             finalizer: None,
             identity_hash: None,
             constructed_owners: HashSet::new(),

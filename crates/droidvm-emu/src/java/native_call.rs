@@ -156,7 +156,8 @@ impl Engine {
     /// real typed VM object and not an untyped handle.
     ///
     /// The result stays in the `Allocated` state. It is deliberately not a
-    /// completed construction, so no ordinary Java code may use it as one.
+    /// completed construction. JNI may invoke a concrete virtual method,
+    /// but this does not authorize ordinary DEX dispatch on the receiver.
     pub fn allocate_native_receiver(&mut self, class: &str) -> Result<u64, Error> {
         self.allocate_native_argument(class, false)
     }
@@ -171,9 +172,8 @@ impl Engine {
     /// answers any callback from the host side.
     ///
     /// The instance is a real typed VM object with the declared field defaults
-    /// of its hierarchy. It is never constructed, so no DEX method may run on
-    /// it; a native body that calls one of its abstract methods gets an
-    /// explicit failure instead of a fabricated result.
+    /// of its hierarchy. Abstract and interface handles still need an explicit
+    /// callback registration because they lack a concrete implementation.
     pub fn allocate_native_argument(
         &mut self,
         class: &str,
@@ -199,9 +199,12 @@ impl Engine {
         } else {
             super::instances::allocate(self, class, &format!("L{class};"))
         }?;
-        if !self.java_instances.values.contains_key(&object) {
-            return Err(invalid("native receiver allocation did not publish"));
-        }
+        let instance = self
+            .java_instances
+            .values
+            .get_mut(&object)
+            .ok_or_else(|| invalid("native receiver allocation did not publish"))?;
+        instance.host_native_handle = true;
         Ok(object)
     }
 

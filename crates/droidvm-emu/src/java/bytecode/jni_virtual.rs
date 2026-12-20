@@ -198,7 +198,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     // An explicitly registered host answer replaces the DEX body. This is how
     // an allocated-but-unconstructed callback receiver is answered without
     // entering code that would read uninitialized fields. The registration is
-    // explicit, so an unregistered signature still fails in the DEX body.
+    // explicit. Otherwise resolve a concrete body or report the missing callback.
     if let Some(answer) = e
         .instance_callback(&key.class, &key.name, &key.descriptor)
         .cloned()

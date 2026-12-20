@@ -6,8 +6,8 @@
 //! monitor helpers, so running them requires a large framework surface.
 //!
 //! Every callback is registered explicitly by the caller. Nothing is defaulted:
-//! an unregistered signature keeps failing inside the DEX body, so a missing
-//! binding is never silently replaced by a fabricated answer.
+//! without a binding, a concrete implementation runs or an abstract target
+//! on a host handle reports the missing callback signature.
 use super::{Descriptor, Type};
 use crate::{Engine, Error};
 

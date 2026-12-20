@@ -681,7 +681,11 @@ fn instance_callback_answers_an_opaque_native_interface_only_when_registered() {
     let id = method_ids::intern(&mut e, &key).unwrap();
     e.uc.reg_write(RegisterARM64::X1, receiver).unwrap();
     e.uc.reg_write(RegisterARM64::X2, id).unwrap();
-    assert!(jni::call(&mut e, 49).is_err());
+    assert!(matches!(
+        jni::call(&mut e, 49),
+        Err(crate::Error::JavaLinkingUnavailable(message))
+            if message == "unregistered instance callback: Ltest/Class;->method(I)I"
+    ));
     e.register_static_callback(ROOT, "method", "(I)I", HostCallbackResult::Int(44))
         .unwrap();
     assert!(jni::call(&mut e, 49).is_err());
@@ -696,6 +700,49 @@ fn instance_callback_answers_an_opaque_native_interface_only_when_registered() {
     let wrong = method_ids::intern(&mut e, &key).unwrap();
     e.uc.reg_write(RegisterARM64::X2, wrong).unwrap();
     assert!(jni::call(&mut e, 49).is_err());
+}
+
+#[test]
+fn host_interface_handle_respects_inherited_defaults_and_abstract_redeclarations() {
+    use crate::java::{method_ids, Key};
+    use crate::{jni, RegisterARM64};
+    for (declaration, answer) in [
+        (None, Some(41)),
+        (Some(body(2)), Some(42)),
+        (Some(abstract_method()), None),
+    ] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, ROOT, None, &[], Some(body(1)));
+        install(&mut e, LEFT, None, &[ROOT], declaration);
+        let receiver = e.allocate_native_argument(LEFT, true).unwrap();
+        let key = Key {
+            class: ROOT.into(),
+            name: "method".into(),
+            descriptor: "(I)I".into(),
+            is_static: false,
+        };
+        let id = method_ids::intern(&mut e, &key).unwrap();
+        for (reg, value) in [
+            (RegisterARM64::X1, receiver),
+            (RegisterARM64::X2, id),
+            (RegisterARM64::X3, 40),
+        ] {
+            e.uc.reg_write(reg, value).unwrap();
+        }
+        let result = jni::call(&mut e, 49);
+        if let Some(expected) = answer {
+            result.unwrap();
+            assert_eq!(e.reg(0).unwrap(), expected);
+        } else {
+            assert!(matches!(result,
+                Err(crate::Error::JavaLinkingUnavailable(message))
+                    if message == "unregistered instance callback: Ltest/Class;->method(I)I"));
+        }
+        assert_eq!(
+            e.java_instances.values[&receiver].construction,
+            Construction::Allocated
+        );
+    }
 }
 
 fn callback_reference(is_static: bool) {

@@ -26,9 +26,17 @@ struct Level {
     declaration: Option<(usize, u32)>,
 }
 
+fn unregistered(target: &MemberReference) -> Error {
+    Error::JavaLinkingUnavailable(format!(
+        "unregistered instance callback: {}->{}{}",
+        target.owner, target.name, target.descriptor
+    ))
+}
+
 fn hierarchy(
     engine: &mut Engine,
     mut class: String,
+    native_entry: bool,
     target: &MemberReference,
 ) -> Result<Vec<Level>, Error> {
     let mut chain: Vec<Level> = Vec::new();
@@ -39,7 +47,7 @@ fn hierarchy(
         archive::ensure_loaded(engine, &class)?;
         let definition = &engine.java_methods.classes[&class].definition;
         let flags = definition.access_flags;
-        if flags & 0x200 != 0 || (chain.is_empty() && flags & 0x400 != 0) {
+        if flags & 0x200 != 0 || (chain.is_empty() && !native_entry && flags & 0x400 != 0) {
             return Err(invalid("invalid virtual receiver class hierarchy"));
         }
         if let Some(child) = chain.last() {
@@ -63,18 +71,11 @@ fn hierarchy(
     }
 }
 
-pub(in crate::java) fn resolve(
-    engine: &mut Engine,
-    caller: &str,
-    target: &MemberReference,
+fn receiver_class(
+    engine: &Engine,
     receiver: u64,
     dispatch: Dispatch,
-) -> Result<(String, usize), Error> {
-    validate_lookup(&target.name, &target.descriptor, false)?;
-    if target.name == "<init>" {
-        return Err(invalid("virtual constructor invocation"));
-    }
-    let owner = classes::name(&target.owner)?;
+) -> Result<(String, bool), Error> {
     let instance = engine
         .java_instances
         .values
@@ -91,13 +92,35 @@ pub(in crate::java) fn resolve(
     {
         return Err(invalid("virtual receiver construction incomplete"));
     }
-    let chain = hierarchy(engine, instance.class.clone(), target)?;
+    Ok((instance.class.clone(), native_entry))
+}
+
+pub(in crate::java) fn resolve(
+    engine: &mut Engine,
+    caller: &str,
+    target: &MemberReference,
+    receiver: u64,
+    dispatch: Dispatch,
+) -> Result<(String, usize), Error> {
+    validate_lookup(&target.name, &target.descriptor, false)?;
+    if target.name == "<init>" {
+        return Err(invalid("virtual constructor invocation"));
+    }
+    let owner = classes::name(&target.owner)?;
+    let (class, native_entry) = receiver_class(engine, receiver, dispatch)?;
+    if native_entry
+        && matches!(dispatch, Dispatch::JniInterface)
+        && engine.java_methods.classes[&class].definition.access_flags & 0x200 != 0
+    {
+        return interface::resolve_handle(engine, &class, &owner, target);
+    }
+    let chain = hierarchy(engine, class, native_entry, target)?;
     match dispatch {
         Dispatch::Interface | Dispatch::JniInterface => {
-            return interface::resolve(engine, caller, &owner, target, &chain, None)
+            return interface::resolve(engine, caller, &owner, target, &chain, None, native_entry)
         }
         Dispatch::Nonvirtual(mirror) if !chain.iter().any(|level| level.class == owner) => {
-            return interface::resolve(engine, caller, &owner, target, &chain, Some(mirror));
+            return interface::resolve(engine, caller, &owner, target, &chain, Some(mirror), false);
         }
         _ => {}
     }
@@ -167,6 +190,9 @@ pub(in crate::java) fn resolve(
         flags = access;
     }
     if flags & 0x400 != 0 {
+        if native_entry {
+            return Err(unregistered(target));
+        }
         return Err(Error::JavaLinkingUnavailable(
             "abstract virtual target".into(),
         ));

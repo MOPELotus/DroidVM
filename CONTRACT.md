@@ -413,7 +413,7 @@ pub enum HostCallbackResult { Void, Boolean(bool), Int(i32), Long(i64), Referenc
 
 - 声明的结果类型必须与答案匹配。
 - 同一 API 签名注册两次是错误，后注册不得静默替换先注册。
-- **未注册的 API 签名保持失败**，不得内置默认答案。
+- 对 `allocate_native_argument(class, true)` 的抽象类或接口句柄，JNI 虚调用优先使用显式注册的答案。未注册时按方法解析执行具体实现或接口默认方法。目标仍为抽象方法时报告 `unregistered instance callback: L类名;->方法名描述符`，不提供默认答案。通过接收者类取得的 `equals`、`hashCode`、`toString` 覆写方法也遵守此规则。
 
 ### 3.4 文件系统
 

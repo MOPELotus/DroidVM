@@ -171,6 +171,15 @@ calls `System.loadLibrary("probe.v1")` twice through DEX. The constructor
 appends 1 and `JNI_OnLoad` appends 2 to a trace. The value stays at 12
 after the second call.
 
+The test `native_library_calls_host_handles_without_concrete_subclasses`
+builds `callback.c` with the same NDK. Its `JNI_OnLoad` registers native
+methods on `ProbeCallback`. The library calls an abstract class and an
+interface for which the APK supplies no concrete implementations.
+The host supplies the receiver handles and the answers for `answer()I`.
+A call to `missing()I` must identify the missing owner and signature.
+The library also checks the concrete DEX overrides of `hashCode`,
+`equals` and `toString` on the abstract class.
+
 ## Service lookup and private field access during startup
 
 The startup fixture resolves the activity manager during attachment. In

@@ -76,7 +76,7 @@ impl Graph {
         Ok(index)
     }
 
-    fn default_method(&self) -> Result<(String, usize), Error> {
+    fn default_method(&self, callback: Option<&MemberReference>) -> Result<(String, usize), Error> {
         // An abstract redeclaration also suppresses a less specific default.
         // Propagate shadowing through intermediate nodes with no declaration.
         let mut masked = vec![false; self.nodes.len()];
@@ -101,8 +101,34 @@ impl Graph {
                 }
             }
         }
-        selected.ok_or_else(|| Error::JavaLinkingUnavailable("abstract interface method".into()))
+        selected.ok_or_else(|| {
+            callback.map_or_else(
+                || Error::JavaLinkingUnavailable("abstract interface method".into()),
+                super::unregistered,
+            )
+        })
     }
+}
+
+// A host-supplied interface handle has no implementing class. Resolve
+// defaults against the interface itself, including abstract redeclarations.
+pub(super) fn resolve_handle(
+    vm: &mut Engine,
+    class: &str,
+    owner: &str,
+    target: &MemberReference,
+) -> Result<(String, usize), Error> {
+    let mut graph = Graph::default();
+    graph.visit(vm, class, &format!("L{class};"), target)?;
+    let symbolic = graph
+        .indices
+        .get(owner)
+        .map(|&index| &graph.nodes[index])
+        .ok_or_else(|| invalid("receiver does not implement referenced interface"))?;
+    if symbolic.method.is_none_or(|(_, flags)| flags & 0xb != 1) {
+        return Err(invalid("missing or nonvirtual interface callback"));
+    }
+    graph.default_method(Some(target))
 }
 
 pub(super) fn resolve(
@@ -112,6 +138,7 @@ pub(super) fn resolve(
     target: &MemberReference,
     chain: &[Level],
     nonvirtual: Option<u64>,
+    native_entry: bool,
 ) -> Result<(String, usize), Error> {
     let mut graph = Graph::default();
     for level in chain {
@@ -156,6 +183,9 @@ pub(super) fn resolve(
             if flags & 2 != 0 {
                 continue;
             }
+            if native_entry && flags & (1 | 8 | 0x400 | 0x10000) == (1 | 0x400) {
+                return Err(super::unregistered(target));
+            }
             if flags & (1 | 8 | 0x400 | 0x10000) != 1 {
                 return Err(invalid(
                     "interface implementation must be public and concrete",
@@ -164,7 +194,7 @@ pub(super) fn resolve(
             return Ok((level.class.clone(), slot));
         }
     }
-    graph.default_method()
+    graph.default_method(native_entry.then_some(target))
 }
 
 // ART Class::FindVirtualMethodForInterfaceSuper searches the referenced
@@ -194,7 +224,7 @@ pub(super) fn resolve_super(
             "invoke-super requires an interface instance method",
         ));
     }
-    graph.default_method()
+    graph.default_method(None)
 }
 
 // ART FindInterfaceMethodWithSignature first checks the queried interface,

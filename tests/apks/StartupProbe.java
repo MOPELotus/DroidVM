@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 
 public final class StartupProbe extends Application {
     private ActivityManager manager;
+    private static int attempts = 7;
 
     public StartupProbe() {}
     private StartupProbe(int unused) {}
@@ -35,14 +36,19 @@ public final class StartupProbe extends Application {
         super.onCreate();
         try {
             Field[] fields = StartupProbe.class.getDeclaredFields();
-            if (fields.length != 1 || StartupProbe.class.getDeclaredConstructors().length != 2) {
+            if (fields.length != 2 || StartupProbe.class.getDeclaredConstructors().length != 2) {
                 throw new IllegalStateException("unexpected declared members");
             }
             Field field = StartupProbe.class.getDeclaredField("manager");
             field.setAccessible(true);
             if (fields[0].isAccessible()) throw new IllegalStateException("shared access flag");
-            fields[0].setAccessible(true);
-            Object original = fields[0].get(this);
+            Field counter = StartupProbe.class.getDeclaredField("attempts");
+            counter.setAccessible(true);
+            if (((Integer) counter.get(null)).intValue() != 7) throw new IllegalStateException("static read");
+            counter.set(this, Integer.valueOf(19));
+            if (attempts != 19) throw new IllegalStateException("static write");
+            attempts = 7;
+            Object original = field.get(this);
             if (original != getSystemService(Context.ACTIVITY_SERVICE)) {
                 throw new IllegalStateException("manager changed after publication");
             }

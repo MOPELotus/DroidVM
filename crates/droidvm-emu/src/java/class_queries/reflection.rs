@@ -522,6 +522,10 @@ fn box_result(
             crate::java::bootstrap::boolean::value_of(e, value != 0)
         }
         (Returned::Word(value), Some(Type::Primitive(b'I'))) => boxed::box_word(e, value),
+        (Returned::Wide(value), Some(Type::Primitive(b'D'))) => {
+            classes::initialize_engine(e, boxed::DOUBLE, e.current_tid)?;
+            boxed::double_value_of(e, value)
+        }
         (Returned::Wide(value), Some(Type::Primitive(b'J'))) => {
             classes::initialize_engine(e, boxed::LONG, e.current_tid)?;
             boxed::box_wide(e, value)
@@ -712,7 +716,57 @@ fn reflect_field(
     e.java_methods.reflected_fields.insert(id, key);
     Ok(id)
 }
-// Field.get/set share the DEX instance slots, construction checks and volatile fences.
+fn field_operand(
+    e: &mut Engine,
+    descriptor: &str,
+    value: u64,
+) -> Result<crate::java::fields::Operand, Error> {
+    use crate::java::{
+        assignability, boxed,
+        fields::{self, Operand},
+    };
+    if descriptor.starts_with(['L', '[']) && assignability::reference(e, value, descriptor)? {
+        return Ok(Operand::Reference(value));
+    }
+    let wrapper = e
+        .java_instances
+        .values
+        .get(&value)
+        .map(|o| o.class.as_str());
+    match (descriptor, wrapper) {
+        ("I", Some(boxed::INTEGER)) | ("Z", Some(boxed::BOOLEAN)) => Ok(Operand::Word(
+            boxed::unbox_primitive(e, value, descriptor.as_bytes()[0])?,
+        )),
+        ("J", Some(boxed::INTEGER | boxed::LONG)) => {
+            Ok(Operand::Wide(boxed::unbox_long(e, value)?))
+        }
+        ("D", Some(boxed::DOUBLE)) => fields::read_instance(
+            e,
+            boxed::DOUBLE,
+            &MemberReference {
+                owner: "Ljava/lang/Double;".into(),
+                name: "value".into(),
+                descriptor: "D".into(),
+            },
+            1,
+            value,
+        ),
+        ("D", Some(boxed::INTEGER)) => Ok(Operand::Wide(
+            f64::from(boxed::int_value(e, value)?).to_bits(),
+        )),
+        ("D", Some(boxed::LONG)) => {
+            // Java widening from long to double can round.
+            #[allow(clippy::cast_precision_loss)]
+            let number = boxed::long_value(e, value)? as i64 as f64;
+            Ok(Operand::Wide(number.to_bits()))
+        }
+        _ => Err(Error::UncaughtJavaException {
+            object: throwable::argument_without_message(e)?,
+        }),
+    }
+}
+
+// Field.get/set share DEX storage, class initialization and volatile fences.
 // For non-public access without an override we lack the caller's access context.
 pub(in crate::java) fn instance_field(
     e: &mut Engine,
@@ -721,7 +775,7 @@ pub(in crate::java) fn instance_field(
     write: Option<u64>,
 ) -> Result<crate::java::bytecode::Returned, Error> {
     use crate::java::{
-        assignability, boxed,
+        assignability,
         bytecode::Returned,
         fields::{self, Operand},
     };
@@ -740,8 +794,7 @@ pub(in crate::java) fn instance_field(
             f.name == key.name && f.descriptor == key.descriptor && f.is_static == key.is_static
         })
         .ok_or_else(|| invalid("reflected field declaration disappeared"))?;
-    if key.is_static
-        || class.source.is_none()
+    if class.source.is_none()
         || (write.is_some() && declaration.access_flags & 16 != 0)
         || (!accessible
             && (declaration.access_flags & 1 == 0 || class.definition.access_flags & 1 == 0))
@@ -751,18 +804,19 @@ pub(in crate::java) fn instance_field(
             key.owner, key.name
         )));
     }
+    let is_static = key.is_static;
     let owner = key.owner.clone();
     let target = MemberReference {
         owner: format!("L{owner};"),
         name: key.name.clone(),
         descriptor: key.descriptor.clone(),
     };
-    if receiver == 0 {
+    if !is_static && receiver == 0 {
         return Err(Error::UncaughtJavaException {
             object: throwable::throw_null(e)?,
         });
     }
-    if !assignability::reference(e, receiver, &target.owner)? {
+    if !is_static && !assignability::reference(e, receiver, &target.owner)? {
         return Err(Error::UncaughtJavaException {
             object: throwable::argument_without_message(e)?,
         });
@@ -770,7 +824,7 @@ pub(in crate::java) fn instance_field(
     let descriptor = target.descriptor.as_str();
     let kind = match descriptor {
         "I" => 0,
-        "J" => 1,
+        "J" | "D" => 1,
         "Z" => 3,
         ty if ty.starts_with(['L', '[']) => 2,
         _ => {
@@ -780,25 +834,20 @@ pub(in crate::java) fn instance_field(
         }
     };
     if let Some(value) = write {
-        let operand = match descriptor {
-            "I" | "Z" | "J" if value == 0 => {
-                return Err(Error::UncaughtJavaException {
-                    object: throwable::argument_without_message(e)?,
-                })
-            }
-            "I" | "Z" => Operand::Word(boxed::unbox_primitive(e, value, descriptor.as_bytes()[0])?),
-            "J" => Operand::Wide(boxed::unbox_long(e, value)?),
-            _ if assignability::reference(e, value, descriptor)? => Operand::Reference(value),
-            _ => {
-                return Err(Error::UncaughtJavaException {
-                    object: throwable::argument_without_message(e)?,
-                })
-            }
-        };
-        fields::write_instance(e, &owner, "<reflection>", &target, kind, receiver, operand)?;
+        let operand = field_operand(e, descriptor, value)?;
+        if is_static {
+            fields::write(e, &owner, "<reflection>", &target, kind, operand)?;
+        } else {
+            fields::write_instance(e, &owner, "<reflection>", &target, kind, receiver, operand)?;
+        }
         return Ok(Returned::Void);
     }
-    let raw = match fields::read_instance(e, &owner, &target, kind, receiver)? {
+    let slot = if is_static {
+        fields::read(e, &owner, &target, kind)?
+    } else {
+        fields::read_instance(e, &owner, &target, kind, receiver)?
+    };
+    let raw = match slot {
         Operand::Reference(id) => return Ok(Returned::Reference(id)),
         Operand::Word(bits) => Returned::Word(bits),
         Operand::Wide(bits) => Returned::Wide(bits),

@@ -315,3 +315,50 @@ fn declared_members_exclude_inheritance_and_do_not_initialize_classes() {
         }
     }
 }
+
+#[test]
+fn static_fields_initialize_on_access_ignore_receiver_and_refuse_final_writes() {
+    use crate::java::{boxed, bytecode::Returned};
+    for flags in [10, 26] {
+        let mut e = Engine::new().unwrap();
+        install(&mut e, "test/C", "java/lang/Object", &[], 1, Some(flags));
+        let class = e.java_methods.classes.get_mut("test/C").unwrap();
+        Arc::make_mut(&mut class.definition).methods.clear();
+        let mirror = e.intern_class("test/C").unwrap();
+        let name = e.new_string("value").unwrap();
+        let field = declared_field(&mut e, mirror, name).unwrap();
+        assert!(instance_field(&mut e, field, 0, None).is_err());
+        assert_eq!(e.java_methods.classes["test/C"].state, State::Uninitialized);
+        set_access(&mut e, field, true).unwrap();
+        let Returned::Reference(initial) = instance_field(&mut e, field, 0, None).unwrap() else {
+            panic!()
+        };
+        assert_eq!(e.java_methods.classes["test/C"].state, State::Initialized);
+        assert_eq!(boxed::int_value(&mut e, initial).unwrap(), 42);
+        let value = boxed::box_word(&mut e, 17).unwrap();
+        let result = instance_field(&mut e, field, name, Some(value));
+        assert_eq!(result.is_ok(), flags == 10);
+        assert_eq!(
+            e.java_methods.classes["test/C"].fields[&("value".into(), "I".into())],
+            Value::Int(if flags == 10 { 17 } else { 42 })
+        );
+    }
+}
+
+#[test]
+fn reflected_double_boxes_preserve_raw_bits_and_accept_widened_integers() {
+    use crate::java::{boxed, bytecode::Returned, fields::Operand, Type};
+    let mut e = Engine::new().unwrap();
+    for bits in [(-0.0f64).to_bits(), 0x7ff8_0000_0000_0001] {
+        let value = box_result(&mut e, Returned::Wide(bits), Some(&Type::Primitive(b'D'))).unwrap();
+        assert_eq!(
+            field_operand(&mut e, "D", value).unwrap(),
+            Operand::Wide(bits)
+        );
+    }
+    let value = boxed::box_word(&mut e, (-17i32) as u32).unwrap();
+    assert_eq!(
+        field_operand(&mut e, "D", value).unwrap(),
+        Operand::Wide((-17.0f64).to_bits())
+    );
+}

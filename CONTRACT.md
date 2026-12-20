@@ -872,6 +872,10 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 `Class.getDeclaredFields` 和 `getDeclaredConstructors` 返回本类 DEX 声明的新数组，包含非公开成员，查询不初始化目标类。
 `getMethod` 先查公开类方法，再按接口层次查找，方法句柄记录实际声明类。
 
+应用类的 `getDeclaredField` 只查本类，包含非公开声明。每个 Field 的访问标记独立。
+`Field.get/set` 共享 DEX 实例与静态字段存储，静态访问触发类初始化并忽略接收者。支持引用、boolean、int、long、double 和已建模的拓宽转换。
+非公开字段须先开启访问，final 写入与不支持的装箱类型显式失败。
+
 `Class.getDeclaredMethod` / `getMethod` / `getDeclaredConstructor` / `getField` / `newInstance`，
 `Method.invoke` / `setAccessible` / `isAccessible`，`Constructor.newInstance`。
 

@@ -244,9 +244,11 @@ pub(super) fn bound_address(e: &Engine, key: &Key) -> Result<u64, Error> {
                 .is_some_and(|image| image.file_code.instruction(address - module.base))
     });
     if !file_code
-        || !regions
-            .iter()
-            .any(|r| address >= r.begin && end <= r.end && r.perms & Prot::EXEC.0 != 0)
+        || !regions.iter().any(|r| {
+            address >= r.begin
+                && end <= r.end
+                && r.perms & crate::libc_memory::protection_bits(Prot::EXEC) != 0
+        })
     {
         return Err(invalid("native entry outside executable module code"));
     }
@@ -268,9 +270,11 @@ pub(crate) fn verified_bindings(e: &Engine) -> Result<Registry, Error> {
                     .is_some_and(|image| image.file_code.instruction(address - module.base))
         });
         if !file_code
-            || !regions
-                .iter()
-                .any(|r| address >= r.begin && end <= r.end && r.perms & Prot::EXEC.0 != 0)
+            || !regions.iter().any(|r| {
+                address >= r.begin
+                    && end <= r.end
+                    && r.perms & crate::libc_memory::protection_bits(Prot::EXEC) != 0
+            })
         {
             return Err(invalid("native entry outside executable module code"));
         }

@@ -286,8 +286,11 @@ fn verification_requires_both_original_and_current_execute_permissions() {
     fn protect(e: &mut Engine, page: u64, perms: Prot) {
         e.uc.reg_write(RegisterARM64::X0, page).unwrap();
         e.uc.reg_write(RegisterARM64::X1, crate::PAGE).unwrap();
-        e.uc.reg_write(RegisterARM64::X2, u64::from(perms.0))
-            .unwrap();
+        e.uc.reg_write(
+            RegisterARM64::X2,
+            u64::from(crate::libc_memory::protection_bits(perms)),
+        )
+        .unwrap();
         e.dispatch_host_import("mprotect").unwrap();
         assert_eq!(e.reg(0).unwrap(), 0);
     }

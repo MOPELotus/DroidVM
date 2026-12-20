@@ -74,7 +74,7 @@ fn protection(prot: u32) -> Option<Prot> {
     if bits & 2 != 0 {
         bits |= 1;
     }
-    Some(Prot(bits))
+    Some(Prot(bits as _))
 }
 
 pub(super) fn map(e: &mut Engine, base: u32, abi: Abi) -> Result<(), Error> {

@@ -1,5 +1,12 @@
 //! Byte-based libc memory/string imports; explicit FORTIFY and bounded host work.
 use crate::{Engine, Error};
+use unicorn_engine::unicorn_const::Prot;
+
+// Bindgen can represent the C enum as either c_int or c_uint. MemRegion uses u32.
+pub(crate) const fn protection_bits(prot: Prot) -> u32 {
+    u32::from_ne_bytes(prot.0.to_ne_bytes())
+}
+
 const MAX_BYTES: u64 = 128 * 1024 * 1024;
 pub(crate) fn supports(name: &str) -> bool {
     matches!(
@@ -76,13 +83,13 @@ pub(crate) fn access(engine: &Engine, pointer: u64, count: u64, write: bool) -> 
     let mut cursor = pointer;
     let (permission, unmapped, protected) = if write {
         (
-            unicorn_engine::unicorn_const::Prot::WRITE.0,
+            protection_bits(Prot::WRITE),
             unicorn_engine::uc_error::WRITE_UNMAPPED,
             unicorn_engine::uc_error::WRITE_PROT,
         )
     } else {
         (
-            unicorn_engine::unicorn_const::Prot::READ.0,
+            protection_bits(Prot::READ),
             unicorn_engine::uc_error::READ_UNMAPPED,
             unicorn_engine::uc_error::READ_PROT,
         )

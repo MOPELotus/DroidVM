@@ -2107,7 +2107,8 @@ mod tests {
     }
 
     fn check_method_shapes(name: &str, class: &RuntimeClass) {
-        let count = pinned_method_count(name) + usize::from(name == "android/app/Application");
+        // Application adds onCreate and package-private final attach.
+        let count = pinned_method_count(name) + 2 * usize::from(name == "android/app/Application");
         if count != 0 {
             check_pinned_count(name, class, count);
         } else if name == "java/lang/String" {

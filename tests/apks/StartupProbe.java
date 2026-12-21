@@ -95,6 +95,41 @@ public final class StartupProbe extends Application {
             throw new IllegalStateException("wrong class mirror text");
     }
 
+    private void reflectedAttach() throws ReflectiveOperationException {
+        try {
+            Application.class.getMethod("attach", Context.class);
+            throw new IllegalStateException("public attach");
+        } catch (NoSuchMethodException expected) {}
+        java.lang.reflect.Method attach = Application.class.getDeclaredMethod("attach", Context.class);
+        StartupProbe delegate = new StartupProbe();
+        Context context = super.getBaseContext();
+        try {
+            attach.invoke(delegate, context);
+            throw new IllegalStateException("unchecked attach");
+        } catch (IllegalAccessException expected) {}
+        attach.setAccessible(true);
+        Field loaded = Application.class.getDeclaredField("mLoadedApk");
+        loaded.setAccessible(true);
+        Field base = android.content.ContextWrapper.class.getDeclaredField("mBase");
+        base.setAccessible(true);
+        if (loaded.get(delegate) != null || base.get(delegate) != null)
+            throw new IllegalStateException("early attach write");
+        if (attach.invoke(delegate, context) != null || delegate.manager != manager
+                || base.get(delegate) != context || loaded.get(delegate) != loaded.get(this)
+                || loaded.get(delegate) == null)
+            throw new IllegalStateException("incomplete reflected attach");
+        try {
+            attach.invoke(delegate, this);
+            throw new IllegalStateException("repeated attach");
+        } catch (java.lang.reflect.InvocationTargetException expected) {
+            if (!(expected.getCause() instanceof IllegalStateException)) throw expected;
+        }
+        StartupProbe wrapped = new StartupProbe();
+        attach.invoke(wrapped, this);
+        if (base.get(delegate) != context || base.get(wrapped) != this || loaded.get(wrapped) != loaded.get(this))
+            throw new IllegalStateException("wrapped context binding");
+    }
+
     private static void reflectionExceptions() throws ReflectiveOperationException {
         String reason = "member missing from " + Child.class;
         try {
@@ -251,6 +286,7 @@ public final class StartupProbe extends Application {
             mirrorText(int[].class, "class [I", false);
             mirrorText(Runnable[][].class, "class [[Ljava.lang.Runnable;", false);
             reflectionExceptions();
+            reflectedAttach();
             rootLookup();
             directConstruction();
             publicConstructors();

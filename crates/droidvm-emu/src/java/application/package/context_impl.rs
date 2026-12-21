@@ -268,10 +268,13 @@ mod tests {
         e.attach_application_context(app, first).unwrap();
         assert_eq!(object(&e, app, "mBase"), first);
         assert_eq!(object(&e, app, "mLoadedApk"), package);
-        assert!(matches!(
-            e.attach_application_context(app, second),
-            Err(Error::UncaughtJavaException { .. })
-        ));
+        let error = e.attach_application_context(app, second).unwrap_err();
+        let thrown = error.uncaught_java_object().unwrap();
+        assert_eq!(
+            e.java_instances.values[&thrown].class,
+            "java/lang/IllegalStateException"
+        );
+        assert!(error.to_string().contains("Base context already set"));
         assert_eq!(object(&e, app, "mBase"), first);
         let mut unique = std::collections::HashSet::new();
         for (context, name) in [(first, base), (second, op)] {

@@ -276,6 +276,21 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
     methods
 }
 
+pub(super) const APPLICATION_ATTACH: &str = "(Landroid/content/Context;)V";
+
+// Android 16 Application.java:264–265,345–349.
+fn application_methods(class: &str) -> impl Iterator<Item = Method> + '_ {
+    [("onCreate", "()V", 1), ("attach", APPLICATION_ATTACH, 0x10)]
+        .into_iter()
+        .filter(move |_| class == "android/app/Application")
+        .map(|(name, descriptor, access_flags)| Method {
+            name: name.into(),
+            descriptor: descriptor.into(),
+            access_flags,
+            code: None,
+        })
+}
+
 fn core_definitions(class: &str) -> Vec<Method> {
     declarations()
         .iter()
@@ -339,13 +354,7 @@ fn core_definitions(class: &str) -> Vec<Method> {
             access_flags: 1,
             code: None,
         }))
-        // Android 16 Application.java:264–265.
-        .chain((class == "android/app/Application").then(|| Method {
-            name: "onCreate".into(),
-            descriptor: "()V".into(),
-            access_flags: 1,
-            code: None,
-        }))
+        .chain(application_methods(class))
         // ContextWrapper.java:106. Protected Java body, inherited by Application.
         .chain((class == "android/content/ContextWrapper").then(|| Method {
             name: "attachBaseContext".into(),

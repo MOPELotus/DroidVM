@@ -870,6 +870,9 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 3. 后续 Activity / Service / Receiver 生命周期
 ```
 
+`Application.attach(Context)` 按包私有 final 方法声明，跨包反射调用须在该 Method 上启用访问。调用先虚分派 `attachBaseContext`，成功后沿 `ContextWrapper.mBase` 读取 `ContextImpl.mPackageInfo` 并写入 `mLoadedApk`。反射调用保留 `InvocationTargetException` 和原始异常，宿主入口独立生成诊断。
+DEX 可直接调用 `NoSuchMethodException` 与 `NoSuchFieldException` 的无参和 String 构造器。
+
 `attachBaseContext` 可通过 `Class.getDeclaredMethod` 和 `Method.invoke` 读取
 `ActivityThread.currentProcessName()`，值来自当前线程绑定的进程记录。
 

@@ -88,16 +88,31 @@ fn apply(
     Ok(Returned::Void)
 }
 
-// Application.java:345–349. Only a direct ContextImpl is accepted here.
+// Application.java:345–349. Only the host entry converts escaping exceptions into reports.
 // A DEX override may throw after mutating mBase. Its writes must survive.
 impl Engine {
     pub fn attach_application_context(&mut self, app: u64, context: u64) -> Result<(), Error> {
-        use crate::java::{
-            instances::Construction,
-            linking::{virtual_method, Dispatch},
-        };
+        if self
+            .java_instances
+            .values
+            .get(&context)
+            .is_none_or(|o| o.class != IMPL)
+        {
+            return Err(Error::InvalidJavaObject(
+                "invalid application or context".into(),
+            ));
+        }
+        self.attach_guest_application(app, context)
+            .map_err(|err| self.report_java_exception(err))
+    }
+
+    pub(in crate::java) fn attach_guest_application(
+        &mut self,
+        app: u64,
+        context: u64,
+    ) -> Result<(), Error> {
+        use crate::java::linking::{virtual_method, Dispatch};
         const APP: &str = "android/app/Application";
-        const CONTEXT: &str = "android/app/ContextImpl";
         const PACKAGE: &str = "Landroid/app/LoadedApk;";
         let complete = |id| {
             self.java_instances
@@ -105,7 +120,7 @@ impl Engine {
                 .get(&id)
                 .filter(|o| o.construction == Construction::Complete)
         };
-        if complete(app).is_none() || complete(context).is_none_or(|o| o.class != CONTEXT) {
+        if complete(app).is_none() || (context != 0 && complete(context).is_none()) {
             return Err(Error::InvalidJavaObject(
                 "invalid application or context".into(),
             ));
@@ -121,8 +136,7 @@ impl Engine {
             apply(self, app, &args[1..], true)?
         } else {
             let frame = super::resolved_frame(self, owner, index, &args)?;
-            super::super::execute_entry(frame, Some(self))
-                .map_err(|err| self.report_java_exception(err))?
+            super::super::execute_entry(frame, Some(self))?
         };
         if !matches!(result, Returned::Void) {
             return Err(Error::InvalidJavaMethod(
@@ -134,8 +148,30 @@ impl Engine {
             name: name.into(),
             descriptor: PACKAGE.into(),
         };
-        let package =
-            fields::read_instance(self, APP, &field(CONTEXT, "mPackageInfo"), 2, context)?;
+        // ContextImpl.getImpl unwraps the supplied base only after the override returns.
+        let mut base = context;
+        let mut visited = std::collections::HashSet::new();
+        while self
+            .java_instances
+            .values
+            .get(&base)
+            .is_none_or(|o| o.class != IMPL)
+        {
+            if base == 0 {
+                return Err(Error::UncaughtJavaException {
+                    object: throwable::throw_null(self)?,
+                });
+            }
+            if !visited.insert(base)
+                || !assignability::reference(self, base, "Landroid/content/ContextWrapper;")?
+            {
+                return Err(Error::InvalidJavaObject(
+                    "invalid application base context chain".into(),
+                ));
+            }
+            base = read_ref(self, base, WRAPPER, "mBase", BASE)?;
+        }
+        let package = fields::read_instance(self, APP, &field(IMPL, "mPackageInfo"), 2, base)?;
         fields::write_instance(
             self,
             APP,

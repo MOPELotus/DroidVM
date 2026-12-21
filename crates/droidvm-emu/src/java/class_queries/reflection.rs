@@ -480,8 +480,19 @@ pub(in crate::java) fn invoke(
                 && (m.access_flags & 8 != 0) == is_static
         })
         .ok_or_else(|| invalid("reflected method declaration disappeared"))?;
-    let flags = class.definition.methods[index].access_flags;
-    if class.source.is_none()
+    let method = &class.definition.methods[index];
+    let flags = method.access_flags;
+    let attach = class.source.is_none()
+        && class.bootstrap_shape.is_some()
+        && owner == "android/app/Application"
+        && key.name == "attach"
+        && key.descriptor == crate::java::native_methods::APPLICATION_ATTACH
+        && flags == 0x10
+        && method.code.is_none();
+    let descriptor = crate::java::Descriptor::parse(&key.descriptor)?;
+    if attach {
+        check_attach_access(e, receiver, accessible)?;
+    } else if class.source.is_none()
         && (!is_static
             || (!accessible && (flags & 1 == 0 || class.definition.access_flags & 1 == 0)))
     {
@@ -490,7 +501,6 @@ pub(in crate::java) fn invoke(
             key.name
         )));
     }
-    let descriptor = crate::java::Descriptor::parse(&key.descriptor)?;
     classes::initialize_engine(e, &owner, e.current_tid)?;
     let passed = unbox(e, args, &descriptor.parameters)?;
     let mut registers = Vec::with_capacity(passed.len() + 1);
@@ -498,7 +508,17 @@ pub(in crate::java) fn invoke(
         registers.push(crate::java::bytecode::Register::Reference(receiver));
     }
     registers.extend(passed);
-    match crate::java::bytecode::reflected_invoke(e, owner, index, &registers) {
+    let result = if attach {
+        use crate::java::bytecode::{Register, Returned};
+        let [_, Register::Reference(context)] = registers.as_slice() else {
+            return Err(invalid("expected Application.attach(Context)"));
+        };
+        e.attach_guest_application(receiver, *context)
+            .map(|()| Returned::Void)
+    } else {
+        crate::java::bytecode::reflected_invoke(e, owner, index, &registers)
+    };
+    match result {
         Ok(returned) => box_result(e, returned, descriptor.result.as_ref()),
         // The reflected body threw: wrap it so the caller's catch handlers see
         // InvocationTargetException instead of the target's own type.
@@ -508,6 +528,28 @@ pub(in crate::java) fn invoke(
         }
         Err(error) => Err(error),
     }
+}
+
+// Reflection performs receiver and access checks outside InvocationTargetException.
+fn check_attach_access(e: &mut Engine, receiver: u64, accessible: bool) -> Result<(), Error> {
+    let object = if receiver == 0 {
+        throwable::throw_null(e)?
+    } else if !crate::java::assignability::reference(e, receiver, "Landroid/app/Application;")? {
+        throwable::argument_with_message(e, "expected Application receiver")?
+    } else if !accessible
+        && e.java_methods.frames.last().is_none_or(|(caller, _)| {
+            !classes::same_package(&caller.class, "android/app/Application")
+        })
+    {
+        throwable::construct_native(
+            e,
+            throwable::ILLEGAL_ACCESS,
+            throwable::Message::Text("Application.attach is package-private"),
+        )?
+    } else {
+        return Ok(());
+    };
+    Err(Error::UncaughtJavaException { object })
 }
 
 // A primitive parameter needs the matching wrapper; a reference parameter is

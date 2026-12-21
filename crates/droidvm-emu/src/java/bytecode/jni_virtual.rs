@@ -845,9 +845,8 @@ fn non_string(
         && target.name == "hashCode"
         && target.descriptor == "()I"
         && args.is_empty()
-        && super::bootstrap_object_default(e, receiver, false)?
     {
-        return Ok(Some(Returned::Word(e.managed_identity_hash(receiver)?)));
+        return super::object_methods::hash_code(e, receiver).map(|hash| hash.map(Returned::Word));
     }
     if target.owner == "Ljava/lang/Object;"
         && target.name == "toString"

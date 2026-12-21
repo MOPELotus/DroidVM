@@ -264,6 +264,12 @@ pub(super) fn definitions(class: &str) -> Vec<Method> {
             access_flags: 1,
             code: None,
         });
+        methods.push(Method {
+            name: "hashCode".into(),
+            descriptor: "()I".into(),
+            access_flags: 1,
+            code: None,
+        });
     }
     if class == "java/lang/CharSequence" {
         methods.extend(CHAR_SEQUENCE.into_iter().map(|(name, descriptor)| Method {

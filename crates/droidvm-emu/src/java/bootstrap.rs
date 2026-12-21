@@ -196,7 +196,10 @@ pub(super) fn validate_object(e: &crate::Engine) -> Result<(), crate::Error> {
         || class.definition.name != "Ljava/lang/Object;"
         || class.definition.parent.is_some()
         || class.definition.access_flags != 1
-        || class.definition.methods.len() != 2
+        || class.definition.methods.len() != 3
+        || !class.definition.methods.iter().any(|m| {
+            m.name == "hashCode" && m.descriptor == "()I" && m.access_flags == 1 && m.code.is_none()
+        })
         || !class.definition.methods.iter().any(|m| {
             m.name == "toString"
                 && m.descriptor == "()Ljava/lang/String;"
@@ -353,7 +356,12 @@ mod tests {
         assert_eq!(root.state, State::Uninitialized);
         assert!(root.fields.is_empty());
         assert!(root.definition.parent.is_none());
-        assert_eq!(root.definition.methods.len(), 2);
+        assert_eq!(root.definition.methods.len(), 3);
+        let hash = &root.definition.methods[2];
+        assert_eq!(hash.name, "hashCode");
+        assert_eq!(hash.descriptor, "()I");
+        assert_eq!(hash.access_flags, 1);
+        assert!(hash.code.is_none());
         let text = &root.definition.methods[1];
         assert_eq!(text.name, "toString");
         assert_eq!(text.descriptor, "()Ljava/lang/String;");

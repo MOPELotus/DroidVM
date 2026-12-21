@@ -2122,3 +2122,55 @@ fn context_text_uses_binary_name_and_virtual_hash() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_object_methods_respect_inherited_overrides_and_identity() -> Result<()> {
+    use droidvm_emu::NativeArgument::{Int, Reference};
+    let (mut e, app) = attached("lifecycle.apk")?;
+    for kind in 0..=3 {
+        let id = if kind == 3 {
+            app
+        } else {
+            let NativeReturn::Reference(id) =
+                e.call_static_java(CLASS, "sampleObject", "(I)Ljava/lang/Object;", &[Int(kind)])?
+            else {
+                panic!()
+            };
+            id
+        };
+        let args = [Reference(id)];
+        let hash = match kind {
+            1 | 2 => -42,
+            _ => e.managed_identity_hash(id)? as i32,
+        };
+        let result = e.call_static_java(CLASS, "objectHash", "(Ljava/lang/Object;)I", &args)?;
+        assert!(
+            matches!(result,NativeReturn::Int(n) if n==hash),
+            "{result:?}"
+        );
+        let expected = match kind {
+            0 => format!("java.lang.Object@{hash:x}"),
+            1 => "org.droidvm.lifecycle.ProbeApp$Hashed@ffffffd6".into(),
+            2 => "named".into(),
+            _ => format!("org.droidvm.lifecycle.ProbeApp@{hash:x}"),
+        };
+        for method in ["objectText", "objectValue"] {
+            let NativeReturn::Reference(text) = e.call_static_java(
+                CLASS,
+                method,
+                "(Ljava/lang/Object;)Ljava/lang/String;",
+                &args,
+            )?
+            else {
+                panic!()
+            };
+            assert_eq!(
+                e.intern_string_object(text)?,
+                e.intern_utf16_string(&expected.encode_utf16().collect::<Vec<_>>())?,
+                "{method} {kind}"
+            );
+        }
+    }
+    Ok(())
+}

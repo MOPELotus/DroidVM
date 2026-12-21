@@ -35,6 +35,23 @@ public final class ProbeApp extends Application implements Application.ActivityL
         static { initialized++; }
     }
 
+    static class Hashed {
+        @Override public int hashCode() { return -42; }
+    }
+    static class Named extends Hashed {
+        @Override public String toString() { return "named"; }
+    }
+    static final class Inherited extends Named {}
+
+    public static Object sampleObject(int kind) {
+        if (kind == 0) return new Object();
+        if (kind == 1) return new Hashed();
+        return new Inherited();
+    }
+    public static int objectHash(Object value) { return value.hashCode(); }
+    public static String objectText(Object value) { return value.toString(); }
+    public static String objectValue(Object value) { return String.valueOf(value); }
+
     public String contextText() { return String.valueOf(super.getBaseContext()); }
     public int contextHash() { return super.getBaseContext().hashCode(); }
 

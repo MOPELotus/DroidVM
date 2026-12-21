@@ -236,8 +236,8 @@ pub(super) fn class_query_declared(
         ("java/lang/Class", "getSuperclass", "()Ljava/lang/Class;")
         | ("java/lang/Class", "newInstance", "()Ljava/lang/Object;")
         | ("java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;")
-        | ("java/lang/Class", "getName", "()Ljava/lang/String;")
-        | ("java/lang/Class", "isPrimitive", "()Z")
+        | ("java/lang/Class", "getName" | "toString", "()Ljava/lang/String;")
+        | ("java/lang/Class", "isPrimitive" | "isInterface", "()Z")
         | (
             "java/lang/Class",
             "getDeclaredConstructors" | "getConstructors",

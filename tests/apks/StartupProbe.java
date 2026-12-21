@@ -87,6 +87,14 @@ public final class StartupProbe extends Application {
         private Private() {}
     }
 
+    private static void mirrorText(Class<?> type, String expected, boolean isInterface) {
+        Object object = type;
+        if (type.isInterface() != isInterface || !expected.equals(type.toString())
+                || !expected.equals(object.toString()) || !expected.equals(String.valueOf(object))
+                || !expected.equals(new StringBuilder().append(object).toString()))
+            throw new IllegalStateException("wrong class mirror text");
+    }
+
     private static void rootLookup() throws ReflectiveOperationException {
         int misses = 0;
         for (Class<?> c = Child.class; c != null; c = c.getSuperclass()) {
@@ -218,6 +226,13 @@ public final class StartupProbe extends Application {
     @Override public void onCreate() {
         super.onCreate();
         try {
+            mirrorText(Child.class, "class org.droidvm.lifecycle.StartupProbe$Child", false);
+            mirrorText(String.class, "class java.lang.String", false);
+            mirrorText(Runnable.class, "interface java.lang.Runnable", true);
+            mirrorText(int.class, "int", false);
+            mirrorText(void.class, "void", false);
+            mirrorText(int[].class, "class [I", false);
+            mirrorText(Runnable[][].class, "class [[Ljava.lang.Runnable;", false);
             rootLookup();
             directConstruction();
             publicConstructors();

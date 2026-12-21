@@ -336,6 +336,7 @@ pub enum Returned { Void, Word(u32), Wide(u64), Reference(u64) }
 
 DEX 单精度和双精度指令支持比较、取负、数值转换及两种编码的四则运算和余数。除零遵循浮点规则。转换到有符号整数时向零截断，越界饱和，NaN 转为 0。比较 NaN 时 cmpl 返回 -1，cmpg 返回 1。
 
+类镜像的 `Class.toString()` 使用 `getName()` 的名称。接口加 `interface `，普通类和数组加 `class `，基本类型与 void 不加前缀。数组的 `isInterface()` 始终为 false。
 引导类实例及其父类均未声明覆盖时，`Object.toString()` 以点分类名、`@` 和小写十六进制哈希值组合文本。默认 `Object.hashCode()` 和该文本共用实例的身份哈希。已有专用实现优先，未实现的显式覆盖保持报错。
 `String.valueOf(float)` 在正规二次幂附近同时检查较大的十进制邻值，避免因两侧舍入区间不对称而输出多余数字。
 

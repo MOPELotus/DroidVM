@@ -1316,6 +1316,9 @@ fn bootstrap_object_default(e: &crate::Engine, id: u64, text: bool) -> Result<bo
 // interpreter re-entry separately from the iterative guest call stack.
 pub(super) fn object_text(engine: &mut crate::Engine, id: u64) -> Result<u64, Error> {
     let descriptor = super::assignability::reference_descriptor(engine, id)?;
+    if descriptor == "Ljava/lang/Class;" {
+        return super::class_queries::mirror_text(engine, id);
+    }
     let unsupported = || {
         Error::JavaLinkingUnavailable(format!(
             "unresolved Object.toString implementation for {descriptor}"

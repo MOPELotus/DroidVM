@@ -47,6 +47,38 @@ pub(super) fn binary_name(e: &mut Engine, mirror: u64) -> Result<u64, Error> {
     Ok(id)
 }
 
+// Arrays are classes even when the leaf component is an interface.
+fn interface_type(e: &Engine, ty: &str) -> Result<bool, Error> {
+    if !ty.starts_with('L') {
+        return Ok(false);
+    }
+    let name = classes::name(ty)?;
+    Ok(e.java_methods.classes[&name].definition.access_flags & 0x200 != 0)
+}
+
+pub(super) fn is_interface(e: &mut Engine, mirror: u64) -> Result<bool, Error> {
+    let ty = descriptor(e, mirror)?;
+    interface_type(e, &ty)
+}
+
+pub(super) fn mirror_text(e: &mut Engine, mirror: u64) -> Result<u64, Error> {
+    let ty = descriptor(e, mirror)?;
+    let prefix = if ty.len() == 1 {
+        ""
+    } else if interface_type(e, &ty)? {
+        "interface "
+    } else {
+        "class "
+    };
+    let name = binary_name(e, mirror)?;
+    let units = crate::strings::contents(e, name)?;
+    let text = prefix
+        .encode_utf16()
+        .chain(units.iter().copied())
+        .collect::<Vec<_>>();
+    e.new_utf16_string(&text)
+}
+
 pub(super) fn is_primitive(e: &mut Engine, id: u64) -> Result<bool, Error> {
     // Only primitive mirrors (including void) have a single-byte descriptor.
     Ok(descriptor(e, id)?.len() == 1)

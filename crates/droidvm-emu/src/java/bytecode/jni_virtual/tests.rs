@@ -639,6 +639,32 @@ fn class_get_name_caches_binary_names_without_initializing_the_target() {
 }
 
 #[test]
+fn mirror_text_and_interface_flag_share_the_represented_type() {
+    let mut e = Engine::new().unwrap();
+    let class = e.intern_class("java/lang/Class").unwrap();
+    let text = lookup(&mut e, class, "toString", "()Ljava/lang/String;").unwrap();
+    let interface = lookup(&mut e, class, "isInterface", "()Z").unwrap();
+    for (ty, expected, flag) in [
+        ("Ljava/lang/Class;", "class java.lang.Class", 0),
+        ("Ljava/lang/Runnable;", "interface java.lang.Runnable", 1),
+        ("[[Ljava/lang/Runnable;", "class [[Ljava.lang.Runnable;", 0),
+        ("I", "int", 0),
+        ("V", "void", 0),
+        ("[I", "class [I", 0),
+    ] {
+        let mirror = crate::java::types::resolve(&mut e, STRING, ty).unwrap();
+        assert_eq!(dispatch(&mut e, 37, mirror, interface, 0).unwrap(), flag);
+        for slot in 34..=36 {
+            let result = dispatch(&mut e, slot, mirror, text, 0).unwrap();
+            assert_eq!(
+                String::from_utf16(&strings::contents(&e, result).unwrap()).unwrap(),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
 fn class_get_class_loader_preserves_mirrors_across_jni_calls() {
     let mut e = Engine::new().unwrap();
     let class = e.intern_class("java/lang/Class").unwrap();

@@ -992,13 +992,12 @@ fn reflection_reference(value: &Register) -> Result<u64, Error> {
     }
 }
 
-fn reflection_call(
-    e: &mut Engine,
-    target: &MemberReference,
-    receiver: u64,
-    args: &[Register],
-) -> Result<Option<Returned>, Error> {
-    if (target.owner == "Ljava/lang/Class;" && target.name == "newInstance")
+fn is_class_query(target: &MemberReference) -> bool {
+    (target.owner == "Ljava/lang/Class;"
+        && matches!(
+            target.name.as_str(),
+            "newInstance" | "toString" | "isInterface"
+        ))
         || matches!(
             target.name.as_str(),
             "getClass"
@@ -1018,7 +1017,15 @@ fn reflection_call(
                 | "isPrimitive"
                 | "isAssignableFrom"
         )
-    {
+}
+
+fn reflection_call(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if is_class_query(target) {
         let owner = crate::java::classes::name(&target.owner)?;
         if crate::java::bootstrap::class_query_declared(
             e,
@@ -1033,6 +1040,11 @@ fn reflection_call(
                         receiver,
                         reflection_reference(other)?,
                     )?;
+                    return Ok(Some(Returned::Word(u32::from(result))));
+                }
+                ("toString", []) => crate::java::class_queries::mirror_text(e, receiver)?,
+                ("isInterface", []) => {
+                    let result = crate::java::class_queries::is_interface(e, receiver)?;
                     return Ok(Some(Returned::Word(u32::from(result))));
                 }
                 ("isPrimitive", []) => {

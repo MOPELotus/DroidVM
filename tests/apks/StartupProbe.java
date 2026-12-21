@@ -52,7 +52,11 @@ public final class StartupProbe extends Application {
         return 0;
     }
 
-    public static class Parent {
+    static final class Local {
+        public Local() {}
+    }
+
+    public static abstract class Parent {
         private Object value;
         public Parent() {}
         public Parent(String value) {}
@@ -71,6 +75,26 @@ public final class StartupProbe extends Application {
     }
 
     private void publicConstructors() throws ReflectiveOperationException {
+        if (Local.class.getConstructor().newInstance() == null)
+            throw new IllegalStateException("same package access");
+        java.lang.reflect.Constructor<?> other =
+                Class.forName("org.droidvm.library.Hidden", false, getClassLoader()).getConstructor();
+        try {
+            other.newInstance();
+            throw new IllegalStateException("cross-package access");
+        } catch (IllegalAccessException expected) {
+            if (!("constructor invocation rejected: org/droidvm/library/Hidden flags=0x0010 <init>()V "
+                    + "(class inaccessible to org/droidvm/lifecycle/StartupProbe)").equals(expected.getMessage()))
+                throw new IllegalStateException("missing constructor diagnostic");
+        }
+        other.setAccessible(true);
+        if (other.newInstance() == null) throw new IllegalStateException("access override");
+        java.lang.reflect.Constructor<Parent> parent = Parent.class.getConstructor();
+        parent.setAccessible(true);
+        try {
+            parent.newInstance();
+            throw new IllegalStateException("abstract class constructed");
+        } catch (InstantiationException expected) {}
         Class<Child> type = Child.class;
         if (type.getConstructors().length != 2 || type.getDeclaredConstructors().length != 4)
             throw new IllegalStateException("constructor visibility");

@@ -2515,12 +2515,14 @@ Ljava/lang/Float;->SIZE:I	core-platform-api,public-api,sdk,system-api,test-api
 Ljava/lang/Float;->TYPE:Ljava/lang/Class;	core-platform-api,public-api,sdk,system-api,test-api
 Ljava/lang/Float;->serialVersionUID:J	sdk
 Ljava/lang/Float;->value:F	max-target-p
+Ljava/lang/IllegalAccessException;->serialVersionUID:J	sdk
 Ljava/lang/IllegalArgumentException;->serialVersionUID:J	sdk
 Ljava/lang/IllegalMonitorStateException;->serialVersionUID:J	sdk
 Ljava/lang/IllegalStateException;->serialVersionUID:J	sdk
 Ljava/lang/IllegalThreadStateException;->serialVersionUID:J	sdk
 Ljava/lang/IncompatibleClassChangeError;->serialVersionUID:J	sdk
 Ljava/lang/IndexOutOfBoundsException;->serialVersionUID:J	sdk
+Ljava/lang/InstantiationException;->serialVersionUID:J	sdk
 Ljava/lang/Integer$IntegerCache;->archivedCache:[Ljava/lang/Integer;	blocked
 Ljava/lang/Integer$IntegerCache;->cache:[Ljava/lang/Integer;	lo-prio,max-target-o
 Ljava/lang/Integer$IntegerCache;->high:I	lo-prio,max-target-o

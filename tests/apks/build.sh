@@ -16,6 +16,7 @@ javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/P
 "$tools/d8" --release --min-api 28 --lib "$android" --classpath "$tmp/platform" --output "$tmp" \
     "$tmp/org/droidvm/lifecycle/ProbeHandler.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe\$Parent.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Child.class" \
+    "$tmp/org/droidvm/library/Hidden.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Local.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe.class" \
     "$tmp/org/droidvm/lifecycle/ProbeCallback.class" "$tmp/org/droidvm/lifecycle/ProbeCallback\$Listener.class" \
     "$tmp/org/droidvm/lifecycle/ProbePackage.class" \

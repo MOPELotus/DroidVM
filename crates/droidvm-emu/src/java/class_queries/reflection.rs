@@ -558,23 +558,51 @@ fn box_result(
 
 // Constructor.java:338–355. Only exceptions thrown by the constructor body are wrapped.
 pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result<u64, Error> {
-    let (key, _) = target(e, id)?;
+    let (key, accessible) = target(e, id)?;
     if key.name != "<init>" {
         return Err(invalid("expected a reflected constructor"));
     }
     let owner = key.class.clone();
     let class = &e.java_methods.classes[&owner].definition;
-    if class.access_flags & 0x601 != 1
-        || !class.methods.iter().any(|m| {
-            m.name == "<init>"
-                && m.descriptor == key.descriptor
-                && m.access_flags & 0x1050f == 0x10001
-                && m.code.is_some()
-        })
+    let flags = class.access_flags;
+    let rejected = |reason: &str| {
+        format!(
+            "constructor invocation rejected: {owner} flags={flags:#06x} <init>{} ({reason})",
+            key.descriptor
+        )
+    };
+    // Android 16 ART Constructor_newInstance0 checks abstractness before
+    // access and initialization. A direct JNI call may have no Java caller.
+    let caller = e.java_methods.frames.last().map(|(k, _)| k.class.as_str());
+    let denial = if flags & 0x600 != 0 {
+        Some((
+            throwable::INSTANTIATION,
+            rejected("abstract class or interface"),
+        ))
+    } else if let Some(caller) =
+        caller.filter(|c| !accessible && flags & 1 == 0 && !classes::same_package(c, &owner))
     {
-        return Err(Error::JavaLinkingUnavailable(
-            "only public DEX constructor invocation supported".into(),
-        ));
+        Some((
+            throwable::ILLEGAL_ACCESS,
+            rejected(&format!("class inaccessible to {caller}")),
+        ))
+    } else {
+        None
+    };
+    if let Some((kind, message)) = denial {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::construct_native(e, kind, throwable::Message::Text(&message))?,
+        });
+    }
+    if !class.methods.iter().any(|m| {
+        m.name == "<init>"
+            && m.descriptor == key.descriptor
+            && m.access_flags & 0x1050f == 0x10001
+            && m.code.is_some()
+    }) {
+        return Err(Error::JavaLinkingUnavailable(rejected(
+            "expected a matching public DEX constructor with code",
+        )));
     }
     let target = MemberReference {
         owner: format!("L{owner};"),

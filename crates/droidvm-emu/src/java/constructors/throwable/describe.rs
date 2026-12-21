@@ -101,6 +101,8 @@ pub(in crate::java) fn message(e: &mut Engine, object: u64) -> Result<u64, Error
             | CLASS_NOT_FOUND
             | super::INVOCATION_TARGET
             | super::METHOD_EXCEPTION
+            | super::ILLEGAL_ACCESS
+            | super::INSTANTIATION
             | super::FIELD_EXCEPTION
             | STRING_BOUNDS
             | ARRAY_BOUNDS

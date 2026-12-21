@@ -260,6 +260,44 @@
       "initializer": "empty"
     },
     {
+      "name": "java/lang/IllegalAccessException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/IllegalAccessException.java",
+      "source_sha256": "501d468bd4135acdf608ab7fda8ee6e2ff3943261e2a98f213b651478541c09d",
+      "source_declaration": "public class IllegalAccessException extends ReflectiveOperationException",
+      "parent": "java/lang/ReflectiveOperationException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 6616958222490762034
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/lang/InstantiationException",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/InstantiationException.java",
+      "source_sha256": "3cb049079c61eaf71eef11dc1bbfc487f476540ec9b72798a4e585f8c586c236",
+      "source_declaration": "public class InstantiationException extends ReflectiveOperationException",
+      "parent": "java/lang/ReflectiveOperationException",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": -8441929162975509110
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
       "name": "java/lang/ClassNotFoundException",
       "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/ClassNotFoundException.java",
       "source_sha256": "812d66a4393c185c54b04f91052212a3df5b895a3876e45ee8d54d01eabcefc6",

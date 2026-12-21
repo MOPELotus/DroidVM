@@ -117,3 +117,7 @@ public final class LibraryProvider extends ProbeProvider {
         paths.close();
     }
 }
+
+final class Hidden {
+    public Hidden() {}
+}

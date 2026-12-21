@@ -37,6 +37,8 @@ const THROWABLE: &str = "java/lang/Throwable";
 const METHOD_ERROR: &str = "java/lang/NoSuchMethodError";
 const FIELD_ERROR: &str = "java/lang/NoSuchFieldError";
 const FIELD_EXCEPTION: &str = "java/lang/NoSuchFieldException";
+pub(in crate::java) const INSTANTIATION: &str = "java/lang/InstantiationException";
+pub(in crate::java) const ILLEGAL_ACCESS: &str = "java/lang/IllegalAccessException";
 const METHOD_EXCEPTION: &str = "java/lang/NoSuchMethodException";
 const INVOCATION_TARGET: &str = "java/lang/reflect/InvocationTargetException";
 const CLASS_NOT_FOUND: &str = "java/lang/ClassNotFoundException";
@@ -329,6 +331,8 @@ fn hierarchy(leaf: &str) -> Option<&'static [&'static str]> {
         METHOD_ERROR => &[OBJECT, THROWABLE, ERROR, LINKAGE, CHANGE, METHOD_ERROR],
         "java/text/ParseException" => &[OBJECT, THROWABLE, EXCEPTION, "java/text/ParseException"],
         FIELD_EXCEPTION => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, FIELD_EXCEPTION],
+        INSTANTIATION => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, INSTANTIATION],
+        ILLEGAL_ACCESS => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, ILLEGAL_ACCESS],
         METHOD_EXCEPTION => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, METHOD_EXCEPTION],
         INVOCATION_TARGET => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, INVOCATION_TARGET],
         CLASS_NOT_FOUND => &[OBJECT, THROWABLE, EXCEPTION, REFLECTIVE, CLASS_NOT_FOUND],

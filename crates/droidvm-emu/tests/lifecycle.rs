@@ -2174,3 +2174,55 @@ fn dex_object_methods_respect_inherited_overrides_and_identity() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_object_hash_dispatches_to_string_contents() -> Result<()> {
+    use droidvm_emu::NativeArgument::Reference;
+    let (mut e, _) = attached("lifecycle.apk")?;
+    for (units, expected) in [
+        (&[97, 98, 99][..], 96354),
+        (&[][..], 0),
+        (&[0xd800, 0, 0xdc00][..], 53195776),
+    ] {
+        let a = e.new_utf16_string(units)?;
+        let b = e.new_utf16_string(units)?;
+        for id in [a, b, a] {
+            let result = e.call_static_java(
+                CLASS,
+                "objectHash",
+                "(Ljava/lang/Object;)I",
+                &[Reference(id)],
+            )?;
+            assert!(
+                matches!(result, NativeReturn::Int(n) if n == expected),
+                "{result:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn unsupported_object_hash_reports_receiver_type_and_call_site() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let id = e.new_byte_array(&[1, 2])?;
+    let err = e
+        .call_static_java(
+            CLASS,
+            "objectHash",
+            "(Ljava/lang/Object;)I",
+            &[droidvm_emu::NativeArgument::Reference(id)],
+        )
+        .unwrap_err();
+    let message = err.to_string();
+    for part in [
+        "Ljava/lang/Object;->hashCode()I",
+        "ProbeApp->objectHash(Ljava/lang/Object;)I code unit 0",
+        &format!("receiver={id:#x}, type=[B"),
+    ] {
+        assert!(message.contains(part), "{message}");
+    }
+    Ok(())
+}

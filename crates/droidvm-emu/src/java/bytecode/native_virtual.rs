@@ -572,11 +572,20 @@ impl<'a> Frame<'a> {
         if !crate::java::bootstrap::owns(&class) {
             return managed(engine, &self.class, &target, args, Dispatch::Virtual).map(Some);
         }
+        let caller = format!(
+            "{}->{}{}",
+            self.class, self.method.name, self.method.descriptor
+        );
+        if class == "java/lang/Object" && target.name == "hashCode" && target.descriptor == "()I" {
+            let ty = crate::java::assignability::reference_descriptor(engine, receiver)
+                .unwrap_or_else(|_| "unknown".into());
+            return Err(Error::JavaLinkingUnavailable(format!(
+                "unresolved {}->{}{} at {caller} code unit {} (receiver={receiver:#x}, type={ty})",
+                target.owner, target.name, target.descriptor, self.pc
+            )));
+        }
         Err(Error::JavaInvocationUnavailable {
-            caller: format!(
-                "{}->{}{}",
-                self.class, self.method.name, self.method.descriptor
-            ),
+            caller,
             pc: self.pc,
             class: target.owner,
             method: target.name,

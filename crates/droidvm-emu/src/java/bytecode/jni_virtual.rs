@@ -846,6 +846,12 @@ fn non_string(
         && target.descriptor == "()I"
         && args.is_empty()
     {
+        // The symbolic owner can be Object even though the receiver lives
+        // in the VM string table and overrides hashCode by UTF-16 contents.
+        if strings::is_string(e, receiver) {
+            crate::java::bootstrap::validate_object(e)?;
+            return string_call(e, target, receiver, args);
+        }
         return super::object_methods::hash_code(e, receiver).map(|hash| hash.map(Returned::Word));
     }
     if target.owner == "Ljava/lang/Object;"

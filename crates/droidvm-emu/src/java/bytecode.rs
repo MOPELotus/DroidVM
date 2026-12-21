@@ -615,15 +615,15 @@ impl<'a> Frame<'a> {
             managed_constructor::initialize_object(engine, receiver)?;
             return Ok(None);
         }
-        if owner == super::constructors::throwable::ILLEGAL_STATE
-            && matches!(target.descriptor.as_str(), "()V" | "(Ljava/lang/String;)V")
-        {
+        if super::constructors::throwable::dex_message_constructor(&owner, &target.descriptor) {
             let message = match registers.get(1).map(|r| self.get(*r)).transpose()? {
                 None | Some(Register::Word(0)) => 0,
                 Some(Register::Reference(id)) => id,
                 _ => return Err(self.invalid("exception expects a String")),
             };
-            super::constructors::throwable::illegal_state(engine, receiver, message)?;
+            super::constructors::throwable::initialize_exception(
+                engine, &owner, receiver, message,
+            )?;
             return Ok(None);
         }
         let constructed =

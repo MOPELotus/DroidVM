@@ -95,6 +95,23 @@ public final class StartupProbe extends Application {
             throw new IllegalStateException("wrong class mirror text");
     }
 
+    private static void reflectionExceptions() throws ReflectiveOperationException {
+        String reason = "member missing from " + Child.class;
+        try {
+            throw new NoSuchMethodException(reason);
+        } catch (NoSuchMethodException expected) {
+            if (expected.getMessage() != reason) throw expected;
+        }
+        try {
+            throw new NoSuchFieldException(reason);
+        } catch (NoSuchFieldException expected) {
+            if (expected.getMessage() != reason) throw expected;
+        }
+        if (new NoSuchMethodException().getMessage() != null
+                || new NoSuchFieldException().getMessage() != null)
+            throw new IllegalStateException("unexpected exception message");
+    }
+
     private static void rootLookup() throws ReflectiveOperationException {
         int misses = 0;
         for (Class<?> c = Child.class; c != null; c = c.getSuperclass()) {
@@ -233,6 +250,7 @@ public final class StartupProbe extends Application {
             mirrorText(void.class, "void", false);
             mirrorText(int[].class, "class [I", false);
             mirrorText(Runnable[][].class, "class [[Ljava.lang.Runnable;", false);
+            reflectionExceptions();
             rootLookup();
             directConstruction();
             publicConstructors();

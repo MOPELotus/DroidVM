@@ -397,8 +397,8 @@ fn illegal_state_initializes_the_allocated_receiver_and_preserves_message_identi
             "Ljava/lang/IllegalStateException;",
         )
         .unwrap();
-        assert!(super::illegal_state(&mut e, object, object).is_err());
-        super::illegal_state(&mut e, object, text).unwrap();
+        assert!(super::initialize_exception(&mut e, super::ILLEGAL_STATE, object, object).is_err());
+        super::initialize_exception(&mut e, super::ILLEGAL_STATE, object, text).unwrap();
         assert_eq!(
             field(&e, object, "detailMessage", "Ljava/lang/String;"),
             text
@@ -408,7 +408,7 @@ fn illegal_state_initializes_the_allocated_receiver_and_preserves_message_identi
             e.java_instances.values[&object].construction,
             Construction::Complete
         );
-        assert!(super::illegal_state(&mut e, object, text).is_err());
+        assert!(super::initialize_exception(&mut e, super::ILLEGAL_STATE, object, text).is_err());
     }
 }
 

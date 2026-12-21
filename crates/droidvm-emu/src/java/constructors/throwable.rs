@@ -616,18 +616,24 @@ pub(in crate::java) fn construct_native(
     Ok(object)
 }
 
-pub(in crate::java) fn illegal_state(
+pub(in crate::java) fn dex_message_constructor(owner: &str, desc: &str) -> bool {
+    matches!(owner, ILLEGAL_STATE | METHOD_EXCEPTION | FIELD_EXCEPTION)
+        && matches!(desc, "()V" | "(Ljava/lang/String;)V")
+}
+
+pub(in crate::java) fn initialize_exception(
     e: &mut Engine,
+    leaf: &str,
     object: u64,
     message: u64,
 ) -> Result<(), Error> {
-    let chain = hierarchy(ILLEGAL_STATE).unwrap();
+    let chain = hierarchy(leaf).ok_or_else(|| super::invalid("unknown exception constructor"))?;
     validate_chain(e, chain)?;
     if !e
         .java_instances
         .values
         .get(&object)
-        .is_some_and(|v| v.class == ILLEGAL_STATE && v.construction == Construction::Allocated)
+        .is_some_and(|v| v.class == leaf && v.construction == Construction::Allocated)
         || chain
             .iter()
             .any(|name| e.java_methods.classes[*name].state != State::Initialized)
@@ -635,9 +641,9 @@ pub(in crate::java) fn illegal_state(
         || e.java_methods.execution_depth != e.java_methods.frames.len()
         || crate::jni::pending(e).is_some()
     {
-        return Err(super::invalid("invalid IllegalStateException construction"));
+        return Err(super::invalid("invalid exception construction"));
     }
-    finish(e, object, ILLEGAL_STATE, message, chain)
+    finish(e, object, leaf, message, chain)
 }
 
 fn finish(e: &mut Engine, object: u64, leaf: &str, text: u64, chain: &[&str]) -> Result<(), Error> {

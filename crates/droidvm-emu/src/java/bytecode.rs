@@ -1280,6 +1280,38 @@ fn execute_static(
     execute_entry(frame, engine)
 }
 
+// Only fall back to Object when no modeled class in the chain overrides
+// the requested operation. Keep explicit implementations on their own paths.
+fn bootstrap_object_default(e: &crate::Engine, id: u64, text: bool) -> Result<bool, Error> {
+    let Some(instance) = e.java_instances.values.get(&id) else {
+        return Ok(false);
+    };
+    let mut owner = instance.class.clone();
+    for _ in 0..128 {
+        if owner == "java/lang/Object" {
+            super::bootstrap::validate_object(e)?;
+            return Ok(true);
+        }
+        let Some(class) = e.java_methods.classes.get(&owner) else {
+            return Ok(false);
+        };
+        if class.source.is_some()
+            || class.bootstrap_shape.is_none()
+            || class.definition.methods.iter().any(|m| {
+                (m.name == "hashCode" && m.descriptor == "()I")
+                    || (text && m.name == "toString" && m.descriptor == "()Ljava/lang/String;")
+            })
+        {
+            return Ok(false);
+        }
+        let Some(parent) = class.definition.parent.as_deref() else {
+            return Ok(false);
+        };
+        owner = super::classes::name(parent)?;
+    }
+    Ok(false)
+}
+
 // String.valueOf(Object) can enter a public DEX override. Limit nested
 // interpreter re-entry separately from the iterative guest call stack.
 pub(super) fn object_text(engine: &mut crate::Engine, id: u64) -> Result<u64, Error> {
@@ -1302,6 +1334,10 @@ pub(super) fn object_text(engine: &mut crate::Engine, id: u64) -> Result<u64, Er
     if class.source.is_none() {
         return if super::is_throwable(engine, id)? {
             super::constructors::throwable::to_string(engine, id)
+        } else if bootstrap_object_default(engine, id, true)? {
+            let name = engine.java_instances.values[&id].class.replace('/', ".");
+            let hash = engine.managed_identity_hash(id)?;
+            engine.new_string(&format!("{name}@{hash:x}"))
         } else {
             Err(unsupported())
         };

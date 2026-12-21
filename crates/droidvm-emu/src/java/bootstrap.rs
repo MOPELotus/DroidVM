@@ -227,7 +227,8 @@ pub(super) fn class_query_declared(
     // signature for an owner whose declared access flags happen to match.
     #[allow(clippy::match_same_arms)]
     let flags = match (owner, name, descriptor) {
-        ("java/lang/Object", "toString", "()Ljava/lang/String;")
+        ("java/lang/Object", "hashCode", "()I")
+        | ("java/lang/Object", "toString", "()Ljava/lang/String;")
         | ("java/lang/Object", "getClass", "()Ljava/lang/Class;") => {
             validate_object(e)?;
             return Ok(true);
@@ -389,7 +390,7 @@ mod tests {
         assert!(engine.java_methods.ids.is_empty());
         let class = engine.intern_class(root).unwrap();
         let name = engine.alloc_data(16, 8).unwrap();
-        engine.write(name, b"hashCode\0").unwrap();
+        engine.write(name, b"undeclared\0").unwrap();
         let signature = engine.alloc_data(8, 8).unwrap();
         engine.write(signature, b"()I\0").unwrap();
         for (reg, value) in [

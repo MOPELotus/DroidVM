@@ -2101,3 +2101,24 @@ fn uncaught_startup_exception_keeps_pending_identity_and_trace() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn context_text_uses_binary_name_and_virtual_hash() -> Result<()> {
+    let (mut e, app) = attached("lifecycle.apk")?;
+    let NativeReturn::Reference(text) =
+        e.call_instance_java(CLASS, "contextText", "()Ljava/lang/String;", app, &[])?
+    else {
+        panic!()
+    };
+    let NativeReturn::Int(hash) = e.call_instance_java(CLASS, "contextHash", "()I", app, &[])?
+    else {
+        panic!()
+    };
+    let expected = format!("android.app.ContextImpl@{hash:x}");
+    assert_eq!(
+        e.intern_string_object(text)?,
+        e.intern_utf16_string(&expected.encode_utf16().collect::<Vec<_>>())?
+    );
+    Ok(())
+}

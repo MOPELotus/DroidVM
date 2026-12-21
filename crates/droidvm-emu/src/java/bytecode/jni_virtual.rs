@@ -842,6 +842,14 @@ fn non_string(
         return Ok(Some(result));
     }
     if target.owner == "Ljava/lang/Object;"
+        && target.name == "hashCode"
+        && target.descriptor == "()I"
+        && args.is_empty()
+        && super::bootstrap_object_default(e, receiver, false)?
+    {
+        return Ok(Some(Returned::Word(e.managed_identity_hash(receiver)?)));
+    }
+    if target.owner == "Ljava/lang/Object;"
         && target.name == "toString"
         && target.descriptor == "()Ljava/lang/String;"
         && args.is_empty()

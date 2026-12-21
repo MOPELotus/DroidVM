@@ -35,6 +35,9 @@ public final class ProbeApp extends Application implements Application.ActivityL
         static { initialized++; }
     }
 
+    public String contextText() { return String.valueOf(super.getBaseContext()); }
+    public int contextHash() { return super.getBaseContext().hashCode(); }
+
     public static int explicitClassLookup(Context context) throws ClassNotFoundException {
         ClassLoader loader = context.getClassLoader();
         String name = "org.droidvm.lifecycle.ProbeApp$LazyTarget";

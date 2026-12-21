@@ -66,6 +66,9 @@ public final class StartupProbe extends Application {
         public final int number;
         public final Context context;
         public Child() { number = 0; context = null; }
+        public Child(Application app, int n, boolean flag, long a, long b, android.content.Intent intent) {
+            this(app, n);
+        }
         public Child(Context context, int number) {
             this.number = number;
             this.context = context;
@@ -100,8 +103,13 @@ public final class StartupProbe extends Application {
                 throw new IllegalStateException("missing override diagnostic");
         }
         Class<Child> type = Child.class;
-        if (type.getConstructors().length != 2 || type.getDeclaredConstructors().length != 4)
+        if (type.getConstructors().length != 3 || type.getDeclaredConstructors().length != 5)
             throw new IllegalStateException("constructor visibility");
+        type.getConstructor(Application.class, Integer.TYPE, Boolean.TYPE, Long.TYPE, Long.TYPE, android.content.Intent.class);
+        try {
+            type.getConstructor(Application.class, Integer.class, Boolean.TYPE, Long.TYPE, Long.TYPE, android.content.Intent.class);
+            throw new IllegalStateException("boxed type matched primitive");
+        } catch (NoSuchMethodException expected) {}
         for (Class<?> arg : new Class<?>[]{String.class, int.class, Context.class}) {
             try {
                 type.getConstructor(arg);

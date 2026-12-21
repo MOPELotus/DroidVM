@@ -1,4 +1,4 @@
-//! Android 16 map access for String/Integer keys and ordinary node chains.
+//! Android 16 map access for String, Integer and Class keys and ordinary node chains.
 pub(super) mod startup;
 use super::{
     arrays,
@@ -135,31 +135,46 @@ pub(super) fn get(e: &mut Engine, receiver: u64, key: u64) -> Result<u64, Error>
 fn spread(hash: u32) -> u32 {
     (hash ^ (hash >> 16)) & 0x7fff_ffff
 }
-fn key_hash(e: &mut Engine, key: u64) -> Result<u32, Error> {
-    if strings::is_string(e, key) {
-        strings::hash_code(e, key)
+// Ordinary-bin traversal cannot re-enter guest code. Only accept keys
+// whose hashCode and equals can both be evaluated without guest callbacks.
+enum Key {
+    String(u64),
+    Integer(i32),
+    Class(u64),
+}
+
+fn classify(e: &mut Engine, id: u64) -> Result<Key, Error> {
+    if strings::is_string(e, id) {
+        Ok(Key::String(id))
     } else if e
         .java_instances
         .values
-        .get(&key)
+        .get(&id)
         .is_some_and(|v| v.class == super::boxed::INTEGER)
     {
-        Ok(super::boxed::int_value(e, key)? as u32)
+        super::boxed::int_value(e, id).map(Key::Integer)
+    } else if super::types::is_mirror(e, id) {
+        Ok(Key::Class(id))
     } else {
         Err(unsupported("unmodeled map key hashCode"))
     }
 }
-fn keys_equal(e: &mut Engine, key: u64, other: u64) -> Result<bool, Error> {
-    key_hash(e, key)?;
-    key_hash(e, other)?;
-    if key == other {
-        return Ok(true);
+
+fn key_hash(e: &mut Engine, key: u64) -> Result<u32, Error> {
+    match classify(e, key)? {
+        Key::String(id) => strings::hash_code(e, id),
+        Key::Integer(value) => Ok(value as u32),
+        Key::Class(id) => e.class_identity_hash(id),
     }
-    match (strings::is_string(e, key), strings::is_string(e, other)) {
-        (true, true) => Ok(strings::contents(e, key)? == strings::contents(e, other)?),
-        (false, false) => {
-            Ok(super::boxed::int_value(e, key)? == super::boxed::int_value(e, other)?)
+}
+
+fn keys_equal(e: &mut Engine, key: u64, other: u64) -> Result<bool, Error> {
+    match (classify(e, key)?, classify(e, other)?) {
+        (Key::String(a), Key::String(b)) => {
+            Ok(a == b || strings::contents(e, a)? == strings::contents(e, b)?)
         }
+        (Key::Integer(a), Key::Integer(b)) => Ok(a == b),
+        (Key::Class(a), Key::Class(b)) => Ok(a == b),
         _ => Ok(false),
     }
 }

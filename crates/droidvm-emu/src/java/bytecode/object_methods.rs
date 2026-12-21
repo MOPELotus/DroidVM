@@ -60,6 +60,10 @@ fn invoke(e: &mut Engine, id: u64, owner: String, index: usize) -> Result<Return
 }
 
 pub(super) fn hash_code(e: &mut Engine, id: u64) -> Result<Option<u32>, Error> {
+    if crate::java::types::is_mirror(e, id) {
+        bootstrap::validate_object(e)?;
+        return e.class_identity_hash(id).map(Some);
+    }
     match resolve(e, id, "hashCode", "()I")? {
         Implementation::Default => e.managed_identity_hash(id).map(Some),
         Implementation::Dex(owner, index) => match invoke(e, id, owner, index)? {

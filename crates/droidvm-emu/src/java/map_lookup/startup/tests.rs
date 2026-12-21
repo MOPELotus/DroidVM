@@ -390,3 +390,37 @@ fn jdk21_map_put_get_growth_overwrite_and_nulls() {
         check_map(&e, map, 27, 64);
     }
 }
+
+#[test]
+fn class_mirror_keys_remain_distinct_across_mixed_collisions_and_resize() {
+    use super::super::put;
+    use crate::java::boxed::new_integer;
+    let mut e = fixture();
+    let map = new_map(&mut e);
+    let first = e.intern_class("java/lang/String").unwrap();
+    let second = e.intern_class("[I").unwrap();
+    let text = e.new_string("Aa").unwrap();
+    let number = new_integer(&mut e, 2112).unwrap();
+    // Force identical full hashes for two different mirrors, "Aa" and 2112.
+    for id in [first, second] {
+        e.java_methods.identity_hashes.insert(id, 2112);
+    }
+    let keys = [first, second, text, number];
+    for key in keys {
+        assert_eq!(put(&mut e, map, key, key).unwrap(), 0);
+    }
+    check_map(&e, map, 4, 16);
+    for i in 1..=8 {
+        let extra = new_integer(&mut e, i).unwrap();
+        assert_eq!(put(&mut e, map, extra, text).unwrap(), 0);
+    }
+    check_map(&e, map, 12, 32);
+    for key in keys {
+        assert_eq!(get(&mut e, map, key).unwrap(), key);
+    }
+    let same = e.intern_class("java/lang/String").unwrap();
+    assert_eq!(put(&mut e, map, same, number).unwrap(), first);
+    assert_eq!(get(&mut e, map, first).unwrap(), number);
+    assert_eq!(get(&mut e, map, second).unwrap(), second);
+    check_map(&e, map, 12, 32);
+}

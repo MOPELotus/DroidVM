@@ -23,6 +23,7 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -51,6 +52,18 @@ public final class ProbeApp extends Application implements Application.ActivityL
     public static int objectHash(Object value) { return value.hashCode(); }
     public static String objectText(Object value) { return value.toString(); }
     public static String objectValue(Object value) { return String.valueOf(value); }
+
+    public static int mirrorKeys() {
+        ConcurrentHashMap<Class<?>, String> map = new ConcurrentHashMap<>();
+        if (map.get(ProbeApp.class) != null) return 1;
+        if (map.put(ProbeApp.class, "app") != null) return 2;
+        if (map.put(int.class, "int") != null) return 3;
+        if (map.put(String[].class, "array") != null) return 4;
+        if (map.put(ProbeApp.class, "updated") != "app") return 5;
+        if (map.get(ProbeApp.class) != "updated" || map.get(int.class) != "int"
+                || map.get(String[].class) != "array" || map.get(Integer.class) != null) return 6;
+        return 0;
+    }
 
     public static int copyArrays() {
         int[] numbers = {1, 2, 3, 4};

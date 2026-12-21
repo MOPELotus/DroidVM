@@ -2235,3 +2235,24 @@ fn dex_system_arraycopy_overlap_and_catchable_failures() -> Result<()> {
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_class_mirror_keys_use_the_same_hash_as_object_hash_code() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "mirrorKeys", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    let class = e.intern_class(CLASS)?;
+    let hash = e.class_identity_hash(class)? as i32;
+    let result = e.call_static_java(
+        CLASS,
+        "objectHash",
+        "(Ljava/lang/Object;)I",
+        &[droidvm_emu::NativeArgument::Reference(class)],
+    )?;
+    assert!(
+        matches!(result, NativeReturn::Int(value) if value == hash),
+        "{result:?}"
+    );
+    Ok(())
+}

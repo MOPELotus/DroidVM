@@ -2265,3 +2265,12 @@ fn dex_builder_edits_preserve_identity_and_throw_catchable_exceptions() -> Resul
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_class_annotation_queries_read_visibility_inheritance_and_boolean_defaults() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "annotationQueries", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

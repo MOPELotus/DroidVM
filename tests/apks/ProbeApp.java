@@ -53,6 +53,48 @@ public final class ProbeApp extends Application implements Application.ActivityL
     public static String objectText(Object value) { return value.toString(); }
     public static String objectValue(Object value) { return String.valueOf(value); }
 
+    @java.lang.annotation.Inherited
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+    public @interface Factory {
+        boolean singleton() default true;
+        boolean disabled() default false;
+        String[] tags() default {};
+    }
+    @Factory(singleton = false, tags = {"a", "b"})
+    static class Annotated {}
+    static final class Inherits extends Annotated {}
+    @Factory static final class Defaults extends Annotated {}
+    @interface Invisible {}
+    @Invisible static final class NoRuntime {}
+
+    private static Boolean singleton(Class<?> type) {
+        Factory f = type.isAnnotationPresent(Factory.class) ? type.getAnnotation(Factory.class) : null;
+        return Boolean.valueOf(f == null || f.singleton());
+    }
+
+    public static int annotationQueries() {
+        Class<?> missing = NoRuntime.class;
+        if (missing.isAnnotationPresent(Factory.class) || missing.getAnnotation(Factory.class) != null) return 1;
+        if (missing.isAnnotationPresent(Invisible.class)) return 2;
+        if (!Annotated.class.isAnnotationPresent(Factory.class)) return 3;
+        Factory explicit = Annotated.class.getAnnotation(Factory.class);
+        if (explicit == null || explicit.singleton()) return 4;
+        if (!Inherits.class.isAnnotationPresent(Factory.class)
+                || Inherits.class.getAnnotation(Factory.class).singleton()) return 5;
+        if (!Defaults.class.getAnnotation(Factory.class).singleton()) return 6;
+        if (explicit.disabled() || singleton(Annotated.class).booleanValue()
+                || !singleton(missing).booleanValue() || !singleton(Defaults.class).booleanValue()) return 9;
+        try {
+            missing.isAnnotationPresent(null);
+            return 7;
+        } catch (NullPointerException expected) {}
+        try {
+            missing.getAnnotation(null);
+            return 8;
+        } catch (NullPointerException expected) {}
+        return 0;
+    }
+
     public static int builderEdits() {
         StringBuilder name = new StringBuilder(ProbeApp.class.getName());
         name.append("Impl");

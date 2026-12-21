@@ -1,5 +1,6 @@
 //! Android 16 ART `runtime/jni/jni_internal.cc`, lines 354–371, 673–686 and 734–765.
 //! Declaration queries leave classes uninitialized. Class.forName can request initialization.
+pub(super) mod annotations;
 pub(super) mod reflection;
 use super::{archive, assignability, classes, Descriptor, Type};
 use crate::{Engine, Error};

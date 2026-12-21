@@ -27,6 +27,12 @@ javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/P
     "$tmp/org/droidvm/lifecycle/ProbeActivityManager.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeFrame.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$LazyTarget.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp\$Hashed.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$Named.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$Inherited.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$Factory.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$Annotated.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$Inherits.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$Defaults.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$Invisible.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$NoRuntime.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeDatabase.class" \
     "$tmp/org/droidvm/lifecycle/ProbeFactory.class" "$tmp/org/droidvm/lifecycle/ProbeProvider.class" "$tmp/org/droidvm/library/LibraryProvider.class" \
     "$tmp/org/droidvm/lifecycle/ProbeService.class" "$tmp/org/droidvm/lifecycle/ProbeService\$Disabled.class"

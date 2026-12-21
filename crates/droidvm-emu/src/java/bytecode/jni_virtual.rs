@@ -1015,7 +1015,7 @@ fn is_class_query(target: &MemberReference) -> bool {
     (target.owner == "Ljava/lang/Class;"
         && matches!(
             target.name.as_str(),
-            "newInstance" | "toString" | "isInterface"
+            "newInstance" | "toString" | "isInterface" | "isAnnotationPresent" | "getAnnotation"
         ))
         || matches!(
             target.name.as_str(),
@@ -1053,6 +1053,17 @@ fn reflection_call(
             &target.descriptor,
         )? {
             let id = match (target.name.as_str(), args) {
+                ("isAnnotationPresent" | "getAnnotation", [ty]) => {
+                    use crate::java::class_queries::annotations;
+                    let found = annotations::find(e, receiver, reflection_reference(ty)?)?;
+                    if target.name == "isAnnotationPresent" {
+                        return Ok(Some(Returned::Word(u32::from(found.is_some()))));
+                    }
+                    match found {
+                        Some((owner, annotation)) => annotations::proxy(e, owner, annotation)?,
+                        None => 0,
+                    }
+                }
                 ("isAssignableFrom", [other]) => {
                     let result = crate::java::class_queries::is_assignable_from(
                         e,

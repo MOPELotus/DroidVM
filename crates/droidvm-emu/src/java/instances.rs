@@ -27,6 +27,7 @@ pub(super) struct Instance {
 pub(crate) struct Store {
     pub(super) values: HashMap<u64, Instance>,
     live_fields: usize,
+    pub(super) annotations: super::class_queries::annotations::Store,
 }
 impl Store {
     pub(super) fn retain_fields(
@@ -60,7 +61,7 @@ fn invalid(reason: &str) -> Error {
 }
 
 pub(super) fn allocate(engine: &mut Engine, caller: &str, descriptor: &str) -> Result<u64, Error> {
-    allocate_with(engine, caller, descriptor, false)
+    allocate_with(engine, caller, descriptor, Allocation::Managed)
 }
 
 // A host-allocated native argument is an opaque handle for the guest body. The
@@ -73,20 +74,48 @@ pub(super) fn allocate_native_argument(
     caller: &str,
     descriptor: &str,
 ) -> Result<u64, Error> {
-    allocate_with(engine, caller, descriptor, true)
+    allocate_with(engine, caller, descriptor, Allocation::Native)
+}
+
+#[derive(Clone, Copy)]
+enum Allocation {
+    Managed,
+    Native,
+    Annotation,
+}
+
+pub(super) fn annotation_proxy(engine: &mut Engine, descriptor: &str) -> Result<u64, Error> {
+    let name = super::classes::name(descriptor)?;
+    if !engine
+        .java_methods
+        .classes
+        .get(&name)
+        .is_some_and(|c| c.source.is_some() && c.definition.access_flags & 0x2600 == 0x2600)
+    {
+        return Err(invalid("expected DEX annotation interface"));
+    }
+    let id = allocate_with(engine, &name, descriptor, Allocation::Annotation)?;
+    engine
+        .java_instances
+        .values
+        .get_mut(&id)
+        .unwrap()
+        .construction = Construction::Complete;
+    Ok(id)
 }
 
 fn allocate_with(
     engine: &mut Engine,
     caller: &str,
     descriptor: &str,
-    opaque: bool,
+    kind: Allocation,
 ) -> Result<u64, Error> {
     // new-instance accepts class types, never primitive or array descriptors.
     let parsed = super::Descriptor::parse(&format!("(){descriptor}"))?;
     let Some(super::Type::Object(name)) = parsed.result else {
         return Err(invalid("new-instance requires a class type"));
     };
+    let opaque = matches!(kind, Allocation::Native);
     if name == "java/lang/Class" {
         return Err(invalid("class mirrors require VM allocation"));
     }
@@ -100,7 +129,7 @@ fn allocate_with(
     }
     super::archive::ensure_loaded(engine, &name)?;
     let definition = &engine.java_methods.classes[&name].definition;
-    if definition.access_flags & (0x200 | 0x400) != 0 && !opaque {
+    if definition.access_flags & (0x200 | 0x400) != 0 && matches!(kind, Allocation::Managed) {
         return Err(invalid("cannot instantiate an interface or abstract class"));
     }
     if definition.access_flags & 1 == 0 && !super::classes::same_package(caller, &name) {
@@ -148,7 +177,9 @@ fn allocate_with(
             return Err(invalid("only Object may lack an instance superclass"));
         }
     }
-    super::classes::initialize_engine(engine, &name, engine.current_tid)?;
+    if !matches!(kind, Allocation::Annotation) {
+        super::classes::initialize_engine(engine, &name, engine.current_tid)?;
+    }
     let count = engine
         .java_instances
         .live_fields

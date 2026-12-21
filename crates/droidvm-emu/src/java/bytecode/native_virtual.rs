@@ -226,6 +226,12 @@ impl<'a> Frame<'a> {
         receiver: u64,
         args: &[Register],
     ) -> Result<Option<Frame<'a>>, Error> {
+        if let Some(value) =
+            crate::java::class_queries::annotations::invoke(e, receiver, target, args.len())?
+        {
+            self.pending_result = Some(super::Returned::Word(u32::from(value)));
+            return Ok(None);
+        }
         if target.name == "run" && target.descriptor == "()V" {
             return self.invoke_run(e, Dispatch::Interface, target, receiver);
         }

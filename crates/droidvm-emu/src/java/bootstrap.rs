@@ -247,7 +247,12 @@ pub(super) fn class_query_declared(
             "()[Ljava/lang/reflect/Constructor;",
         )
         | ("java/lang/Class", "getDeclaredFields", "()[Ljava/lang/reflect/Field;")
-        | ("java/lang/Class", "isAssignableFrom", "(Ljava/lang/Class;)Z")
+        | ("java/lang/Class", "isAssignableFrom" | "isAnnotationPresent", "(Ljava/lang/Class;)Z")
+        | (
+            "java/lang/Class",
+            "getAnnotation",
+            "(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;",
+        )
         | (
             "java/lang/Class",
             "getDeclaredConstructor" | "getConstructor",

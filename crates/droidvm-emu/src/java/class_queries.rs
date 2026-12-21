@@ -165,9 +165,9 @@ pub(super) fn load_class(e: &mut Engine, loader: u64, name: u64) -> Result<u64, 
                 "unknown boot declaration {owner}"
             )));
         }
-        if assignability::resolve_hierarchy(e, &owner)?.is_some() {
+        if let Some(failure) = assignability::resolve_hierarchy(e, &owner)? {
             return Err(Error::JavaLinkingUnavailable(format!(
-                "unresolved class hierarchy {owner}"
+                "unresolved class hierarchy {owner}: {failure}"
             )));
         }
     }
@@ -311,7 +311,7 @@ pub(crate) fn find(e: &mut Engine) -> Result<(), Error> {
                 LinkFailure::Incompatible(message) => {
                     throwable::incompatible_class_change(e, &message)?
                 }
-                LinkFailure::Missing(parent) => {
+                LinkFailure::Missing { name: parent, .. } => {
                     // ResolveType (ART class_linker.cc:10216-10223) wraps
                     // the original lookup exception, preserving its identity.
                     let cause = missing_class(e, &parent)?;

@@ -73,6 +73,7 @@ pub(super) fn subtype(engine: &mut Engine, source: &str, target: &str) -> Result
             engine,
             source,
             Some(target),
+            None,
             &mut HashSet::new(),
             &mut HashSet::new()
         )?,
@@ -87,8 +88,29 @@ enum Outcome {
 }
 
 pub(super) enum LinkFailure {
-    Missing(String),
+    Missing {
+        name: String,
+        via: Option<(String, bool)>,
+    },
     Incompatible(String),
+}
+
+impl std::fmt::Display for LinkFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Incompatible(message) => f.write_str(message),
+            Self::Missing { name, via } => {
+                if let Some((child, interface)) = via {
+                    let edge = if *interface { "interface" } else { "super" };
+                    write!(f, "{child} --{edge}--> ")?;
+                }
+                write!(
+                    f,
+                    "{name} (no framework declaration or bound DEX definition)"
+                )
+            }
+        }
+    }
 }
 
 // FindClass requires all ancestors, without stopping at a matching type
@@ -100,6 +122,7 @@ pub(super) fn resolve_hierarchy(
     match visit(
         engine,
         source,
+        None,
         None,
         &mut HashSet::new(),
         &mut HashSet::new(),
@@ -143,6 +166,7 @@ fn visit(
     engine: &mut Engine,
     source: &str,
     target: Option<&str>,
+    via: Option<(&str, bool)>,
     active: &mut HashSet<String>,
     visited: &mut HashSet<String>,
 ) -> Result<Outcome, Error> {
@@ -160,7 +184,10 @@ fn visit(
             if target.is_some() {
                 return Err(Error::JavaClassInitializationUnavailable(source.into()));
             }
-            return Ok(Outcome::Failed(LinkFailure::Missing(source.into())));
+            return Ok(Outcome::Failed(LinkFailure::Missing {
+                name: source.into(),
+                via: via.map(|(child, interface)| (child.into(), interface)),
+            }));
         }
         let definition = engine.java_methods.classes[source].definition.clone();
         // Interface edges cannot contribute a superclass. Looking them up for
@@ -187,7 +214,14 @@ fn visit(
         for (descriptor, interface) in superclass.chain(interfaces.iter().map(|name| (name, true)))
         {
             let parent = super::classes::name(descriptor)?;
-            let result = visit(engine, &parent, target, active, visited)?;
+            let result = visit(
+                engine,
+                &parent,
+                target,
+                Some((source, interface)),
+                active,
+                visited,
+            )?;
             if !matches!(result, Outcome::Complete) {
                 return Ok(result);
             }

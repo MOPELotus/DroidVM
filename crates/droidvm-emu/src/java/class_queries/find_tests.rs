@@ -547,3 +547,20 @@ fn corrupt_dex_cannot_prove_that_an_application_class_is_missing() {
         assert!(e.classes.is_empty());
     }
 }
+
+#[test]
+fn missing_hierarchy_reports_the_immediate_edge_even_for_indirect_dependencies() {
+    for (parent, interfaces, edge) in [
+        ("fixture/Missing", &[][..], "super"),
+        ("java/lang/Object", &["fixture/Missing"][..], "interface"),
+    ] {
+        let mut e = crate::java::dex_file::sample_engine();
+        declare(&mut e, "fixture/Base", parent, interfaces, 1);
+        declare(&mut e, "fixture/Child", "fixture/Base", &[], 1);
+        let failure = super::assignability::resolve_hierarchy(&mut e, "fixture/Child")
+            .unwrap()
+            .unwrap();
+        assert_eq!(failure.to_string(),format!("fixture/Base --{edge}--> fixture/Missing (no framework declaration or bound DEX definition)"));
+        assert_uninitialized(&e);
+    }
+}

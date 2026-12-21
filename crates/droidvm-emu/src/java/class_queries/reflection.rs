@@ -567,7 +567,7 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
     let flags = class.access_flags;
     let rejected = |reason: &str| {
         format!(
-            "constructor invocation rejected: {owner} flags={flags:#06x} <init>{} ({reason})",
+            "constructor invocation rejected: {owner} flags={flags:#06x} <init>{} accessible={accessible} ({reason})",
             key.descriptor
         )
     };
@@ -594,15 +594,35 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
             object: throwable::construct_native(e, kind, throwable::Message::Text(&message))?,
         });
     }
-    if !class.methods.iter().any(|m| {
-        m.name == "<init>"
-            && m.descriptor == key.descriptor
-            && m.access_flags & 0x1050f == 0x10001
-            && m.code.is_some()
-    }) {
-        return Err(Error::JavaLinkingUnavailable(rejected(
-            "expected a matching public DEX constructor with code",
-        )));
+    let method = class
+        .methods
+        .iter()
+        .find(|m| {
+            m.name == "<init>"
+                && m.descriptor == key.descriptor
+                && m.access_flags & 0x10508 == 0x10000
+                && matches!(m.access_flags & 7, 0 | 1 | 2 | 4)
+                && m.code.is_some()
+        })
+        .ok_or_else(|| {
+            Error::JavaLinkingUnavailable(rejected("expected a matching DEX constructor with code"))
+        })?;
+    if let Some(caller) = caller.filter(|_| !accessible) {
+        let visible = match method.access_flags & 7 {
+            1 => true,
+            2 => caller == owner,
+            _ => classes::same_package(caller, &owner),
+        };
+        if !visible {
+            let message = rejected(&format!("constructor inaccessible to {caller}"));
+            return Err(Error::UncaughtJavaException {
+                object: throwable::construct_native(
+                    e,
+                    throwable::ILLEGAL_ACCESS,
+                    throwable::Message::Text(&message),
+                )?,
+            });
+        }
     }
     let target = MemberReference {
         owner: format!("L{owner};"),

@@ -78,12 +78,12 @@ public final class StartupProbe extends Application {
         if (Local.class.getConstructor().newInstance() == null)
             throw new IllegalStateException("same package access");
         java.lang.reflect.Constructor<?> other =
-                Class.forName("org.droidvm.library.Hidden", false, getClassLoader()).getConstructor();
+                Class.forName("org.droidvm.library.Hidden").getDeclaredConstructor();
         try {
             other.newInstance();
             throw new IllegalStateException("cross-package access");
         } catch (IllegalAccessException expected) {
-            if (!("constructor invocation rejected: org/droidvm/library/Hidden flags=0x0010 <init>()V "
+            if (!("constructor invocation rejected: org/droidvm/library/Hidden flags=0x0010 <init>()V accessible=false "
                     + "(class inaccessible to org/droidvm/lifecycle/StartupProbe)").equals(expected.getMessage()))
                 throw new IllegalStateException("missing constructor diagnostic");
         }
@@ -94,7 +94,11 @@ public final class StartupProbe extends Application {
         try {
             parent.newInstance();
             throw new IllegalStateException("abstract class constructed");
-        } catch (InstantiationException expected) {}
+        } catch (InstantiationException expected) {
+            if (!("constructor invocation rejected: org/droidvm/lifecycle/StartupProbe$Parent "
+                    + "flags=0x0401 <init>()V accessible=true (abstract class or interface)").equals(expected.getMessage()))
+                throw new IllegalStateException("missing override diagnostic");
+        }
         Class<Child> type = Child.class;
         if (type.getConstructors().length != 2 || type.getDeclaredConstructors().length != 4)
             throw new IllegalStateException("constructor visibility");
@@ -104,6 +108,19 @@ public final class StartupProbe extends Application {
                 throw new IllegalStateException("inherited or nonpublic constructor");
             } catch (NoSuchMethodException expected) {}
         }
+        java.lang.reflect.Constructor<Child> hidden = type.getDeclaredConstructor(int.class);
+        try {
+            hidden.newInstance(Integer.valueOf(42));
+            throw new IllegalStateException("private constructor access");
+        } catch (IllegalAccessException expected) {}
+        hidden.setAccessible(true);
+        if (hidden.newInstance(Integer.valueOf(42)) == null)
+            throw new IllegalStateException("private constructor override");
+        hidden.setAccessible(false);
+        try {
+            hidden.newInstance(Integer.valueOf(42));
+            throw new IllegalStateException("stale override");
+        } catch (IllegalAccessException expected) {}
         type.getDeclaredConstructor(Context.class);
         java.lang.reflect.Constructor<Child> first = type.getConstructor();
         first.setAccessible(true);

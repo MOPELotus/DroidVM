@@ -919,7 +919,8 @@ ArrayMap 扩容保留接收器身份，小数组按容量缓存并在回收时�
 `Class.getDeclaredMethod` / `getMethod` / `getDeclaredConstructor` / `getField` / `newInstance`，
 `Method.invoke` / `setAccessible` / `isAccessible`，`Constructor.newInstance`。
 反射实例化时，包私有 DEX 类允许同运行时包调用、已开启访问的句柄或没有 Java 调用者的直接 JNI 调用。跨包无权限时抛 `IllegalAccessException`，抽象类抛 `InstantiationException`，两者均在初始化前检查。
-具体 DEX 类的公开构造器按反射句柄的精确签名执行，参数转换复用 `Method.invoke` 的引用检查和拆箱规则。
+`setAccessible(true)` 允许通过对应反射句柄访问非公开 DEX 构造器，关闭后恢复可见性检查。抽象类和接口始终不可实例化。
+具体 DEX 类的构造器按反射句柄的精确签名执行，参数转换复用 `Method.invoke` 的引用检查和拆箱规则。
 
 约束：
 

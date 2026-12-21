@@ -625,8 +625,7 @@ fn checked_constructor(
     let flags = class.access_flags;
     let rejected = |reason: &str| {
         format!(
-            "constructor invocation rejected: {owner} flags={flags:#06x} <init>{} accessible={accessible} ({reason})",
-            desc
+            "constructor invocation rejected: {owner} flags={flags:#06x} <init>{desc} accessible={accessible} ({reason})"
         )
     };
     // Android 16 ART Constructor_newInstance0 checks abstractness before
@@ -637,15 +636,15 @@ fn checked_constructor(
             throwable::INSTANTIATION,
             rejected("abstract class or interface"),
         ))
-    } else if let Some(caller) =
-        caller.filter(|c| !accessible && flags & 1 == 0 && !classes::same_package(c, owner))
-    {
-        Some((
-            throwable::ILLEGAL_ACCESS,
-            rejected(&format!("class inaccessible to {caller}")),
-        ))
     } else {
-        None
+        caller
+            .filter(|c| !accessible && flags & 1 == 0 && !classes::same_package(c, owner))
+            .map(|caller| {
+                (
+                    throwable::ILLEGAL_ACCESS,
+                    rejected(&format!("class inaccessible to {caller}")),
+                )
+            })
     };
     if let Some((kind, message)) = denial {
         return Err(Error::UncaughtJavaException {

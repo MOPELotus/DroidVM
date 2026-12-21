@@ -295,14 +295,15 @@ pub(crate) fn find(e: &mut Engine) -> Result<(), Error> {
     e.set_ret(mirror)
 }
 
-fn superclass(e: &mut Engine, ty: &str) -> Result<u64, Error> {
+pub(super) fn superclass(e: &mut Engine, mirror: u64) -> Result<u64, Error> {
+    let ty = descriptor(e, mirror)?;
     if ty.len() == 1 || ty == "Ljava/lang/Object;" {
         return Ok(0);
     }
     let parent = if ty.starts_with('[') {
         "java/lang/Object".to_owned()
     } else {
-        let name = classes::name(ty)?;
+        let name = classes::name(&ty)?;
         let class = &e.java_methods.classes[&name].definition;
         if class.access_flags & 0x200 != 0 {
             return Ok(0);
@@ -370,10 +371,7 @@ pub(crate) fn call(e: &mut Engine, slot: u32) -> Result<(), Error> {
     }
     let first = e.arg(0)?;
     let result = match slot {
-        10 => {
-            let ty = descriptor(e, first)?;
-            superclass(e, &ty)?
-        }
+        10 => superclass(e, first)?,
         11 => u64::from(can_assign(e, first, e.arg(1)?)?),
         32 => {
             let target = descriptor(e, e.arg(1)?)?;

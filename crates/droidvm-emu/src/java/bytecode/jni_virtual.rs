@@ -998,39 +998,27 @@ fn reflection_call(
     receiver: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
-    if target.owner == "Ljava/lang/Class;"
-        && target.name == "newInstance"
-        && crate::java::bootstrap::class_query_declared(
-            e,
-            "java/lang/Class",
-            &target.name,
-            &target.descriptor,
-        )?
+    if (target.owner == "Ljava/lang/Class;" && target.name == "newInstance")
+        || matches!(
+            target.name.as_str(),
+            "getClass"
+                | "getName"
+                | "getClassLoader"
+                | "getSuperclass"
+                | "loadClass"
+                | "getConstructor"
+                | "getConstructors"
+                | "getDeclaredConstructor"
+                | "getDeclaredConstructors"
+                | "getDeclaredFields"
+                | "getDeclaredMethod"
+                | "getMethod"
+                | "getField"
+                | "getDeclaredField"
+                | "isPrimitive"
+                | "isAssignableFrom"
+        )
     {
-        if !args.is_empty() {
-            return Err(invalid("Class.newInstance takes no arguments"));
-        }
-        return crate::java::class_queries::reflection::class_instance(e, receiver)
-            .map(|id| Some(Returned::Reference(id)));
-    }
-    if matches!(
-        target.name.as_str(),
-        "getClass"
-            | "getName"
-            | "getClassLoader"
-            | "loadClass"
-            | "getConstructor"
-            | "getConstructors"
-            | "getDeclaredConstructor"
-            | "getDeclaredConstructors"
-            | "getDeclaredFields"
-            | "getDeclaredMethod"
-            | "getMethod"
-            | "getField"
-            | "getDeclaredField"
-            | "isPrimitive"
-            | "isAssignableFrom"
-    ) {
         let owner = crate::java::classes::name(&target.owner)?;
         if crate::java::bootstrap::class_query_declared(
             e,
@@ -1053,6 +1041,10 @@ fn reflection_call(
                 }
                 ("getClass", []) => crate::java::object_class(e, receiver)?,
                 ("getName", []) => crate::java::class_queries::binary_name(e, receiver)?,
+                ("newInstance", []) => {
+                    crate::java::class_queries::reflection::class_instance(e, receiver)?
+                }
+                ("getSuperclass", []) => crate::java::class_queries::superclass(e, receiver)?,
                 ("getClassLoader", []) => crate::java::class_queries::class_loader(e, receiver)?,
                 ("getDeclaredConstructors" | "getConstructors" | "getDeclaredFields", []) => {
                     use crate::java::class_queries::reflection::{declared_members, Members};

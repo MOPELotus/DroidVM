@@ -233,7 +233,8 @@ pub(super) fn class_query_declared(
             validate_object(e)?;
             return Ok(true);
         }
-        ("java/lang/Class", "newInstance", "()Ljava/lang/Object;")
+        ("java/lang/Class", "getSuperclass", "()Ljava/lang/Class;")
+        | ("java/lang/Class", "newInstance", "()Ljava/lang/Object;")
         | ("java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;")
         | ("java/lang/Class", "getName", "()Ljava/lang/String;")
         | ("java/lang/Class", "isPrimitive", "()Z")

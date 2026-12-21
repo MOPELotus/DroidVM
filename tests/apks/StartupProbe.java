@@ -173,7 +173,13 @@ public final class StartupProbe extends Application {
         Child child = ctor.newInstance(this, Integer.valueOf(37));
         if (child.context != this || child.number != 37)
             throw new IllegalStateException("constructor arguments");
-        Field value = Parent.class.getDeclaredField("value");
+        Class<?> base = child.getClass().getSuperclass();
+        if (base != Parent.class || base.getSuperclass() != Object.class
+                || Object.class.getSuperclass() != null || Runnable.class.getSuperclass() != null
+                || int.class.getSuperclass() != null || void.class.getSuperclass() != null
+                || Child[][].class.getSuperclass() != Object.class)
+            throw new IllegalStateException("wrong superclass");
+        Field value = base.getDeclaredField("value");
         value.setAccessible(true);
         value.set(child, this);
         if (value.get(child) != this) throw new IllegalStateException("parent field");

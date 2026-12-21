@@ -86,7 +86,7 @@ pub(super) fn declared(
         || class.definition.access_flags != 0x11
         || !matches!(
             (owner, class.bootstrap_shape.as_ref().map(|s| s.initializer)),
-            (LONG | DOUBLE, Some(Initializer::WideNumber))
+            (LONG | DOUBLE, Some(Initializer::PrimitiveMirror))
                 | (INTEGER, Some(Initializer::Integer))
                 | (BOOLEAN, Some(Initializer::Boolean))
         )

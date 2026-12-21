@@ -1,4 +1,4 @@
-//! Android 16 Long.java:75–96 and Double.java:158–258.
+//! Android 16 Long.java:75–96 Double.java:158–258 and Void.TYPE.
 use super::class_value::store;
 use crate::java::{fields::Operand, types};
 use crate::{Engine, Error};
@@ -7,6 +7,7 @@ pub(super) fn initialize(e: &mut Engine, owner: &str) -> Result<(), Error> {
     let descriptor = match owner {
         "java/lang/Long" => "J",
         "java/lang/Double" => "D",
+        "java/lang/Void" => "V",
         _ => return Err(Error::JavaClassInitializationUnavailable(owner.into())),
     };
     let primitive = types::resolve(e, owner, descriptor)?;

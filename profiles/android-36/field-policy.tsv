@@ -2687,6 +2687,7 @@ Ljava/lang/Throwable;->serialVersionUID:J	sdk
 Ljava/lang/Throwable;->stackTrace:[Ljava/lang/StackTraceElement;	unsupported
 Ljava/lang/Throwable;->suppressedExceptions:Ljava/util/List;	max-target-r
 Ljava/lang/UnsatisfiedLinkError;->serialVersionUID:J	sdk
+Ljava/lang/Void;->TYPE:Ljava/lang/Class;	core-platform-api,public-api,sdk,system-api,test-api
 Ljava/lang/invoke/FieldVarHandle;->artField:J	blocked
 Ljava/lang/invoke/MethodHandles$Lookup;->ALL_MODES:I	lo-prio,max-target-o
 Ljava/lang/invoke/MethodHandles$Lookup;->IMPL_LOOKUP:Ljava/lang/invoke/MethodHandles$Lookup;	blocked

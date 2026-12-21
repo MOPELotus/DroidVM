@@ -68,7 +68,7 @@ pub(in crate::java) enum Initializer {
     Binder,
     Attribution,
     AtomicLong,
-    WideNumber,
+    PrimitiveMirror,
     Character,
     LongCache,
     MathRandom,
@@ -704,7 +704,7 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::AtomicLong => super::atomic_long::initialize(engine),
         Initializer::Executors => super::executors::initialize(engine, name),
         Initializer::LongCache => super::wide_number::initialize_cache(engine, name),
-        Initializer::WideNumber => super::wide_number::initialize(engine, name),
+        Initializer::PrimitiveMirror => super::wide_number::initialize(engine, name),
         Initializer::Character => super::character::initialize(engine, name),
         Initializer::MathRandom => super::math_random::initialize(engine, name),
         Initializer::TimeStyles => super::time_styles::initialize(engine, name),
@@ -2399,7 +2399,7 @@ mod tests {
     fn pinned_shapes_include_android16_sequenced_collection_and_owned_bootstrap_names() {
         let classes = definitions();
         let count = classes.len();
-        assert_eq!(count, 699);
+        assert_eq!(count, 700);
         let map: std::collections::HashMap<_, _> = classes.into_iter().collect();
         assert_eq!(map.len(), count, "duplicate bootstrap class name");
         assert!(map.contains_key("java/lang/InstantiationException"));

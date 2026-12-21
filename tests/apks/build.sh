@@ -17,6 +17,7 @@ javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/P
     "$tmp/org/droidvm/lifecycle/ProbeHandler.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe\$Parent.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Child.class" \
     "$tmp/org/droidvm/library/Hidden.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Local.class" \
+    "$tmp/org/droidvm/lifecycle/StartupProbe\$Throws.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$NoDefault.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Private.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe.class" \
     "$tmp/org/droidvm/lifecycle/ProbeCallback.class" "$tmp/org/droidvm/lifecycle/ProbeCallback\$Listener.class" \
     "$tmp/org/droidvm/lifecycle/ProbePackage.class" \

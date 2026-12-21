@@ -998,6 +998,21 @@ fn reflection_call(
     receiver: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
+    if target.owner == "Ljava/lang/Class;"
+        && target.name == "newInstance"
+        && crate::java::bootstrap::class_query_declared(
+            e,
+            "java/lang/Class",
+            &target.name,
+            &target.descriptor,
+        )?
+    {
+        if !args.is_empty() {
+            return Err(invalid("Class.newInstance takes no arguments"));
+        }
+        return crate::java::class_queries::reflection::class_instance(e, receiver)
+            .map(|id| Some(Returned::Reference(id)));
+    }
     if matches!(
         target.name.as_str(),
         "getClass"

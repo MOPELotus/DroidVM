@@ -563,12 +563,70 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
         return Err(invalid("expected a reflected constructor"));
     }
     let owner = key.class.clone();
-    let class = &e.java_methods.classes[&owner].definition;
+    let desc = key.descriptor.clone();
+    let target = checked_constructor(e, &owner, &desc, accessible)?;
+    let signature = crate::java::Descriptor::parse(&target.descriptor)?;
+    let passed = unbox(e, args, &signature.parameters)?;
+    classes::initialize_engine(e, &owner, e.current_tid)?;
+    match crate::java::bytecode::jni_new::new_managed_instance(e, &owner, &target, passed) {
+        Err(Error::UncaughtJavaException { object }) => Err(Error::UncaughtJavaException {
+            object: throwable::invocation_target(e, object)?,
+        }),
+        result => result,
+    }
+}
+
+// Class.newInstance propagates the constructor's own exception directly.
+pub(in crate::java) fn class_instance(e: &mut Engine, mirror: u64) -> Result<u64, Error> {
+    let ty = descriptor(e, mirror)?;
+    let failure = |e: &mut Engine| -> Result<u64, Error> {
+        let message = format!("Cannot instantiate {ty} with a no-argument constructor");
+        Err(Error::UncaughtJavaException {
+            object: throwable::construct_native(
+                e,
+                throwable::INSTANTIATION,
+                throwable::Message::Text(&message),
+            )?,
+        })
+    };
+    if !ty.starts_with('L') {
+        return failure(e);
+    }
+    let owner = classes::name(&ty)?;
+    let class = &e.java_methods.classes[&owner];
+    if class.definition.access_flags & 0x600 != 0 {
+        return failure(e);
+    }
+    if class.source.is_none() {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "bootstrap Class.newInstance for {owner}"
+        )));
+    }
+    if !class
+        .definition
+        .methods
+        .iter()
+        .any(|m| m.name == "<init>" && m.descriptor == "()V")
+    {
+        return failure(e);
+    }
+    let target = checked_constructor(e, &owner, "()V", false)?;
+    classes::initialize_engine(e, &owner, e.current_tid)?;
+    crate::java::bytecode::jni_new::new_managed_instance(e, &owner, &target, Vec::new())
+}
+
+fn checked_constructor(
+    e: &mut Engine,
+    owner: &str,
+    desc: &str,
+    accessible: bool,
+) -> Result<MemberReference, Error> {
+    let class = &e.java_methods.classes[owner].definition;
     let flags = class.access_flags;
     let rejected = |reason: &str| {
         format!(
             "constructor invocation rejected: {owner} flags={flags:#06x} <init>{} accessible={accessible} ({reason})",
-            key.descriptor
+            desc
         )
     };
     // Android 16 ART Constructor_newInstance0 checks abstractness before
@@ -580,7 +638,7 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
             rejected("abstract class or interface"),
         ))
     } else if let Some(caller) =
-        caller.filter(|c| !accessible && flags & 1 == 0 && !classes::same_package(c, &owner))
+        caller.filter(|c| !accessible && flags & 1 == 0 && !classes::same_package(c, owner))
     {
         Some((
             throwable::ILLEGAL_ACCESS,
@@ -599,7 +657,7 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
         .iter()
         .find(|m| {
             m.name == "<init>"
-                && m.descriptor == key.descriptor
+                && m.descriptor == desc
                 && m.access_flags & 0x10508 == 0x10000
                 && matches!(m.access_flags & 7, 0 | 1 | 2 | 4)
                 && m.code.is_some()
@@ -611,7 +669,7 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
         let visible = match method.access_flags & 7 {
             1 => true,
             2 => caller == owner,
-            _ => classes::same_package(caller, &owner),
+            _ => classes::same_package(caller, owner),
         };
         if !visible {
             let message = rejected(&format!("constructor inaccessible to {caller}"));
@@ -624,21 +682,13 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
             });
         }
     }
-    let target = MemberReference {
+    Ok(MemberReference {
         owner: format!("L{owner};"),
-        name: key.name.clone(),
-        descriptor: key.descriptor.clone(),
-    };
-    let signature = crate::java::Descriptor::parse(&target.descriptor)?;
-    let passed = unbox(e, args, &signature.parameters)?;
-    classes::initialize_engine(e, &owner, e.current_tid)?;
-    match crate::java::bytecode::jni_new::new_managed_instance(e, &owner, &target, passed) {
-        Err(Error::UncaughtJavaException { object }) => Err(Error::UncaughtJavaException {
-            object: throwable::invocation_target(e, object)?,
-        }),
-        result => result,
-    }
+        name: "<init>".into(),
+        descriptor: desc.into(),
+    })
 }
+
 // ART: current public fields, direct interfaces in declaration order, superclass.
 // Partial bootstrap profiles cannot prove absence or hidden-API policy.
 fn field_search(

@@ -77,6 +77,38 @@ public final class StartupProbe extends Application {
         protected Child(Context base) { this(); }
     }
 
+    public static final class Throws {
+        public Throws() { throw new IllegalStateException("direct"); }
+    }
+    public static final class NoDefault {
+        public NoDefault(Application app) {}
+    }
+    public static final class Private {
+        private Private() {}
+    }
+
+    private void directConstruction() throws ReflectiveOperationException {
+        Object value = Class.forName("org.droidvm.lifecycle.StartupProbe$Child", true, getClassLoader()).newInstance();
+        if (!(value instanceof Child)) throw new IllegalStateException("class instance");
+        NoDefault.class.getConstructor(Application.class).newInstance(this);
+        for (Class<?> type : new Class<?>[]{NoDefault.class, Parent.class, int.class, Child[].class}) {
+            try {
+                type.newInstance();
+                throw new IllegalStateException("invalid class instance");
+            } catch (InstantiationException expected) {}
+        }
+        try {
+            Private.class.newInstance();
+            throw new IllegalStateException("private access");
+        } catch (IllegalAccessException expected) {}
+        try {
+            Throws.class.newInstance();
+            throw new IllegalStateException("missing constructor failure");
+        } catch (IllegalStateException expected) {
+            if (!"direct".equals(expected.getMessage())) throw expected;
+        }
+    }
+
     private void publicConstructors() throws ReflectiveOperationException {
         if (Local.class.getConstructor().newInstance() == null)
             throw new IllegalStateException("same package access");
@@ -150,6 +182,7 @@ public final class StartupProbe extends Application {
     @Override public void onCreate() {
         super.onCreate();
         try {
+            directConstruction();
             publicConstructors();
             Field[] fields = StartupProbe.class.getDeclaredFields();
             if (fields.length != 2 || StartupProbe.class.getDeclaredConstructors().length != 2) {

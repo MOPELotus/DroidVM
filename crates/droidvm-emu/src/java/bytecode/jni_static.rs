@@ -99,8 +99,23 @@ fn system(
     let reference = |arg: &super::Register| match arg {
         super::Register::Reference(id) => Ok(*id),
         super::Register::Word(0) => Ok(0),
-        _ => Err(invalid("expected System String reference")),
+        _ => Err(invalid("expected System reference")),
     };
+    if method.name == "arraycopy" {
+        use super::Register::Word;
+        let [src, Word(from), dst, Word(to), Word(count)] = arguments else {
+            return Err(invalid("invalid System.arraycopy arguments"));
+        };
+        crate::java::arrays::arraycopy::copy(
+            e,
+            reference(src)?,
+            *from as i32,
+            reference(dst)?,
+            *to as i32,
+            *count as i32,
+        )?;
+        return Ok(Returned::Void);
+    }
     let pair = method.descriptor == crate::java::system_methods::WITH_DEFAULT;
     let (name, default) = match arguments {
         [arg] if !pair => (reference(arg)?, 0),

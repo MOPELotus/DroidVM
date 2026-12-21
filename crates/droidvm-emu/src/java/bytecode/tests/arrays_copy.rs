@@ -195,3 +195,29 @@ fn lookup_rejects_instance_ids_and_unmodeled_primitive_overloads() {
         assert!(!e.java_methods.ids.contains_key(&key));
     }
 }
+
+#[test]
+fn jni_system_arraycopy_moves_overlapping_bytes_and_raises_on_bad_range() {
+    let mut e = crate::java::bootstrap::concurrent_map::tests::fixture();
+    jni::start_main(&mut e).unwrap();
+    e.configure_java_properties(crate::java_properties::fixture_plan(&[]))
+        .unwrap();
+    let class = e.intern_class("java/lang/System").unwrap();
+    let [name, sig] = ["arraycopy", "(Ljava/lang/Object;ILjava/lang/Object;II)V"].map(|s| {
+        let addr = e.alloc_data(s.len() as u64 + 1, 8).unwrap();
+        e.write(addr, format!("{s}\0").as_bytes()).unwrap();
+        addr
+    });
+    let method = call(&mut e, 113, &[class, name, sig]);
+    assert_ne!(method, 0);
+    let array = e.new_byte_array(&[1, 2, 3, 4]).unwrap();
+    call(&mut e, 141, &[class, method, array, 0, array, 1, 3]);
+    assert_eq!(jni::pending(&e), None);
+    assert_eq!(arrays::primitive_bytes(&e, array).unwrap(), [1, 1, 2, 3]);
+    call(&mut e, 141, &[class, method, array, 0, array, 1, 4]);
+    let ex = jni::pending(&e).unwrap();
+    assert_eq!(
+        e.java_instances.values[&ex].class,
+        "java/lang/ArrayIndexOutOfBoundsException"
+    );
+}

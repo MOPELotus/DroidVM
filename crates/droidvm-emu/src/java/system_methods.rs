@@ -7,6 +7,11 @@ const MAP: &str = "(Ljava/lang/String;)Ljava/lang/String;";
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
     [
         ("mapLibraryName", MAP, 0x109),
+        (
+            "arraycopy",
+            "(Ljava/lang/Object;ILjava/lang/Object;II)V",
+            0x109,
+        ),
         ("getProperty", MAP, 9),
         ("getProperty", WITH_DEFAULT, 9),
         ("loadLibrary", "(Ljava/lang/String;)V", 9),

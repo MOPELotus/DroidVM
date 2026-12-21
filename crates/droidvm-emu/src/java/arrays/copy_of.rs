@@ -1,9 +1,8 @@
 //! Android 16 libcore java/util/Arrays.java:3722–3724,3751–3759.
-use super::{allocate_initialized, can_store, descriptor, get_reference, invalid, length, Init};
-use crate::java::{
-    assignability, bytecode::Register, class_queries, constructors::throwable,
-    types::pretty_reference,
+use super::{
+    allocate_initialized, can_store, descriptor, exception, get_reference, invalid, length, Init,
 };
+use crate::java::{assignability, bytecode::Register, class_queries, types::pretty_reference};
 use crate::{Engine, Error};
 use droidvm_apk::dex::Method;
 
@@ -78,12 +77,6 @@ pub(in crate::java) fn invoke(
         _ => return Err(invalid("unexpected Arrays.copyOf arguments")),
     };
     copy(e, source, size as i32, mirror).map(Some)
-}
-
-fn exception(e: &mut Engine, class: &str, message: &str) -> Result<Error, Error> {
-    Ok(Error::UncaughtJavaException {
-        object: throwable::construct_native(e, class, throwable::Message::Text(message))?,
-    })
 }
 
 // ART common_throws.cc:451–459,659–662. The short overload evaluates

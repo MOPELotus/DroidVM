@@ -52,6 +52,38 @@ public final class ProbeApp extends Application implements Application.ActivityL
     public static String objectText(Object value) { return value.toString(); }
     public static String objectValue(Object value) { return String.valueOf(value); }
 
+    public static int copyArrays() {
+        int[] numbers = {1, 2, 3, 4};
+        System.arraycopy(numbers, 0, numbers, 1, 3);
+        if (numbers[1] != 1 || numbers[2] != 2 || numbers[3] != 3) return 1;
+        System.arraycopy(numbers, 1, numbers, 0, 3);
+        if (numbers[0] != 1 || numbers[1] != 2 || numbers[2] != 3) return 2;
+
+        Object[] objects = {"one", "two", numbers};
+        String[] target = {"old", "old", "old"};
+        try {
+            System.arraycopy(objects, 0, target, 0, 3);
+            return 3;
+        } catch (ArrayStoreException expected) {
+            if (target[0] != objects[0] || target[1] != objects[1] || target[2] != "old") return 4;
+        }
+        System.arraycopy(objects, 0, objects, 1, 2);
+        if (objects[1] != target[0] || objects[2] != target[1]) return 5;
+        try {
+            System.arraycopy(null, 0, numbers, 0, 0);
+            return 6;
+        } catch (NullPointerException expected) {}
+        try {
+            System.arraycopy(numbers, 1, numbers, 0, Integer.MAX_VALUE);
+            return 7;
+        } catch (IndexOutOfBoundsException expected) {}
+        try {
+            System.arraycopy(numbers, 0, new float[0], 0, 0);
+            return 8;
+        } catch (ArrayStoreException expected) {}
+        return 0;
+    }
+
     public String contextText() { return String.valueOf(super.getBaseContext()); }
     public int contextHash() { return super.getBaseContext().hashCode(); }
 

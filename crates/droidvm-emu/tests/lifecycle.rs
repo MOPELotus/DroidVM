@@ -2226,3 +2226,12 @@ fn unsupported_object_hash_reports_receiver_type_and_call_site() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_system_arraycopy_overlap_and_catchable_failures() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "copyArrays", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

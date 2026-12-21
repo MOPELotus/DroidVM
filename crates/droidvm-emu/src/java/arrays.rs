@@ -1,4 +1,5 @@
 //! VM array identity and zero-initialized contents; not ART physical heap layout.
+pub(super) mod arraycopy;
 pub(super) mod clone;
 pub(super) mod copy_of;
 mod elements;
@@ -59,6 +60,13 @@ impl Store {
 }
 fn invalid(message: &str) -> Error {
     Error::InvalidJavaArray(message.into())
+}
+
+fn exception(e: &mut Engine, class: &str, message: &str) -> Result<Error, Error> {
+    use super::constructors::throwable;
+    Ok(Error::UncaughtJavaException {
+        object: throwable::construct_native(e, class, throwable::Message::Text(message))?,
+    })
 }
 
 impl Engine {

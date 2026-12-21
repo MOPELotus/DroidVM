@@ -1,5 +1,7 @@
 //! Bounded metadata inspection for standard little-endian DEX 035/037–040.
-//! Decodes scalar static values and exception metadata. Annotations and execution are separate.
+//! Decodes scalar static values, exception metadata and class annotations on demand.
+mod annotations;
+pub use annotations::{Annotation, AnnotationValue, Visibility};
 mod exceptions;
 mod positions;
 #[cfg(test)]
@@ -647,6 +649,71 @@ mod tests {
         }
         bytes[192..].copy_from_slice(b"\x03LA;\0\x03LB;\0");
         bytes
+    }
+
+    fn annotated(value: &[u8]) -> Vec<u8> {
+        let mut bytes = two_classes();
+        bytes.resize(228, 0);
+        for (offset, word) in [(148, 204u32), (204, 220), (220, 1), (224, 228)] {
+            bytes[offset..offset + 4].copy_from_slice(&word.to_le_bytes());
+        }
+        bytes.extend_from_slice(&[1, 0, 1, 1]);
+        bytes.extend_from_slice(value);
+        let size = bytes.len() as u32;
+        bytes[32..36].copy_from_slice(&size.to_le_bytes());
+        bytes
+    }
+
+    #[test]
+    fn class_annotations_decode_nested_values_and_filter_visibility() {
+        let bytes = annotated(&[0x1d, 1, 1, 0, 0x3f]);
+        let dex = Dex::parse(&bytes).unwrap();
+        assert!(dex
+            .class_annotations("LA;", Visibility::Runtime)
+            .unwrap()
+            .is_empty());
+        assert!(dex
+            .class_annotations("LB;", Visibility::Build)
+            .unwrap()
+            .is_empty());
+        let found = dex.class_annotations("LB;", Visibility::Runtime).unwrap();
+        assert_eq!(found[0].descriptor, "LA;");
+        let AnnotationValue::Nested(inner) = &found[0].elements["LB;"] else {
+            panic!()
+        };
+        assert_eq!(inner.descriptor, "LB;");
+        assert!(matches!(
+            inner.elements["LA;"],
+            AnnotationValue::Boolean(true)
+        ));
+    }
+
+    #[test]
+    fn broken_annotation_data_does_not_report_absence() {
+        for value in [
+            &[][..],
+            &[0x5f],
+            &[0x1c, 2, 0x1f],
+            &[0x1d, 2, 0],
+            &[0x17, 2],
+            &[0x1d, 1, 2, 0, 0x1f, 0, 0x1f],
+        ] {
+            let bytes = annotated(value);
+            assert!(Dex::parse(&bytes)
+                .unwrap()
+                .class_annotations("LB;", Visibility::Runtime)
+                .is_err());
+        }
+        let mut bytes = annotated(&[0x1c, 1].repeat(33));
+        assert!(Dex::parse(&bytes)
+            .unwrap()
+            .class_annotations("LB;", Visibility::Runtime)
+            .is_err());
+        bytes[204..208].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(Dex::parse(&bytes)
+            .unwrap()
+            .class_annotations("LB;", Visibility::Runtime)
+            .is_err());
     }
 
     #[test]

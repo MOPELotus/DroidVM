@@ -734,6 +734,15 @@ fn builder_word(
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
     use crate::java::builder;
+    if target.name == "lastIndexOf" {
+        let string = match args {
+            [Reference(id)] => *id,
+            [Word(0)] => 0,
+            _ => return Err(invalid("lastIndexOf expects a String")),
+        };
+        return builder::last_index_of(e, receiver, string)
+            .map(|index| Some(Returned::Word(index as u32)));
+    }
     if target.name != "length" || target.descriptor != builder::LENGTH {
         return Ok(None);
     }
@@ -931,6 +940,11 @@ fn builder_method(
             }
             ("append", [Reference(id)]) => builder::append(e, receiver, *id)?,
             ("append", [Word(0)]) => builder::append(e, receiver, 0)?,
+            ("deleteCharAt", [Word(index)]) => builder::delete_char_at(e, receiver, *index as i32)?,
+            ("insert", [Word(offset), Reference(id)]) => {
+                builder::insert(e, receiver, *offset as i32, *id)?
+            }
+            ("insert", [Word(offset), Word(0)]) => builder::insert(e, receiver, *offset as i32, 0)?,
             ("reverse", []) if target.descriptor == builder::REVERSE => {
                 builder::reverse(e, receiver)?
             }

@@ -19,7 +19,10 @@ pub(super) const LONG_APPEND: &str = "(J)Ljava/lang/StringBuilder;";
 pub(super) const CHAR_APPEND: &str = "(C)Ljava/lang/StringBuilder;";
 pub(super) const LENGTH: &str = "()I";
 pub(super) const REVERSE: &str = "()Ljava/lang/StringBuilder;";
-const METHODS: [(&str, &str); 9] = [
+const METHODS: [(&str, &str); 12] = [
+    ("lastIndexOf", "(Ljava/lang/String;)I"),
+    ("deleteCharAt", "(I)Ljava/lang/StringBuilder;"),
+    ("insert", "(ILjava/lang/String;)Ljava/lang/StringBuilder;"),
     ("append", CHAR_APPEND),
     ("append", LONG_APPEND),
     ("append", BOOL_APPEND),
@@ -285,8 +288,85 @@ pub(super) fn object_string(e: &mut Engine, object: u64) -> Result<u64, Error> {
     Ok(value)
 }
 
+// AbstractStringBuilder.java:1480–1482. Search only live UTF-16 code
+// units, including isolated surrogates and overlapping matches.
+pub(super) fn last_index_of(e: &mut Engine, id: u64, string: u64) -> Result<i32, Error> {
+    let b = buffer(e, id)?;
+    if string == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: super::constructors::throwable::throw_null(e)?,
+        });
+    }
+    let needle = strings::contents(e, string)?;
+    let Some(last) = b.count.checked_sub(needle.len()) else {
+        return Ok(-1);
+    };
+    let data = arrays::primitive_bytes(e, b.array)?;
+    let unit = |i: usize| {
+        if b.wide {
+            utf16_unit(data, i)
+        } else {
+            u16::from(data[i])
+        }
+    };
+    Ok((0..=last)
+        .rev()
+        .find(|&start| {
+            needle
+                .iter()
+                .enumerate()
+                .all(|(i, &u)| unit(start + i) == u)
+        })
+        .map_or(-1, |i| i as i32))
+}
+
+fn bounds(e: &mut Engine, kind: &str, index: i32, count: usize) -> Result<Error, Error> {
+    use super::constructors::throwable;
+    Ok(Error::UncaughtJavaException {
+        object: throwable::construct(
+            e,
+            "java/lang/StringIndexOutOfBoundsException",
+            throwable::Message::Text(&format!("{kind} {index},length {count}")),
+        )?,
+    })
+}
+
+// AbstractStringBuilder.java:937–941 deletes one code unit, even inside a pair.
+pub(super) fn delete_char_at(e: &mut Engine, id: u64, index: i32) -> Result<u64, Error> {
+    let b = buffer(e, id)?;
+    if index < 0 || index as usize >= b.count {
+        return Err(bounds(e, "index", index, b.count)?);
+    }
+    let width = if b.wide { 2 } else { 1 };
+    let start = index as usize * width;
+    arrays::byte_slice_mut(e, b.array)?.copy_within(start + width..b.count * width, start);
+    let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
+    fields.insert(key("count", "I"), Value::Int(b.count as i32 - 1));
+    Ok(id)
+}
+
+pub(super) fn insert(e: &mut Engine, id: u64, offset: i32, string: u64) -> Result<u64, Error> {
+    let b = buffer(e, id)?;
+    if offset < 0 || offset as usize > b.count {
+        return Err(bounds(e, "offset", offset, b.count)?);
+    }
+    insert_string(e, id, b, offset as usize, string)
+}
+
 pub(super) fn append(e: &mut Engine, id: u64, string: u64) -> Result<u64, Error> {
-    let mut b = buffer(e, id)?;
+    let b = buffer(e, id)?;
+    let end = b.count;
+    insert_string(e, id, b, end, string)
+}
+
+// AbstractStringBuilder.java:1138–1147. Appending inserts at count.
+fn insert_string(
+    e: &mut Engine,
+    id: u64,
+    mut b: Buffer,
+    offset: usize,
+    string: u64,
+) -> Result<u64, Error> {
     let content;
     let text: &[u16] = if string == 0 {
         &[110, 117, 108, 108]
@@ -304,7 +384,14 @@ pub(super) fn append(e: &mut Engine, id: u64, string: u64) -> Result<u64, Error>
         let cap = b.capacity;
         resize(e, &mut b, cap, true)?;
     }
-    write_units(e, id, &b, text, end)
+    if offset < b.count && !text.is_empty() {
+        let width = if b.wide { 2 } else { 1 };
+        arrays::byte_slice_mut(e, b.array)?.copy_within(
+            offset * width..b.count * width,
+            (offset + text.len()) * width,
+        );
+    }
+    write_units(e, id, &b, text, offset, end)
 }
 
 // append(char) accepts Latin-1 code units even when an ART String
@@ -322,7 +409,7 @@ pub(super) fn append_char(e: &mut Engine, id: u64, unit: u16) -> Result<u64, Err
             resize(e, &mut b, cap, true)?;
         }
     }
-    write_units(e, id, &b, &[unit], end)
+    write_units(e, id, &b, &[unit], b.count, end)
 }
 
 // Android 16 AbstractStringBuilder.java:713–739. Write ASCII directly
@@ -338,7 +425,7 @@ pub(super) fn append_boolean(e: &mut Engine, id: u64, value: bool) -> Result<u64
     for (unit, byte) in units.iter_mut().zip(text) {
         *unit = u16::from(*byte);
     }
-    write_units(e, id, &b, &units[..text.len()], end)
+    write_units(e, id, &b, &units[..text.len()], b.count, end)
 }
 
 // Android 16 AbstractStringBuilder.java:782–792. Keep the magnitude
@@ -404,7 +491,7 @@ fn decimal(e: &mut Engine, id: u64, value: i64) -> Result<u64, Error> {
         digits[start] = 45;
     }
     debug_assert_eq!(digits.len() - start, width);
-    write_units(e, id, &b, &digits[start..], end)
+    write_units(e, id, &b, &digits[start..], b.count, end)
 }
 
 fn ensure_capacity(e: &mut Engine, b: &mut Buffer, width: usize) -> Result<usize, Error> {
@@ -426,22 +513,24 @@ fn write_units(
     id: u64,
     b: &Buffer,
     text: &[u16],
-    end: usize,
+    start: usize,
+    count: usize,
 ) -> Result<u64, Error> {
     let data = arrays::byte_slice_mut(e, b.array)?;
+    let end = start + text.len();
     if b.wide {
-        for (pair, u) in data[b.count * 2..end * 2].chunks_exact_mut(2).zip(text) {
+        for (pair, u) in data[start * 2..end * 2].chunks_exact_mut(2).zip(text) {
             pair.copy_from_slice(&u.to_le_bytes());
         }
     } else {
-        for (byte, &unit) in data[b.count..end].iter_mut().zip(text) {
+        for (byte, &unit) in data[start..end].iter_mut().zip(text) {
             *byte = unit as u8;
         }
     }
     let fields = &mut e.java_instances.values.get_mut(&id).unwrap().fields;
     fields.insert(key("value", "[B"), Value::Reference(b.array));
     fields.insert(key("coder", "B"), Value::Byte(i8::from(b.wide)));
-    fields.insert(key("count", "I"), Value::Int(end as i32));
+    fields.insert(key("count", "I"), Value::Int(count as i32));
     Ok(id)
 }
 

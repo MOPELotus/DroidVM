@@ -2256,3 +2256,12 @@ fn dex_class_mirror_keys_use_the_same_hash_as_object_hash_code() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_builder_edits_preserve_identity_and_throw_catchable_exceptions() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "builderEdits", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

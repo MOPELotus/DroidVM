@@ -223,3 +223,33 @@ fn append_long_uses_both_words_for_all_jni_call_forms() {
         }
     }
 }
+
+#[test]
+fn search_delete_and_insert_use_utf16_indices_and_return_the_receiver() {
+    let (mut e, ids) = fixture();
+    let last = method(&mut e, ids.builder, "lastIndexOf", "(Ljava/lang/String;)I");
+    let delete = method(
+        &mut e,
+        ids.builder,
+        "deleteCharAt",
+        "(I)Ljava/lang/StringBuilder;",
+    );
+    let insert = method(
+        &mut e,
+        ids.builder,
+        "insert",
+        "(ILjava/lang/String;)Ljava/lang/StringBuilder;",
+    );
+    let text = e.new_string("a.🙂.b").unwrap();
+    let dot = e.new_string(".").unwrap();
+    let value = e.new_string("中").unwrap();
+    let builder = call(&mut e, 28, &[ids.builder, ids.from_string, text]);
+    assert_eq!(call(&mut e, 49, &[builder, last, dot]), 4);
+    let removed = call(&mut e, 34, &[builder, delete, 4]);
+    assert_eq!(call(&mut e, 24, &[removed, builder]), 1);
+    let inserted = call(&mut e, 34, &[builder, insert, 4, value]);
+    assert_eq!(call(&mut e, 24, &[inserted, builder]), 1);
+    let result = call(&mut e, 34, &[builder, ids.to_string]);
+    assert_eq!(string(&mut e, result), "a.🙂中b");
+    assert_eq!(jni::pending(&e), None);
+}

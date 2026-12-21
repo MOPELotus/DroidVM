@@ -2159,7 +2159,7 @@ mod tests {
         } else if name == "java/lang/reflect/InvocationTargetException" {
             assert_eq!(class.definition.methods.len(), 2);
         } else if name == "java/lang/StringBuilder" {
-            assert_eq!(class.definition.methods.len(), 9);
+            assert_eq!(class.definition.methods.len(), 12);
         } else if name == "java/io/File" {
             check_file_methods(class);
         } else if matches!(name, "android/os/SystemClock" | "java/lang/System") {

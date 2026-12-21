@@ -321,3 +321,28 @@ fn jdk21_reverse_utf16_and_engine_to_string() {
         assert_eq!(strings::contents(&e, out).unwrap().as_ref(), expected);
     }
 }
+
+#[test]
+fn insertion_grows_and_widens_before_shifting_and_deletion_removes_one_unit() {
+    use super::{delete_char_at, insert, last_index_of};
+    let mut e = Engine::new().unwrap();
+    let id = builder(&mut e);
+    let initial = e.new_string("abababababababab").unwrap();
+    append(&mut e, id, initial).unwrap();
+    let overlapping = e.new_string("abab").unwrap();
+    assert_eq!(last_index_of(&mut e, id, overlapping).unwrap(), 12);
+    let pair = e.new_utf16_string(&[0xd83d, 0xde42]).unwrap();
+    assert_eq!(insert(&mut e, id, 1, pair).unwrap(), id);
+    assert_eq!(buffer(&e, id, 1).len(), 68);
+    assert_eq!(last_index_of(&mut e, id, pair).unwrap(), 1);
+    assert_eq!(last_index_of(&mut e, id, overlapping).unwrap(), 14);
+    assert_eq!(delete_char_at(&mut e, id, 1).unwrap(), id);
+    assert_eq!(last_index_of(&mut e, id, pair).unwrap(), -1);
+    let mut expected = "abababababababab".encode_utf16().collect::<Vec<_>>();
+    expected.insert(1, 0xde42);
+    let snapshot = to_string(&mut e, id).unwrap();
+    assert_eq!(&*strings::contents(&e, snapshot).unwrap(), expected);
+    let empty = e.new_string("").unwrap();
+    assert_eq!(insert(&mut e, id, 0, empty).unwrap(), id);
+    assert_eq!(last_index_of(&mut e, id, empty).unwrap(), 17);
+}

@@ -53,6 +53,29 @@ public final class ProbeApp extends Application implements Application.ActivityL
     public static String objectText(Object value) { return value.toString(); }
     public static String objectValue(Object value) { return String.valueOf(value); }
 
+    public static int builderEdits() {
+        StringBuilder name = new StringBuilder(ProbeApp.class.getName());
+        name.append("Impl");
+        int start = name.lastIndexOf(".") + 1;
+        if (name.deleteCharAt(start) != name || name.insert(start, "impl.") != name) return 1;
+        if (!"org.droidvm.lifecycle.impl.robeAppImpl".equals(name.toString())) return 2;
+        if (name.lastIndexOf("absent") != -1 || name.lastIndexOf("") != name.length()) return 3;
+        try {
+            name.deleteCharAt(name.length());
+            return 4;
+        } catch (StringIndexOutOfBoundsException expected) {}
+        try {
+            name.insert(-1, "bad");
+            return 5;
+        } catch (StringIndexOutOfBoundsException expected) {}
+        try {
+            name.lastIndexOf(null);
+            return 6;
+        } catch (NullPointerException expected) {}
+        if (name.insert(name.length(), (String) null) != name) return 7;
+        return "org.droidvm.lifecycle.impl.robeAppImplnull".equals(name.toString()) ? 0 : 8;
+    }
+
     public static int mirrorKeys() {
         ConcurrentHashMap<Class<?>, String> map = new ConcurrentHashMap<>();
         if (map.get(ProbeApp.class) != null) return 1;

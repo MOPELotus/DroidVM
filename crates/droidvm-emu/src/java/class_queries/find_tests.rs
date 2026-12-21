@@ -564,3 +564,37 @@ fn missing_hierarchy_reports_the_immediate_edge_even_for_indirect_dependencies()
         assert_uninitialized(&e);
     }
 }
+
+#[test]
+fn handler_callback_links_through_an_implementing_parent_without_initialization() {
+    const CALLBACK: &str = "android/os/Handler$Callback";
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    declare(
+        &mut e,
+        "fixture/Base",
+        "java/lang/Object",
+        &[CALLBACK],
+        0x401,
+    );
+    declare(&mut e, "fixture/Child", "fixture/Base", &[], 0x401);
+    let name = e.new_string("android.os.Handler$Callback").unwrap();
+    let loader = e.boot_class_loader().unwrap();
+    let mirror = super::for_loader(&mut e, name, false, loader).unwrap();
+    assert_eq!(
+        super::class_loader(&mut e, mirror).unwrap(),
+        e.boot_class_loader().unwrap()
+    );
+    assert_ne!(find(&mut e, b"fixture/Child").unwrap(), 0);
+    assert!(super::assignability::subtype(&mut e, "fixture/Child", CALLBACK).unwrap());
+    let class = &e.java_methods.classes[CALLBACK];
+    assert_eq!(class.state, State::Uninitialized);
+    assert_eq!(class.definition.access_flags, 0x601);
+    assert!(!class.declares_defaults());
+    let [method] = class.definition.methods.as_slice() else {
+        panic!("expected one callback method")
+    };
+    assert_eq!(method.name, "handleMessage");
+    assert_eq!(method.descriptor, "(Landroid/os/Message;)Z");
+    assert_eq!(method.access_flags, 0x401);
+}

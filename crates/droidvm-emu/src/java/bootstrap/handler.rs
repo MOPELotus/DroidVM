@@ -19,10 +19,15 @@ const QUEUE: &str = "Landroid/os/MessageQueue;";
 // can override it. This declaration is distinct from dispatchMessage.
 pub(in crate::java) const HANDLE: &str = "(Landroid/os/Message;)V";
 pub(in crate::java) fn definition(owner: &str) -> Option<droidvm_apk::dex::Method> {
-    (owner == OWNER).then(|| droidvm_apk::dex::Method {
+    let (descriptor, access_flags) = match owner {
+        OWNER => (HANDLE, 1),
+        "android/os/Handler$Callback" => ("(Landroid/os/Message;)Z", 0x401),
+        _ => return None,
+    };
+    Some(droidvm_apk::dex::Method {
         name: "handleMessage".into(),
-        descriptor: HANDLE.into(),
-        access_flags: 1,
+        descriptor: descriptor.into(),
+        access_flags,
         code: None,
     })
 }

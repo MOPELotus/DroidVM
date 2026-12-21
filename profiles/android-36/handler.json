@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Handler constructors without callbacks and lazy main handler lookup. Direct handleMessage dispatch supports DEX overrides. No queued delivery.",
+  "coverage": "Android 16 Handler constructors without callbacks, lazy main handler lookup, direct handleMessage dispatch and the Handler.Callback interface declaration. Callback delivery is not implemented.",
   "classes": [
     {
       "name": "android/os/Handler",
@@ -59,6 +59,17 @@
           "flags": 18
         }
       ],
+      "initializer": "empty"
+    },
+    {
+      "name": "android/os/Handler$Callback",
+      "source": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/os/Handler.java",
+      "source_sha256": "1945369c50f0f61f15382de6b4cd54f5d5901d7064a854756df6757c773dfe6b",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 1537,
+      "default_method_headers": [],
+      "fields": [],
       "initializer": "empty"
     }
   ]

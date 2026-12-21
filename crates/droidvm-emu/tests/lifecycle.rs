@@ -2183,7 +2183,7 @@ fn dex_object_hash_dispatches_to_string_contents() -> Result<()> {
     for (units, expected) in [
         (&[97, 98, 99][..], 96354),
         (&[][..], 0),
-        (&[0xd800, 0, 0xdc00][..], 53195776),
+        (&[0xd800, 0, 0xdc00][..], 53_195_776),
     ] {
         let a = e.new_utf16_string(units)?;
         let b = e.new_utf16_string(units)?;

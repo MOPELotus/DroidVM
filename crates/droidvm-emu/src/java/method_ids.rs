@@ -298,23 +298,33 @@ pub(super) fn discover(engine: &mut Engine, key: &Key) -> Result<bool, Error> {
 }
 
 // Android 16 libcore Object.java, source hash in profiles/android-36/bootstrap.json.
-// This inventory only excludes possible inherited candidates. It does not
-// authorize publishing IDs or executing any of these methods.
+// Reflection metadata is separate from the virtual dispatch table. Listing
+// a member here does not publish JNI IDs or authorize executing its body.
+pub(super) const OBJECT_EXECUTABLES: &[(&str, &str, u32)] = &[
+    ("<init>", "()V", 0x10001),
+    ("getClass", "()Ljava/lang/Class;", 0x11),
+    ("hashCode", "()I", 1),
+    ("identityHashCode", "(Ljava/lang/Object;)I", 8),
+    ("equals", "(Ljava/lang/Object;)Z", 1),
+    ("clone", "()Ljava/lang/Object;", 4),
+    ("toString", "()Ljava/lang/String;", 1),
+    ("notify", "()V", 0x111),
+    ("notifyAll", "()V", 0x111),
+    ("wait", "()V", 0x11),
+    ("wait", "(J)V", 0x11),
+    ("wait", "(JI)V", 0x111),
+    ("finalize", "()V", 4),
+];
+
 pub(super) fn object_declares(name: &str, descriptor: &str) -> bool {
+    // max-target-o declarations still participate in linkage checks.
     matches!(
         (name, descriptor),
-        ("<init>" | "notify" | "notifyAll" | "finalize", "()V")
-            | ("wait", "()V" | "(J)V" | "(JI)V")
-            | ("getClass", "()Ljava/lang/Class;")
-            | ("hashCode", "()I")
-            | (
-                "identityHashCode" | "identityHashCodeNative",
-                "(Ljava/lang/Object;)I"
-            )
-            | ("equals", "(Ljava/lang/Object;)Z")
-            | ("clone" | "internalClone", "()Ljava/lang/Object;")
-            | ("toString", "()Ljava/lang/String;")
-    )
+        ("identityHashCodeNative", "(Ljava/lang/Object;)I")
+            | ("internalClone", "()Ljava/lang/Object;")
+    ) || OBJECT_EXECUTABLES
+        .iter()
+        .any(|&(n, d, _)| (n, d) == (name, descriptor))
 }
 
 // Class initialization has already loaded the superclass chain. A hole in

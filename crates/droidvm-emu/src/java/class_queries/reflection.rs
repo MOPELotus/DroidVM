@@ -11,6 +11,7 @@ use crate::java::{
 };
 use droidvm_apk::dex::MemberReference;
 
+const OBJECT: &str = "java/lang/Object";
 const EXEC: &str = "java/lang/reflect/Executable";
 const CTOR: &str = "java/lang/reflect/Constructor";
 const CLASS: &str = "Ljava/lang/Class;";
@@ -98,6 +99,20 @@ fn method(e: &mut Engine, mirror: u64, name: u64, params: u64, public: bool) -> 
     lookup(e, mirror, params, Some(&name), public)
 }
 
+fn object_member(name: &str, params: &str, public: bool) -> Option<droidvm_apk::dex::Method> {
+    crate::java::method_ids::OBJECT_EXECUTABLES
+        .iter()
+        .find_map(|&(n, descriptor, access_flags)| {
+            (name == n && descriptor.starts_with(params) && (!public || access_flags & 1 != 0))
+                .then(|| droidvm_apk::dex::Method {
+                    name: n.into(),
+                    descriptor: descriptor.into(),
+                    access_flags,
+                    code: None,
+                })
+        })
+}
+
 // Android 16 Class.getPublicMethodRecursive searches classes first, then
 // findInterfaceMethod scans the interface table in reverse. Build the table
 // in superclass-first, superinterface-before-subinterface order.
@@ -108,6 +123,9 @@ fn public_owner(
     params: &str,
 ) -> Result<Option<String>, Error> {
     let declares = |owner: &str, e: &Engine| {
+        if owner == OBJECT {
+            return object_member(name, params, true).is_some();
+        }
         e.java_methods.classes[owner]
             .definition
             .methods
@@ -184,6 +202,13 @@ fn lookup(
     } else {
         (owner, mirror, ty)
     };
+    if owner == OBJECT {
+        crate::java::bootstrap::validate_object(e)?;
+        let Some(method) = object_member(requested, &parameters, public) else {
+            return missing(e, &message);
+        };
+        return executable(e, mirror, owner, ty, &method);
+    }
     let class = &e.java_methods.classes[&owner];
     if class.source.is_none() && (method_name.is_none() || class.bootstrap_shape.is_none()) {
         return Err(Error::JavaLinkingUnavailable(format!(
@@ -297,6 +322,12 @@ pub(in crate::java) fn declared_members(
         return arrays::allocate(e, "java/lang/Class", component, 0);
     }
     let owner = classes::name(&ty)?;
+    if constructors && owner == OBJECT {
+        let ctor = declared_constructor(e, mirror, 0)?;
+        let array = arrays::allocate(e, "java/lang/Class", component, 1)?;
+        arrays::put_reference(e, array, 0, ctor)?;
+        return Ok(array);
+    }
     let class = &e.java_methods.classes[&owner];
     if class.source.is_none() {
         return Err(Error::JavaLinkingUnavailable(format!(
@@ -376,15 +407,28 @@ fn target(e: &Engine, id: u64) -> Result<(&Key, bool), Error> {
             (key.name == "<init>") == constructor
                 && (!constructor || !key.is_static)
                 && e.classes.get(&key.class) == Some(&mirror)
-                && e.java_methods.classes.get(&key.class).is_some_and(|c| {
-                    c.source.is_some() || (!constructor && c.bootstrap_shape.is_some())
-                })
+                && if key.class == OBJECT {
+                    crate::java::method_ids::OBJECT_EXECUTABLES.iter().any(
+                        |&(name, desc, flags)| {
+                            name == key.name
+                                && desc == key.descriptor
+                                && (flags & 8 != 0) == key.is_static
+                        },
+                    )
+                } else {
+                    e.java_methods.classes.get(&key.class).is_some_and(|c| {
+                        c.source.is_some() || (!constructor && c.bootstrap_shape.is_some())
+                    })
+                }
         })
         .ok_or_else(|| invalid("unknown reflected executable"))?;
+    if key.class == OBJECT {
+        crate::java::bootstrap::validate_object(e)?;
+    }
     Ok((key, access))
 }
 
-// AccessibleObject.java:128–163. Framework constructors are excluded by target().
+// AccessibleObject.java:128–163. Access overrides belong to each handle.
 pub(in crate::java) fn set_access(e: &mut Engine, id: u64, flag: bool) -> Result<(), Error> {
     access(e, id)?;
     assign(e, id, ACCESS, "override", "Z", Value::Boolean(flag))
@@ -564,6 +608,10 @@ pub(in crate::java) fn instantiate(e: &mut Engine, id: u64, args: u64) -> Result
     }
     let owner = key.class.clone();
     let desc = key.descriptor.clone();
+    if owner == OBJECT {
+        unbox(e, args, &[])?;
+        return crate::java::bootstrap::new_default(e, OBJECT, "Ljava/lang/Object;");
+    }
     let target = checked_constructor(e, &owner, &desc, accessible)?;
     let signature = crate::java::Descriptor::parse(&target.descriptor)?;
     let passed = unbox(e, args, &signature.parameters)?;
@@ -593,6 +641,10 @@ pub(in crate::java) fn class_instance(e: &mut Engine, mirror: u64) -> Result<u64
         return failure(e);
     }
     let owner = classes::name(&ty)?;
+    if owner == OBJECT {
+        crate::java::bootstrap::validate_object(e)?;
+        return crate::java::bootstrap::new_default(e, OBJECT, "Ljava/lang/Object;");
+    }
     let class = &e.java_methods.classes[&owner];
     if class.definition.access_flags & 0x600 != 0 {
         return failure(e);

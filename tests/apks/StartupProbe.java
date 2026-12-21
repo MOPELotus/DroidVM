@@ -87,6 +87,36 @@ public final class StartupProbe extends Application {
         private Private() {}
     }
 
+    private static void rootLookup() throws ReflectiveOperationException {
+        int misses = 0;
+        for (Class<?> c = Child.class; c != null; c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod("absentFromHierarchy");
+                throw new IllegalStateException("unexpected method");
+            } catch (NoSuchMethodException expected) {
+                misses++;
+            }
+        }
+        if (misses != 3) throw new IllegalStateException("incomplete superclass walk");
+        java.lang.reflect.Method method = Object.class.getDeclaredMethod("toString");
+        method.setAccessible(true);
+        if (!method.isAccessible() || Object.class.getDeclaredMethod("toString").isAccessible())
+            throw new IllegalStateException("shared method access");
+        Child.class.getMethod("getClass");
+        Object.class.getDeclaredMethod("wait", long.class, int.class);
+        Object.class.getDeclaredMethod("clone");
+        try {
+            Object.class.getMethod("clone");
+            throw new IllegalStateException("protected method exposed");
+        } catch (NoSuchMethodException expected) {}
+        try {
+            Object.class.getDeclaredConstructor(String.class);
+            throw new IllegalStateException("unexpected root constructor");
+        } catch (NoSuchMethodException expected) {}
+        if (Object.class.getConstructor().newInstance().getClass() != Object.class)
+            throw new IllegalStateException("wrong root instance");
+    }
+
     private void directConstruction() throws ReflectiveOperationException {
         Object value = Class.forName("org.droidvm.lifecycle.StartupProbe$Child", true, getClassLoader()).newInstance();
         if (!(value instanceof Child)) throw new IllegalStateException("class instance");
@@ -188,6 +218,7 @@ public final class StartupProbe extends Application {
     @Override public void onCreate() {
         super.onCreate();
         try {
+            rootLookup();
             directConstruction();
             publicConstructors();
             Field[] fields = StartupProbe.class.getDeclaredFields();

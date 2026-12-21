@@ -86,3 +86,36 @@ fn static_boolean_result_and_wide_parameter_preserve_their_types() {
     let result = invoke(&mut e, method, 0, args).unwrap();
     assert_eq!(boxed::long_value(&mut e, result).unwrap(), bits as u64);
 }
+
+#[test]
+fn object_lookup_validates_the_pinned_root_and_preserves_missing_member_exceptions() {
+    let mut e = engine();
+    let root = e.intern_class(OBJECT).unwrap();
+    let name = e.new_string("hashCode").unwrap();
+    let method = declared_method(&mut e, root, name, 0).unwrap();
+    let (key, _) = target(&e, method).unwrap();
+    assert_eq!(key.class, OBJECT);
+    assert_eq!(key.descriptor, "()I");
+    assert!(!e.java_instances.values[&method].fields.contains_key(&(
+        EXEC.into(),
+        "dexMethodIndex".into(),
+        "I".into()
+    )));
+    for missing in ["absent", "internalClone"] {
+        let name = e.new_string(missing).unwrap();
+        let err = declared_method(&mut e, root, name, 0).unwrap_err();
+        assert_eq!(
+            e.java_instances.values[&err.uncaught_java_object().unwrap()].class,
+            "java/lang/NoSuchMethodException"
+        );
+    }
+    let class = e.java_methods.classes.get_mut(OBJECT).unwrap();
+    std::sync::Arc::make_mut(&mut class.definition)
+        .methods
+        .clear();
+    assert!(matches!(
+        declared_method(&mut e, root, name, 0),
+        Err(Error::InvalidJavaMethod(_))
+    ));
+    assert!(target(&e, method).is_err());
+}

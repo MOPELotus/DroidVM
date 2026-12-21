@@ -309,10 +309,12 @@ fn declared_members_exclude_inheritance_and_do_not_initialize_classes() {
         Members::Constructors,
         Members::PublicConstructors,
     ] {
-        assert!(matches!(
-            declared_members(&mut e, object, constructors),
-            Err(Error::JavaLinkingUnavailable(_))
-        ));
+        let root = declared_members(&mut e, object, constructors);
+        if constructors == Members::Fields {
+            assert!(matches!(root, Err(Error::JavaLinkingUnavailable(_))));
+        } else {
+            assert_eq!(arrays::length(&e, root.unwrap()).unwrap(), 1);
+        }
         for ty in [primitive, array] {
             let empty = declared_members(&mut e, ty, constructors).unwrap();
             assert_eq!(arrays::length(&e, empty).unwrap(), 0);

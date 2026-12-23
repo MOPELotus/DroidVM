@@ -64,6 +64,8 @@ fn readers_keep_their_locks_and_initialize_distinct_buffers() {
 fn null_locks_and_unsupported_dependencies_fail_before_publication() {
     let mut e = Engine::new().unwrap();
     for (name, sig) in [
+        (FILE_READER, "(Ljava/lang/String;)V"),
+        (FILE_READER, "(Ljava/io/File;)V"),
         (INPUT, "(Ljava/io/InputStream;)V"),
         (BUFFERED, "(Ljava/io/Reader;)V"),
     ] {
@@ -105,7 +107,7 @@ fn line(e: &mut Engine, id: u64) -> Result<Option<String>, Error> {
         name: "readLine".into(),
         descriptor: "()Ljava/lang/String;".into(),
     };
-    let Some(Returned::Reference(value)) = invoke(e, BUFFERED, &method, id, 0x6e, 0)? else {
+    let Some(Returned::Reference(value)) = invoke(e, BUFFERED, &method, id, 0x6e, &[])? else {
         panic!()
     };
     Ok(if value == 0 {
@@ -164,7 +166,7 @@ fn close_dispatch_is_idempotent_and_closes_source() {
             descriptor: "()V".into(),
         };
         assert_eq!(
-            invoke(&mut e, BUFFERED, &close, id, opcode, 0).unwrap(),
+            invoke(&mut e, BUFFERED, &close, id, opcode, &[]).unwrap(),
             Some(Returned::Void)
         );
     }

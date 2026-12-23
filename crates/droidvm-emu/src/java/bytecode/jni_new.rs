@@ -122,6 +122,8 @@ fn uses_string_argument(e: &Engine, key: &crate::java::Key) -> Result<bool, Erro
                 crate::java::builder::OWNER
                     | crate::java::json_array::OWNER
                     | crate::java::bootstrap::intent_filter::OWNER
+                    | "java/io/FileReader"
+                    | "java/io/FileInputStream"
             ) && crate::java::constructors::declared(e, key)?)))
 }
 fn string_argument_constructor(

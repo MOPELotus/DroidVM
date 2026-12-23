@@ -749,7 +749,10 @@ impl<'a> Frame<'a> {
                 )
                 | ("java/util/Properties", "(Ljava/util/Properties;)V")
                 | (
-                    path_element::RESOURCE | path_element::NATIVE,
+                    "java/io/FileReader"
+                        | "java/io/FileInputStream"
+                        | path_element::RESOURCE
+                        | path_element::NATIVE,
                     "(Ljava/io/File;)V"
                 )
         )
@@ -834,6 +837,7 @@ impl<'a> Frame<'a> {
                         | super::json_array::OWNER
                         | super::bootstrap::intent_filter::OWNER
                         | "java/io/FileInputStream"
+                        | "java/io/FileReader"
                 ) || super::file::declared(engine, owner, &target.name, &target.descriptor)? =>
             {
                 let input = match self.get(registers[1])? {

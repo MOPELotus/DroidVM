@@ -18,6 +18,8 @@ import java.io.BufferedReader;
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
@@ -596,6 +598,38 @@ public final class ProbeApp extends Application implements Application.ActivityL
         SharedPreferences prefs = getSharedPreferences("delayed", MODE_PRIVATE);
         prefs.edit().putBoolean("visible", true).apply();
         return prefs.getBoolean("visible", false);
+    }
+
+    public static int fileReaders() throws IOException {
+        FileReader file = new FileReader("/guest/text");
+        if (file.getClass() != FileReader.class) return 1;
+        char[] one = new char[1];
+        if (file.read(new char[0]) != 0) return 2;
+        if (file.read(one) != 1 || one[0] != 0xd83d) return 3;
+        java.io.Reader reader = file;
+        if (reader.read(one) != 1 || one[0] != 0xde00) return 4;
+        char[] rest = new char[8];
+        if (file.read(rest) != 2 || rest[0] != '文' || rest[1] != 10) return 5;
+        if (file.read(one) != -1) return 6;
+        file.close();
+        file.close();
+        try {
+            file.read(one);
+            return 7;
+        } catch (IOException expected) {}
+        BufferedReader lines = new BufferedReader(new FileReader(new File("/guest/text")));
+        if (!"😀文".equals(lines.readLine()) || lines.readLine() != null) return 8;
+        lines.close();
+        try {
+            new FileReader("/guest/missing");
+            return 9;
+        } catch (FileNotFoundException expected) {}
+        try {
+            new FileReader(new File("/guest/missing"));
+            return 10;
+        } catch (FileNotFoundException expected) {
+            return 0;
+        }
     }
 
     public static String readGuestLines() throws IOException {

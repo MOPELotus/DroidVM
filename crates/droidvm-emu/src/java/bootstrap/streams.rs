@@ -61,8 +61,10 @@ pub(in crate::java) fn file_stream(
     descriptor: &str,
     arg: Option<&Value>,
 ) -> Result<(), Error> {
-    if owner == "java/io/FileInputStream" && descriptor == "(Ljava/lang/String;)V" {
-        return input::initialize(e, id, arg);
+    if owner == "java/io/FileInputStream"
+        && matches!(descriptor, "(Ljava/lang/String;)V" | "(Ljava/io/File;)V")
+    {
+        return input::initialize(e, id, descriptor, arg);
     }
     let Some(Value::Reference(fd)) = arg else {
         return Err(Error::InvalidJavaMethod("expected FileDescriptor".into()));

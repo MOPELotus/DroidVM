@@ -1113,6 +1113,39 @@
       ]
     },
     {
+      "class": "java/io/FileReader",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/io/InputStreamReader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileReader.java",
+      "source_sha256": "76508584e435c78fc296e959425e49e7fb5bdbc8dab7dac58129e53242ee12c7",
+      "effects": [
+        "Construct a FileInputStream from the supplied path or file and delegate to InputStreamReader(InputStream)."
+      ]
+    },
+    {
+      "class": "java/io/FileReader",
+      "descriptor": "(Ljava/io/File;)V",
+      "access_flags": 1,
+      "super": "java/io/InputStreamReader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileReader.java",
+      "source_sha256": "76508584e435c78fc296e959425e49e7fb5bdbc8dab7dac58129e53242ee12c7",
+      "effects": [
+        "Construct a FileInputStream from the supplied path or file and delegate to InputStreamReader(InputStream)."
+      ]
+    },
+    {
+      "class": "java/io/FileInputStream",
+      "descriptor": "(Ljava/io/File;)V",
+      "access_flags": 1,
+      "super": "java/io/InputStream",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileInputStream.java",
+      "source_sha256": "b16bdd6d564c05718eff183472312fc6390142a8834a08cb1dec7b230435d444",
+      "effects": [
+        "Open the supplied File on the guest filesystem and own its read-only descriptor."
+      ]
+    },
+    {
       "class": "java/io/InputStreamReader",
       "descriptor": "(Ljava/io/InputStream;)V",
       "access_flags": 1,

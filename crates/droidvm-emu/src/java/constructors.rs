@@ -275,7 +275,14 @@ fn run_owner(
     } else {
         None
     };
-    if let Some(parent) = &declaration.parent {
+    if declaration.class == "java/io/FileReader" {
+        super::bootstrap::readers::file_reader(
+            engine,
+            object,
+            &declaration.descriptor,
+            argument.as_ref(),
+        )?;
+    } else if let Some(parent) = &declaration.parent {
         let (signature, input) = match &source {
             Some(values) => ("(IFZ)V", Some(Value::Int(linked::capacity(values.len())))),
             None => super_arguments(engine, declaration, argument.as_ref())?,
@@ -359,6 +366,7 @@ fn apply_body(
         | "java/lang/ref/WeakReference"
         | "java/util/Dictionary"
         | "java/util/Hashtable"
+        | "java/io/FileReader"
         | "java/io/InputStream"
         | "java/io/OutputStream"
         | "java/io/FileSystem"
@@ -1126,6 +1134,7 @@ pub(super) fn string_argument(
             | super::json_array::OWNER
             | super::bootstrap::intent_filter::OWNER
             | "java/io/FileInputStream"
+            | "java/io/FileReader"
     ) || !invoke_argument(e, &target, receiver, Some(Value::Reference(input)))?
     {
         return Err(invalid("unknown String constructor target"));

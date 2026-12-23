@@ -52,13 +52,21 @@ fn publish(e: &mut Engine, id: u64, guard: u64, path: u64, raw: i32) -> Result<(
 pub(in crate::java) fn initialize(
     e: &mut Engine,
     id: u64,
+    descriptor: &str,
     arg: Option<&Value>,
 ) -> Result<(), Error> {
     let Some(&Value::Reference(input)) = arg else {
-        return Err(invalid("expected file path String"));
+        return Err(invalid("expected file path or File"));
     };
     let file_id = if input == 0 {
         0
+    } else if descriptor == "(Ljava/io/File;)V" {
+        if !e.java_instances.values.get(&input).is_some_and(|v| {
+            v.class == "java/io/File" && v.construction == instances::Construction::Complete
+        }) {
+            return Err(invalid("expected a constructed java.io.File"));
+        }
+        input
     } else {
         let object = instances::allocate(e, FILE, "Ljava/io/File;")?;
         file::initialize(e, object, input)?;

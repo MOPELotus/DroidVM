@@ -34,6 +34,17 @@
       "initializer": "empty"
     },
     {
+      "name": "java/io/FileReader",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/FileReader.java",
+      "source_sha256": "76508584e435c78fc296e959425e49e7fb5bdbc8dab7dac58129e53242ee12c7",
+      "parent": "java/io/InputStreamReader",
+      "interfaces": [],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
       "name": "java/io/InputStreamReader",
       "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/io/InputStreamReader.java",
       "source_sha256": "cdee1171f20775c3d6a38b2e4ca57714d6e0caa43897a47bee8e63c1403e5e69",

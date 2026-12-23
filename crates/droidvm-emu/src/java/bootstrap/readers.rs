@@ -8,12 +8,13 @@ use crate::java::{
     values::Value,
 };
 use crate::java::{
-    bytecode::Returned,
+    bytecode::{Register, Returned},
     linking::{self, Dispatch},
 };
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
 
+const FILE_READER: &str = "java/io/FileReader";
 const READER: &str = "java/io/Reader";
 const INPUT: &str = "java/io/InputStreamReader";
 const BUFFERED: &str = "java/io/BufferedReader";
@@ -27,6 +28,7 @@ pub(in crate::java) struct Decoder {
     stream: u64,
     bytes: u64,
     carried: usize,
+    pending: std::collections::VecDeque<u16>,
     closed: bool,
 }
 
@@ -41,7 +43,7 @@ fn require(e: &Engine, id: u64, class: &str) -> Result<(), Error> {
         .get(&id)
         .filter(|v| v.construction == Construction::Complete)
         .ok_or_else(|| invalid("reader requires a constructed object"))?;
-    if instance.class != class {
+    if instance.class != class && !(class == INPUT && instance.class == FILE_READER) {
         return Err(Error::JavaLinkingUnavailable(format!(
             "unsupported reader dependency {} (expected {class})",
             instance.class
@@ -72,6 +74,36 @@ pub(super) fn initialize_buffer_sizes(e: &mut Engine) -> Result<(), Error> {
         super::class_value::store(e, BUFFERED, field, "I", Operand::Word(value))?;
     }
     Ok(())
+}
+
+// FileReader evaluates new FileInputStream(arg) before entering its superclass.
+pub(in crate::java) fn file_reader(
+    e: &mut Engine,
+    id: u64,
+    descriptor: &str,
+    arg: Option<&Value>,
+) -> Result<(), Error> {
+    use crate::java::{constructors, instances};
+    let target = MemberReference {
+        owner: "Ljava/io/FileInputStream;".into(),
+        name: "<init>".into(),
+        descriptor: descriptor.into(),
+    };
+    let stream = instances::allocate(e, FILE_READER, &target.owner)?;
+    if !constructors::invoke_argument(e, &target, stream, arg.cloned())? {
+        return Err(invalid("missing FileInputStream constructor"));
+    }
+    let result = constructors::invoke_super(
+        e,
+        id,
+        INPUT,
+        "(Ljava/io/InputStream;)V",
+        Some(Value::Reference(stream)),
+    );
+    if result.is_err() {
+        super::streams::input::close(e, stream)?;
+    }
+    result
 }
 
 pub(in crate::java) fn initialize(
@@ -124,6 +156,7 @@ pub(in crate::java) fn initialize(
                     stream: input,
                     bytes,
                     carried: 0,
+                    pending: std::collections::VecDeque::new(),
                     closed: false,
                 },
             );
@@ -164,6 +197,7 @@ pub(in crate::java) fn definitions(owner: &str) -> impl Iterator<Item = Method> 
         (BUFFERED, "readLine", "()Ljava/lang/String;", 1),
         (BUFFERED, "close", "()V", 1),
         (INPUT, "close", "()V", 1),
+        (READER, "read", "([C)I", 1),
         (READER, "close", "()V", 0x401),
         (CLOSEABLE, "close", "()V", 0x401),
         (AUTO, "close", "()V", 0x401),
@@ -201,13 +235,19 @@ pub(in crate::java) fn invoke(
     target: &MemberReference,
     id: u64,
     opcode: u8,
-    args: usize,
+    args: &[Register],
 ) -> Result<Option<Returned>, Error> {
-    if !matches!(target.name.as_str(), "readLine" | "close") {
+    if !matches!(target.name.as_str(), "readLine" | "close" | "read") {
         return Ok(None);
     }
     let owner = crate::java::classes::name(&target.owner)?;
-    if !definitions(&owner).any(|m| m.name == target.name && m.descriptor == target.descriptor) {
+    let declaration = match (owner.as_str(), target.name.as_str()) {
+        (FILE_READER, "close") => INPUT,
+        (FILE_READER | INPUT, "read") => READER,
+        _ => &owner,
+    };
+    if !definitions(declaration).any(|m| m.name == target.name && m.descriptor == target.descriptor)
+    {
         return Ok(None);
     }
     let interface = matches!(owner.as_str(), CLOSEABLE | AUTO);
@@ -216,16 +256,16 @@ pub(in crate::java) fn invoke(
             .java_instances
             .values
             .get(&id)
-            .is_some_and(|v| matches!(v.class.as_str(), INPUT | BUFFERED))
+            .is_some_and(|v| matches!(v.class.as_str(), INPUT | BUFFERED | FILE_READER))
     {
         return Ok(None);
     }
-    if args != 0
+    if args.len() != usize::from(target.name == "read")
         || !matches!(
             (interface, opcode),
             (true, 0x72 | 0x78) | (false, 0x6e | 0x74)
         )
-        || !declared(e, &owner, target)
+        || !declared(e, declaration, target)
     {
         return Err(Error::InvalidJavaMethod("invalid reader invocation".into()));
     }
@@ -243,11 +283,19 @@ pub(in crate::java) fn invoke(
         Dispatch::Virtual
     };
     let (class, _) = linking::virtual_method(e, caller, target, id, dispatch)?;
-    require(e, id, &class)?;
+    require(e, id, if class == READER { INPUT } else { &class })?;
     if !declared(e, &class, target) {
         return Err(Error::InvalidJavaMethod(
             "invalid reader implementation".into(),
         ));
+    }
+    if target.name == "read" {
+        let buffer = match args[0] {
+            Register::Reference(id) => id,
+            Register::Word(0) => 0,
+            _ => return Err(invalid("expected char array")),
+        };
+        return Ok(Some(Returned::Word(lines::read(e, id, buffer)? as u32)));
     }
     if target.name == "readLine" {
         Ok(Some(Returned::Reference(lines::read_line(e, id)?)))

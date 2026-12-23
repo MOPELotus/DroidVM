@@ -38,18 +38,59 @@ fn boundary(bytes: &[u8], eof: bool) -> usize {
     bytes.len()
 }
 
+pub(super) fn read(e: &mut Engine, reader: u64, buffer: u64) -> Result<i32, Error> {
+    if buffer == 0 {
+        return Err(Error::UncaughtJavaException {
+            object: throwable::throw_null(e)?,
+        });
+    }
+    if arrays::descriptor(e, buffer) != Some("[C") {
+        return Err(invalid("expected char array"));
+    }
+    let n = fill(e, reader, buffer)?;
+    Ok(if n == 0 && arrays::length(e, buffer)? != 0 {
+        -1
+    } else {
+        n
+    })
+}
+
 fn fill(e: &mut Engine, reader: u64, buffer: u64) -> Result<i32, Error> {
     require(e, reader, INPUT)?;
     monitor::check_synchronized(e, reader)?;
+    let capacity = arrays::length(e, buffer)?;
+    let decoder = e
+        .java_methods
+        .decoders
+        .get(&reader)
+        .ok_or_else(|| invalid("missing reader decoder"))?;
+    if decoder.closed {
+        return Err(io(e, "Stream closed")?);
+    }
+    if capacity == 0 {
+        return Ok(0);
+    }
+    if decoder.pending.is_empty() {
+        decode(e, reader)?;
+    }
+    // A one-unit destination may split a supplementary scalar. Preserve the
+    // low surrogate and all other decoded units for the next read.
+    let decoder = e.java_methods.decoders.get_mut(&reader).unwrap();
+    let mut units = std::mem::take(&mut decoder.pending);
+    let n = capacity.min(units.len());
+    for (i, &ch) in units.iter().take(n).enumerate() {
+        arrays::set_char(e, buffer, i as i32, ch)?;
+    }
+    if n < units.len() {
+        units.drain(..n);
+        e.java_methods.decoders.get_mut(&reader).unwrap().pending = units;
+    }
+    Ok(n as i32)
+}
+
+fn decode(e: &mut Engine, reader: u64) -> Result<(), Error> {
     loop {
-        let decoder = e
-            .java_methods
-            .decoders
-            .get(&reader)
-            .ok_or_else(|| invalid("missing reader decoder"))?;
-        if decoder.closed {
-            return Err(io(e, "Stream closed")?);
-        }
+        let decoder = &e.java_methods.decoders[&reader];
         let bytes = decoder.bytes;
         let head = decoder.carried;
         let n = input::read(
@@ -67,21 +108,22 @@ fn fill(e: &mut Engine, reader: u64, buffer: u64) -> Result<i32, Error> {
         }
         let len = head + n.max(0) as usize;
         if len == 0 {
-            return Ok(0);
+            return Ok(());
         }
         let raw = &mut arrays::byte_slice_mut(e, bytes)?[..len];
         let split = boundary(raw, n < 0);
         // Android's default ICU UTF-8 decoder uses maximal subparts,
         // retaining NUL and BOM. Convert valid supplementary scalars as pairs.
         let text = String::from_utf8_lossy(&raw[..split]);
-        let chars: Vec<_> = text.encode_utf16().collect();
+        let chars = text
+            .encode_utf16()
+            .collect::<std::collections::VecDeque<_>>();
         raw.copy_within(split.., 0);
-        e.java_methods.decoders.get_mut(&reader).unwrap().carried = len - split;
+        let decoder = e.java_methods.decoders.get_mut(&reader).unwrap();
+        decoder.carried = len - split;
         if !chars.is_empty() {
-            for (i, &ch) in chars.iter().enumerate() {
-                arrays::set_char(e, buffer, i as i32, ch)?;
-            }
-            return Ok(chars.len() as i32);
+            decoder.pending = chars;
+            return Ok(());
         }
     }
 }
@@ -173,7 +215,9 @@ pub(super) fn close(e: &mut Engine, id: u64, class: &str) -> Result<(), Error> {
             .ok_or_else(|| invalid("missing reader decoder"))?;
         if !decoder.closed {
             input::close(e, decoder.stream)?;
-            e.java_methods.decoders.get_mut(&id).unwrap().closed = true;
+            let decoder = e.java_methods.decoders.get_mut(&id).unwrap();
+            decoder.closed = true;
+            decoder.pending = std::collections::VecDeque::new();
         }
         return Ok(());
     }

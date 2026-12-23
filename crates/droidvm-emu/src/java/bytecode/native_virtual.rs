@@ -336,7 +336,7 @@ impl<'a> Frame<'a> {
             &target,
             receiver,
             instruction as u8,
-            args.len() - 1,
+            &args[1..],
         )? {
             self.pending_result = Some(value);
             return Ok(None);

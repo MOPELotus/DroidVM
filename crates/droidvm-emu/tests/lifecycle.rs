@@ -2333,3 +2333,14 @@ fn file_reader_opens_guest_files_reads_utf16_and_closes() -> Result<()> {
     assert_eq!(result, NativeReturn::Int(0));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn guest_reads_pid_cmdline_as_bytes_and_observes_explicit_absence() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    e.configure_guest_proc_file(b"/proc/1/cmdline", b"A\0\xffB\0")?;
+    e.declare_absent_paths([b"/proc/27/cmdline".to_vec()])?;
+    let result = e.call_static_java(CLASS, "processCommandLine", "()I", &[])?;
+    assert_eq!(result, NativeReturn::Int(0));
+    Ok(())
+}

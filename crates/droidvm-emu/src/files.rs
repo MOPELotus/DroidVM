@@ -709,7 +709,7 @@ impl Engine {
             if !path.starts_with(b"/") || path.len() >= PATH_MAX {
                 return Err(Error::DeviceProfile("invalid absent guest path".into()));
             }
-            if self.proc_self_files.contains_key(&path) {
+            if self.proc_snapshots.contains_key(&path) {
                 return Err(Error::DeviceProfile(
                     "guest proc file is already bound".into(),
                 ));

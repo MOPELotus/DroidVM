@@ -600,6 +600,19 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return prefs.getBoolean("visible", false);
     }
 
+    public static int processCommandLine() throws IOException {
+        File present = new File("/proc/1/cmdline");
+        if (!present.exists() || new File("/proc/27/cmdline").exists()) return 1;
+        FileInputStream input = new FileInputStream(present);
+        byte[] bytes = new byte[4096];
+        int n = input.read(bytes, 0, bytes.length);
+        if (n != 5 || bytes[0] != 65 || bytes[1] != 0 || bytes[2] != -1
+                || bytes[3] != 66 || bytes[4] != 0) return 2;
+        if (input.read(bytes, n, bytes.length - n) != -1) return 3;
+        input.close();
+        return 0;
+    }
+
     public static int fileReaders() throws IOException {
         FileReader file = new FileReader("/guest/text");
         if (file.getClass() != FileReader.class) return 1;

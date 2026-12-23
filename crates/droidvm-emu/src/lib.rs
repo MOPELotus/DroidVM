@@ -371,8 +371,9 @@ pub struct Engine {
     main_log: java::MainLog,
     system_log: java::MainLog,
     exported: HashMap<String, u64>,
+    /// Read-only guest proc data captured at open time.
+    proc_snapshots: HashMap<Vec<u8>, Vec<u8>>,
     /// Guest paths the caller declared absent; a lookup answers ENOENT.
-    proc_self_files: HashMap<Vec<u8>, Vec<u8>>,
     absent_paths: Vec<Vec<u8>>,
     /// Element order per modeled `HashSet` instance.
     pub(crate) hash_set_elements: std::collections::HashMap<u64, Vec<u64>>,
@@ -478,7 +479,7 @@ impl Engine {
             main_log: java::MainLog::default(),
             system_log: java::MainLog::default(),
             exported: HashMap::new(),
-            proc_self_files: HashMap::new(),
+            proc_snapshots: HashMap::new(),
             absent_paths: Vec::new(),
             hash_set_elements: std::collections::HashMap::new(),
             dl_error: None,

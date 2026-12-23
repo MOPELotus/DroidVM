@@ -102,12 +102,24 @@ pub(crate) fn snapshot_path(path: &[u8]) -> bool {
     matches!(
         path,
         b"/proc/self/maps" | b"/proc/self/smaps" | b"/proc/self/mountinfo"
-    )
+    ) || path
+        .strip_prefix(b"/proc/")
+        .and_then(|tail| tail.strip_suffix(b"/cmdline"))
+        .is_some_and(|pid| {
+            matches!(pid.first(), Some(b'1'..=b'9'))
+                && std::str::from_utf8(pid).is_ok_and(|s| s.parse::<i32>().is_ok())
+        })
 }
 
 impl Engine {
-    /// Supply guest bytes for /proc/self/{maps,smaps,mountinfo}. Each open
-    /// captures the current bytes. Existing descriptors retain their snapshot.
+    /// Bind the exact bytes of a numeric guest PID's cmdline, including any NULs.
+    /// This does not modify the argument memory exposed by /proc/self/cmdline.
+    pub fn configure_guest_process_cmdline(&mut self, pid: i32, bytes: &[u8]) -> Result<(), Error> {
+        self.configure_guest_proc_file(format!("/proc/{pid}/cmdline").as_bytes(), bytes)
+    }
+
+    /// Supply guest bytes for /proc/self/{maps,smaps,mountinfo} or `/proc/<pid>/cmdline`.
+    /// Each open captures the current bytes. Existing descriptors retain their snapshot.
     pub fn configure_guest_proc_file(&mut self, path: &[u8], bytes: &[u8]) -> Result<(), Error> {
         if !snapshot_path(path) || self.absent_paths.iter().any(|p| p == path) {
             return Err(Error::DeviceProfile(format!(
@@ -115,12 +127,12 @@ impl Engine {
                 String::from_utf8_lossy(path)
             )));
         }
-        self.proc_self_files.insert(path.to_vec(), bytes.to_vec());
+        self.proc_snapshots.insert(path.to_vec(), bytes.to_vec());
         Ok(())
     }
 
     pub(crate) fn guest_proc_file(&self, path: &[u8]) -> Result<&[u8], Error> {
-        self.proc_self_files
+        self.proc_snapshots
             .get(path)
             .map(Vec::as_slice)
             .ok_or_else(|| {
@@ -145,6 +157,8 @@ mod tests {
             b"/proc/self/maps".as_slice(),
             b"/proc/self/smaps",
             b"/proc/self/mountinfo",
+            b"/proc/1/cmdline",
+            b"/proc/2147483647/cmdline",
         ] {
             assert!(matches!(
                 open_path(&mut e, path, 0),
@@ -175,6 +189,42 @@ mod tests {
             assert_eq!(e.descriptors.snapshot_at(fd, 1), Some(b"bc\n".as_slice()));
             let next = open_path(&mut e, path, 0).unwrap().unwrap();
             assert_eq!(e.descriptors.snapshot_at(next, 0), Some(b"".as_slice()));
+        }
+    }
+
+    #[test]
+    fn pid_cmdlines_are_independent_and_require_canonical_positive_pids() {
+        let mut e = Engine::new().unwrap();
+        for pid in [0, -1, i32::MIN] {
+            assert!(e.configure_guest_process_cmdline(pid, b"").is_err());
+        }
+        for path in [
+            b"/proc//cmdline".as_slice(),
+            b"/proc/01/cmdline",
+            b"/proc/+1/cmdline",
+            b"/proc/2147483648/cmdline",
+            b"/proc/1/../2/cmdline",
+            b"/proc/1/cmdline/",
+            b"/proc/1/status",
+            b"/proc/self/cmdline",
+        ] {
+            assert!(e.configure_guest_proc_file(path, b"x").is_err());
+        }
+        let missing = b"/proc/2/cmdline";
+        e.declare_absent_paths([missing.to_vec()]).unwrap();
+        assert!(e.configure_guest_process_cmdline(2, b"").is_err());
+        assert_eq!(open_path(&mut e, missing, 0).unwrap(), Err(2));
+        assert_eq!(access_path(&e, missing, 0).unwrap(), Err(2));
+        assert_eq!(node(&e, missing).unwrap(), None);
+        for (pid, bytes) in [(1, b"a\0\xff".as_slice()), (42, b"")] {
+            e.configure_guest_process_cmdline(pid, bytes).unwrap();
+        }
+        for (path, expected) in [
+            (b"/proc/1/cmdline".as_slice(), b"a\0\xff".as_slice()),
+            (b"/proc/42/cmdline", b""),
+        ] {
+            let fd = open_path(&mut e, path, 0).unwrap().unwrap();
+            assert_eq!(e.descriptors.snapshot_at(fd, 0), Some(expected));
         }
     }
 

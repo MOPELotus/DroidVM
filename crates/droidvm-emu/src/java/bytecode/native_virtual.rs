@@ -222,14 +222,31 @@ impl<'a> Frame<'a> {
         let interface = match target.owner.as_str() {
             "Ljava/lang/CharSequence;" => SEQUENCE,
             "Ljava/util/Map;" => MAP,
-            _ => match crate::java::preferences::interface(target) {
-                Some(class) => class,
-                None => {
-                    return managed(e, &self.class, target, args, Dispatch::Interface).map(Some)
+            _ => {
+                if let Some(class) = crate::java::preferences::interface(target) {
+                    class
+                } else {
+                    if let Some(result) = modeled_bootstrap_interface(
+                        e,
+                        &self.class,
+                        target,
+                        receiver,
+                        &args[1..],
+                    )? {
+                        self.pending_result = Some(result);
+                        return Ok(None);
+                    }
+                    return managed(e, &self.class, target, args, Dispatch::Interface).map(Some);
                 }
-            },
+            }
         };
         if !interface_declared(e, interface, &target.name, &target.descriptor)? {
+            if let Some(result) =
+                modeled_bootstrap_interface(e, &self.class, target, receiver, &args[1..])?
+            {
+                self.pending_result = Some(result);
+                return Ok(None);
+            }
             return managed(e, &self.class, target, args, Dispatch::Interface).map(Some);
         }
         invoke_known_interface(
@@ -582,6 +599,27 @@ impl<'a> Frame<'a> {
             descriptor: target.descriptor,
         })
     }
+}
+
+pub(super) fn modeled_bootstrap_interface(
+    e: &mut Engine,
+    caller: &str,
+    target: &droidvm_apk::dex::MemberReference,
+    receiver: u64,
+    args: &[Register],
+) -> Result<Option<super::Returned>, Error> {
+    let (owner, _) = crate::java::linking::virtual_method(
+        e,
+        caller,
+        target,
+        receiver,
+        Dispatch::Interface,
+    )?;
+    let class = &e.java_methods.classes[&owner];
+    if class.source.is_some() || class.bootstrap_shape.is_none() {
+        return Ok(None);
+    }
+    crate::java::boxed::invoke_virtual(e, target, receiver, args)
 }
 
 fn list_add(

@@ -233,6 +233,17 @@ fn integer_erased_comparable_bridge_resolves_and_compares_instances() {
             .unwrap(),
         Some(crate::java::bytecode::Returned::Word((-1_i32) as u32))
     );
+    assert_eq!(
+        super::super::native_virtual::modeled_bootstrap_interface(
+            &mut e,
+            "test/Caller",
+            &target,
+            left,
+            &[crate::java::bytecode::Register::Reference(right)],
+        )
+        .unwrap(),
+        Some(crate::java::bytecode::Returned::Word((-1_i32) as u32))
+    );
 }
 
 #[test]

@@ -978,25 +978,14 @@ fn boxed_method(
     receiver: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
+    if let Some(value) = boxed::invoke_virtual(e, target, receiver, args)? {
+        return Ok(Some(value));
+    }
     let receiver_class = e
         .java_instances
         .values
         .get(&receiver)
         .map(|instance| instance.class.as_str());
-    if target.owner == "Ljava/lang/Comparable;"
-        && receiver_class == Some(boxed::INTEGER)
-        && target.name == "compareTo"
-        && target.descriptor == "(Ljava/lang/Object;)I"
-    {
-        let [Register::Reference(other)] = args else {
-            return Err(invalid("Integer.compareTo(Object) expects an object"));
-        };
-        let left = boxed::int_value(e, receiver)?;
-        let right = boxed::int_value(e, *other)?;
-        return Ok(Some(Returned::Word(
-            (i32::from(left > right) - i32::from(left < right)) as u32,
-        )));
-    }
     if matches!(receiver_class, Some(boxed::INTEGER | boxed::LONG | boxed::DOUBLE))
         && (target.owner == "Ljava/lang/Number;"
             || matches!(

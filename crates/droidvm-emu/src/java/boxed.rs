@@ -358,6 +358,53 @@ pub(super) fn number_method(
     Ok(Some(result))
 }
 
+pub(super) fn invoke_virtual(
+    e: &mut Engine,
+    target: &MemberReference,
+    receiver: u64,
+    args: &[crate::java::bytecode::Register],
+) -> Result<Option<crate::java::bytecode::Returned>, Error> {
+    use crate::java::bytecode::{Register, Returned};
+    let receiver_class = e
+        .java_instances
+        .values
+        .get(&receiver)
+        .map(|instance| instance.class.as_str());
+    if target.owner == "Ljava/lang/Comparable;"
+        && receiver_class == Some(INTEGER)
+        && target.name == "compareTo"
+        && target.descriptor == "(Ljava/lang/Object;)I"
+    {
+        let [Register::Reference(other)] = args else {
+            return Err(Error::InvalidJavaMethod(
+                "Integer.compareTo(Object) expects an object".into(),
+            ));
+        };
+        let left = int_value(e, receiver)?;
+        let right = int_value(e, *other)?;
+        return Ok(Some(Returned::Word(
+            (i32::from(left > right) - i32::from(left < right)) as u32,
+        )));
+    }
+    if matches!(receiver_class, Some(INTEGER | LONG | DOUBLE))
+        && (target.owner == "Ljava/lang/Number;"
+            || matches!(
+                (target.owner.as_str(), receiver_class),
+                ("Ljava/lang/Integer;", Some(INTEGER))
+                    | ("Ljava/lang/Long;", Some(LONG))
+                    | ("Ljava/lang/Double;", Some(DOUBLE))
+            ))
+    {
+        if !args.is_empty() {
+            return Err(Error::InvalidJavaMethod(
+                "unexpected Number method arguments".into(),
+            ));
+        }
+        return number_method(e, receiver, &target.name, &target.descriptor);
+    }
+    Ok(None)
+}
+
 pub(super) fn int_value(e: &mut Engine, receiver: u64) -> Result<i32, Error> {
     if !e
         .java_instances

@@ -195,34 +195,21 @@ pub(super) fn invoke(
     if let Some(value) = singleton::invoke(e, caller, target, id, interface)? {
         return Ok(Some(value));
     }
-    let owner = crate::java::classes::name(&target.owner)?;
-    if !declared(e, &owner, &target.name, &target.descriptor)?
-        || owner == COLLECTIONS
-        || interface != matches!(owner.as_str(), ITER | LIST_ITER | ENUM)
-    {
-        return Ok(None);
-    }
-    let expected = match owner.as_str() {
-        LIST => LIST,
-        AS_LIST => AS_LIST,
-        ARRAY_IT => ARRAY_IT,
-        ITER if e
-            .java_instances
-            .values
-            .get(&id)
-            .is_some_and(|o| o.class == ARRAY_IT) =>
-        {
-            ARRAY_IT
-        }
-        ENUM | WRAPPER => WRAPPER,
-        _ => COW,
-    };
-    if !e
+    let expected = match e
         .java_instances
         .values
         .get(&id)
-        .is_some_and(|o| o.class == expected && o.construction == Construction::Complete)
+        .filter(|o| o.construction == Construction::Complete)
+        .map(|o| o.class.as_str())
     {
+        Some(LIST) => LIST,
+        Some(AS_LIST) => AS_LIST,
+        Some(COW) => COW,
+        Some(ARRAY_IT) => ARRAY_IT,
+        Some(WRAPPER) => WRAPPER,
+        _ => return Ok(None),
+    };
+    if !declared(e, expected, &target.name, &target.descriptor)? {
         return Ok(None);
     }
     let dispatch = if interface {
@@ -231,7 +218,7 @@ pub(super) fn invoke(
         Dispatch::Virtual
     };
     let (resolved, _) = linking::virtual_method(e, caller, target, id, dispatch)?;
-    if resolved != expected || !declared(e, expected, &target.name, &target.descriptor)? {
+    if resolved != expected {
         return Err(Error::InvalidJavaMethod(
             "iterator receiver dispatch mismatch".into(),
         ));

@@ -118,3 +118,58 @@ pub(in crate::java::bytecode) fn query(
         Returned::Reference(snapshot(e, source, len)?)
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::ARRAY_IT;
+    use super::*;
+
+    #[test]
+    fn iterable_owner_dispatches_to_modeled_array_list_iterator() {
+        let mut e = Engine::new().unwrap();
+        let source = arrays::allocate(&mut e, AS_LIST, ARRAY, 2).unwrap();
+        let method = super::super::definitions(ARRAYS)
+            .find(|method| method.name == "asList" && method.descriptor == DESC)
+            .unwrap();
+        let Some(Returned::Reference(list)) =
+            invoke(&mut e, ARRAYS, &method, &[Register::Reference(source)]).unwrap()
+        else {
+            panic!("expected modeled Arrays.asList result");
+        };
+        let size = MemberReference {
+            owner: "Ljava/util/Collection;".into(),
+            name: "size".into(),
+            descriptor: "()I".into(),
+        };
+        assert_eq!(
+            crate::java::bytecode::native_virtual::modeled_collection_call(
+                &mut e,
+                "test/Caller",
+                &size,
+                list,
+                &[Register::Reference(list)],
+                true,
+            )
+            .unwrap(),
+            Some(Returned::Word(2))
+        );
+        let target = MemberReference {
+            owner: "Ljava/lang/Iterable;".into(),
+            name: "iterator".into(),
+            descriptor: "()Ljava/util/Iterator;".into(),
+        };
+        let result = crate::java::bytecode::native_virtual::modeled_collection_call(
+            &mut e,
+            "test/Caller",
+            &target,
+            list,
+            &[Register::Reference(list)],
+            true,
+        )
+        .unwrap();
+        let Some(Returned::Reference(iterator)) = result else {
+            panic!("expected modeled iterator");
+        };
+        assert_eq!(e.java_instances.values[&iterator].class, ARRAY_IT);
+    }
+}

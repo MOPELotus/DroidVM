@@ -212,7 +212,7 @@ DEX 虚调用数组 `clone()` 保留运行时数组类型和长度。基本类�
 
 `Arrays.copyOf` 的两个引用数组重载保留原数组类型或使用指定的数组类。复制时只检查目标长度内的元素，扩展部分填 null。空引用、负长度和类型冲突按求值顺序抛出客体异常。
 
-`Arrays.asList` 保留引用数组作为底层存储。无参 toArray 返回独立快照。在无兼容性覆盖的环境，目标 SDK 低于 35 时保留原组件类型，从 35 起返回 Object[]。客体应用子类可直接调用继承的 getApplicationInfo 读取目标 SDK。
+`Arrays.asList` 保留引用数组作为底层存储。无参 toArray 返回独立快照。在无兼容性覆盖的环境，目标 SDK 低于 35 时保留原组件类型，从 35 起返回 Object[]。模型化集合的虚分派按接收者实际类解析，因此以 `Iterable` 等超类型接口调用时仍能进入对应模型方法。客体应用子类可直接调用继承的 getApplicationInfo 读取目标 SDK。
 
 `AbsListView.OnScrollListener` 声明三个滚动状态常量和两个抽象回调，可用于加载实现该接口的 DEX 类。视图构造与滚动事件分发未实现。
 

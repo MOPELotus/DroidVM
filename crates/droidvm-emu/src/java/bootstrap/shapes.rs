@@ -2232,7 +2232,7 @@ mod tests {
         } else if name == "java/lang/Long" {
             check_long_methods(class);
         } else if name == "java/lang/Integer" {
-            assert_eq!(class.definition.methods.len(), 12);
+            assert_eq!(class.definition.methods.len(), 13);
             assert!(class
                 .definition
                 .methods
@@ -2244,7 +2244,16 @@ mod tests {
     }
 
     fn check_interface_or_empty(name: &str, class: &RuntimeClass) {
-        if name == "android/widget/AbsListView$OnScrollListener" {
+        if name == "java/lang/Comparable" {
+            let [method] = class.definition.methods.as_slice() else {
+                panic!("expected Comparable.compareTo declaration");
+            };
+            assert_eq!(method.name, "compareTo");
+            assert_eq!(method.descriptor, "(Ljava/lang/Object;)I");
+            assert_eq!(method.access_flags, 0x401);
+            assert!(method.code.is_none());
+            assert!(!class.declares_defaults());
+        } else if name == "android/widget/AbsListView$OnScrollListener" {
             assert_eq!(class.definition.methods.len(), 2);
             assert!(class
                 .definition

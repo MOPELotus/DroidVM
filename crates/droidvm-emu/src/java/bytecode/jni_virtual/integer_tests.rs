@@ -175,6 +175,67 @@ fn long_value_preserves_signed_bits_across_all_virtual_families() {
 }
 
 #[test]
+fn integer_erased_comparable_bridge_resolves_and_compares_instances() {
+    use crate::java::{boxed, linking::Dispatch};
+    use droidvm_apk::dex::MemberReference;
+
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    let target = MemberReference {
+        owner: "Ljava/lang/Comparable;".into(),
+        name: "compareTo".into(),
+        descriptor: "(Ljava/lang/Object;)I".into(),
+    };
+    assert!(boxed::declared(
+        &e,
+        "java/lang/Comparable",
+        "compareTo",
+        "(Ljava/lang/Object;)I",
+        false
+    )
+    .unwrap());
+    assert!(boxed::declared(
+        &e,
+        INTEGER,
+        "compareTo",
+        "(Ljava/lang/Object;)I",
+        false
+    )
+    .unwrap());
+    assert!(e.java_methods.classes[INTEGER]
+        .definition
+        .methods
+        .iter()
+        .any(|method| {
+            method.name == "compareTo"
+                && method.descriptor == "(Ljava/lang/Object;)I"
+                && method.access_flags == 0x1041
+                && method.code.is_none()
+        }));
+
+    let left = boxed::new_integer(&mut e, -7).unwrap();
+    let right = boxed::new_integer(&mut e, 11).unwrap();
+    let (owner, index) = crate::java::linking::virtual_method(
+        &mut e,
+        "test/Caller",
+        &target,
+        left,
+        Dispatch::Interface,
+    )
+    .unwrap();
+    assert_eq!(owner, INTEGER);
+    assert_eq!(
+        e.java_methods.classes[&owner].definition.methods[index].descriptor,
+        "(Ljava/lang/Object;)I"
+    );
+    assert_eq!(
+        super::invoke(&mut e, &target, left, &[crate::java::bytecode::Register::Reference(right)])
+            .unwrap(),
+        Some(crate::java::bytecode::Returned::Word((-1_i32) as u32))
+    );
+}
+
+#[test]
 fn number_owner_dispatches_to_integer_long_and_double_conversions() {
     use crate::java::{boxed, bytecode::Returned};
     use droidvm_apk::dex::MemberReference;

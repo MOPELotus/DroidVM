@@ -1,6 +1,8 @@
 //! Initial DEX execution core. Unsupported operations never yield a successful return.
 use crate::Error;
 use droidvm_apk::dex::{Code, Method};
+
+const MAX_INSTRUCTIONS_PER_ENTRY: usize = 3_000_000;
 mod branches;
 #[cfg(test)]
 mod builder_jni_tests;
@@ -1111,10 +1113,10 @@ impl<'a> Frame<'a> {
                 .ok_or_else(|| self.invalid("missing active DEX frame"))?;
             *pc = self.pc;
             engine.java_methods.execution_steps += 1;
-            if engine.java_methods.execution_steps > 100_000 {
+            if engine.java_methods.execution_steps > MAX_INSTRUCTIONS_PER_ENTRY {
                 return Err(self.invalid("shared DEX instruction budget exceeded"));
             }
-        } else if *local_steps > 100_000 {
+        } else if *local_steps > MAX_INSTRUCTIONS_PER_ENTRY {
             return Err(self.invalid("DEX instruction budget exceeded"));
         }
         Ok(())
@@ -2265,7 +2267,7 @@ mod tests {
         let mut engine = crate::Engine::new().unwrap();
         let m = ordinary("()V", 0, 0, &[0, 0x0e]);
         engine.java_methods.execution_depth = 1;
-        engine.java_methods.execution_steps = 99_999;
+        engine.java_methods.execution_steps = super::MAX_INSTRUCTIONS_PER_ENTRY - 1;
         assert!(
             matches!(execute_static("Example", &m, None, &[], Some(&mut engine)), Err(Error::InvalidJavaBytecode { reason, .. }) if reason.contains("budget"))
         );

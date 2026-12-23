@@ -286,6 +286,8 @@ Java 时间 API 读取显式配置的客体时钟。缺少时钟时返回 Clock 
 
 `Number` 声明 Android 16 的六个抽象数值转换方法。Integer、Long、Double 的 byte、short、int、long、float、double 转换按运行时接收者分派；Integer、Long 和 Double 都支持这六种转换。浮点值以原始位模式保存，Double.doubleValue 保留原始位模式。
 
+`Comparable.compareTo(Object)` 是抽象接口声明。Integer 提供 erased bridge 调用，比较结果为 -1、0 或 1。单个顶层 DEX 入口共享最多 3,000,000 条指令的执行预算。
+
 ### 2.3 值
 
 ```rust

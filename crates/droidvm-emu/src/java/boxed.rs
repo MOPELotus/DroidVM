@@ -12,6 +12,8 @@ pub(super) const LONG: &str = "java/lang/Long";
 pub(super) const LONG_CACHE: &str = "java/lang/Long$LongCache";
 pub(super) const LONG_ARRAY: &str = "[Ljava/lang/Long;";
 pub(super) const INTEGER: &str = "java/lang/Integer";
+const COMPARABLE: &str = "java/lang/Comparable";
+const COMPARABLE_METHODS: [(&str, &str); 1] = [("compareTo", "(Ljava/lang/Object;)I")];
 
 const NUMBER_METHODS: [(&str, &str); 6] = [
     ("byteValue", "()B"),
@@ -23,7 +25,7 @@ const NUMBER_METHODS: [(&str, &str); 6] = [
 ];
 
 // Android 16 Integer.java, lines 732–794, 896–898, 1221, 1253–1301, 1322–1340.
-const METHODS: [(&str, &str); 11] = [
+const METHODS: [(&str, &str); 12] = [
     ("valueOf", "(I)Ljava/lang/Integer;"),
     ("parseInt", "(Ljava/lang/String;)I"),
     ("parseInt", "(Ljava/lang/String;I)I"),
@@ -35,12 +37,14 @@ const METHODS: [(&str, &str); 11] = [
     ("floatValue", "()F"),
     ("doubleValue", "()D"),
     ("hashCode", "()I"),
+    ("compareTo", "(Ljava/lang/Object;)I"),
 ];
 
 fn methods(owner: &str) -> &'static [(&'static str, &'static str)] {
     match owner {
         INTEGER => &METHODS,
         "java/lang/Number" => &NUMBER_METHODS,
+        COMPARABLE => &COMPARABLE_METHODS,
         DOUBLE => &[
             ("valueOf", "(D)Ljava/lang/Double;"),
             ("byteValue", "()B"),
@@ -70,12 +74,13 @@ fn flags(name: &str) -> u32 {
     match name {
         "<init>" => 0x10001,
         "valueOf" | "parseInt" => 9,
+        "compareTo" => 0x1041,
         _ => 1,
     }
 }
 
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
-    let abstract_owner = owner == "java/lang/Number";
+    let abstract_owner = matches!(owner, "java/lang/Number" | COMPARABLE);
     methods(owner)
         .iter()
         .copied()
@@ -94,7 +99,7 @@ pub(super) fn declared(
     desc: &str,
     is_static: bool,
 ) -> Result<bool, Error> {
-    let expected_flags = if owner == "java/lang/Number" {
+    let expected_flags = if matches!(owner, "java/lang/Number" | COMPARABLE) {
         0x401
     } else {
         flags(name)
@@ -115,11 +120,12 @@ pub(super) fn declared(
             } else {
                 "Ljava/lang/Object;"
             })
-        || if owner == "java/lang/Number" {
-            class.definition.access_flags != 0x401
+        || if matches!(owner, "java/lang/Number" | COMPARABLE) {
+            class.definition.access_flags
+                != if owner == COMPARABLE { 0x601 } else { 0x401 }
                 || !matches!(
                     class.bootstrap_shape.as_ref().map(|s| s.initializer),
-                    Some(Initializer::Empty)
+                    Some(Initializer::Empty | Initializer::Unavailable)
                 )
         } else {
             class.definition.access_flags != 0x11

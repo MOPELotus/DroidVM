@@ -186,6 +186,8 @@ pub enum Construction {
 
 `StringBuffer()` 初始化独立的字符存储，支持 append(String)、length 和 toString。String 的 contains、contentEquals 及 StringBuffer 自身的上述方法在读取或修改缓冲区前检查客体监视器；其他线程持有锁或需要监视器膨胀时显式停止，不绕过同步。字符串快照保留 UTF-16 单元，后续追加不改变已返回的字符串。
 
+客体 `System.loadLibrary` 对未启用托管加载的应用类加载器抛客体 `UnsatisfiedLinkError`，可由 DEX `catch (Throwable)` 捕获，错误文本包含客体解析出的库路径。调用方可在绑定 APK 类加载器前预加载宿主 JNI 库，再启用同一 loader 的已安装 APK 库加载。已映射的库按库名和内容校验后复用原模块，`JNI_OnLoad` 只执行一次；不把模块映射转交给其他 loader。
+
 无参 `ReentrantReadWriteLock` 的非公平读写视图共享同步器，支持 lock、无参 tryLock 和 unlock。保存线程持有次数，支持重入和写锁降级。需要阻塞入队时显式停止。
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。

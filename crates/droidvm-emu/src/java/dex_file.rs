@@ -416,14 +416,11 @@ impl Engine {
         Ok(())
     }
 
-    /// Opt in to guest execution only for the bound primary loader in a
-    /// fresh VM. A VM cannot transfer already mapped images to another loader.
+    /// Opt in to guest execution only for the bound primary loader. Existing
+    /// VM images remain in the shared native namespace and may be reused.
     pub fn enable_installed_jni_loading(&mut self, loader: u64) -> Result<(), Error> {
         check_bound_loader(self, loader)?;
-        if !self.modules.is_empty()
-            || self.managed_native_loader.is_some()
-            || self.native_execution_active
-        {
+        if self.managed_native_loader.is_some() || self.native_execution_active {
             return Err(invalid("native loader already configured or active"));
         }
         self.managed_native_loader = Some(loader);

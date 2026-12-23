@@ -205,11 +205,11 @@ pub enum Error {
     },
     #[error("Java linking is not implemented: {0}")]
     JavaLinkingUnavailable(String),
-    /// Managed references at the unsupported native boundary. Do not expose
-    /// guest filenames or accidentally pass them to the host linker.
-    #[error("Runtime.nativeLoad unavailable for managed loader {loader:#x}")]
+    /// Managed references at the unsupported native boundary. This diagnostic
+    /// is converted to a guest `UnsatisfiedLinkError` before returning to DEX.
+    #[error("Runtime.nativeLoad unavailable for {filename} in managed loader {loader:#x}")]
     JavaNativeLoadUnavailable {
-        filename: u64,
+        filename: String,
         loader: u64,
         caller: u64,
     },

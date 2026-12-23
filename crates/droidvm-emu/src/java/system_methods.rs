@@ -176,10 +176,17 @@ fn load_library_locked(
     if e.managed_native_loader == Some(loader) {
         return load_installed(e, filename);
     }
-    Err(Error::JavaNativeLoadUnavailable {
-        filename,
+    let unavailable = Error::JavaNativeLoadUnavailable {
+        filename: String::from_utf16_lossy(&strings::contents(e, filename)?),
         loader,
         caller,
+    };
+    let text = strings::create(
+        e,
+        &unavailable.to_string().encode_utf16().collect::<Vec<_>>(),
+    )?;
+    Err(Error::UncaughtJavaException {
+        object: throwable::from_reference(e, "java/lang/UnsatisfiedLinkError", text)?,
     })
 }
 
@@ -253,6 +260,17 @@ fn native_load_return(
 mod tests {
     use super::*;
     use crate::java::{bootstrap::concurrent_map::tests::fixture, classes};
+
+    #[test]
+    fn managed_native_load_diagnostic_names_the_guest_library() {
+        let error = Error::JavaNativeLoadUnavailable {
+            filename: "/data/app/example/lib/arm64/libprobe.so".into(),
+            loader: 0x1234,
+            caller: 0x5678,
+        };
+        assert!(error.to_string().contains("libprobe.so"));
+    }
+
     #[test]
     fn native_load_reports_rejections_without_masking_vm_faults() {
         use crate::startup::Rejection;

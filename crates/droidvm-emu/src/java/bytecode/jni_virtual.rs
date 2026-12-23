@@ -978,6 +978,25 @@ fn boxed_method(
     receiver: u64,
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
+    let receiver_class = e
+        .java_instances
+        .values
+        .get(&receiver)
+        .map(|instance| instance.class.as_str());
+    if matches!(receiver_class, Some(boxed::INTEGER | boxed::LONG | boxed::DOUBLE))
+        && (target.owner == "Ljava/lang/Number;"
+            || matches!(
+                (target.owner.as_str(), receiver_class),
+                ("Ljava/lang/Integer;", Some(boxed::INTEGER))
+                    | ("Ljava/lang/Long;", Some(boxed::LONG))
+                    | ("Ljava/lang/Double;", Some(boxed::DOUBLE))
+            ))
+    {
+        if !args.is_empty() {
+            return Err(invalid("unexpected Number method arguments"));
+        }
+        return boxed::number_method(e, receiver, &target.name, &target.descriptor);
+    }
     if target.owner == "Ljava/lang/Long;"
         && boxed::declared(e, boxed::LONG, &target.name, &target.descriptor, false)?
     {

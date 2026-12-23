@@ -13,6 +13,15 @@ pub(super) const LONG_CACHE: &str = "java/lang/Long$LongCache";
 pub(super) const LONG_ARRAY: &str = "[Ljava/lang/Long;";
 pub(super) const INTEGER: &str = "java/lang/Integer";
 
+const NUMBER_METHODS: [(&str, &str); 6] = [
+    ("byteValue", "()B"),
+    ("shortValue", "()S"),
+    ("intValue", "()I"),
+    ("longValue", "()J"),
+    ("floatValue", "()F"),
+    ("doubleValue", "()D"),
+];
+
 // Android 16 Integer.java, lines 732–794, 896–898, 1221, 1253–1301, 1322–1340.
 const METHODS: [(&str, &str); 11] = [
     ("valueOf", "(I)Ljava/lang/Integer;"),
@@ -31,8 +40,25 @@ const METHODS: [(&str, &str); 11] = [
 fn methods(owner: &str) -> &'static [(&'static str, &'static str)] {
     match owner {
         INTEGER => &METHODS,
-        DOUBLE => &[("valueOf", "(D)Ljava/lang/Double;")],
-        LONG => &[("valueOf", "(J)Ljava/lang/Long;"), ("longValue", "()J")],
+        "java/lang/Number" => &NUMBER_METHODS,
+        DOUBLE => &[
+            ("valueOf", "(D)Ljava/lang/Double;"),
+            ("byteValue", "()B"),
+            ("shortValue", "()S"),
+            ("intValue", "()I"),
+            ("longValue", "()J"),
+            ("floatValue", "()F"),
+            ("doubleValue", "()D"),
+        ],
+        LONG => &[
+            ("valueOf", "(J)Ljava/lang/Long;"),
+            ("byteValue", "()B"),
+            ("shortValue", "()S"),
+            ("intValue", "()I"),
+            ("longValue", "()J"),
+            ("floatValue", "()F"),
+            ("doubleValue", "()D"),
+        ],
         BOOLEAN => &[
             ("valueOf", "(Z)Ljava/lang/Boolean;"),
             ("booleanValue", "()Z"),
@@ -49,13 +75,14 @@ fn flags(name: &str) -> u32 {
 }
 
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
+    let abstract_owner = owner == "java/lang/Number";
     methods(owner)
         .iter()
         .copied()
-        .map(|(name, descriptor)| Method {
+        .map(move |(name, descriptor)| Method {
             name: name.into(),
             descriptor: descriptor.into(),
-            access_flags: flags(name),
+            access_flags: if abstract_owner { 0x401 } else { flags(name) },
             code: None,
         })
 }
@@ -67,7 +94,12 @@ pub(super) fn declared(
     desc: &str,
     is_static: bool,
 ) -> Result<bool, Error> {
-    if (flags(name) & 8 != 0) != is_static || !methods(owner).contains(&(name, desc)) {
+    let expected_flags = if owner == "java/lang/Number" {
+        0x401
+    } else {
+        flags(name)
+    };
+    if (expected_flags & 8 != 0) != is_static || !methods(owner).contains(&(name, desc)) {
         return Ok(false);
     }
     let class = e
@@ -83,17 +115,25 @@ pub(super) fn declared(
             } else {
                 "Ljava/lang/Object;"
             })
-        || class.definition.access_flags != 0x11
-        || !matches!(
-            (owner, class.bootstrap_shape.as_ref().map(|s| s.initializer)),
-            (LONG | DOUBLE, Some(Initializer::PrimitiveMirror))
-                | (INTEGER, Some(Initializer::Integer))
-                | (BOOLEAN, Some(Initializer::Boolean))
-        )
+        || if owner == "java/lang/Number" {
+            class.definition.access_flags != 0x401
+                || !matches!(
+                    class.bootstrap_shape.as_ref().map(|s| s.initializer),
+                    Some(Initializer::Empty)
+                )
+        } else {
+            class.definition.access_flags != 0x11
+                || !matches!(
+                    (owner, class.bootstrap_shape.as_ref().map(|s| s.initializer)),
+                    (LONG | DOUBLE, Some(Initializer::PrimitiveMirror))
+                        | (INTEGER, Some(Initializer::Integer))
+                        | (BOOLEAN, Some(Initializer::Boolean))
+                )
+        }
         || !class.definition.methods.iter().any(|m| {
             m.name == name
                 && m.descriptor == desc
-                && m.access_flags == flags(name)
+                && m.access_flags == expected_flags
                 && m.code.is_none()
         })
     {
@@ -221,6 +261,95 @@ pub(super) fn long_value(e: &mut Engine, receiver: u64) -> Result<u64, Error> {
         return Err(Error::InvalidJavaObject("invalid Long.value".into()));
     };
     Ok(value)
+}
+
+pub(super) fn double_value(e: &mut Engine, receiver: u64) -> Result<u64, Error> {
+    if !e
+        .java_instances
+        .values
+        .get(&receiver)
+        .is_some_and(|o| o.class == DOUBLE && o.construction == Construction::Complete)
+    {
+        return Err(Error::InvalidJavaObject(
+            "expected constructed Double".into(),
+        ));
+    }
+    let field = MemberReference {
+        owner: "Ljava/lang/Double;".into(),
+        name: "value".into(),
+        descriptor: "D".into(),
+    };
+    let fields::Operand::Wide(bits) = fields::read_instance(e, DOUBLE, &field, 1, receiver)? else {
+        return Err(Error::InvalidJavaObject("invalid Double.value".into()));
+    };
+    Ok(bits)
+}
+
+/// Android 16 Number.java:73-112 defines these six abstract conversions.
+/// The concrete wrapper implementations retain Java's narrowing/saturation rules.
+#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+pub(super) fn number_method(
+    e: &mut Engine,
+    receiver: u64,
+    name: &str,
+    descriptor: &str,
+) -> Result<Option<crate::java::bytecode::Returned>, Error> {
+    use crate::java::bytecode::Returned;
+    let class = e
+        .java_instances
+        .values
+        .get(&receiver)
+        .filter(|o| o.construction == Construction::Complete)
+        .map(|o| o.class.as_str());
+    let Some(class @ (INTEGER | LONG | DOUBLE)) = class else {
+        return Ok(None);
+    };
+    let result = match (name, descriptor, class) {
+        ("intValue", "()I", INTEGER) => Returned::Word(int_value(e, receiver)? as u32),
+        ("intValue", "()I", LONG) => Returned::Word(long_value(e, receiver)? as i64 as i32 as u32),
+        ("intValue", "()I", DOUBLE) => {
+            Returned::Word(f64::from_bits(double_value(e, receiver)?) as i32 as u32)
+        }
+        ("longValue", "()J", INTEGER) => Returned::Wide(i64::from(int_value(e, receiver)?) as u64),
+        ("longValue", "()J", LONG) => Returned::Wide(long_value(e, receiver)?),
+        ("longValue", "()J", DOUBLE) => {
+            Returned::Wide(f64::from_bits(double_value(e, receiver)?) as i64 as u64)
+        }
+        ("floatValue", "()F", INTEGER) => {
+            Returned::Word((int_value(e, receiver)? as f32).to_bits())
+        }
+        ("floatValue", "()F", LONG) => {
+            Returned::Word((long_value(e, receiver)? as i64 as f32).to_bits())
+        }
+        ("floatValue", "()F", DOUBLE) => {
+            Returned::Word((f64::from_bits(double_value(e, receiver)?) as f32).to_bits())
+        }
+        ("doubleValue", "()D", INTEGER) => {
+            Returned::Wide(f64::from(int_value(e, receiver)?).to_bits())
+        }
+        ("doubleValue", "()D", LONG) => {
+            Returned::Wide((long_value(e, receiver)? as i64 as f64).to_bits())
+        }
+        ("doubleValue", "()D", DOUBLE) => Returned::Wide(double_value(e, receiver)?),
+        ("byteValue", "()B", _) => {
+            let Some(Returned::Word(value)) = number_method(e, receiver, "intValue", "()I")? else {
+                return Err(Error::InvalidJavaMethod(
+                    "invalid Number.intValue result".into(),
+                ));
+            };
+            Returned::Word(i32::from(value as i32 as i8) as u32)
+        }
+        ("shortValue", "()S", _) => {
+            let Some(Returned::Word(value)) = number_method(e, receiver, "intValue", "()I")? else {
+                return Err(Error::InvalidJavaMethod(
+                    "invalid Number.intValue result".into(),
+                ));
+            };
+            Returned::Word(i32::from(value as i32 as i16) as u32)
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(result))
 }
 
 pub(super) fn int_value(e: &mut Engine, receiver: u64) -> Result<i32, Error> {

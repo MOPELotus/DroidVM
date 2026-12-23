@@ -1819,21 +1819,27 @@ mod tests {
         assert!(method.code.is_none());
     }
     fn check_long_methods(class: &RuntimeClass) {
-        let [equals, method, unbox] = class.definition.methods.as_slice() else {
-            panic!("expected Long.valueOf and longValue")
-        };
+        assert_eq!(class.definition.methods.len(), 8);
+        let equals = &class.definition.methods[0];
         assert_eq!(equals.name, "equals");
         assert_eq!(equals.descriptor, "(Ljava/lang/Object;)Z");
         assert_eq!(equals.access_flags, 1);
         assert!(equals.code.is_none());
-        assert_eq!(unbox.name, "longValue");
-        assert_eq!(unbox.descriptor, "()J");
-        assert_eq!(unbox.access_flags, 1);
-        assert!(unbox.code.is_none());
-        assert_eq!(method.name, "valueOf");
-        assert_eq!(method.descriptor, "(J)Ljava/lang/Long;");
-        assert_eq!(method.access_flags, 9);
-        assert!(method.code.is_none());
+        assert_eq!(class.definition.methods[1].name, "valueOf");
+        assert_eq!(class.definition.methods[1].descriptor, "(J)Ljava/lang/Long;");
+        assert_eq!(class.definition.methods[1].access_flags, 9);
+        for (method, expected) in class.definition.methods[2..].iter().zip([
+            ("byteValue", "()B"),
+            ("shortValue", "()S"),
+            ("intValue", "()I"),
+            ("longValue", "()J"),
+            ("floatValue", "()F"),
+            ("doubleValue", "()D"),
+        ]) {
+            assert_eq!((method.name.as_str(), method.descriptor.as_str()), expected);
+            assert_eq!(method.access_flags, 1);
+            assert!(method.code.is_none());
+        }
     }
 
     fn check_os_methods(name: &str, class: &RuntimeClass) {
@@ -2070,7 +2076,7 @@ mod tests {
         let expected = crate::java::object_equals::definition(name);
         assert_eq!(
             class.definition.methods.len(),
-            usize::from(expected.is_some()) + usize::from(name == "java/lang/Double")
+            usize::from(expected.is_some()) + if name == "java/lang/Double" { 7 } else { 0 }
         );
         if name == "java/lang/Double" {
             let method = &class.definition.methods[1];
@@ -2078,6 +2084,18 @@ mod tests {
             assert_eq!(method.descriptor, "(D)Ljava/lang/Double;");
             assert_eq!(method.access_flags, 9);
             assert!(method.code.is_none());
+            for (method, expected) in class.definition.methods[2..].iter().zip([
+                ("byteValue", "()B"),
+                ("shortValue", "()S"),
+                ("intValue", "()I"),
+                ("longValue", "()J"),
+                ("floatValue", "()F"),
+                ("doubleValue", "()D"),
+            ]) {
+                assert_eq!((method.name.as_str(), method.descriptor.as_str()), expected);
+                assert_eq!(method.access_flags, 1);
+                assert!(method.code.is_none());
+            }
         }
         if let Some(expected) = expected {
             let actual = &class.definition.methods[0];
@@ -2197,6 +2215,20 @@ mod tests {
             }
         } else if name == "java/lang/Boolean" {
             check_boolean_methods(class);
+        } else if name == "java/lang/Number" {
+            assert_eq!(class.definition.methods.len(), 6);
+            assert!(class.definition.methods.iter().zip([
+                ("byteValue", "()B"),
+                ("shortValue", "()S"),
+                ("intValue", "()I"),
+                ("longValue", "()J"),
+                ("floatValue", "()F"),
+                ("doubleValue", "()D"),
+            ]).all(|(method, expected)| {
+                (method.name.as_str(), method.descriptor.as_str()) == expected
+                    && method.access_flags == 0x401
+                    && method.code.is_none()
+            }));
         } else if name == "java/lang/Long" {
             check_long_methods(class);
         } else if name == "java/lang/Integer" {

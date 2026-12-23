@@ -173,3 +173,68 @@ fn long_value_preserves_signed_bits_across_all_virtual_families() {
         );
     }
 }
+
+#[test]
+fn number_owner_dispatches_to_integer_long_and_double_conversions() {
+    use crate::java::{boxed, bytecode::Returned};
+    use droidvm_apk::dex::MemberReference;
+
+    let mut e = Engine::new().unwrap();
+    jni::start_main(&mut e).unwrap();
+    for (name, descriptor) in [
+        ("byteValue", "()B"),
+        ("shortValue", "()S"),
+        ("intValue", "()I"),
+        ("longValue", "()J"),
+        ("floatValue", "()F"),
+        ("doubleValue", "()D"),
+    ] {
+        assert!(crate::java::boxed::declared(
+            &e,
+            "java/lang/Number",
+            name,
+            descriptor,
+            false
+        )
+        .unwrap());
+    }
+    let integer = boxed::new_integer(&mut e, -129).unwrap();
+    let long = boxed::new_long(&mut e, 16_777_217).unwrap();
+    let double_bits = (-129.75_f64).to_bits();
+    let double = boxed::double_value_of(&mut e, double_bits).unwrap();
+
+    let target = |name: &str, descriptor: &str| MemberReference {
+        owner: "Ljava/lang/Number;".into(),
+        name: name.into(),
+        descriptor: descriptor.into(),
+    };
+    for (receiver, name, descriptor, expected) in [
+        (
+            integer,
+            "byteValue",
+            "()B",
+            Returned::Word(i32::from(-129_i32 as i8) as u32),
+        ),
+        (
+            integer,
+            "longValue",
+            "()J",
+            Returned::Wide((-129_i64) as u64),
+        ),
+        (long, "intValue", "()I", Returned::Word(16_777_217)),
+        (
+            long,
+            "doubleValue",
+            "()D",
+            Returned::Wide((16_777_217_f64).to_bits()),
+        ),
+        (double, "intValue", "()I", Returned::Word((-129_i32) as u32)),
+        (double, "doubleValue", "()D", Returned::Wide(double_bits)),
+    ] {
+        assert_eq!(
+            super::boxed_method(&mut e, &target(name, descriptor), receiver, &[]).unwrap(),
+            Some(expected),
+            "{name}{descriptor} on {receiver:#x}"
+        );
+    }
+}

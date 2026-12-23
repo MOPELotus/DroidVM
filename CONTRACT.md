@@ -284,6 +284,8 @@ Java 时间 API 读取显式配置的客体时钟。缺少时钟时返回 Clock 
 
 `JSONObject()` 为每个实例新建 LinkedHashMap。类初始化创建装箱的负零与共享的 JSONObject.NULL 对象。该哨兵对象的方法尚未实现。 put(String, Object) 支持字符串和 NULL，传入 Java null 删除键。按插入顺序输出紧凑 JSON，替换已有值不改变顺序。 optString 对缺失的键返回默认字符串，对显式 NULL 返回文本 null。
 
+`Number` 声明 Android 16 的六个抽象数值转换方法。Integer、Long、Double 的 byte、short、int、long、float、double 转换按运行时接收者分派；Integer、Long 和 Double 都支持这六种转换。浮点值以原始位模式保存，Double.doubleValue 保留原始位模式。
+
 ### 2.3 值
 
 ```rust

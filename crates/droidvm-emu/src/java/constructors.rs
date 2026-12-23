@@ -125,6 +125,20 @@ pub(super) fn assign(
     Ok(())
 }
 
+pub(super) struct Arguments {
+    pub(super) first: Option<Value>,
+    pub(super) second_reference: Option<u64>,
+}
+
+impl From<Option<Value>> for Arguments {
+    fn from(first: Option<Value>) -> Self {
+        Self {
+            first,
+            second_reference: None,
+        }
+    }
+}
+
 /// Called only after checking that this is the active DEX frame's direct parent.
 /// The outermost DEX frame still owns the receiver's completion state.
 pub(super) fn invoke_super(
@@ -132,7 +146,7 @@ pub(super) fn invoke_super(
     receiver: u64,
     owner: &str,
     descriptor: &str,
-    argument: Option<Value>,
+    argument: impl Into<Arguments>,
 ) -> Result<(), Error> {
     let decl = declarations()
         .iter()
@@ -204,13 +218,7 @@ fn super_arguments(
     )
 }
 
-fn run_owner(
-    engine: &mut Engine,
-    object: u64,
-    declaration: &Declaration,
-    argument: Option<Value>,
-) -> Result<(), Error> {
-    use super::bytecode::hash_set::linked;
+fn validate_owner(engine: &Engine, object: u64, declaration: &Declaration) -> Result<(), Error> {
     let instance = &engine.java_instances.values[&object];
     if instance.construction != Construction::Running(engine.current_tid)
         || instance.constructed_owners.contains(&declaration.class)
@@ -234,6 +242,26 @@ fn run_owner(
     {
         return Err(invalid("constructor hierarchy differs from pinned source"));
     }
+    Ok(())
+}
+
+fn run_owner(
+    engine: &mut Engine,
+    object: u64,
+    declaration: &Declaration,
+    argument: impl Into<Arguments>,
+) -> Result<(), Error> {
+    use super::bytecode::hash_set::linked;
+    let Arguments {
+        first: argument,
+        second_reference,
+    } = argument.into();
+    if second_reference.is_some() != (declaration.descriptor == super::bootstrap::handler::PAIR) {
+        return Err(invalid(
+            "constructor argument count differs from descriptor",
+        ));
+    }
+    validate_owner(engine, object, declaration)?;
     // Thread(Runnable) evaluates the default name before calling Object.<init>.
     if declaration.class == "java/lang/Thread" {
         return thread_peer::runnable(engine, object, argument.as_ref());
@@ -260,6 +288,13 @@ fn run_owner(
     }
     if let Some(values) = source {
         linked::populate(engine, object, values)?;
+    } else if declaration.class == "android/os/Handler" {
+        engine.initialize_handler(
+            object,
+            &declaration.descriptor,
+            argument.as_ref(),
+            second_reference,
+        )?;
     } else if application::handles(&declaration.class) {
         application::initialize(engine, object, &declaration.class, argument)?;
     } else if matches!(
@@ -348,7 +383,6 @@ fn apply_body(
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
         "android/graphics/Paint" | "android/text/TextPaint" => super::bootstrap::paint::instance::initialize(engine,object,&declaration.class,argument.as_ref())?,
         super::bootstrap::sqlite_database::CLOSABLE => super::bootstrap::sqlite_database::initialize_closable(engine, object)?,
-        "android/os/Handler" => engine.initialize_handler(object, &declaration.descriptor, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
         "android/util/TypedValue" => assign(
             engine,
@@ -1209,7 +1243,7 @@ pub(super) fn invoke_argument(
     engine: &mut Engine,
     target: &droidvm_apk::dex::MemberReference,
     receiver: u64,
-    argument: Option<Value>,
+    argument: impl Into<Arguments>,
 ) -> Result<bool, Error> {
     if target.name != "<init>" {
         return Ok(false);
@@ -1222,8 +1256,9 @@ pub(super) fn invoke_argument(
     else {
         return Ok(false);
     };
+    let argument = argument.into();
     if !matches!(
-        (declaration.descriptor.as_str(), &argument),
+        (declaration.descriptor.as_str(), &argument.first),
         ("()V", None)
             | ("(Z)V", Some(Value::Boolean(_)))
             | ("(I)V", Some(Value::Int(_)))
@@ -1240,6 +1275,7 @@ pub(super) fn invoke_argument(
                     | "(Ljava/util/Properties;)V"
                     | "(Landroid/os/Looper;)V"
                     | "(Landroid/os/Handler$Callback;)V"
+                    | super::bootstrap::handler::PAIR
                     | application::WRAPPER_CTOR,
                 Some(Value::Reference(_))
             )
@@ -1277,7 +1313,7 @@ fn construct_allocated(
     engine: &mut Engine,
     receiver: u64,
     declaration: &Declaration,
-    argument: Option<Value>,
+    argument: impl Into<Arguments>,
 ) -> Result<(), Error> {
     let instance = engine.java_instances.values.get_mut(&receiver).unwrap();
     instance.construction = Construction::Running(engine.current_tid);

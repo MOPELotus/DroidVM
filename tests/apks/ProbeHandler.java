@@ -2,6 +2,7 @@ package org.droidvm.lifecycle;
 
 import android.os.Handler;
 import android.os.Message;
+import android.os.Looper;
 
 /** Distinguishes timed virtual sends from direct front-of-queue insertion. */
 public final class ProbeHandler extends Handler implements Runnable {
@@ -12,6 +13,30 @@ public final class ProbeHandler extends Handler implements Runnable {
 
     private ProbeHandler(Handler.Callback callback) {
         super(callback);
+    }
+
+    private ProbeHandler(Looper looper, Handler.Callback callback) {
+        super(looper, callback);
+    }
+
+    public static int explicitCallbacks() {
+        Looper loop = Looper.myLooper();
+        CallbackApp app = new CallbackApp();
+        Handler direct = new Handler(loop, app);
+        direct.dispatchMessage(Message.obtain(direct, 2));
+        if (calls != 8) return 1;
+        Handler child = new ProbeHandler(loop, app);
+        child.dispatchMessage(Message.obtain(child, 3));
+        if (calls != 883) return 2;
+        Handler empty = new ProbeHandler(loop, null);
+        empty.dispatchMessage(Message.obtain(empty, 4));
+        if (calls != 8834) return 3;
+        try {
+            new Handler(null, app);
+            return 4;
+        } catch (NullPointerException expected) {
+            return 0;
+        }
     }
 
     static final class CallbackApp extends android.app.Application implements Handler.Callback {

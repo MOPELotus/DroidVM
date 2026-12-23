@@ -11,6 +11,7 @@ use crate::{Engine, Error};
 use droidvm_apk::dex::MemberReference;
 const OWNER: &str = "android/os/Handler";
 const TY: &str = "Landroid/os/Handler;";
+pub(in crate::java) const PAIR: &str = "(Landroid/os/Looper;Landroid/os/Handler$Callback;)V";
 const LOOPER: &str = "android/os/Looper";
 const LOOP_T: &str = "Landroid/os/Looper;";
 pub(in crate::java) const CALLBACK: &str = "Landroid/os/Handler$Callback;";
@@ -137,31 +138,30 @@ impl Engine {
         id: u64,
         descriptor: &str,
         argument: Option<&Value>,
+        second: Option<u64>,
     ) -> Result<(), Error> {
-        let looper = match (descriptor, argument) {
-            ("(Landroid/os/Looper;)V", Some(&Value::Reference(id))) => id,
-            ("()V", None) => return self.initialize_current_handler(id, 0),
-            ("(Landroid/os/Handler$Callback;)V", Some(&Value::Reference(callback))) => {
-                if !crate::java::assignability::reference(self, callback, CALLBACK)? {
-                    return Err(Error::InvalidJavaObject("invalid Handler.Callback".into()));
-                }
-                return self.initialize_current_handler(id, callback);
-            }
+        let (explicit, callback) = match (descriptor, argument, second) {
+            ("()V", None, None) => (None, 0),
+            ("(Landroid/os/Looper;)V", Some(&Value::Reference(id)), None) => (Some(id), 0),
+            ("(Landroid/os/Handler$Callback;)V", Some(&Value::Reference(id)), None) => (None, id),
+            (PAIR, Some(&Value::Reference(id)), Some(callback)) => (Some(id), callback),
             _ => {
                 return Err(Error::InvalidJavaObject(
                     "invalid Handler constructor arguments".into(),
                 ))
             }
         };
-        if looper == 0 {
-            return Err(Error::UncaughtJavaException{
-                object:crate::java::constructors::throwable::null_with_message(self,"Attempt to read from field 'android.os.MessageQueue android.os.Looper.mQueue' on a null object reference")?
-            });
+        if !crate::java::assignability::reference(self, callback, CALLBACK)? {
+            return Err(Error::InvalidJavaObject("invalid Handler.Callback".into()));
         }
-        init_handler(self, id, looper, false)
-    }
-    fn initialize_current_handler(&mut self, id: u64, callback: u64) -> Result<(), Error> {
-        let looper = self.my_looper()?;
+        let looper = match explicit {
+            Some(0) => return Err(Error::UncaughtJavaException {
+                object: crate::java::constructors::throwable::null_with_message(self,
+                    "Attempt to read from field 'android.os.MessageQueue android.os.Looper.mQueue' on a null object reference")?,
+            }),
+            Some(id) => id,
+            None => self.my_looper()?,
+        };
         if looper == 0 {
             return Err(missing_looper(self)?);
         }

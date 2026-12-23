@@ -2043,6 +2043,20 @@ fn context_loader_matches_bound_apk_before_and_after_attachment() -> Result<()> 
 
 #[test]
 #[ignore = "run tests/apks/build.sh first"]
+fn explicit_handler_callbacks_work_for_direct_and_super_calls() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(
+        "org/droidvm/lifecycle/ProbeHandler",
+        "explicitCallbacks",
+        "()I",
+        &[],
+    )?;
+    assert_eq!(result, NativeReturn::Int(0));
+    Ok(())
+}
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
 fn handler_dispatch_orders_runnable_callback_and_virtual_fallback() -> Result<()> {
     let (mut e, _) = attached("lifecycle.apk")?;
     let result = e.call_static_java(

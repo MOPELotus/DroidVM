@@ -262,7 +262,30 @@ pub(in crate::java) fn new_managed_instance(
     }
 }
 
-pub(super) fn bootstrap_argument(
+pub(super) fn bootstrap_arguments(
+    e: &mut Engine,
+    descriptor: &str,
+    args: &[Register],
+) -> Result<crate::java::constructors::Arguments, Error> {
+    use crate::java::{assignability, bootstrap::handler, constructors::Arguments, values::Value};
+    if descriptor != handler::PAIR {
+        return bootstrap_argument(descriptor, args).map(Into::into);
+    }
+    let [looper, callback] = args else {
+        return Err(invalid("Handler requires Looper and Callback arguments"));
+    };
+    let mut reference = |reg: &Register, ty: &str| match *reg {
+        Word(0) => Ok(0),
+        Ref(id) if assignability::reference(e, id, ty)? => Ok(id),
+        _ => Err(invalid("incompatible Handler constructor argument")),
+    };
+    Ok(Arguments {
+        first: Some(Value::Reference(reference(looper, "Landroid/os/Looper;")?)),
+        second_reference: Some(reference(callback, handler::CALLBACK)?),
+    })
+}
+
+fn bootstrap_argument(
     descriptor: &str,
     args: &[Register],
 ) -> Result<Option<crate::java::values::Value>, Error> {
@@ -403,9 +426,11 @@ fn pinned(
                 }
             });
     }
-    let argument = bootstrap_argument(&key.descriptor, args)?;
+    let argument = bootstrap_arguments(e, &key.descriptor, args)?;
     // Reject a mistyped JNI reference before reserving a receiver handle.
-    if let Some(crate::java::values::Value::Reference(id)) = &argument {
+    if let (Some(crate::java::values::Value::Reference(id)), None) =
+        (&argument.first, argument.second_reference)
+    {
         let descriptor = key
             .descriptor
             .strip_prefix('(')

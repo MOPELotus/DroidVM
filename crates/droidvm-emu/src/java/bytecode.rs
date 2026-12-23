@@ -722,7 +722,7 @@ impl<'a> Frame<'a> {
         }
         Ok(false)
     }
-    fn single_reference_constructor(owner: &str, signature: &str) -> bool {
+    fn reference_constructor(owner: &str, signature: &str) -> bool {
         use super::constructors::path_element;
         matches!(
             (owner, signature),
@@ -735,7 +735,9 @@ impl<'a> Frame<'a> {
             ) | ("java/io/FilterOutputStream", "(Ljava/io/OutputStream;)V")
                 | (
                     "android/os/Handler",
-                    "(Landroid/os/Looper;)V" | "(Landroid/os/Handler$Callback;)V"
+                    "(Landroid/os/Looper;)V"
+                        | "(Landroid/os/Handler$Callback;)V"
+                        | super::bootstrap::handler::PAIR
                 )
                 | ("java/lang/ref/WeakReference", "(Ljava/lang/Object;)V")
                 | ("java/lang/Thread", "(Ljava/lang/Runnable;)V")
@@ -821,9 +823,8 @@ impl<'a> Frame<'a> {
             return Ok(true);
         }
         Ok(match target.descriptor.as_str() {
-            signature if Self::single_reference_constructor(owner, signature) => {
-                let arg =
-                    jni_new::bootstrap_argument(&target.descriptor, &[self.get(registers[1])?])?;
+            signature if Self::reference_constructor(owner, signature) => {
+                let arg = jni_new::bootstrap_arguments(engine, signature, &arguments()?)?;
                 managed_constructor::invoke_reference(engine, target, receiver, arg)?
             }
             "(Ljava/lang/String;)V"

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Handler(), Handler(Looper) and Handler(Callback), lazy main handler lookup, direct handleMessage dispatch and the Handler.Callback interface declaration. Dispatch runs the message Runnable first, otherwise consults the handler callback before falling back to handleMessage.",
+  "coverage": "Android 16 Handler(), Handler(Looper), Handler(Callback) and Handler(Looper, Callback), lazy main handler lookup, direct handleMessage dispatch and the Handler.Callback interface declaration. Dispatch runs the message Runnable first, otherwise consults the handler callback before falling back to handleMessage.",
   "classes": [
     {
       "name": "android/os/Handler",

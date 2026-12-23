@@ -197,7 +197,7 @@ fn no_argument_handler_binds_the_calling_loop_in_both_direct_forms() {
 }
 
 #[test]
-fn implicit_looper_handlers_refuse_to_borrow_the_main_queue_on_a_worker() {
+fn worker_handlers_use_the_main_queue_only_when_explicitly_supplied() {
     use crate::{
         java::{constructors::throwable, thread_peer_tests::child},
         RegisterARM64,
@@ -244,16 +244,33 @@ fn implicit_looper_handlers_refuse_to_borrow_the_main_queue_on_a_worker() {
         "java/lang/RuntimeException"
     );
     assert_eq!(e.main_looper().unwrap(), main);
+    check_explicit_queue(&mut e, main);
     let local = e.prepare_looper().unwrap();
     assert_ne!(local, main);
     let id = implicit(&mut e, 0x1070).unwrap();
     check(&e, id, local);
     let handler = with_callback(&mut e, 0).unwrap();
+    check_explicit_queue(&mut e, main);
     check(&e, handler, local);
     assert!(matches!(
         with_callback(&mut e, local),
         Err(Error::InvalidJavaObject(_))
     ));
+}
+
+fn check_explicit_queue(e: &mut Engine, main: u64) {
+    use crate::java::{bootstrap::handler::PAIR, bytecode::jni_new::bootstrap_arguments};
+    let target = MemberReference {
+        owner: HANDLER.into(),
+        name: "<init>".into(),
+        descriptor: PAIR.into(),
+    };
+    let looper = Register::Reference(main);
+    assert!(bootstrap_arguments(e, PAIR, &[looper, looper]).is_err());
+    let args = bootstrap_arguments(e, PAIR, &[looper, Register::Word(0)]).unwrap();
+    let id = instances::allocate(e, "Caller", HANDLER).unwrap();
+    assert!(crate::java::constructors::invoke_argument(e, &target, id, args).unwrap());
+    check(e, id, main);
 }
 
 #[test]

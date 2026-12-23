@@ -28,7 +28,7 @@ pub(super) fn invoke_reference(
     vm: &mut Engine,
     target: &MemberReference,
     id: u64,
-    arg: Option<crate::java::values::Value>,
+    arg: crate::java::constructors::Arguments,
 ) -> Result<bool, Error> {
     // ART permits a public Thread(Runnable) call directly on a fresh DEX
     // subclass. Still reject skipping a framework class in the hierarchy.
@@ -279,7 +279,7 @@ pub(super) fn prepare(
             return Ok(None);
         }
         if bootstrap::owns(&owner) {
-            let argument = super::jni_new::bootstrap_argument(&target.descriptor, &args[1..])?;
+            let argument = super::jni_new::bootstrap_arguments(vm, &target.descriptor, &args[1..])?;
             crate::java::constructors::invoke_super(vm, id, &owner, &target.descriptor, argument)?;
             return Ok(None);
         }

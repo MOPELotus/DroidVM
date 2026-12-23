@@ -2344,3 +2344,12 @@ fn guest_reads_pid_cmdline_as_bytes_and_observes_explicit_absence() -> Result<()
     assert_eq!(result, NativeReturn::Int(0));
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn string_operations_follow_utf16_and_char_sequence_dispatch() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "stringOperations", "()I", &[])?;
+    assert_eq!(result, NativeReturn::Int(0));
+    Ok(())
+}

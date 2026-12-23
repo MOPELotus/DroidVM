@@ -544,9 +544,11 @@ pub(super) fn to_string(e: &mut Engine, id: u64) -> Result<u64, Error> {
     copy_string(e, id)
 }
 pub(super) fn copy_string(e: &mut Engine, id: u64) -> Result<u64, Error> {
+    strings::create(e, &units(e, id)?)
+}
+
+pub(super) fn units(e: &Engine, id: u64) -> Result<Vec<u16>, Error> {
     let b = buffer(e, id)?;
     let bytes = arrays::primitive_bytes(e, b.array)?;
-    let units =
-        string_factories::coded(&bytes[..b.count << usize::from(b.wide)], i8::from(b.wide))?;
-    strings::create(e, &units)
+    string_factories::coded(&bytes[..b.count << usize::from(b.wide)], i8::from(b.wide))
 }

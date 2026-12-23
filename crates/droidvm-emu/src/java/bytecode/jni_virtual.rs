@@ -1360,6 +1360,8 @@ pub(super) fn invoke(
     string_call(e, target, receiver, args)
 }
 
+mod string_ops;
+
 fn string_call(
     e: &mut Engine,
     target: &MemberReference,
@@ -1446,7 +1448,7 @@ fn string_call(
             Returned::Word(u32::from(equal))
         }
         ("equals", [Word(0)]) => Returned::Word(0),
-        _ => return Err(invalid("unsupported String invocation arguments")),
+        _ => string_ops::invoke(e, target, receiver, &contents, args)?,
     };
     Ok(Some(value))
 }

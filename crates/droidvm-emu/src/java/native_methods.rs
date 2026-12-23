@@ -48,9 +48,8 @@ fn declarations() -> &'static [Declaration] {
         .methods
 }
 // Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882, 3363–3381 and 3929.
-// charAt is native. The others have explicit VM implementations for their
-// Java bodies. No inherited method, overloaded name or static call is implied.
-const STRING_METHODS: [(&str, &str, u32); 27] = [
+// The Android native declarations include charAt, compareTo, concat and intern.
+const STRING_METHODS: [(&str, &str, u32); 42] = [
     ("valueOf", "(I)Ljava/lang/String;", 9),
     ("valueOf", "(J)Ljava/lang/String;", 9),
     ("valueOf", "(Z)Ljava/lang/String;", 9),
@@ -76,6 +75,21 @@ const STRING_METHODS: [(&str, &str, u32); 27] = [
     ("startsWith", "(Ljava/lang/String;I)Z", 1),
     ("endsWith", "(Ljava/lang/String;)Z", 1),
     ("regionMatches", "(ILjava/lang/String;II)Z", 1),
+    ("indexOf", "(I)I", 1),
+    ("indexOf", "(II)I", 1),
+    ("indexOf", "(Ljava/lang/String;)I", 1),
+    ("indexOf", "(Ljava/lang/String;I)I", 1),
+    ("lastIndexOf", "(I)I", 1),
+    ("lastIndexOf", "(II)I", 1),
+    ("lastIndexOf", "(Ljava/lang/String;)I", 1),
+    ("lastIndexOf", "(Ljava/lang/String;I)I", 1),
+    ("contains", "(Ljava/lang/CharSequence;)Z", 1),
+    ("contentEquals", "(Ljava/lang/CharSequence;)Z", 1),
+    ("equalsIgnoreCase", "(Ljava/lang/String;)Z", 1),
+    ("compareTo", "(Ljava/lang/String;)I", 0x101),
+    ("compareToIgnoreCase", "(Ljava/lang/String;)I", 1),
+    ("concat", "(Ljava/lang/String;)Ljava/lang/String;", 0x101),
+    ("intern", "()Ljava/lang/String;", 0x101),
     ("hashCode", "()I", 1),
     ("toString", "()Ljava/lang/String;", 1),
 ];

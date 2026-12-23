@@ -600,6 +600,39 @@ public final class ProbeApp extends Application implements Application.ActivityL
         return prefs.getBoolean("visible", false);
     }
 
+    static final class Sequence implements CharSequence {
+        public int length() { return 1; }
+        public char charAt(int i) { return 'x'; }
+        public CharSequence subSequence(int start, int end) { return "x"; }
+        public String toString() { return "z"; }
+    }
+
+    public static int stringOperations() {
+        String text = "a😀ba😀b";
+        if (!text.contains("😀") || text.contains("bb") || !text.contains("")) return 1;
+        StringBuilder builder = new StringBuilder("😀b");
+        if (!text.contains(builder) || !"😀b".contentEquals(builder)) return 2;
+        Sequence seq = new Sequence();
+        if (!"z".contains(seq) || !"x".contentEquals(seq) || "z".contentEquals(seq)) return 3;
+        if (text.indexOf("😀b") != 1 || text.indexOf("😀b", 2) != 5) return 4;
+        if (text.indexOf(0x1f600) != 1 || text.indexOf(0x1f600, 2) != 5) return 5;
+        if (text.lastIndexOf(0x1f600) != 5 || text.lastIndexOf(0x1f600, 4) != 1) return 6;
+        if (text.lastIndexOf("😀b") != 5 || text.lastIndexOf("😀b", 1) != 1) return 7;
+        if (text.indexOf("", 99) != 8 || text.lastIndexOf("", -1) != -1) return 8;
+        if (text.indexOf(0x110000) != -1 || text.indexOf(0xde00) != 2) return 9;
+        if ("A".compareTo("Z") != -25 || "Aa".compareToIgnoreCase("aD") != -3) return 10;
+        if (!"İıΣ".equalsIgnoreCase("iiς") || "ß".equalsIgnoreCase("SS")) return 11;
+        if (text.equalsIgnoreCase(null) || text.concat("") != text) return 12;
+        if (text.concat("!").intern() != "a😀ba😀b!") return 13;
+        if (!"null".equals(String.valueOf((Object) null))) return 14;
+        try {
+            text.contains(null);
+            return 15;
+        } catch (NullPointerException expected) {
+            return 0;
+        }
+    }
+
     public static int processCommandLine() throws IOException {
         File present = new File("/proc/1/cmdline");
         if (!present.exists() || new File("/proc/27/cmdline").exists()) return 1;

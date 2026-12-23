@@ -56,6 +56,9 @@ The three random sources stay independent: Java `Random` (48-bit LCG), libc
 
 ## Build
 
+Rust 1.88 or newer is required. CI checks the locked workspace and all targets
+with Rust 1.88.0, alongside the full stable-toolchain checks below.
+
 ```sh
 cargo test --workspace
 cargo fmt --all -- --check

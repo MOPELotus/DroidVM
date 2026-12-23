@@ -9,7 +9,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.82"
+rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/MOPELotus/DroidVM"
 
@@ -39,6 +39,10 @@ missing_panics_doc = "allow"
 cast_possible_truncation = "allow"
 cast_sign_loss = "allow"
 cast_possible_wrap = "allow"
+# Keep existing arithmetic and slice iteration when raising the MSRV; these
+# stylistic migrations are independent of minimum-toolchain compatibility.
+manual_is_multiple_of = "allow"
+chunks_exact_to_as_chunks = "allow"
 
 [patch.crates-io]
 unicorn-engine-sys = { path = "vendor/crates/unicorn-engine-sys" }

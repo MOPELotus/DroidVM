@@ -431,6 +431,7 @@ Engine::seed_writable_file(path: &str, bytes: &[u8]) -> Result<(), Error>
 Engine::seed_writable_directory(path: &str) -> Result<(), Error>
 Engine::writable_file_bytes(path: &str) -> Option<Vec<u8>>
 Engine::configure_guest_proc_file(path: &[u8], bytes: &[u8]) -> Result<(), Error>
+Engine::configure_guest_process_file(pid: i32, leaf: &str, bytes: &[u8]) -> Result<(), Error>
 Engine::configure_guest_process_cmdline(pid: i32, bytes: &[u8]) -> Result<(), Error>
 Engine::declare_absent_paths(paths: impl IntoIterator<Item = Vec<u8>>) -> Result<(), Error>
 ```
@@ -440,9 +441,17 @@ Engine::declare_absent_paths(paths: impl IntoIterator<Item = Vec<u8>>) -> Result
 - 未声明的路径 → 未建模错误。
 - `declare_absent_paths` 声明的路径 → `ENOENT`（内核对不存在名字的答案）。
 
-`configure_guest_proc_file` 接受 `/proc/self/maps`、`/proc/self/smaps`、`/proc/self/mountinfo` 和 `/proc/<pid>/cmdline` 的只读快照。每次打开时取最新内容，已打开的描述符保留原内容。空文件须显式提供，未配置时按未建模处理，声明不存在与提供内容互斥。引擎不读取宿主的 `/proc`。
+下表列出 `configure_guest_proc_file` 接受的只读快照路径。
 
-`configure_guest_process_cmdline(pid, bytes)` 等价于绑定对应的 `/proc/<pid>/cmdline`。PID 须为正的 `i32`，路径中使用无前导零的十进制数字。调用方提供完整原始字节，包括参数之间和末尾的 NUL。引擎保留原始内容，不从应用进程表推导命令行。`/proc/self/cmdline` 仍从客体参数内存读取。
+| 前缀 | 可绑定的文件 |
+|---|---|
+| `/proc/` | `stat`、`uptime`、`loadavg`、`cpuinfo` |
+| `/proc/self/` | `maps`、`smaps`、`mountinfo`、`limits`、`statm`、`net/tcp`、`net/tcp6` |
+| `/proc/<pid>/` | `cmdline`、`status`、`stat`、`cgroup` |
+
+`configure_guest_process_file(pid, leaf, bytes)` 绑定 `/proc/<pid>/<leaf>`。PID 须为正的 `i32`，路径中使用无前导零的十进制数字。`configure_guest_process_cmdline(pid, bytes)` 是 `leaf` 为 `"cmdline"` 时的简写。调用方提供完整原始字节，包括命令行参数之间和末尾的 NUL。引擎不读取宿主的 `/proc`，也不从应用进程表推导这些文件。`/proc/self/cmdline` 仍从客体参数内存读取。
+
+每次打开时取最新内容，已打开的描述符保留原内容。空文件须显式提供，未配置时按未建模处理，声明不存在与提供内容互斥。绑定单个文件不会生成目录枚举结果。
 
 `launch_apk` 的可选 `proc_self_files` 对象以完整路径为键、客体文件文本为值。JSON 文本中的 NUL 写作 `\u0000`。非 UTF-8 内容通过 Rust 字节接口提供。
 

@@ -1079,20 +1079,15 @@ pub(crate) fn open_path(
         };
         engine.descriptors.open_named_regular(flags, bytes, path)
     } else {
-        // Diagnostics never echo arbitrary application paths.
-        let target = match path {
-            b"/proc/self/auxv" => "proc auxiliary vector",
-            b"/proc/cpuinfo" => "proc cpuinfo",
-            // The path is part of the report: an unmodeled path is an engine
-            // gap, and the caller has to be able to see which path asked.
-            _ => {
-                return Err(Error::UnsupportedImport(format!(
-                    "open unmodeled guest path: {}",
-                    String::from_utf8_lossy(path)
-                )))
-            }
-        };
-        return Err(Error::UnsupportedImport(format!("open {target}")));
+        if path == b"/proc/self/auxv" {
+            return Err(Error::UnsupportedImport(
+                "open proc auxiliary vector".into(),
+            ));
+        }
+        return Err(Error::UnsupportedImport(format!(
+            "open unmodeled guest path: {}",
+            String::from_utf8_lossy(path)
+        )));
     };
     open_error(result)
 }

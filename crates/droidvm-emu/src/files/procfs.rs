@@ -99,26 +99,52 @@ pub(super) fn cmdline(e: &mut Engine) -> Result<Vec<u8>, Error> {
 }
 
 pub(crate) fn snapshot_path(path: &[u8]) -> bool {
-    matches!(
+    if matches!(
         path,
-        b"/proc/self/maps" | b"/proc/self/smaps" | b"/proc/self/mountinfo"
-    ) || path
-        .strip_prefix(b"/proc/")
-        .and_then(|tail| tail.strip_suffix(b"/cmdline"))
-        .is_some_and(|pid| {
-            matches!(pid.first(), Some(b'1'..=b'9'))
-                && std::str::from_utf8(pid).is_ok_and(|s| s.parse::<i32>().is_ok())
-        })
+        b"/proc/self/maps"
+            | b"/proc/self/smaps"
+            | b"/proc/self/mountinfo"
+            | b"/proc/stat"
+            | b"/proc/uptime"
+            | b"/proc/loadavg"
+            | b"/proc/cpuinfo"
+            | b"/proc/self/limits"
+            | b"/proc/self/statm"
+            | b"/proc/self/net/tcp"
+            | b"/proc/self/net/tcp6"
+    ) {
+        return true;
+    }
+    let Some(tail) = path.strip_prefix(b"/proc/") else {
+        return false;
+    };
+    let Some(slash) = tail.iter().position(|&b| b == b'/') else {
+        return false;
+    };
+    let (pid, leaf) = tail.split_at(slash);
+    matches!(leaf, b"/cmdline" | b"/status" | b"/stat" | b"/cgroup")
+        && matches!(pid.first(), Some(b'1'..=b'9'))
+        && std::str::from_utf8(pid).is_ok_and(|s| s.parse::<i32>().is_ok())
 }
 
 impl Engine {
     /// Bind the exact bytes of a numeric guest PID's cmdline, including any NULs.
     /// This does not modify the argument memory exposed by /proc/self/cmdline.
     pub fn configure_guest_process_cmdline(&mut self, pid: i32, bytes: &[u8]) -> Result<(), Error> {
-        self.configure_guest_proc_file(format!("/proc/{pid}/cmdline").as_bytes(), bytes)
+        self.configure_guest_process_file(pid, "cmdline", bytes)
     }
 
-    /// Supply guest bytes for /proc/self/{maps,smaps,mountinfo} or `/proc/<pid>/cmdline`.
+    /// Bind a positive guest PID's cmdline, status, stat or cgroup file.
+    pub fn configure_guest_process_file(
+        &mut self,
+        pid: i32,
+        leaf: &str,
+        bytes: &[u8],
+    ) -> Result<(), Error> {
+        self.configure_guest_proc_file(format!("/proc/{pid}/{leaf}").as_bytes(), bytes)
+    }
+
+    /// Bind a read-only guest proc file from the allowlist in CONTRACT §3.4.
     /// Each open captures the current bytes. Existing descriptors retain their snapshot.
     pub fn configure_guest_proc_file(&mut self, path: &[u8], bytes: &[u8]) -> Result<(), Error> {
         if !snapshot_path(path) || self.absent_paths.iter().any(|p| p == path) {
@@ -159,6 +185,17 @@ mod tests {
             b"/proc/self/mountinfo",
             b"/proc/1/cmdline",
             b"/proc/2147483647/cmdline",
+            b"/proc/1/status",
+            b"/proc/1/stat",
+            b"/proc/1/cgroup",
+            b"/proc/stat",
+            b"/proc/uptime",
+            b"/proc/loadavg",
+            b"/proc/cpuinfo",
+            b"/proc/self/limits",
+            b"/proc/self/statm",
+            b"/proc/self/net/tcp",
+            b"/proc/self/net/tcp6",
         ] {
             assert!(matches!(
                 open_path(&mut e, path, 0),
@@ -205,7 +242,8 @@ mod tests {
             b"/proc/2147483648/cmdline",
             b"/proc/1/../2/cmdline",
             b"/proc/1/cmdline/",
-            b"/proc/1/status",
+            b"/proc/1/status/",
+            b"/proc/1/task/2/stat",
             b"/proc/self/cmdline",
         ] {
             assert!(e.configure_guest_proc_file(path, b"x").is_err());
@@ -226,6 +264,33 @@ mod tests {
             let fd = open_path(&mut e, path, 0).unwrap().unwrap();
             assert_eq!(e.descriptors.snapshot_at(fd, 0), Some(expected));
         }
+    }
+
+    #[test]
+    fn process_files_use_exact_pid_and_leaf_bindings() {
+        let mut e = Engine::new().unwrap();
+        for leaf in ["cmdline", "status", "stat", "cgroup"] {
+            e.configure_guest_process_file(42, leaf, leaf.as_bytes())
+                .unwrap();
+        }
+        for leaf in ["cmdline", "status", "stat", "cgroup"] {
+            let path = format!("/proc/42/{leaf}");
+            assert_eq!(e.guest_proc_file(path.as_bytes()).unwrap(), leaf.as_bytes());
+            assert!(access_path(&e, format!("/proc/43/{leaf}").as_bytes(), 0).is_err());
+        }
+        assert!(access_path(&e, b"/proc/stat", 0).is_err());
+        for leaf in [
+            "",
+            "maps",
+            "STAT",
+            "../stat",
+            "stat/extra",
+            "/status",
+            "status\0",
+        ] {
+            assert!(e.configure_guest_process_file(42, leaf, b"").is_err());
+        }
+        assert!(e.configure_guest_process_file(0, "stat", b"").is_err());
     }
 
     #[test]

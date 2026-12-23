@@ -416,6 +416,7 @@ pub struct Engine {
     native_execution_active: bool,
     managed_native_loader: Option<u64>,
     guest_clock: Option<(std::time::Duration, std::time::Duration)>,
+    process_start_monotonic: Option<std::time::Duration>,
     clock_resolution_ns: Option<(u32, u32)>,
     security: java::SecurityState,
     guest_fixed_timezone: Option<i32>,
@@ -462,6 +463,7 @@ impl std::fmt::Debug for Engine {
 
 impl Engine {
     /// 建实例并铺好栈/TLS/返回桩。
+    #[allow(clippy::too_many_lines)] // Flat initialization keeps all VM state explicit.
     pub fn new() -> Result<Self, Error> {
         let mut uc = Unicorn::new(Arch::ARM64, Mode::LITTLE_ENDIAN)?;
         uc.mem_map(STACK_TOP - STACK_SIZE, STACK_SIZE, Prot::READ | Prot::WRITE)?;
@@ -520,6 +522,7 @@ impl Engine {
             native_execution_active: false,
             managed_native_loader: None,
             guest_clock: None,
+            process_start_monotonic: None,
             clock_resolution_ns: None,
             security: java::SecurityState::default(),
             guest_fixed_timezone: None,

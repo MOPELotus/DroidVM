@@ -78,6 +78,27 @@ pub(crate) fn nice(e: &Engine, tid: u32) -> Option<i8> {
         .map(|child| child.nice)
 }
 
+/// Update one task in the modeled guest process, using Linux nice semantics.
+pub(crate) fn set_nice(e: &mut Engine, tid: u32, value: i8) -> bool {
+    if !(-20..=19).contains(&value) {
+        return false;
+    }
+    if tid == e.process_id {
+        e.pthreads.main_nice = value;
+        return true;
+    }
+    if let Some(child) = e
+        .pthreads
+        .children
+        .values_mut()
+        .find(|child| child.tid == tid && !child.exited)
+    {
+        child.nice = value;
+        return true;
+    }
+    false
+}
+
 // IPCThreadState.cpp:1053–1055. This belongs to the native guest thread,
 // independent of Java attachment. Reaping its pthread drops the identity.
 pub(crate) fn binder_identity(e: &mut Engine) -> Result<&mut Option<u64>, Error> {

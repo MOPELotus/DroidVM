@@ -188,6 +188,8 @@ pub enum Construction {
 
 客体 `System.loadLibrary` 对未启用托管加载的应用类加载器抛客体 `UnsatisfiedLinkError`，可由 DEX `catch (Throwable)` 捕获，错误文本包含客体解析出的库路径。调用方可在绑定 APK 类加载器前预加载宿主 JNI 库，再启用同一 loader 的已安装 APK 库加载。已映射的库按库名和内容校验后复用原模块，`JNI_OnLoad` 只执行一次；不把模块映射转交给其他 loader。
 
+`Process.getStartUptimeMillis()` 和 `getStartElapsedRealtime()` 返回首次 `configure_clock` 提供的客体单调时钟起点（毫秒）；客体时钟未配置时显式失败。当前模型没有独立 suspend 计时，因此两者共用该输入。`setThreadPriority(int)` 和 `setThreadPriority(int,int)` 更新客体 pthread nice 值，限定 Linux -20 到 19，且只接受本 VM 的存活线程；无效优先级抛 IllegalArgumentException，无效线程抛 SecurityException。请求启动时刻与 zygote 启动时刻、客体 CPU 消耗尚无对应输入或计量模型，仍显式失败。
+
 无参 `ReentrantReadWriteLock` 的非公平读写视图共享同步器，支持 lock、无参 tryLock 和 unlock。保存线程持有次数，支持重入和写锁降级。需要阻塞入队时显式停止。
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。

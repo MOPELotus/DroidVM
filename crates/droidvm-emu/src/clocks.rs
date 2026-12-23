@@ -105,6 +105,9 @@ impl Engine {
         if self.guest_clock.is_some_and(|(_, old)| monotonic < old) {
             return Err(Error::Clock("guest monotonic clock regressed".into()));
         }
+        if self.process_start_monotonic.is_none() {
+            self.process_start_monotonic = Some(monotonic);
+        }
         self.guest_clock = Some((realtime, monotonic));
         Ok(())
     }

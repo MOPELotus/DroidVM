@@ -36,6 +36,41 @@ public final class ProbeApp extends Application implements Application.ActivityL
         static { initialized++; }
     }
 
+    static class BaseProxy extends Application {
+        void bind(Context base) { attachBaseContext(base); }
+    }
+
+    static final class OverridingProxy extends BaseProxy {
+        int calls;
+        @Override protected void attachBaseContext(Context base) {
+            calls++;
+            super.attachBaseContext(base);
+        }
+        @Override public Context getBaseContext() {
+            calls++;
+            return super.getBaseContext();
+        }
+    }
+
+    public static int inheritedBaseContext() {
+        BaseProxy base = new BaseProxy();
+        BaseProxy proxy = new BaseProxy();
+        if (proxy.getBaseContext() != null) return 1;
+        proxy.bind(base);
+        android.content.ContextWrapper wrapper = proxy;
+        if (wrapper.getBaseContext() != base) return 2;
+        OverridingProxy child = new OverridingProxy();
+        child.bind(base);
+        wrapper = child;
+        if (wrapper.getBaseContext() != base || child.calls != 2) return 3;
+        try {
+            child.bind(proxy);
+            return 4;
+        } catch (IllegalStateException expected) {
+            return wrapper.getBaseContext() == base && child.calls == 4 ? 0 : 5;
+        }
+    }
+
     static final class QueueApp extends Application {
         final java.util.Queue<Object> queue = new java.util.LinkedList<>();
     }

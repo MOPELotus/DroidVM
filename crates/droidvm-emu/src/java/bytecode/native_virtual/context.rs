@@ -11,41 +11,12 @@ use droidvm_apk::dex::MemberReference;
 const WRAPPER: &str = "android/content/ContextWrapper";
 const BASE: &str = "Landroid/content/Context;";
 
-pub(super) fn invoke_super(
-    e: &mut Engine,
-    caller: &str,
-    target: &MemberReference,
-    receiver: u64,
-    args: &[Register],
-) -> Result<Option<Returned>, Error> {
-    if !matches!(
-        target.owner.as_str(),
-        "Landroid/app/Application;" | "Landroid/content/ContextWrapper;"
-    ) {
-        return Ok(None);
+fn base_access(target: &MemberReference) -> Option<bool> {
+    match (target.name.as_str(), target.descriptor.as_str()) {
+        ("getBaseContext", "()Landroid/content/Context;") => Some(false),
+        ("attachBaseContext", "(Landroid/content/Context;)V") => Some(true),
+        _ => None,
     }
-    let attach = match (target.name.as_str(), target.descriptor.as_str()) {
-        ("getBaseContext", "()Landroid/content/Context;") => false,
-        ("attachBaseContext", "(Landroid/content/Context;)V") => true,
-        _ => return Ok(None),
-    };
-    // Only dispatch from a direct subclass. Skipping a DEX override in an
-    // intervening class would silently change application startup.
-    let class = e
-        .java_methods
-        .classes
-        .get(caller)
-        .ok_or_else(|| Error::InvalidJavaMethod("unknown context caller".into()))?;
-    if class.definition.parent.as_deref() != Some(&target.owner)
-        || class.source.is_none()
-        || receiver == 0
-        || !assignability::reference(e, receiver, &format!("L{caller};"))?
-    {
-        return Err(Error::InvalidJavaMethod(
-            "invalid context super call".into(),
-        ));
-    }
-    apply(e, receiver, args, attach).map(Some)
 }
 
 fn apply(
@@ -192,7 +163,9 @@ const FILE: &str = "Ljava/io/File;";
 pub(in crate::java::bytecode) fn is_query(target: &MemberReference) -> bool {
     // D8 may name the concrete DEX subclass. query resolves its overrides
     // before entering the wrapper or ContextImpl implementation.
-    if target.name == "registerReceiver" && receiver::matches(&target.descriptor) {
+    if base_access(target).is_some()
+        || (target.name == "registerReceiver" && receiver::matches(&target.descriptor))
+    {
         return true;
     }
     if matches!(
@@ -405,9 +378,11 @@ pub(super) fn resolve_query(
         }
         let class = &e.java_methods.classes[&owner];
         let m = &class.definition.methods[index];
+        let access = base_access(target);
+        let flags = if access == Some(true) { 4 } else { 1 };
         if class.source.is_some()
             || class.bootstrap_shape.is_none()
-            || m.access_flags != 1
+            || m.access_flags != flags
             || m.code.is_some()
         {
             return Err(Error::InvalidJavaMethod(
@@ -415,6 +390,11 @@ pub(super) fn resolve_query(
             ));
         }
         if owner == WRAPPER {
+            // Only enter the wrapper body after resolving any intervening DEX override.
+            if let Some(attach) = access {
+                *pending = Some(apply(e, id, args, attach)?);
+                return Ok(None);
+            }
             id = read_ref(e, id, WRAPPER, "mBase", BASE)?;
             continue;
         }

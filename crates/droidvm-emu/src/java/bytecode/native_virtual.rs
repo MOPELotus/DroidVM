@@ -197,28 +197,6 @@ impl<'a> Frame<'a> {
         )
     }
 
-    fn invoke_parent(
-        &mut self,
-        engine: &mut Engine,
-        target: &droidvm_apk::dex::MemberReference,
-        receiver: u64,
-        args: &[Register],
-    ) -> Result<Option<Frame<'a>>, Error> {
-        let owner = crate::java::classes::name(&target.owner)?;
-        if crate::java::bootstrap::owns(&owner) {
-            if let Some(value) =
-                context::invoke_super(engine, &self.class, target, receiver, &args[1..])?
-            {
-                self.pending_result = Some(value);
-                return Ok(None);
-            }
-            return Err(Error::JavaLinkingUnavailable(
-                "bootstrap invoke-super".into(),
-            ));
-        }
-        managed(engine, &self.class, target, args, Dispatch::Super).map(Some)
-    }
-
     fn invoke_interface(
         &mut self,
         e: &mut Engine,
@@ -535,7 +513,13 @@ impl<'a> Frame<'a> {
             return context::query(self, engine, &target, receiver, &args[1..], dispatch);
         }
         if is_super {
-            return self.invoke_parent(engine, &target, receiver, args);
+            let owner = crate::java::classes::name(&target.owner)?;
+            if crate::java::bootstrap::owns(&owner) {
+                return Err(Error::JavaLinkingUnavailable(
+                    "bootstrap invoke-super".into(),
+                ));
+            }
+            return managed(engine, &self.class, &target, args, dispatch).map(Some);
         }
         if target.owner == "Ljava/lang/Object;" && target.name == "equals" {
             return self.object_equals(engine, instruction, &target, receiver, args);

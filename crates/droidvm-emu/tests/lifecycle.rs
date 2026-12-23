@@ -2311,3 +2311,12 @@ fn dex_application_constructor_stores_a_new_linked_list_in_a_queue_field() -> Re
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn inherited_context_wrapper_dispatch_respects_application_overrides() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "inheritedBaseContext", "()I", &[])?;
+    assert_eq!(result, NativeReturn::Int(0));
+    Ok(())
+}

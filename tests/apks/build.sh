@@ -33,6 +33,8 @@ javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/P
     "$tmp/org/droidvm/lifecycle/ProbeApp\$Defaults.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp\$Invisible.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp\$NoRuntime.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$BaseProxy.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeApp\$OverridingProxy.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp\$QueueApp.class" \
     "$tmp/org/droidvm/lifecycle/ProbeApp.class" "$tmp/org/droidvm/lifecycle/ProbeApp\$ProbeDatabase.class" \
     "$tmp/org/droidvm/lifecycle/ProbeFactory.class" "$tmp/org/droidvm/lifecycle/ProbeProvider.class" "$tmp/org/droidvm/library/LibraryProvider.class" \

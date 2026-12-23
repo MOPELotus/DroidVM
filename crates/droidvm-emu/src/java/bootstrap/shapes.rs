@@ -1853,6 +1853,21 @@ mod tests {
         }
     }
 
+    fn check_base_context_methods(name: &str, class: &RuntimeClass) {
+        for (method, descriptor, flags) in [
+            ("attachBaseContext", "(Landroid/content/Context;)V", 4),
+            ("getBaseContext", "()Landroid/content/Context;", 1),
+        ] {
+            let mut matches = class.definition.methods.iter().filter(|m| m.name == method);
+            if name == "android/content/ContextWrapper" {
+                let declared = matches.next().unwrap();
+                assert_eq!(declared.descriptor, descriptor);
+                assert_eq!(declared.access_flags, flags);
+                assert!(declared.code.is_none());
+            }
+            assert!(matches.next().is_none());
+        }
+    }
     fn check_context_methods(name: &str, class: &RuntimeClass) {
         let find = |method: &str| {
             class
@@ -1901,22 +1916,7 @@ mod tests {
                     && m.access_flags == expected_flags
                     && m.code.is_none()));
         }
-        let attachment = class
-            .definition
-            .methods
-            .iter()
-            .filter(|m| m.name == "attachBaseContext")
-            .count();
-        match name {
-            "android/content/ContextWrapper" => {
-                assert_eq!(attachment, 1);
-                let method = find("attachBaseContext");
-                assert_eq!(method.descriptor, "(Landroid/content/Context;)V");
-                assert_eq!(method.access_flags, 4);
-                assert!(method.code.is_none());
-            }
-            _ => assert_eq!(attachment, 0),
-        }
+        check_base_context_methods(name, class);
         // No other declaration may ride along with the pinned ones.
         let pinned = [
             "registerReceiver",
@@ -1940,7 +1940,10 @@ mod tests {
             .definition
             .methods
             .iter()
-            .filter(|m| !pinned.contains(&m.name.as_str()) && m.name != "attachBaseContext")
+            .filter(|m| {
+                !pinned.contains(&m.name.as_str())
+                    && !matches!(m.name.as_str(), "attachBaseContext" | "getBaseContext")
+            })
             .count();
         assert_eq!(
             extra,

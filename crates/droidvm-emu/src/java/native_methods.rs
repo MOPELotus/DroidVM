@@ -361,7 +361,13 @@ fn core_definitions(class: &str) -> Vec<Method> {
             code: None,
         }))
         .chain(application_methods(class))
-        // ContextWrapper.java:106. Protected Java body, inherited by Application.
+        // ContextWrapper.java:106–117. Both methods are inherited by Application.
+        .chain((class == "android/content/ContextWrapper").then(|| Method {
+            name: "getBaseContext".into(),
+            descriptor: "()Landroid/content/Context;".into(),
+            access_flags: 1,
+            code: None,
+        }))
         .chain((class == "android/content/ContextWrapper").then(|| Method {
             name: "attachBaseContext".into(),
             descriptor: "(Landroid/content/Context;)V".into(),

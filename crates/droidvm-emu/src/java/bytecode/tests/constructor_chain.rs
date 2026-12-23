@@ -381,6 +381,7 @@ fn dex_get_class_loader_returns_the_bound_loader_for_apk_classes_and_arrays() {
 
 #[test]
 fn application_super_attachment_preserves_first_non_null_context() {
+    const WRAPPER: &str = "Landroid/content/ContextWrapper;";
     const APP: &str = "Landroid/app/Application;";
     let mut e = Engine::new().unwrap();
     install(&mut e, PARENT, 1);
@@ -389,16 +390,16 @@ fn application_super_attachment_preserves_first_non_null_context() {
     parent.source = Some(Arc::new(bootstrap_method_source(APP, "<init>", "V", "V")));
     let app = new_child(&mut e).unwrap();
     let base = new_child(&mut e).unwrap();
-    let run = |e: &mut Engine, value: Option<u64>| {
+    let run = |e: &mut Engine, value: Option<u64>, owner: &str, virtual_call: bool| {
         let (mut m, source, args) = if let Some(id) = value {
             (
                 ordinary(
                     "(Landroid/content/Context;)V",
                     2,
                     2,
-                    &[0x206f, 0, 0x10, 0x0e],
+                    &[if virtual_call { 0x206e } else { 0x206f }, 0, 0x10, 0x0e],
                 ),
-                bootstrap_method_source(APP, "attachBaseContext", "V", "VL"),
+                bootstrap_method_source(owner, "attachBaseContext", "V", "VL"),
                 vec![Register::Reference(app), Register::Reference(id)],
             )
         } else {
@@ -407,9 +408,9 @@ fn application_super_attachment_preserves_first_non_null_context() {
                     "()Landroid/content/Context;",
                     1,
                     1,
-                    &[0x0175, 0, 0, 0x0c, 0x11],
+                    &[if virtual_call { 0x0174 } else { 0x0175 }, 0, 0, 0x0c, 0x11],
                 ),
-                bootstrap_method_source(APP, "getBaseContext", "Landroid/content/Context;", "L"),
+                bootstrap_method_source(owner, "getBaseContext", "Landroid/content/Context;", "L"),
                 vec![Register::Reference(app)],
             )
         };
@@ -425,19 +426,90 @@ fn application_super_attachment_preserves_first_non_null_context() {
         )?;
         execute_entry(frame, Some(e))
     };
-    assert_eq!(run(&mut e, None).unwrap(), Returned::Reference(0));
-    assert_eq!(run(&mut e, Some(0)).unwrap(), Returned::Void);
-    assert_eq!(run(&mut e, Some(base)).unwrap(), Returned::Void);
-    assert_eq!(run(&mut e, None).unwrap(), Returned::Reference(base));
-    let Err(Error::UncaughtJavaException { object }) = run(&mut e, Some(0)) else {
+    assert_eq!(
+        run(&mut e, None, APP, false).unwrap(),
+        Returned::Reference(0)
+    );
+    assert_eq!(
+        run(&mut e, Some(0), WRAPPER, false).unwrap(),
+        Returned::Void
+    );
+    assert_eq!(
+        run(&mut e, Some(base), WRAPPER, true).unwrap(),
+        Returned::Void
+    );
+    assert_eq!(
+        run(&mut e, None, WRAPPER, true).unwrap(),
+        Returned::Reference(base)
+    );
+    let Err(Error::UncaughtJavaException { object }) = run(&mut e, Some(0), APP, false) else {
         panic!("duplicate attach must throw")
     };
     assert_eq!(
         e.java_instances.values[&object].class,
         "java/lang/IllegalStateException"
     );
-    assert_eq!(run(&mut e, None).unwrap(), Returned::Reference(base));
+    assert_eq!(
+        run(&mut e, None, WRAPPER, false).unwrap(),
+        Returned::Reference(base)
+    );
     assert!(jni::pending(&e).is_none());
+}
+
+#[test]
+fn context_super_call_selects_intervening_override_and_checks_protected_access() {
+    const APP: &str = "Landroid/app/Application;";
+    let mut e = Engine::new().unwrap();
+    install(&mut e, PARENT, 1);
+    let parent = e.java_methods.classes.get_mut(PARENT).unwrap();
+    let definition = Arc::get_mut(&mut parent.definition).unwrap();
+    definition.parent = Some(APP.into());
+    let mut method = ordinary("(Landroid/content/Context;)V", 2, 2, &[0x0e]);
+    method.access_flags = 4;
+    method.name = "attachBaseContext".into();
+    definition.methods.push(method);
+    parent.source = Some(Arc::new(bootstrap_method_source(APP, "<init>", "V", "V")));
+    let app = new_child(&mut e).unwrap();
+    let source = bootstrap_method_source(
+        "Landroid/content/ContextWrapper;",
+        "attachBaseContext",
+        "V",
+        "VL",
+    );
+    let run = |e: &mut Engine, caller: &'static str, opcode| {
+        let mut m = ordinary(
+            "(Landroid/content/Context;)V",
+            2,
+            2,
+            &[opcode, 0, 0x10, 0x0e],
+        );
+        m.access_flags = 1;
+        m.code.as_mut().unwrap().outgoing = 2;
+        let frame = prepare_frame(
+            Cow::Borrowed(caller),
+            MethodRef::Borrowed(&m),
+            Some(SourceRef::Borrowed(&source)),
+            &[Register::Reference(app), Register::Reference(app)],
+            Some(e),
+            false,
+        )?;
+        execute_entry(frame, Some(e))
+    };
+    assert!(matches!(
+        run(&mut e, OBJECT, 0x206e),
+        Err(Error::InvalidJavaMethod(_))
+    ));
+    assert_eq!(run(&mut e, CHILD, 0x206f).unwrap(), Returned::Void);
+    // The intervening implementation is empty, so the wrapper must remain unbound.
+    let field = (
+        "android/content/ContextWrapper".into(),
+        "mBase".into(),
+        "Landroid/content/Context;".into(),
+    );
+    assert_eq!(
+        e.java_instances.values[&app].fields[&field],
+        crate::java::values::Value::Reference(0)
+    );
 }
 
 #[test]

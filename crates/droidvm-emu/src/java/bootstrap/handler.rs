@@ -13,6 +13,7 @@ const OWNER: &str = "android/os/Handler";
 const TY: &str = "Landroid/os/Handler;";
 const LOOPER: &str = "android/os/Looper";
 const LOOP_T: &str = "Landroid/os/Looper;";
+pub(in crate::java) const CALLBACK: &str = "Landroid/os/Handler$Callback;";
 const QUEUE: &str = "Landroid/os/MessageQueue;";
 
 // Handler.java:95. The base implementation is empty; a DEX subclass
@@ -134,19 +135,23 @@ impl Engine {
     pub(in crate::java) fn initialize_handler(
         &mut self,
         id: u64,
+        descriptor: &str,
         argument: Option<&Value>,
     ) -> Result<(), Error> {
-        if argument.is_none() {
-            let looper = self.my_looper()?;
-            if looper == 0 {
-                return Err(missing_looper(self)?);
+        let looper = match (descriptor, argument) {
+            ("(Landroid/os/Looper;)V", Some(&Value::Reference(id))) => id,
+            ("()V", None) => return self.initialize_current_handler(id, 0),
+            ("(Landroid/os/Handler$Callback;)V", Some(&Value::Reference(callback))) => {
+                if !crate::java::assignability::reference(self, callback, CALLBACK)? {
+                    return Err(Error::InvalidJavaObject("invalid Handler.Callback".into()));
+                }
+                return self.initialize_current_handler(id, callback);
             }
-            return init_handler(self, id, looper, false);
-        }
-        let Some(&Value::Reference(looper)) = argument else {
-            return Err(Error::InvalidJavaObject(
-                "Handler requires a Looper reference".into(),
-            ));
+            _ => {
+                return Err(Error::InvalidJavaObject(
+                    "invalid Handler constructor arguments".into(),
+                ))
+            }
         };
         if looper == 0 {
             return Err(Error::UncaughtJavaException{
@@ -155,6 +160,22 @@ impl Engine {
         }
         init_handler(self, id, looper, false)
     }
+    fn initialize_current_handler(&mut self, id: u64, callback: u64) -> Result<(), Error> {
+        let looper = self.my_looper()?;
+        if looper == 0 {
+            return Err(missing_looper(self)?);
+        }
+        init_handler(self, id, looper, false)?;
+        assign(
+            self,
+            id,
+            OWNER,
+            "mCallback",
+            CALLBACK,
+            Value::Reference(callback),
+        )
+    }
+
     /// Bind a callback-free handler to the calling thread's prepared loop.
     pub fn new_thread_handler(&mut self, asynchronous: bool) -> Result<u64, Error> {
         classes::initialize_engine(self, OWNER, self.current_tid)?;

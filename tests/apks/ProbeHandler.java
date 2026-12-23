@@ -8,6 +8,35 @@ public final class ProbeHandler extends Handler implements Runnable {
     private static int sends;
     private static int calls;
 
+    public ProbeHandler() {}
+
+    private ProbeHandler(Handler.Callback callback) {
+        super(callback);
+    }
+
+    static final class CallbackApp extends android.app.Application implements Handler.Callback {
+        final Handler handler = new Handler(this);
+        @Override public boolean handleMessage(Message message) {
+            calls = calls * 10 + 8;
+            return message.what == 2;
+        }
+    }
+
+    public static int callbacks() {
+        CallbackApp app = new CallbackApp();
+        app.handler.dispatchMessage(Message.obtain(app.handler, 2));
+        if (calls != 8) return 1;
+        ProbeHandler handler = new ProbeHandler(app);
+        handler.dispatchMessage(Message.obtain(handler, 2));
+        if (calls != 88) return 2;
+        handler.dispatchMessage(Message.obtain(handler, 3));
+        if (calls != 8883) return 3;
+        handler.dispatchMessage(Message.obtain(handler, handler));
+        if (calls != 88831) return 4;
+        new ProbeHandler(null).dispatchMessage(Message.obtain(handler, 4));
+        return calls == 888314 ? 0 : 5;
+    }
+
     @Override public void run() {
         calls = calls * 10 + 1;
     }

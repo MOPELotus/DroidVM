@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "coverage": "Android 16 Handler constructors without callbacks, lazy main handler lookup, direct handleMessage dispatch and the Handler.Callback interface declaration. Callback delivery is not implemented.",
+  "coverage": "Android 16 Handler(), Handler(Looper) and Handler(Callback), lazy main handler lookup, direct handleMessage dispatch and the Handler.Callback interface declaration. Dispatch runs the message Runnable first, otherwise consults the handler callback before falling back to handleMessage.",
   "classes": [
     {
       "name": "android/os/Handler",

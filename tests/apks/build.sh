@@ -14,7 +14,7 @@ trap 'rm -r "$tmp"' EXIT
 javac --release 11 -g:none -classpath "$android" -d "$tmp/platform" "$src"/hidden/android/app/*.java "$src"/hidden/android/content/*.java
 javac --release 11 -g:none -classpath "$android:$tmp/platform" -d "$tmp" "$src/ProbeHandler.java" "$src/ProbeCursor.java" "$src/ProbeThread.java" "$src/ProbeActivityManager.java" "$src/ProbeApp.java" "$src/ProbeFactory.java" "$src/ProbeProvider.java" "$src/LibraryProvider.java" "$src/ProbeService.java" "$src/StartupProbe.java" "$src/ProbePackage.java" "$src/ProbeCallback.java"
 "$tools/d8" --release --min-api 28 --lib "$android" --classpath "$tmp/platform" --output "$tmp" \
-    "$tmp/org/droidvm/lifecycle/ProbeHandler.class" \
+    "$tmp/org/droidvm/lifecycle/ProbeHandler.class" "$tmp/org/droidvm/lifecycle/ProbeHandler\$CallbackApp.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe\$Parent.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Child.class" \
     "$tmp/org/droidvm/library/Hidden.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Local.class" \
     "$tmp/org/droidvm/lifecycle/StartupProbe\$Throws.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$NoDefault.class" "$tmp/org/droidvm/lifecycle/StartupProbe\$Private.class" \

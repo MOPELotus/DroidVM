@@ -197,7 +197,7 @@ fn no_argument_handler_binds_the_calling_loop_in_both_direct_forms() {
 }
 
 #[test]
-fn no_argument_handler_refuses_to_borrow_the_main_queue_on_a_worker() {
+fn implicit_looper_handlers_refuse_to_borrow_the_main_queue_on_a_worker() {
     use crate::{
         java::{constructors::throwable, thread_peer_tests::child},
         RegisterARM64,
@@ -221,11 +221,39 @@ fn no_argument_handler_refuses_to_borrow_the_main_queue_on_a_worker() {
     );
     let message = throwable::message(&mut e, object).unwrap();
     assert_eq!(String::from_utf16(&crate::strings::contents(&e,message).unwrap()).unwrap(),"Can't create handler inside thread Thread[Thread-0,3,main] that has not called Looper.prepare()");
+    let with_callback = |e: &mut Engine, callback| -> Result<u64, Error> {
+        let id = instances::allocate(e, "Caller", HANDLER)?;
+        let target = MemberReference {
+            owner: HANDLER.into(),
+            name: "<init>".into(),
+            descriptor: "(Landroid/os/Handler$Callback;)V".into(),
+        };
+        assert!(crate::java::constructors::invoke_argument(
+            e,
+            &target,
+            id,
+            Some(Value::Reference(callback))
+        )?);
+        Ok(id)
+    };
+    let Err(Error::UncaughtJavaException { object }) = with_callback(&mut e, 0) else {
+        panic!()
+    };
+    assert_eq!(
+        e.java_instances.values[&object].class,
+        "java/lang/RuntimeException"
+    );
     assert_eq!(e.main_looper().unwrap(), main);
     let local = e.prepare_looper().unwrap();
     assert_ne!(local, main);
     let id = implicit(&mut e, 0x1070).unwrap();
     check(&e, id, local);
+    let handler = with_callback(&mut e, 0).unwrap();
+    check(&e, handler, local);
+    assert!(matches!(
+        with_callback(&mut e, local),
+        Err(Error::InvalidJavaObject(_))
+    ));
 }
 
 #[test]

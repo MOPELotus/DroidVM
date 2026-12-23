@@ -2,8 +2,11 @@
 //! recycling and calling identity. Dispatch runs on its current guest tid.
 use super::{native_virtual::handler_frame, thread_run, Frame, Register, Returned};
 use crate::java::{
-    bootstrap::handler::HANDLE, constructors::throwable, instances::Construction,
-    linking::Dispatch, values::Value,
+    bootstrap::handler::{CALLBACK, HANDLE},
+    constructors::throwable,
+    instances::Construction,
+    linking::Dispatch,
+    values::Value,
 };
 use crate::{Engine, Error};
 use droidvm_apk::dex::{MemberReference, Method};
@@ -79,17 +82,24 @@ pub(super) fn body(
         };
         return thread_run::frame(e, OWNER, &run, callback, Dispatch::Interface);
     }
-    if reference(
-        e,
-        handler,
-        OWNER,
-        "mCallback",
-        "Landroid/os/Handler$Callback;",
-    )? != 0
-    {
-        return Err(Error::JavaLinkingUnavailable(
-            "Handler.Callback.handleMessage".into(),
-        ));
+    let callback = reference(e, handler, OWNER, "mCallback", CALLBACK)?;
+    if callback != 0 {
+        let method = MemberReference {
+            owner: CALLBACK.into(),
+            name: "handleMessage".into(),
+            descriptor: "(Landroid/os/Message;)Z".into(),
+        };
+        let args = [Register::Reference(callback), Register::Reference(message)];
+        let entry = super::native_virtual::managed(e, OWNER, &method, &args, Dispatch::Interface)?;
+        match super::execute_entry(entry, Some(e))? {
+            Returned::Word(1) => return Ok(None),
+            Returned::Word(0) => {}
+            _ => {
+                return Err(Error::InvalidJavaMethod(
+                    "Handler.Callback.handleMessage must return boolean".into(),
+                ))
+            }
+        }
     }
     let args = [Register::Reference(handler), Register::Reference(message)];
     handler_frame(e, OWNER, &target("handleMessage"), &args, Dispatch::Virtual)

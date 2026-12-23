@@ -279,6 +279,7 @@ pub(super) fn bootstrap_argument(
             | "(Ljava/io/Reader;)V"
             | "(Ljava/io/OutputStream;)V"
             | "(Landroid/os/Looper;)V"
+            | "(Landroid/os/Handler$Callback;)V"
             | "(Ljava/util/Collection;)V"
             | "(Ljava/util/Properties;)V",
             [Ref(id)],
@@ -293,6 +294,7 @@ pub(super) fn bootstrap_argument(
             | "(Ljava/io/Reader;)V"
             | "(Ljava/io/OutputStream;)V"
             | "(Landroid/os/Looper;)V"
+            | "(Landroid/os/Handler$Callback;)V"
             | "(Ljava/util/Collection;)V"
             | "(Ljava/util/Properties;)V",
             [Word(0)],

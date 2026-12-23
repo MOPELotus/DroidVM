@@ -348,7 +348,7 @@ fn apply_body(
         "java/lang/ThreadLocal" => super::thread_local::initialize_key(engine, object)?,
         "android/graphics/Paint" | "android/text/TextPaint" => super::bootstrap::paint::instance::initialize(engine,object,&declaration.class,argument.as_ref())?,
         super::bootstrap::sqlite_database::CLOSABLE => super::bootstrap::sqlite_database::initialize_closable(engine, object)?,
-        "android/os/Handler" => engine.initialize_handler(object, argument.as_ref())?,
+        "android/os/Handler" => engine.initialize_handler(object, &declaration.descriptor, argument.as_ref())?,
         "android/os/Message" => super::bootstrap::message::construct(engine, object)?,
         "android/util/TypedValue" => assign(
             engine,
@@ -1239,6 +1239,7 @@ pub(super) fn invoke_argument(
                     | "(Ljava/util/Collection;)V"
                     | "(Ljava/util/Properties;)V"
                     | "(Landroid/os/Looper;)V"
+                    | "(Landroid/os/Handler$Callback;)V"
                     | application::WRAPPER_CTOR,
                 Some(Value::Reference(_))
             )

@@ -180,6 +180,12 @@ pub enum Construction {
 
 `CharSequence.length()` 支持 DEX 接口调用的普通和范围寄存器形式。String 按 UTF-16 单元计数，其他接收者走虚分派。 charAt 按有符号索引读取 UTF-16 单元。String 越界时 DEX 和 JNI 均产生包含长度与索引的 StringIndexOutOfBoundsException。 String.substring 和 subSequence 的完整区间复用原引用，其他合法区间按 UTF-16 单元复制。
 
+`String.indexOf` 和 `lastIndexOf` 支持字符串及 Unicode 码点参数、可选起始索引，结果按 UTF-16 单元定位，保留孤立代理项。`compareTo` 按 UTF-16 单元比较；`compareToIgnoreCase` 和 `equalsIgnoreCase` 使用 Android 16 的逐字符简单大小写映射，后者对 null 返回 false。`concat` 在参数为空串时复用接收者，其他情况建立新字符串并检查虚拟机长度限制。`intern` 在当前虚拟机内按完整 UTF-16 内容返回规范引用，首次显式驻留可登记接收者自身。
+
+`String.contains(CharSequence)` 先执行参数的 `toString`，再搜索其实际字符串内容。`contentEquals` 支持 CharSequence 与 StringBuffer 两个重载：字符串和构造完成的 StringBuilder、StringBuffer 按实际内容比较，其他 CharSequence 经接口调用 length 和 charAt。空参数抛出客体 NullPointerException，未实现的依赖继续显式失败。
+
+`StringBuffer()` 初始化独立的字符存储，支持 append(String)、length 和 toString。String 的 contains、contentEquals 及 StringBuffer 自身的上述方法在读取或修改缓冲区前检查客体监视器；其他线程持有锁或需要监视器膨胀时显式停止，不绕过同步。字符串快照保留 UTF-16 单元，后续追加不改变已返回的字符串。
+
 无参 `ReentrantReadWriteLock` 的非公平读写视图共享同步器，支持 lock、无参 tryLock 和 unlock。保存线程持有次数，支持重入和写锁降级。需要阻塞入队时显式停止。
 
 `AtomicBoolean.getAndSet` 通过已绑定的 VALUE 句柄交换客体 volatile 字段，在读写之间不触发回调或调度。

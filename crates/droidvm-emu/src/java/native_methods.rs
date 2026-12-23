@@ -49,7 +49,7 @@ fn declarations() -> &'static [Declaration] {
 }
 // Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882, 3363–3381 and 3929.
 // The Android native declarations include charAt, compareTo, concat and intern.
-const STRING_METHODS: [(&str, &str, u32); 42] = [
+const STRING_METHODS: [(&str, &str, u32); 43] = [
     ("valueOf", "(I)Ljava/lang/String;", 9),
     ("valueOf", "(J)Ljava/lang/String;", 9),
     ("valueOf", "(Z)Ljava/lang/String;", 9),
@@ -84,6 +84,7 @@ const STRING_METHODS: [(&str, &str, u32); 42] = [
     ("lastIndexOf", "(Ljava/lang/String;)I", 1),
     ("lastIndexOf", "(Ljava/lang/String;I)I", 1),
     ("contains", "(Ljava/lang/CharSequence;)Z", 1),
+    ("contentEquals", "(Ljava/lang/StringBuffer;)Z", 1),
     ("contentEquals", "(Ljava/lang/CharSequence;)Z", 1),
     ("equalsIgnoreCase", "(Ljava/lang/String;)Z", 1),
     ("compareTo", "(Ljava/lang/String;)I", 0x101),

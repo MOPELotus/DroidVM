@@ -2594,6 +2594,9 @@ Ljava/lang/String;->count:I	unsupported
 Ljava/lang/String;->hash:I	max-target-r
 Ljava/lang/String;->serialPersistentFields:[Ljava/io/ObjectStreamField;	sdk
 Ljava/lang/String;->serialVersionUID:J	sdk
+Ljava/lang/StringBuffer;->serialPersistentFields:[Ljava/io/ObjectStreamField;	sdk
+Ljava/lang/StringBuffer;->serialVersionUID:J	sdk
+Ljava/lang/StringBuffer;->toStringCache:Ljava/lang/String;	blocked
 Ljava/lang/StringBuilder;->serialVersionUID:J	sdk
 Ljava/lang/StringIndexOutOfBoundsException;->serialVersionUID:J	sdk
 Ljava/lang/StringUTF16;->$assertionsDisabled:Z	blocked

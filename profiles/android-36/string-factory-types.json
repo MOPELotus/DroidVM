@@ -119,8 +119,25 @@
       ],
       "flags": 17,
       "default_method_headers": [],
-      "fields": [],
-      "initializer": "unavailable"
+      "fields": [
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 24,
+          "seed": 3388685877147921107
+        },
+        {
+          "name": "serialPersistentFields",
+          "descriptor": "[Ljava/io/ObjectStreamField;",
+          "flags": 26
+        },
+        {
+          "name": "toStringCache",
+          "descriptor": "Ljava/lang/String;",
+          "flags": 130
+        }
+      ],
+      "initializer": "string_buffer"
     },
     {
       "name": "java/nio/charset/Charset",

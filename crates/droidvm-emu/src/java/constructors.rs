@@ -198,7 +198,7 @@ fn super_arguments(
         } else if declaration.class == "java/util/LinkedHashSet" {
             // The empty and capacity overloads supply 0.75f and true.
             ("(IFZ)V", Some(argument.cloned().unwrap_or(Value::Int(16))))
-        } else if declaration.class == "java/lang/StringBuilder" {
+        } else if super::builder::is_builder(&declaration.class) {
             let length = match argument {
                 None => 0,
                 Some(Value::Reference(0)) => {
@@ -331,9 +331,9 @@ fn run_owner(
         loader::initialize(engine, object, argument.as_ref())?;
     } else if declaration.class == "java/lang/Runtime" {
         runtime_fields(engine, object)?;
-    } else if declaration.class == super::builder::OWNER {
+    } else if super::builder::is_builder(&declaration.class) {
         if let Some(Value::Reference(id)) = argument {
-            super::builder::append(engine, object, id)?;
+            super::builder::append_to(engine, object, &declaration.class, id)?;
         }
     } else {
         apply_body(engine, object, declaration, argument)?;
@@ -1131,6 +1131,7 @@ pub(super) fn string_argument(
     if !matches!(
         owner,
         super::builder::OWNER
+            | super::builder::BUFFER
             | super::json_array::OWNER
             | super::bootstrap::intent_filter::OWNER
             | "java/io/FileInputStream"

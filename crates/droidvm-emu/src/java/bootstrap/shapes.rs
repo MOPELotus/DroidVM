@@ -20,6 +20,7 @@ pub(in crate::java) enum Initializer {
     Empty,
     StringUtf16,
     AbstractStringBuilder,
+    StringBuffer,
     ArrayListEmptyArrays,
     SharedEmptyArrays,
     String,
@@ -747,11 +748,27 @@ fn dispatch(engine: &mut Engine, name: &str, initializer: Initializer) -> Result
         Initializer::UnsafeSingleton => super::unsafe_singleton::initialize(engine),
         Initializer::VarHandle => initialize_var_handle(engine, name),
         Initializer::MethodHandles => method_handle_arrays(engine, name),
+        Initializer::StringBuffer => initialize_string_buffer(engine, name),
         Initializer::AbstractStringBuilder => set_array(engine, name, "EMPTYVALUE", "[B", 0),
         Initializer::ArrayListEmptyArrays => array_list_empty_arrays(engine, name),
         Initializer::SharedEmptyArrays => shared_empty_arrays(engine, name),
         Initializer::SparseArraySentinel => sparse_sentinel(engine, name),
     }
+}
+
+fn initialize_string_buffer(engine: &mut Engine, name: &str) -> Result<(), Error> {
+    let fields = super::class_not_found::serial_fields(
+        engine,
+        name,
+        &[("value", "[C"), ("count", "I"), ("shared", "Z")],
+    )?;
+    super::class_value::store(
+        engine,
+        name,
+        "serialPersistentFields",
+        "[Ljava/io/ObjectStreamField;",
+        crate::java::fields::Operand::Reference(fields),
+    )
 }
 
 fn array_list_empty_arrays(engine: &mut Engine, name: &str) -> Result<(), Error> {
@@ -1709,7 +1726,7 @@ mod tests {
     }
 
     fn check_string_methods(class: &RuntimeClass) {
-        assert_eq!(class.definition.methods.len(), 43);
+        assert_eq!(class.definition.methods.len(), 44);
         let overloads: Vec<_> = class
             .definition
             .methods
@@ -2161,6 +2178,8 @@ mod tests {
             assert_eq!(class.definition.methods.len(), 4);
         } else if name == "java/lang/reflect/InvocationTargetException" {
             assert_eq!(class.definition.methods.len(), 2);
+        } else if name == "java/lang/StringBuffer" {
+            assert_eq!(class.definition.methods.len(), 3);
         } else if name == "java/lang/StringBuilder" {
             assert_eq!(class.definition.methods.len(), 12);
         } else if name == "java/io/File" {

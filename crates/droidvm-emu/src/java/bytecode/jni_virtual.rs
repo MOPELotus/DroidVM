@@ -896,6 +896,22 @@ fn builder_method(
     args: &[Register],
 ) -> Result<Option<Returned>, Error> {
     use crate::java::builder;
+    if target.owner == "Ljava/lang/StringBuffer;"
+        && builder::declared(e, builder::BUFFER, &target.name, &target.descriptor)?
+    {
+        let value = match (target.name.as_str(), args) {
+            ("length", []) => Returned::Word(builder::buffer_length(e, receiver)? as u32),
+            ("toString", []) => Returned::Reference(builder::buffer_text(e, receiver)?),
+            ("append", [Reference(id)]) => {
+                Returned::Reference(builder::append_to(e, receiver, builder::BUFFER, *id)?)
+            }
+            ("append", [Word(0)]) => {
+                Returned::Reference(builder::append_to(e, receiver, builder::BUFFER, 0)?)
+            }
+            _ => return Err(invalid("unexpected StringBuffer arguments")),
+        };
+        return Ok(Some(value));
+    }
     if target.owner == "Ljava/lang/StringBuilder;"
         && builder::declared(e, builder::OWNER, &target.name, &target.descriptor)?
     {

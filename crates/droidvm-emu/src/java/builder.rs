@@ -9,6 +9,7 @@ mod object_tests;
 mod tests;
 
 pub(super) const OWNER: &str = "java/lang/StringBuilder";
+pub(super) const BUFFER: &str = "java/lang/StringBuffer";
 const BASE: &str = "java/lang/AbstractStringBuilder";
 const LATIN: &str = "java/lang/StringLatin1";
 const UTF: &str = "java/lang/StringUTF16";
@@ -38,14 +39,39 @@ const METHODS: [(&str, &str); 12] = [
     ("reverse", REVERSE),
 ];
 
+const BUFFER_METHODS: [(&str, &str); 3] = [
+    ("append", "(Ljava/lang/String;)Ljava/lang/StringBuffer;"),
+    ("length", LENGTH),
+    ("toString", "()Ljava/lang/String;"),
+];
+
+pub(super) fn is_builder(owner: &str) -> bool {
+    matches!(owner, OWNER | BUFFER)
+}
+
+fn methods(owner: &str) -> &'static [(&'static str, &'static str)] {
+    match owner {
+        OWNER => &METHODS,
+        BUFFER => &BUFFER_METHODS,
+        _ => &[],
+    }
+}
+
+fn flags(owner: &str) -> u32 {
+    if owner == BUFFER {
+        0x20001
+    } else {
+        1
+    }
+}
+
 pub(super) fn definitions(owner: &str) -> impl Iterator<Item = Method> + '_ {
-    METHODS
-        .into_iter()
-        .filter(move |_| owner == OWNER)
-        .map(|(name, descriptor)| Method {
+    methods(owner)
+        .iter()
+        .map(move |&(name, descriptor)| Method {
             name: name.into(),
             descriptor: descriptor.into(),
-            access_flags: 1,
+            access_flags: flags(owner),
             code: None,
         })
 }
@@ -54,20 +80,23 @@ fn invalid(reason: &str) -> Error {
     Error::InvalidJavaObject(reason.into())
 }
 pub(super) fn declared(e: &Engine, class: &str, name: &str, desc: &str) -> Result<bool, Error> {
-    if class != OWNER || !METHODS.contains(&(name, desc)) {
+    if !methods(class).contains(&(name, desc)) {
         return Ok(false);
     }
     let c = e
         .java_methods
         .classes
-        .get(OWNER)
-        .ok_or_else(|| invalid("missing StringBuilder"))?;
+        .get(class)
+        .ok_or_else(|| invalid("missing string builder declaration"))?;
     if c.source.is_some()
         || c.bootstrap_shape.is_none()
         || c.definition.access_flags != 17
         || c.definition.parent.as_deref() != Some("Ljava/lang/AbstractStringBuilder;")
         || !c.definition.methods.iter().any(|m| {
-            m.name == name && m.descriptor == desc && m.access_flags == 1 && m.code.is_none()
+            m.name == name
+                && m.descriptor == desc
+                && m.access_flags == flags(class)
+                && m.code.is_none()
         })
     {
         return Err(invalid("invalid bootstrap StringBuilder declaration"));
@@ -84,12 +113,22 @@ fn key(name: &str, desc: &str) -> (String, String, String) {
     (BASE.into(), name.into(), desc.into())
 }
 fn buffer(e: &Engine, id: u64) -> Result<Buffer, Error> {
+    storage(e, id, OWNER)
+}
+
+fn storage(e: &Engine, id: u64, owner: &str) -> Result<Buffer, Error> {
+    if !is_builder(owner) {
+        return Err(invalid("expected StringBuilder or StringBuffer"));
+    }
+    if owner == BUFFER {
+        super::monitor::check_synchronized(e, id)?;
+    }
     let fields = &e
         .java_instances
         .values
         .get(&id)
         .filter(|v| {
-            v.class == OWNER
+            v.class == owner
                 && (v.construction == Construction::Complete
                     || (v.construction == Construction::Running(e.current_tid)
                         && v.constructed_owners.contains(BASE)))
@@ -282,6 +321,7 @@ pub(super) fn object_string(e: &mut Engine, object: u64) -> Result<u64, Error> {
                 super::bootstrap::uri::text(e, object)?
             }
             Some(OWNER) => to_string(e, object)?,
+            Some(BUFFER) => buffer_text(e, object)?,
             _ => super::bytecode::object_text(e, object)?,
         }
     };
@@ -354,7 +394,14 @@ pub(super) fn insert(e: &mut Engine, id: u64, offset: i32, string: u64) -> Resul
 }
 
 pub(super) fn append(e: &mut Engine, id: u64, string: u64) -> Result<u64, Error> {
-    let b = buffer(e, id)?;
+    append_to(e, id, OWNER, string)
+}
+
+pub(super) fn append_to(e: &mut Engine, id: u64, owner: &str, string: u64) -> Result<u64, Error> {
+    let b = storage(e, id, owner)?;
+    if owner == BUFFER {
+        set_cache(e, id, 0)?;
+    }
     let end = b.count;
     insert_string(e, id, b, end, string)
 }
@@ -544,11 +591,50 @@ pub(super) fn to_string(e: &mut Engine, id: u64) -> Result<u64, Error> {
     copy_string(e, id)
 }
 pub(super) fn copy_string(e: &mut Engine, id: u64) -> Result<u64, Error> {
-    strings::create(e, &units(e, id)?)
+    strings::create(e, &units(e, id, OWNER)?)
 }
 
-pub(super) fn units(e: &Engine, id: u64) -> Result<Vec<u16>, Error> {
-    let b = buffer(e, id)?;
+pub(super) fn units(e: &Engine, id: u64, owner: &str) -> Result<Vec<u16>, Error> {
+    let b = storage(e, id, owner)?;
     let bytes = arrays::primitive_bytes(e, b.array)?;
     string_factories::coded(&bytes[..b.count << usize::from(b.wide)], i8::from(b.wide))
+}
+
+fn set_cache(e: &mut Engine, id: u64, value: u64) -> Result<(), Error> {
+    super::constructors::assign(
+        e,
+        id,
+        BUFFER,
+        "toStringCache",
+        "Ljava/lang/String;",
+        Value::Reference(value),
+    )
+}
+
+// Android 16 StringBuffer.java:720–726 caches only the first snapshot.
+pub(super) fn buffer_text(e: &mut Engine, id: u64) -> Result<u64, Error> {
+    let b = storage(e, id, BUFFER)?;
+    let slot = (
+        BUFFER.into(),
+        "toStringCache".into(),
+        "Ljava/lang/String;".into(),
+    );
+    let Some(&Value::Reference(cache)) = e.java_instances.values[&id].fields.get(&slot) else {
+        return Err(invalid("missing StringBuffer text cache"));
+    };
+    if cache != 0 {
+        return strings::create(e, &strings::contents(e, cache)?);
+    }
+    classes::initialize_engine(e, if b.wide { UTF } else { LATIN }, e.current_tid)?;
+    let value = if b.count == 0 {
+        strings::intern_units(e, &[])?
+    } else {
+        strings::create(e, &units(e, id, BUFFER)?)?
+    };
+    set_cache(e, id, value)?;
+    Ok(value)
+}
+
+pub(super) fn buffer_length(e: &Engine, id: u64) -> Result<usize, Error> {
+    Ok(storage(e, id, BUFFER)?.count)
 }

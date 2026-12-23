@@ -607,6 +607,17 @@ public final class ProbeApp extends Application implements Application.ActivityL
         public String toString() { return "z"; }
     }
 
+    public static int stringBufferArguments() {
+        StringBuffer buffer = new StringBuffer("a");
+        if (!"ba".contains(buffer) || !"a".contentEquals(buffer)) return 1;
+        if (buffer.append("😀") != buffer || buffer.length() != 3) return 2;
+        if (!"ba😀".contains(buffer) || "a".contains(buffer)) return 3;
+        CharSequence sequence = buffer;
+        if (!"a😀".contentEquals(sequence) || !"a😀".equals(buffer.toString())) return 4;
+        if (!"abc".contains(new StringBuffer())) return 5;
+        return 0;
+    }
+
     public static int stringOperations() {
         String text = "a😀ba😀b";
         if (!text.contains("😀") || text.contains("bb") || !text.contains("")) return 1;

@@ -132,12 +132,10 @@ fn sequence(e: &mut Engine, text: &[u16], id: u64, contains: bool) -> Result<boo
     if strings::is_string(e, id) {
         return Ok(text == strings::contents(e, id)?.as_ref());
     }
-    if e.java_instances
-        .values
-        .get(&id)
-        .is_some_and(|o| o.class == builder::OWNER)
+    if let Some(owner @ (builder::OWNER | builder::BUFFER)) =
+        e.java_instances.values.get(&id).map(|o| o.class.as_str())
     {
-        return Ok(text == builder::units(e, id)?);
+        return Ok(text == builder::units(e, id, owner)?);
     }
     let len = sequence_word(e, "length", "()I", &[Reference(id)])?;
     if len as usize != text.len() {
@@ -172,6 +170,11 @@ pub(super) fn invoke(
         return Err(invalid("unsupported String invocation arguments"));
     };
     let id = reference(e, *arg)?;
+    if target.descriptor == "(Ljava/lang/StringBuffer;)Z"
+        && !assignability::reference(e, id, "Ljava/lang/StringBuffer;")?
+    {
+        return Err(invalid("expected StringBuffer"));
+    }
     if matches!(name, "contains" | "contentEquals") {
         return Ok(Returned::Word(u32::from(sequence(
             e,

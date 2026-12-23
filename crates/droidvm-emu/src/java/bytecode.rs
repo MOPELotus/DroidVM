@@ -834,6 +834,7 @@ impl<'a> Frame<'a> {
                 if matches!(
                     owner,
                     super::builder::OWNER
+                        | super::builder::BUFFER
                         | super::json_array::OWNER
                         | super::bootstrap::intent_filter::OWNER
                         | "java/io/FileInputStream"

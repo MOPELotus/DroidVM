@@ -289,6 +289,28 @@
       ]
     },
     {
+      "class": "java/lang/StringBuffer",
+      "descriptor": "(Ljava/lang/String;)V",
+      "access_flags": 1,
+      "super": "java/lang/AbstractStringBuilder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringBuffer.java",
+      "source_sha256": "75bdf8369cf9ec9da7b513386964bb8b078cac80c323ce0afc101c12c2397ea3",
+      "effects": [
+        "Invoke AbstractStringBuilder(int) with length + 16, then append the String."
+      ]
+    },
+    {
+      "class": "java/lang/StringBuffer",
+      "descriptor": "()V",
+      "access_flags": 1,
+      "super": "java/lang/AbstractStringBuilder",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/lang/StringBuffer.java",
+      "source_sha256": "75bdf8369cf9ec9da7b513386964bb8b078cac80c323ce0afc101c12c2397ea3",
+      "effects": [
+        "Invoke AbstractStringBuilder(int) with capacity 16."
+      ]
+    },
+    {
       "class": "java/lang/StringBuilder",
       "descriptor": "(Ljava/lang/String;)V",
       "access_flags": 1,

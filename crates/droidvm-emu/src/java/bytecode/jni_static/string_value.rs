@@ -15,7 +15,7 @@ pub(in crate::java) fn declared(
     desc: &str,
 ) -> Result<bool, Error> {
     if class != "java/lang/String"
-        || name != "valueOf"
+        || !matches!(name, "valueOf" | "copyValueOf")
         || native_methods::string_flags(name, desc) != Some(9)
     {
         return Ok(false);
@@ -27,7 +27,7 @@ pub(in crate::java) fn declared(
                 m.name == name && m.descriptor == desc && m.access_flags == 9 && m.code.is_none()
             })
     }) {
-        return Err(Error::InvalidJavaMethod("unverified String.valueOf".into()));
+        return Err(Error::InvalidJavaMethod("unverified String character factory".into()));
     }
     Ok(true)
 }

@@ -64,7 +64,7 @@ fn index(
 
 // String.java:1528–1560 uses simple upper then lower mappings, one char at
 // a time. Keep isolated surrogates and mappings added after Android 16 intact.
-fn fold(unit: u16) -> u16 {
+pub(super) fn fold(unit: u16) -> u16 {
     if matches!(
         unit,
         0xa7ce | 0xa7d2 | 0xa7d4 | 0xa7dd | 0xa7e2 | 0xab6c | 0xab6d
@@ -94,6 +94,137 @@ fn compare(left: &[u16], right: &[u16], ignore_case: bool) -> i32 {
         }
     }
     left.len() as i32 - right.len() as i32
+}
+
+fn code_point_at(units: &[u16], index: usize) -> u32 {
+    let first = units[index];
+    if (0xd800..=0xdbff).contains(&first)
+        && units
+            .get(index + 1)
+            .is_some_and(|second| (0xdc00..=0xdfff).contains(second))
+    {
+        0x1_0000 + ((u32::from(first) - 0xd800) << 10) + (u32::from(units[index + 1]) - 0xdc00)
+    } else {
+        u32::from(first)
+    }
+}
+
+fn string_index_error(e: &mut Engine, message: &str) -> Result<Error, Error> {
+    Ok(Error::UncaughtJavaException {
+        object: throwable::construct(
+            e,
+            "java/lang/StringIndexOutOfBoundsException",
+            throwable::Message::Text(message),
+        )?,
+    })
+}
+
+fn code_point_count(units: &[u16], begin: usize, end: usize) -> i32 {
+    let mut index = begin;
+    let mut count = 0;
+    while index < end {
+        let first = units[index];
+        index += 1;
+        if (0xd800..=0xdbff).contains(&first)
+            && index < end
+            && (0xdc00..=0xdfff).contains(&units[index])
+        {
+            index += 1;
+        }
+        count += 1;
+    }
+    count
+}
+
+fn offset_by_code_points(units: &[u16], index: usize, offset: i32) -> Option<usize> {
+    let mut index = index;
+    if offset >= 0 {
+        for _ in 0..offset {
+            if index >= units.len() {
+                return None;
+            }
+            let first = units[index];
+            index += 1;
+            if (0xd800..=0xdbff).contains(&first)
+                && units
+                    .get(index)
+                    .is_some_and(|second| (0xdc00..=0xdfff).contains(second))
+            {
+                index += 1;
+            }
+        }
+    } else {
+        for _ in offset..0 {
+            if index == 0 {
+                return None;
+            }
+            index -= 1;
+            if (0xdc00..=0xdfff).contains(&units[index])
+                && index > 0
+                && (0xd800..=0xdbff).contains(&units[index - 1])
+            {
+                index -= 1;
+            }
+        }
+    }
+    Some(index)
+}
+
+fn code_point_method(
+    e: &mut Engine,
+    name: &str,
+    text: &[u16],
+    args: &[Register],
+) -> Result<Option<Returned>, Error> {
+    if let ("codePointAt" | "codePointBefore", [Word(index)]) = (name, args) {
+        let index = *index as i32;
+        let length = text.len() as i32;
+        if name == "codePointAt" {
+            if index < 0 || index >= length {
+                return Err(string_index_error(e, &format!("index {index} out of range"))?);
+            }
+            return Ok(Some(Returned::Word(code_point_at(text, index as usize))));
+        }
+        if index <= 0 || index > length {
+            return Err(string_index_error(e, &format!("index {index} out of range"))?);
+        }
+        let last = text[index as usize - 1];
+        let point = if (0xdc00..=0xdfff).contains(&last)
+            && index > 1
+            && (0xd800..=0xdbff).contains(&text[index as usize - 2])
+        {
+            code_point_at(text, index as usize - 2)
+        } else {
+            u32::from(last)
+        };
+        return Ok(Some(Returned::Word(point)));
+    }
+    if let ("codePointCount", [Word(begin), Word(end)]) = (name, args) {
+        let (begin, end) = (*begin as i32, *end as i32);
+        if begin < 0 || begin > end || end as usize > text.len() {
+            return Err(string_index_error(
+                e,
+                &format!("begin {begin}, end {end}, length {}", text.len()),
+            )?);
+        }
+        return Ok(Some(Returned::Word(
+            code_point_count(text, begin as usize, end as usize) as u32,
+        )));
+    }
+    if let ("offsetByCodePoints", [Word(index), Word(offset)]) = (name, args) {
+        let (index, offset) = (*index as i32, *offset as i32);
+        if index < 0 || index as usize > text.len() {
+            return Err(string_index_error(e, &format!("index {index} out of range"))?);
+        }
+        let Some(result) = offset_by_code_points(text, index as usize, offset) else {
+            return Err(string_index_error(
+                e,
+                &format!("index {index} offset {offset} out of range"),
+            )?);
+        };
+        return Ok(Some(Returned::Word(result as u32)));
+    }
+    Ok(None)
 }
 
 fn sequence_word(
@@ -158,6 +289,23 @@ pub(super) fn invoke(
     args: &[Register],
 ) -> Result<Returned, Error> {
     let name = target.name.as_str();
+    if matches!(
+        (name, target.descriptor.as_str()),
+        ("codePoints", "()Ljava/util/stream/IntStream;")
+            | ("getBytes", "(Ljava/lang/String;)[B")
+            | ("matches", "(Ljava/lang/String;)Z")
+            | ("replaceAll" | "replaceFirst", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;")
+            | ("replace", "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;")
+            | ("toLowerCase" | "toUpperCase", "()Ljava/lang/String;" | "(Ljava/util/Locale;)Ljava/lang/String;")
+    ) {
+        return Err(Error::JavaLinkingUnavailable(format!(
+            "String.{name}{} unavailable",
+            target.descriptor
+        )));
+    }
+    if let Some(result) = code_point_method(e, name, text, args)? {
+        return Ok(result);
+    }
     match (name, args) {
         ("intern", []) => return strings::intern_object(e, receiver).map(Returned::Reference),
         ("indexOf" | "lastIndexOf", _) => {

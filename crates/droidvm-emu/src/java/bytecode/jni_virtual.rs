@@ -430,6 +430,7 @@ fn region_matches(
     other: u64,
     offset: i32,
     count: i32,
+    ignore_case: bool,
 ) -> Result<bool, Error> {
     if offset < 0 || start < 0 || i64::from(start) + i64::from(count) > value.len() as i64 {
         return Ok(false);
@@ -442,7 +443,73 @@ fn region_matches(
         return Ok(true);
     }
     let (i, j, n) = (start as usize, offset as usize, count as usize);
-    Ok(value[i..i + n] == second[j..j + n])
+    Ok((0..n).all(|k| {
+        let (left, right) = (value[i + k], second[j + k]);
+        if ignore_case {
+            string_ops::fold(left) == string_ops::fold(right)
+        } else {
+            left == right
+        }
+    }))
+}
+
+fn string_get_chars(
+    e: &mut Engine,
+    text: &[u16],
+    args: &[Register],
+) -> Result<Returned, Error> {
+    let [Word(begin), Word(end), destination, Word(destination_begin)] = args else {
+        return Err(invalid("String.getChars expects four arguments"));
+    };
+    let destination = match destination {
+        Reference(0) | Word(0) => {
+            return Err(Error::UncaughtJavaException {
+                object: crate::java::constructors::throwable::throw_null(e)?,
+            });
+        }
+        Reference(id) => *id,
+        _ => return Err(invalid("String.getChars expects a char array")),
+    };
+    let (begin, end, destination_begin) = (*begin as i32, *end as i32, *destination_begin as i32);
+    if begin < 0 || begin > end || end as usize > text.len() {
+        let message = format!("begin {begin}, end {end}, length {}", text.len());
+        return Err(Error::UncaughtJavaException {
+            object: crate::java::constructors::throwable::construct(
+                e,
+                "java/lang/StringIndexOutOfBoundsException",
+                crate::java::constructors::throwable::Message::Text(&message),
+            )?,
+        });
+    }
+    let amount = end - begin;
+    let destination_length = i32::try_from(crate::java::arrays::length(e, destination)?)
+        .map_err(|_| Error::InvalidJavaArray("oversized char array".into()))?;
+    if crate::java::arrays::descriptor(e, destination) != Some("[C") {
+        return Err(invalid("String.getChars destination is not char[]"));
+    }
+    if destination_begin < 0
+        || destination_begin
+            .checked_add(amount)
+            .is_none_or(|end| end > destination_length)
+    {
+        let message = format!("length={destination_length}; index={destination_begin}; copied={amount}");
+        return Err(Error::UncaughtJavaException {
+            object: crate::java::constructors::throwable::construct(
+                e,
+                "java/lang/ArrayIndexOutOfBoundsException",
+                crate::java::constructors::throwable::Message::Text(&message),
+            )?,
+        });
+    }
+    for offset in 0..amount {
+        crate::java::arrays::set_char(
+            e,
+            destination,
+            destination_begin + offset,
+            text[(begin + offset) as usize],
+        )?;
+    }
+    Ok(Returned::Void)
 }
 
 fn descriptor_method(
@@ -1392,6 +1459,13 @@ pub(super) fn invoke(
     if let Some(result) = reflection_call(e, target, receiver, args)? {
         return Ok(Some(result));
     }
+    if target.owner == "Ljava/lang/Comparable;"
+        && target.name == "compareTo"
+        && target.descriptor == "(Ljava/lang/Object;)I"
+        && strings::is_string(e, receiver)
+    {
+        return string_call(e, target, receiver, args);
+    }
     if target.owner != "Ljava/lang/String;" {
         return non_string(e, target, receiver, args);
     }
@@ -1400,6 +1474,7 @@ pub(super) fn invoke(
 
 mod string_ops;
 
+#[allow(clippy::too_many_lines)]
 fn string_call(
     e: &mut Engine,
     target: &MemberReference,
@@ -1446,10 +1521,27 @@ fn string_call(
             return native_methods::invoke_virtual(e, target, receiver)
                 .map(|id| id.map(Returned::Reference))
         }
+        ("substring", [Word(begin)]) => {
+            substring(e, receiver, &contents, *begin as i32, contents.len() as i32)?
+        }
+        ("getChars", _) => string_get_chars(e, &contents, args)?,
         ("substring" | "subSequence", [Word(begin), Word(end)]) => {
             substring(e, receiver, &contents, *begin as i32, *end as i32)?
         }
         ("charAt", [Word(index)]) => string_char_at(e, &contents, *index as i32)?,
+        ("replace", [Word(old), Word(new)]) => {
+            let old = *old as u16;
+            let new = *new as u16;
+            let replaced: Vec<_> = contents
+                .iter()
+                .map(|unit| if *unit == old { new } else { *unit })
+                .collect();
+            if replaced == *contents {
+                Returned::Reference(receiver)
+            } else {
+                Returned::Reference(e.new_utf16_string(&replaced)?)
+            }
+        }
         ("startsWith", [Reference(other)]) => Returned::Word(u32::from(
             contents.starts_with(&strings::contents(e, *other)?),
         )),
@@ -1476,6 +1568,26 @@ fn string_call(
                 other,
                 *offset as i32,
                 *count as i32,
+                false,
+            )?))
+        }
+        (
+            "regionMatches",
+            [Word(ignore_case), Word(start), other, Word(offset), Word(count)],
+        ) => {
+            let other = match other {
+                Reference(id) => *id,
+                Word(0) => 0,
+                _ => return Err(invalid("regionMatches requires a String reference")),
+            };
+            Returned::Word(u32::from(region_matches(
+                e,
+                &contents,
+                *start as i32,
+                other,
+                *offset as i32,
+                *count as i32,
+                *ignore_case != 0,
             )?))
         }
         ("equals", [Reference(other)]) => {

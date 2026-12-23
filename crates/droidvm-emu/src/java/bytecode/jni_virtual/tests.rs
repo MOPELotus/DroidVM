@@ -582,6 +582,111 @@ fn region_matches_widens_signed_bounds_before_comparing_code_units() {
 }
 
 #[test]
+fn string_slice_code_points_get_chars_and_comparable_bridge_use_utf16() {
+    use crate::java::bytecode::{Register, Returned};
+    use droidvm_apk::dex::MemberReference;
+
+    let mut e = Engine::new().unwrap();
+    let source = e.new_utf16_string(&[0x0041, 0xd83d, 0xde42, 0xd800, 0x0042]).unwrap();
+    let target = |name: &str, descriptor: &str| MemberReference {
+        owner: "Ljava/lang/String;".into(),
+        name: name.into(),
+        descriptor: descriptor.into(),
+    };
+    let Some(Returned::Reference(suffix)) = super::invoke(
+        &mut e,
+        &target("substring", "(I)Ljava/lang/String;"),
+        source,
+        &[Register::Word(1)],
+    )
+    .unwrap() else {
+        panic!("expected substring result");
+    };
+    assert_eq!(
+        strings::contents(&e, suffix).unwrap().as_ref(),
+        &[0xd83d, 0xde42, 0xd800, 0x0042]
+    );
+    assert_eq!(
+        super::invoke(&mut e, &target("codePointAt", "(I)I"), source, &[Register::Word(1)])
+            .unwrap(),
+        Some(Returned::Word(0x1f642))
+    );
+    assert_eq!(
+        super::invoke(
+            &mut e,
+            &target("codePointBefore", "(I)I"),
+            source,
+            &[Register::Word(3)],
+        )
+        .unwrap(),
+        Some(Returned::Word(0x1f642))
+    );
+    assert_eq!(
+        super::invoke(
+            &mut e,
+            &target("codePointCount", "(II)I"),
+            source,
+            &[Register::Word(0), Register::Word(5)],
+        )
+        .unwrap(),
+        Some(Returned::Word(4))
+    );
+    assert_eq!(
+        super::invoke(
+            &mut e,
+            &target("offsetByCodePoints", "(II)I"),
+            source,
+            &[Register::Word(1), Register::Word(2)],
+        )
+        .unwrap(),
+        Some(Returned::Word(4))
+    );
+    let chars = arrays::allocate(&mut e, STRING, "[C", 5).unwrap();
+    assert_eq!(
+        super::invoke(
+            &mut e,
+            &target("getChars", "(II[CI)V"),
+            source,
+            &[
+                Register::Word(1),
+                Register::Word(4),
+                Register::Reference(chars),
+                Register::Word(1),
+            ],
+        )
+        .unwrap(),
+        Some(Returned::Void)
+    );
+    assert_eq!(arrays::get_char(&e, chars, 1).unwrap(), 0xd83d);
+    assert_eq!(arrays::get_char(&e, chars, 2).unwrap(), 0xde42);
+    assert_eq!(arrays::get_char(&e, chars, 3).unwrap(), 0xd800);
+    let other = e.new_utf16_string(&[0xd83d, 0xde42]).unwrap();
+    assert_eq!(
+        super::invoke(
+            &mut e,
+            &MemberReference {
+                owner: "Ljava/lang/Comparable;".into(),
+                name: "compareTo".into(),
+                descriptor: "(Ljava/lang/Object;)I".into(),
+            },
+            other,
+            &[Register::Reference(source)],
+        )
+        .unwrap(),
+        Some(Returned::Word(u32::from(0xd83d_u16) - u32::from(0x0041_u16)))
+    );
+    assert!(matches!(
+        super::invoke(
+            &mut e,
+            &target("codePoints", "()Ljava/util/stream/IntStream;"),
+            source,
+            &[],
+        ),
+        Err(Error::JavaLinkingUnavailable(_))
+    ));
+}
+
+#[test]
 fn object_get_class_reuses_jni_mirrors_for_each_receiver_kind() {
     let mut e = Engine::new().unwrap();
     let root = e.intern_class("java/lang/Object").unwrap();

@@ -619,7 +619,17 @@ pub(super) fn modeled_bootstrap_interface(
     if class.source.is_some() || class.bootstrap_shape.is_none() {
         return Ok(None);
     }
-    crate::java::boxed::invoke_virtual(e, target, receiver, args)
+    if let Some(result) = crate::java::boxed::invoke_virtual(e, target, receiver, args)? {
+        return Ok(Some(result));
+    }
+    if crate::strings::is_string(e, receiver)
+        && target.owner == "Ljava/lang/Comparable;"
+        && target.name == "compareTo"
+        && target.descriptor == "(Ljava/lang/Object;)I"
+    {
+        return super::jni_virtual::invoke(e, target, receiver, args);
+    }
+    Ok(None)
 }
 
 fn list_add(

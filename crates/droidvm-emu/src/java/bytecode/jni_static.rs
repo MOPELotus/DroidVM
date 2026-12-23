@@ -198,6 +198,16 @@ pub(super) fn bootstrap(
     if super::string_format::declared(e, class, &method.name, &method.descriptor)? {
         return super::string_format::invoke(e, arguments).map(|id| Some(Returned::Reference(id)));
     }
+    if class == "java/lang/String"
+        && method.name == "format"
+        && method.descriptor
+            == "(Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;"
+        && crate::java::native_methods::string_flags(&method.name, &method.descriptor) == Some(0x89)
+    {
+        return Err(Error::JavaLinkingUnavailable(
+            "String.format(Locale, String, Object[]) unavailable".into(),
+        ));
+    }
     if crate::java::thread_current::declared(e, class, &method.name, &method.descriptor, true)? {
         return thread_method(e, &method.name, arguments).map(Some);
     }

@@ -49,7 +49,7 @@ fn declarations() -> &'static [Declaration] {
 }
 // Android 16 libcore String.java, lines 797, 822, 861, 1269, 1625–1671, 1796–1867, 1882, 3363–3381 and 3929.
 // The Android native declarations include charAt, compareTo, concat and intern.
-const STRING_METHODS: [(&str, &str, u32); 43] = [
+const STRING_METHODS: [(&str, &str, u32); 64] = [
     ("valueOf", "(I)Ljava/lang/String;", 9),
     ("valueOf", "(J)Ljava/lang/String;", 9),
     ("valueOf", "(Z)Ljava/lang/String;", 9),
@@ -60,6 +60,14 @@ const STRING_METHODS: [(&str, &str, u32); 43] = [
     ("valueOf", "([C)Ljava/lang/String;", 9),
     ("valueOf", "([CII)Ljava/lang/String;", 9),
     ("format", super::bytecode::string_format::DESC, 0x89),
+    (
+        "format",
+        "(Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;",
+        0x89,
+    ),
+    ("copyValueOf", "([C)Ljava/lang/String;", 9),
+    ("getBytes", "(Ljava/lang/String;)[B", 1),
+    ("getChars", "(II[CI)V", 1),
     ("getBytes", "()[B", 1),
     ("getBytes", "(Ljava/nio/charset/Charset;)[B", 1),
     ("length", "()I", 1),
@@ -67,6 +75,12 @@ const STRING_METHODS: [(&str, &str, u32); 43] = [
     ("charAt", "(I)C", 0x101),
     ("subSequence", "(II)Ljava/lang/CharSequence;", 1),
     ("substring", "(II)Ljava/lang/String;", 1),
+    ("substring", "(I)Ljava/lang/String;", 1),
+    ("codePointAt", "(I)I", 1),
+    ("codePointBefore", "(I)I", 1),
+    ("codePointCount", "(II)I", 1),
+    ("offsetByCodePoints", "(II)I", 1),
+    ("codePoints", "()Ljava/util/stream/IntStream;", 1),
     ("trim", "()Ljava/lang/String;", 1),
     ("split", "(Ljava/lang/String;)[Ljava/lang/String;", 1),
     ("split", "(Ljava/lang/String;I)[Ljava/lang/String;", 1),
@@ -75,6 +89,29 @@ const STRING_METHODS: [(&str, &str, u32); 43] = [
     ("startsWith", "(Ljava/lang/String;I)Z", 1),
     ("endsWith", "(Ljava/lang/String;)Z", 1),
     ("regionMatches", "(ILjava/lang/String;II)Z", 1),
+    ("regionMatches", "(ZILjava/lang/String;II)Z", 1),
+    ("replace", "(CC)Ljava/lang/String;", 1),
+    (
+        "replace",
+        "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;",
+        1,
+    ),
+    (
+        "replaceAll",
+        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+        1,
+    ),
+    (
+        "replaceFirst",
+        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+        1,
+    ),
+    ("matches", "(Ljava/lang/String;)Z", 1),
+    ("toLowerCase", "()Ljava/lang/String;", 1),
+    ("toLowerCase", "(Ljava/util/Locale;)Ljava/lang/String;", 1),
+    ("toUpperCase", "()Ljava/lang/String;", 1),
+    ("toUpperCase", "(Ljava/util/Locale;)Ljava/lang/String;", 1),
+    ("compareTo", "(Ljava/lang/Object;)I", 0x1041),
     ("indexOf", "(I)I", 1),
     ("indexOf", "(II)I", 1),
     ("indexOf", "(Ljava/lang/String;)I", 1),

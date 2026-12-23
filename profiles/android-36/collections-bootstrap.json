@@ -3,6 +3,82 @@
   "coverage": "Source-verified initialization shape and fields only; not a complete method declaration/execution table. Type-only records contain hierarchy/access/default-method facts but omit full field/method layout; active initialization is unavailable; selected source-verified native method declarations are installed separately from native-methods.json. EmptyArray fields retain source initialization order.",
   "classes": [
     {
+      "name": "java/util/AbstractSequentialList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/AbstractSequentialList.java",
+      "source_sha256": "4ed20c8202bd9510baf0b92ed6da5cd3a520325caeefeda9a0b9695a1abef746",
+      "parent": "java/util/AbstractList",
+      "interfaces": [],
+      "flags": 1025,
+      "default_method_headers": [],
+      "fields": [],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/LinkedList",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedList.java",
+      "source_sha256": "9f6aced35412c469ed49f59e4f201ef9c0eccd06b62bf45fafe87881aef24e20",
+      "parent": "java/util/AbstractSequentialList",
+      "interfaces": [
+        "java/util/List",
+        "java/util/Deque",
+        "java/lang/Cloneable",
+        "java/io/Serializable"
+      ],
+      "flags": 1,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "size",
+          "descriptor": "I",
+          "flags": 128
+        },
+        {
+          "name": "first",
+          "descriptor": "Ljava/util/LinkedList$Node;",
+          "flags": 128
+        },
+        {
+          "name": "last",
+          "descriptor": "Ljava/util/LinkedList$Node;",
+          "flags": 128
+        },
+        {
+          "name": "serialVersionUID",
+          "descriptor": "J",
+          "flags": 26,
+          "seed": 876323262645176354
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
+      "name": "java/util/LinkedList$Node",
+      "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/LinkedList.java",
+      "source_sha256": "9f6aced35412c469ed49f59e4f201ef9c0eccd06b62bf45fafe87881aef24e20",
+      "parent": "java/lang/Object",
+      "interfaces": [],
+      "flags": 0,
+      "default_method_headers": [],
+      "fields": [
+        {
+          "name": "item",
+          "descriptor": "Ljava/lang/Object;",
+          "flags": 0
+        },
+        {
+          "name": "next",
+          "descriptor": "Ljava/util/LinkedList$Node;",
+          "flags": 0
+        },
+        {
+          "name": "prev",
+          "descriptor": "Ljava/util/LinkedList$Node;",
+          "flags": 0
+        }
+      ],
+      "initializer": "empty"
+    },
+    {
       "name": "java/util/ArrayList",
       "source": "https://android.googlesource.com/platform/libcore/+/android-16.0.0_r1/ojluni/src/main/java/java/util/ArrayList.java",
       "source_sha256": "5dfc285a45caf13ca07b528a402af4b94b1fa200aa8a4da244159312c5b4cd5e",

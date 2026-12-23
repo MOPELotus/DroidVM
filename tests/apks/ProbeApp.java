@@ -36,6 +36,18 @@ public final class ProbeApp extends Application implements Application.ActivityL
         static { initialized++; }
     }
 
+    static final class QueueApp extends Application {
+        final java.util.Queue<Object> queue = new java.util.LinkedList<>();
+    }
+
+    public static int linkedQueue() {
+        java.util.Queue<Object> queue = new QueueApp().queue;
+        if (!(queue instanceof java.util.Deque) || !(queue instanceof List)) return 1;
+        if (!(queue instanceof Cloneable) || !(queue instanceof java.io.Serializable)) return 2;
+        if (!(queue instanceof java.util.AbstractSequentialList) || queue instanceof java.util.RandomAccess) return 3;
+        return queue == new QueueApp().queue ? 4 : 0;
+    }
+
     static class Hashed {
         @Override public int hashCode() { return -42; }
     }

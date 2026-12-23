@@ -2274,3 +2274,12 @@ fn dex_class_annotation_queries_read_visibility_inheritance_and_boolean_defaults
     assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
     Ok(())
 }
+
+#[test]
+#[ignore = "run tests/apks/build.sh first"]
+fn dex_application_constructor_stores_a_new_linked_list_in_a_queue_field() -> Result<()> {
+    let (mut e, _) = attached("lifecycle.apk")?;
+    let result = e.call_static_java(CLASS, "linkedQueue", "()I", &[])?;
+    assert!(matches!(result, NativeReturn::Int(0)), "{result:?}");
+    Ok(())
+}

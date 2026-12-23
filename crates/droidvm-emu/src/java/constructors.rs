@@ -329,6 +329,7 @@ fn apply_body(
         | "java/io/FileSystem"
         | "java/lang/Number"
         | "java/util/AbstractCollection"
+        | "java/util/AbstractSequentialList"
         | "java/util/AbstractQueue"
         | "java/util/AbstractSet"
         | "java/util/LinkedHashSet"
@@ -391,14 +392,10 @@ fn apply_body(
             };
             assign(engine, object, &declaration.class, "value", "I", value)?;
         }
-        "java/util/AbstractList" => assign(
-            engine,
-            object,
-            &declaration.class,
-            "modCount",
-            "I",
-            Value::Int(0),
-        )?,
+        owner @ ("java/util/LinkedList" | "java/util/AbstractList") => {
+            let field = if owner == "java/util/LinkedList" { "size" } else { "modCount" };
+            assign(engine, object, owner, field, "I", Value::Int(0))?;
+        }
         super::bootstrap::json_object::OWNER => super::bootstrap::json_object::construct(engine, object)?,
         super::json_array::OWNER => super::json_array::initialize(engine, object, &declaration.descriptor, argument.as_ref())?,
         "java/util/ArrayList" => {
@@ -1725,6 +1722,46 @@ mod tests {
         assert!(engine.java_methods.ids.is_empty());
         assert!(invoke(&mut engine, &target(owner), first).is_err());
     }
+    #[test]
+    fn linked_list_initializes_size_and_mod_count_without_allocating_nodes() {
+        const LIST: &str = "java/util/LinkedList";
+        let mut e = Engine::new().unwrap();
+        let id =
+            super::super::instances::allocate(&mut e, "Caller", "Ljava/util/LinkedList;").unwrap();
+        let counters = [(LIST, "size"), ("java/util/AbstractList", "modCount")];
+        for (owner, field) in counters {
+            assign(&mut e, id, owner, field, "I", Value::Int(7)).unwrap();
+        }
+        assert!(invoke(&mut e, &target(LIST), id).unwrap());
+        let instance = &e.java_instances.values[&id];
+        assert_eq!(instance.construction, Construction::Complete);
+        assert!(instance
+            .constructed_owners
+            .contains("java/util/AbstractSequentialList"));
+        for (owner, field) in counters {
+            assert_eq!(
+                instance.fields[&(owner.into(), field.into(), "I".into())],
+                Value::Int(0)
+            );
+        }
+        for field in ["first", "last"] {
+            assert_eq!(
+                instance.fields[&(
+                    LIST.into(),
+                    field.into(),
+                    "Ljava/util/LinkedList$Node;".into()
+                )],
+                Value::Reference(0)
+            );
+        }
+        assert!(!e
+            .java_instances
+            .values
+            .values()
+            .any(|v| v.class == "java/util/LinkedList$Node"));
+        assert!(invoke(&mut e, &target(LIST), id).is_err());
+    }
+
     #[test]
     fn source_super_chain_sets_only_actual_constructor_fields() {
         let mut engine = Engine::new().unwrap();

@@ -3080,6 +3080,13 @@ Ljava/util/LinkedHashMap;->putMode:I	blocked
 Ljava/util/LinkedHashMap;->serialVersionUID:J	sdk
 Ljava/util/LinkedHashMap;->tail:Ljava/util/LinkedHashMap$Entry;	blocked
 Ljava/util/LinkedHashSet;->serialVersionUID:J	sdk
+Ljava/util/LinkedList$Node;->item:Ljava/lang/Object;	unsupported
+Ljava/util/LinkedList$Node;->next:Ljava/util/LinkedList$Node;	unsupported
+Ljava/util/LinkedList$Node;->prev:Ljava/util/LinkedList$Node;	lo-prio,max-target-o
+Ljava/util/LinkedList;->first:Ljava/util/LinkedList$Node;	unsupported
+Ljava/util/LinkedList;->last:Ljava/util/LinkedList$Node;	lo-prio,max-target-o
+Ljava/util/LinkedList;->serialVersionUID:J	sdk
+Ljava/util/LinkedList;->size:I	unsupported
 Ljava/util/Locale$Category;->DISPLAY:Ljava/util/Locale$Category;	core-platform-api,public-api,sdk,system-api,test-api
 Ljava/util/Locale$Category;->FORMAT:Ljava/util/Locale$Category;	core-platform-api,public-api,sdk,system-api,test-api
 Ljava/util/Locale$NoImagePreloadHolder;->defaultLocale:Ljava/util/Locale;	lo-prio,max-target-o
